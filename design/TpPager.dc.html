@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<sc-if value="{{ show }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:{{ pad }};border-top:{{ line }};background:{{ bg }}">
+  <span data-tp="pager-info" style="font-size:13px;color:var(--muted);white-space:nowrap">{{ L.showing }} <b dir="ltr" style="font-weight:800;color:var(--text)">{{ range }}</b> {{ L.of }} <b dir="ltr" style="font-weight:800;color:var(--text)">{{ total }}</b></span>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px">
+    <sc-if value="{{ hasSizes }}" hint-placeholder-val="{{ true }}">
+      <span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);white-space:nowrap">{{ L.rows }}<dc-import name="TpSelect" value="{{ sizeStr }}" options="{{ sizeOpts }}" on-change="{{ onSizeSel }}" label="{{ L.rows }}" size="sm" bg="card" width="auto" hint-size="76px,34px"></dc-import></span>
+    </sc-if>
+    <nav aria-label="{{ L.nav }}" style="display:flex;align-items:center;gap:4px">
+      <button type="button" onClick="{{ prev }}" disabled="{{ prevOff }}" aria-label="{{ L.prev }}" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:{{ prevCur }};opacity:{{ prevOp }};padding:0" style-hover="border-color:var(--brand);color:var(--brand)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ prevPath }}"></path></svg></button>
+      <sc-if value="{{ compact }}" hint-placeholder-val="{{ false }}"><span style="min-width:64px;padding:0 6px;text-align:center;font-size:13px;font-weight:700;color:var(--text);white-space:nowrap" aria-live="polite"><span dir="ltr">{{ pageOf }}</span></span></sc-if>
+      <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+        <sc-for list="{{ nums }}" as="pn" hint-placeholder-count="5">
+          <sc-if value="{{ pn.gap }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width:22px;text-align:center;font-size:13px;font-weight:700;color:var(--muted2)">…</span></sc-if>
+          <sc-if value="{{ pn.btn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ pn.pick }}" aria-current="{{ pn.cur }}" aria-label="{{ pn.aria }}" style="min-width:34px;height:34px;padding:0 9px;border:1px solid {{ pn.bd }};background:{{ pn.bg }};font-size:13px;font-weight:800;color:{{ pn.fg }};cursor:pointer;font-variant-numeric:tabular-nums" style-hover="border-color:var(--brand)">{{ pn.label }}</button></sc-if>
+        </sc-for>
+      </sc-if>
+      <button type="button" onClick="{{ next }}" disabled="{{ nextOff }}" aria-label="{{ L.next }}" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:{{ nextCur }};opacity:{{ nextOp }};padding:0" style-hover="border-color:var(--brand);color:var(--brand)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ nextPath }}"></path></svg></button>
+    </nav>
+  </div>
+</div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:720,&quot;height&quot;:60},&quot;total&quot;:{&quot;editor&quot;:&quot;number&quot;,&quot;default&quot;:68,&quot;tsType&quot;:&quot;number&quot;},&quot;page&quot;:{&quot;editor&quot;:&quot;number&quot;,&quot;default&quot;:0,&quot;tsType&quot;:&quot;number&quot;},&quot;size&quot;:{&quot;editor&quot;:&quot;number&quot;,&quot;default&quot;:10,&quot;tsType&quot;:&quot;number&quot;},&quot;sizes&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;number[]&quot;},&quot;onPage&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Function&quot;},&quot;onSize&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Function&quot;},&quot;flush&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+// Page buttons under a table or a list: "Showing 11–20 of 68", rows per page, ‹ 1 2 … 7 ›.
+// The parent keeps the page; onPage(index, event) and onSize(rows) report the reader's choice.
+const PG_L = {
+  en: { showing: 'Showing', of: 'of', rows: 'Rows per page', prev: 'Previous page', next: 'Next page', page: 'Page', nav: 'Pages' },
+  ar: { showing: 'يُعرض', of: 'من', rows: 'عدد الصفوف', prev: 'الصفحة السابقة', next: 'الصفحة التالية', page: 'صفحة', nav: 'الصفحات' },
+  es: { showing: 'Mostrando', of: 'de', rows: 'Filas por página', prev: 'Página anterior', next: 'Página siguiente', page: 'Página', nav: 'Páginas' },
+  de: { showing: 'Zeige', of: 'von', rows: 'Zeilen pro Seite', prev: 'Vorherige Seite', next: 'Nächste Seite', page: 'Seite', nav: 'Seiten' },
+  fr: { showing: 'Affichage', of: 'sur', rows: 'Lignes par page', prev: 'Page précédente', next: 'Page suivante', page: 'Page', nav: 'Pages' }
+};
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    const lang = (typeof document !== 'undefined' && document.documentElement.getAttribute('lang')) || 'en';
+    const L = PG_L[lang] || PG_L.en;
+    const rtl = typeof document !== 'undefined' && document.documentElement.getAttribute('dir') === 'rtl';
+    const total = Math.max(0, Number(p.total) || 0);
+    const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes.map(Number) : [10, 25, 50];
+    const size = Math.max(1, Number(p.size) || sizes[0]);
+    const pages = Math.max(1, Math.ceil(total / size));
+    const page = Math.min(Math.max(0, Number(p.page) || 0), pages - 1);
+    const go = (n, e) => { const to = Math.min(Math.max(0, n), pages - 1); if (to !== page && typeof p.onPage === 'function') p.onPage(to, e); };
+    // 1 … 4 5 6 … 12: the ends, the current page and its neighbours
+    const want = {};
+    [0, pages - 1, page - 1, page, page + 1].forEach((i) => { if (i >= 0 && i < pages) want[i] = 1; });
+    if (page <= 2) [1, 2, 3].forEach((i) => { if (i < pages) want[i] = 1; });
+    if (page >= pages - 3) [pages - 2, pages - 3, pages - 4].forEach((i) => { if (i >= 0) want[i] = 1; });
+    const idx = Object.keys(want).map(Number).sort((a, b) => a - b);
+    const nums = [];
+    idx.forEach((i, k) => {
+      if (k && i - idx[k - 1] > 1) nums.push({ gap: true, btn: false });
+      const on = i === page;
+      nums.push({ gap: false, btn: true, label: String(i + 1), cur: on ? 'page' : 'false', aria: L.page + ' ' + (i + 1),
+        bd: on ? 'var(--brand)' : 'var(--line)', bg: on ? 'var(--brand)' : 'var(--card)', fg: on ? '#fff' : 'var(--text)', pick: (e) => go(i, e) });
+    });
+    const narrow = typeof window !== 'undefined' && window.innerWidth < 560;
+    const from = total ? page * size + 1 : 0, to = Math.min(total, (page + 1) * size);
+    const left = 'm15 18-6-6 6-6', right = 'm9 18 6-6-6-6';
+    return {
+      // every list with rows shows where the reader is; rows per page only once there is more than one page's worth
+      show: total > 0,
+      L: L, total: total.toLocaleString('en-US'), range: from.toLocaleString('en-US') + '–' + to.toLocaleString('en-US'),
+      pad: p.flush ? '12px 0 0' : '12px 16px', line: p.flush ? '0' : '1px solid var(--line)', bg: p.flush ? 'transparent' : 'var(--card)',
+      hasSizes: typeof p.onSize === 'function' && total > sizes[0], sizeStr: String(size), sizeOpts: sizes.map((n) => ({ value: String(n), label: String(n) })),
+      onSizeSel: (e) => { const n = Number(e.target.value); if (n && typeof p.onSize === 'function') p.onSize(n); },
+      compact: narrow, wide: !narrow, nums: nums, pageOf: (page + 1) + ' / ' + pages,
+      prevPath: rtl ? right : left, nextPath: rtl ? left : right,
+      prevOff: page === 0, prevOp: page === 0 ? '.4' : '1', prevCur: page === 0 ? 'default' : 'pointer', prev: (e) => go(page - 1, e),
+      nextOff: page >= pages - 1, nextOp: page >= pages - 1 ? '.4' : '1', nextCur: page >= pages - 1 ? 'default' : 'pointer', next: (e) => go(page + 1, e)
+    };
+  }
+}
+</script>
+</body>
+</html>

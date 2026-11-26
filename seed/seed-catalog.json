@@ -1,0 +1,2134 @@
+{
+ "cities": [
+  {
+   "id": "cairo",
+   "en": "Cairo",
+   "ar": "القاهرة"
+  },
+  {
+   "id": "giza",
+   "en": "Giza",
+   "ar": "الجيزة"
+  },
+  {
+   "id": "luxor",
+   "en": "Luxor",
+   "ar": "الأقصر"
+  },
+  {
+   "id": "aswan",
+   "en": "Aswan",
+   "ar": "أسوان"
+  },
+  {
+   "id": "hurghada",
+   "en": "Hurghada",
+   "ar": "الغردقة"
+  },
+  {
+   "id": "sharm",
+   "en": "Sharm El Sheikh",
+   "ar": "شرم الشيخ"
+  },
+  {
+   "id": "marsa",
+   "en": "Marsa Alam",
+   "ar": "مرسى علم"
+  },
+  {
+   "id": "alex",
+   "en": "Alexandria",
+   "ar": "الإسكندرية"
+  },
+  {
+   "id": "siwa",
+   "en": "Siwa",
+   "ar": "سيوة"
+  },
+  {
+   "id": "dahab",
+   "en": "Dahab",
+   "ar": "دهب"
+  }
+ ],
+ "types": [
+  {
+   "id": "package",
+   "en": "Packages",
+   "ar": "باقات",
+   "noteEn": "Several days, hotels included",
+   "noteAr": "عدة أيام بالفنادق"
+  },
+  {
+   "id": "route",
+   "en": "Programs",
+   "ar": "برامج",
+   "noteEn": "City to city, with the nights on the way",
+   "noteAr": "من مدينة إلى مدينة بليالي الطريق"
+  },
+  {
+   "id": "day",
+   "en": "Trips",
+   "ar": "رحلات",
+   "noteEn": "One day out and back",
+   "noteAr": "يوم واحد ذهابًا وعودة"
+  }
+ ],
+ "programs": [
+  {
+   "id": "eg11",
+   "type": "package",
+   "cities": [
+    "cairo",
+    "giza",
+    "luxor",
+    "aswan",
+    "hurghada"
+   ],
+   "price": 1340,
+   "rating": "4.9",
+   "reviews": 212,
+   "tone": "#E4F79B",
+   "featured": true,
+   "en": {
+    "title": "Egypt in 11 days, airport to airport",
+    "dur": "11 days",
+    "blurb": "Cairo, the Nile Valley and three nights on the Red Sea. One operator, one guide team, every transfer and ticket already paid for.",
+    "highlights": [
+     "Giza plateau at opening time",
+     "Nile cruise from Luxor to Aswan",
+     "Abu Simbel before the heat",
+     "Red Sea finish in Hurghada"
+    ],
+    "includes": [
+     "Named hotels, not \"4-star or similar\"",
+     "Two domestic flights and every transfer",
+     "Egyptologist guide throughout",
+     "Every entrance ticket and permit"
+    ],
+    "plan": [
+     {
+      "d": "Days 1–2",
+      "t": "Cairo and Giza",
+      "b": "Airport pickup, the plateau at opening time, the Grand Egyptian Museum the next morning."
+     },
+     {
+      "d": "Day 3",
+      "t": "Fly to Luxor",
+      "b": "Morning flight, Karnak in late-afternoon light, board the boat before dinner."
+     },
+     {
+      "d": "Days 4–6",
+      "t": "Cruise to Aswan",
+      "b": "Valley of the Kings, then Edfu and Kom Ombo from the mooring, Philae by motorboat."
+     },
+     {
+      "d": "Day 7",
+      "t": "Abu Simbel",
+      "b": "Convoy leaves at 04:00, back in Aswan by lunch, the afternoon is yours."
+     },
+     {
+      "d": "Days 8–10",
+      "t": "Hurghada",
+      "b": "Transfer to the coast, one full reef day, two days with nothing scheduled."
+     },
+     {
+      "d": "Day 11",
+      "t": "Departure",
+      "b": "Transfer to Hurghada International three hours before your flight."
+     }
+    ]
+   },
+   "ar": {
+    "title": "مصر في ١١ يومًا، من المطار إلى المطار",
+    "dur": "١١ يومًا",
+    "blurb": "القاهرة ووادي النيل وثلاث ليالٍ على البحر الأحمر. مشغّل واحد وفريق مرشدين واحد، وكل الانتقالات والتذاكر مدفوعة مسبقًا.",
+    "highlights": [
+     "هضبة الجيزة عند الفتح",
+     "رحلة نيلية من الأقصر إلى أسوان",
+     "أبو سمبل قبل اشتداد الحر",
+     "ختام على البحر الأحمر في الغردقة"
+    ],
+    "includes": [
+     "فنادق محددة بالاسم، لا «أربع نجوم أو ما يعادلها»",
+     "رحلتان داخليتان وكل الانتقالات",
+     "مرشد آثار طوال البرنامج",
+     "كل تذاكر الدخول والتصاريح"
+    ],
+    "plan": [
+     {
+      "d": "اليوم ١–٢",
+      "t": "القاهرة والجيزة",
+      "b": "استقبال من المطار، الهضبة عند الفتح، والمتحف المصري الكبير في صباح اليوم التالي."
+     },
+     {
+      "d": "اليوم ٣",
+      "t": "الطيران إلى الأقصر",
+      "b": "رحلة صباحية، الكرنك في ضوء العصر، ثم الصعود إلى الباخرة قبل العشاء."
+     },
+     {
+      "d": "اليوم ٤–٦",
+      "t": "الإبحار إلى أسوان",
+      "b": "وادي الملوك، ثم إدفو وكوم أمبو من المرسى، وفيلة بقارب صغير."
+     },
+     {
+      "d": "اليوم ٧",
+      "t": "أبو سمبل",
+      "b": "القافلة تتحرك الساعة ٤ فجرًا، والعودة إلى أسوان قبل الغداء."
+     },
+     {
+      "d": "اليوم ٨–١٠",
+      "t": "الغردقة",
+      "b": "انتقال إلى الساحل، يوم كامل على الشعاب، ويومان دون أي برنامج."
+     },
+     {
+      "d": "اليوم ١١",
+      "t": "المغادرة",
+      "b": "انتقال إلى مطار الغردقة الدولي قبل موعد الرحلة بثلاث ساعات."
+     }
+    ]
+   }
+  },
+  {
+   "id": "luxaswan5",
+   "type": "package",
+   "cities": [
+    "luxor",
+    "aswan"
+   ],
+   "price": 690,
+   "rating": "4.9",
+   "reviews": 128,
+   "tone": "#CFF2ED",
+   "featured": true,
+   "en": {
+    "title": "Luxor and Aswan, airport to airport",
+    "dur": "5 days",
+    "blurb": "Meet at Luxor arrivals, four nights on the Nile, Abu Simbel at dawn, return transfer on day five.",
+    "highlights": [
+     "Karnak after the buses leave",
+     "Three tombs in the Valley of the Kings",
+     "Felucca at sunset",
+     "Abu Simbel at first light"
+    ],
+    "includes": [
+     "Four nights, both hotels named",
+     "Guide, driver and vehicle",
+     "All entrance tickets",
+     "Airport transfers both ends"
+    ],
+    "plan": [
+     {
+      "d": "Day 1",
+      "t": "Arrival, Karnak",
+      "b": "Met inside arrivals with a name sign, hotel check-in, Karnak an hour before closing."
+     },
+     {
+      "d": "Day 2",
+      "t": "West Bank",
+      "b": "Valley of the Kings, Hatshepsut, the Colossi, back by early afternoon."
+     },
+     {
+      "d": "Day 3",
+      "t": "Edfu and Kom Ombo",
+      "b": "Two temples on the road south, arriving in Aswan for sunset."
+     },
+     {
+      "d": "Day 4",
+      "t": "Abu Simbel",
+      "b": "Early convoy, then Philae and a felucca on the way back."
+     },
+     {
+      "d": "Day 5",
+      "t": "Departure",
+      "b": "Transfer to Aswan International, or onward to your next city."
+     }
+    ]
+   },
+   "ar": {
+    "title": "الأقصر وأسوان، من المطار إلى المطار",
+    "dur": "٥ أيام",
+    "blurb": "الاستقبال في صالة وصول الأقصر، أربع ليالٍ على النيل، أبو سمبل عند الفجر، والانتقال للمغادرة في اليوم الخامس.",
+    "highlights": [
+     "الكرنك بعد مغادرة الحافلات",
+     "ثلاث مقابر في وادي الملوك",
+     "فلوكة عند الغروب",
+     "أبو سمبل مع أول ضوء"
+    ],
+    "includes": [
+     "أربع ليالٍ في فندقين محددين بالاسم",
+     "مرشد وسائق وسيارة",
+     "كل تذاكر الدخول",
+     "انتقالات المطار ذهابًا وإيابًا"
+    ],
+    "plan": [
+     {
+      "d": "اليوم ١",
+      "t": "الوصول والكرنك",
+      "b": "استقبال داخل صالة الوصول، تسجيل الدخول، ثم الكرنك قبل الإغلاق بساعة."
+     },
+     {
+      "d": "اليوم ٢",
+      "t": "البر الغربي",
+      "b": "وادي الملوك ومعبد حتشبسوت وتمثالا ممنون، والعودة بعد الظهر."
+     },
+     {
+      "d": "اليوم ٣",
+      "t": "إدفو وكوم أمبو",
+      "b": "معبدان على الطريق جنوبًا، والوصول إلى أسوان عند الغروب."
+     },
+     {
+      "d": "اليوم ٤",
+      "t": "أبو سمبل",
+      "b": "قافلة مبكرة، ثم فيلة وفلوكة في طريق العودة."
+     },
+     {
+      "d": "اليوم ٥",
+      "t": "المغادرة",
+      "b": "انتقال إلى مطار أسوان الدولي أو إلى وجهتك التالية."
+     }
+    ]
+   }
+  },
+  {
+   "id": "cruise",
+   "type": "route",
+   "from": "luxor",
+   "to": "aswan",
+   "cities": [
+    "luxor",
+    "aswan"
+   ],
+   "price": 780,
+   "rating": "4.9",
+   "reviews": 96,
+   "tone": "#D8E4F5",
+   "en": {
+    "title": "Nile cruise, Luxor to Aswan",
+    "dur": "5 days",
+    "blurb": "Five days on the water, with every temple within walking distance of the mooring.",
+    "highlights": [
+     "Same cabin for four nights",
+     "Edfu and Kom Ombo on foot",
+     "Sun deck between sites",
+     "Ends in Aswan, not back where you started"
+    ],
+    "includes": [
+     "Full board on the boat",
+     "Egyptologist on every excursion",
+     "All temple tickets",
+     "Transfer from Luxor airport"
+    ],
+    "plan": [
+     {
+      "d": "Day 1",
+      "t": "Board at Luxor",
+      "b": "Embarkation from 12:00, Karnak and Luxor Temple in the afternoon."
+     },
+     {
+      "d": "Day 2",
+      "t": "West Bank, sail south",
+      "b": "Tombs in the morning, the boat casts off after lunch."
+     },
+     {
+      "d": "Day 3",
+      "t": "Edfu and Kom Ombo",
+      "b": "Both temples are a short walk from where the boat ties up."
+     },
+     {
+      "d": "Day 4",
+      "t": "Aswan",
+      "b": "Philae, the High Dam and the unfinished obelisk."
+     },
+     {
+      "d": "Day 5",
+      "t": "Disembark",
+      "b": "Breakfast on board, then transfer to the airport or your hotel."
+     }
+    ]
+   },
+   "ar": {
+    "title": "رحلة نيلية من الأقصر إلى أسوان",
+    "dur": "٥ أيام",
+    "blurb": "خمسة أيام على الماء، وكل معبد على بعد خطوات من المرسى.",
+    "highlights": [
+     "نفس الكابينة أربع ليالٍ",
+     "إدفو وكوم أمبو سيرًا",
+     "سطح شمسي بين المزارات",
+     "تنتهي في أسوان لا حيث بدأت"
+    ],
+    "includes": [
+     "إقامة كاملة على الباخرة",
+     "مرشد آثار في كل جولة",
+     "كل تذاكر المعابد",
+     "انتقال من مطار الأقصر"
+    ],
+    "plan": [
+     {
+      "d": "اليوم ١",
+      "t": "الصعود في الأقصر",
+      "b": "الصعود من الظهر، والكرنك ومعبد الأقصر بعد الظهر."
+     },
+     {
+      "d": "اليوم ٢",
+      "t": "البر الغربي والإبحار",
+      "b": "المقابر صباحًا، والباخرة تتحرك بعد الغداء."
+     },
+     {
+      "d": "اليوم ٣",
+      "t": "إدفو وكوم أمبو",
+      "b": "المعبدان على مسافة قصيرة من مكان رسو الباخرة."
+     },
+     {
+      "d": "اليوم ٤",
+      "t": "أسوان",
+      "b": "فيلة والسد العالي والمسلة الناقصة."
+     },
+     {
+      "d": "اليوم ٥",
+      "t": "النزول",
+      "b": "الإفطار على الباخرة ثم الانتقال إلى المطار أو الفندق."
+     }
+    ]
+   }
+  },
+  {
+   "id": "cairo4",
+   "type": "package",
+   "cities": [
+    "cairo",
+    "giza"
+   ],
+   "price": 520,
+   "rating": "4.8",
+   "reviews": 341,
+   "tone": "#E7DBF7",
+   "featured": true,
+   "en": {
+    "title": "Cairo and Giza in four days",
+    "dur": "4 days",
+    "blurb": "The plateau, the new museum, Saqqara and Islamic Cairo, with a guide who is an Egyptologist rather than a driver with a script.",
+    "highlights": [
+     "Giza before the coaches",
+     "Grand Egyptian Museum",
+     "Saqqara and Dahshur",
+     "Khan el-Khalili at night"
+    ],
+    "includes": [
+     "Three nights in Giza or Zamalek",
+     "Guide and air-conditioned vehicle",
+     "All entrance tickets",
+     "Airport transfers"
+    ],
+    "plan": [
+     {
+      "d": "Day 1",
+      "t": "Arrival",
+      "b": "Airport pickup, hotel check-in, evening walk through Khan el-Khalili."
+     },
+     {
+      "d": "Day 2",
+      "t": "The plateau",
+      "b": "Gates at opening, the three pyramids, the Sphinx and a chamber ticket if you want one."
+     },
+     {
+      "d": "Day 3",
+      "t": "Museum and Saqqara",
+      "b": "The Grand Egyptian Museum in the morning, the step pyramid after lunch."
+     },
+     {
+      "d": "Day 4",
+      "t": "Old Cairo, departure",
+      "b": "The Hanging Church and Ben Ezra, then transfer to the airport."
+     }
+    ]
+   },
+   "ar": {
+    "title": "القاهرة والجيزة في أربعة أيام",
+    "dur": "٤ أيام",
+    "blurb": "الهضبة والمتحف الجديد وسقارة والقاهرة الإسلامية، مع مرشد آثار حقيقي لا سائق يحفظ نصًا.",
+    "highlights": [
+     "الجيزة قبل وصول الحافلات",
+     "المتحف المصري الكبير",
+     "سقارة ودهشور",
+     "خان الخليلي ليلًا"
+    ],
+    "includes": [
+     "ثلاث ليالٍ في الجيزة أو الزمالك",
+     "مرشد وسيارة مكيفة",
+     "كل تذاكر الدخول",
+     "انتقالات المطار"
+    ],
+    "plan": [
+     {
+      "d": "اليوم ١",
+      "t": "الوصول",
+      "b": "استقبال من المطار، تسجيل الدخول، وجولة مسائية في خان الخليلي."
+     },
+     {
+      "d": "اليوم ٢",
+      "t": "الهضبة",
+      "b": "الدخول عند الفتح، الأهرامات الثلاثة وأبو الهول، وتذكرة الغرفة الداخلية إن رغبت."
+     },
+     {
+      "d": "اليوم ٣",
+      "t": "المتحف وسقارة",
+      "b": "المتحف المصري الكبير صباحًا، والهرم المدرج بعد الغداء."
+     },
+     {
+      "d": "اليوم ٤",
+      "t": "مصر القديمة والمغادرة",
+      "b": "الكنيسة المعلقة ومعبد بن عزرا، ثم الانتقال إلى المطار."
+     }
+    ]
+   }
+  },
+  {
+   "id": "whitedesert",
+   "type": "package",
+   "cities": [
+    "cairo"
+   ],
+   "price": 180,
+   "rating": "4.9",
+   "reviews": 94,
+   "tone": "#F6DCCB",
+   "en": {
+    "title": "White Desert overnight safari",
+    "dur": "2 days",
+    "blurb": "4x4 from Bahariya, sunset over the chalk formations, camp dinner, sunrise before anyone else arrives.",
+    "highlights": [
+     "Black Desert on the way in",
+     "Crystal Mountain",
+     "Camp under the chalk",
+     "Sunrise with no one there"
+    ],
+    "includes": [
+     "4x4 and desert driver",
+     "All camping equipment",
+     "Dinner and breakfast",
+     "Pickup from Cairo"
+    ],
+    "plan": [
+     {
+      "d": "Day 1",
+      "t": "Cairo to Bahariya",
+      "b": "Early road transfer, lunch in the oasis, into the Black Desert by mid-afternoon."
+     },
+     {
+      "d": "Night",
+      "t": "Camp",
+      "b": "Dinner cooked at the camp, no generator, no light pollution."
+     },
+     {
+      "d": "Day 2",
+      "t": "Sunrise, return",
+      "b": "The formations at first light, then the road back to Cairo by evening."
+     }
+    ]
+   },
+   "ar": {
+    "title": "سفاري الصحراء البيضاء بمبيت",
+    "dur": "يومان",
+    "blurb": "سيارة دفع رباعي من الباويطي، غروب فوق التكوينات الطباشيرية، عشاء في المخيم، وشروق قبل وصول أي أحد.",
+    "highlights": [
+     "الصحراء السوداء في الطريق",
+     "جبل الكريستال",
+     "مبيت تحت التكوينات",
+     "شروق بلا زحام"
+    ],
+    "includes": [
+     "سيارة دفع رباعي وسائق صحراوي",
+     "كل معدات التخييم",
+     "العشاء والإفطار",
+     "الانتقال من القاهرة"
+    ],
+    "plan": [
+     {
+      "d": "اليوم ١",
+      "t": "من القاهرة إلى الواحات",
+      "b": "انتقال مبكر، غداء في الواحة، ودخول الصحراء السوداء بعد الظهر."
+     },
+     {
+      "d": "الليلة",
+      "t": "المخيم",
+      "b": "عشاء يُطهى في المخيم، بلا مولدات ولا تلوث ضوئي."
+     },
+     {
+      "d": "اليوم ٢",
+      "t": "الشروق والعودة",
+      "b": "التكوينات مع أول ضوء، ثم الطريق إلى القاهرة مساءً."
+     }
+    ]
+   }
+  },
+  {
+   "id": "siwa3",
+   "type": "package",
+   "cities": [
+    "siwa"
+   ],
+   "price": 340,
+   "rating": "4.9",
+   "reviews": 61,
+   "tone": "#CFF2ED",
+   "en": {
+    "title": "Siwa Oasis, three days",
+    "dur": "3 days",
+    "blurb": "Salt lakes, the Shali fortress and the Great Sand Sea, eight hours from the coast and worth every one of them.",
+    "highlights": [
+     "Salt pools at Bir Wahed",
+     "Shali fortress at sunset",
+     "Cleopatra spring",
+     "Sandboarding in the Great Sand Sea"
+    ],
+    "includes": [
+     "Two nights in a mudbrick lodge",
+     "All desert transport",
+     "Guide from Siwa",
+     "Breakfast and one dinner"
+    ],
+    "plan": [
+     {
+      "d": "Day 1",
+      "t": "Arrival",
+      "b": "Transfer from Marsa Matrouh or Cairo, afternoon at the Shali ruins."
+     },
+     {
+      "d": "Day 2",
+      "t": "Sand sea",
+      "b": "Fossils, hot spring, sandboarding, sunset over the dunes."
+     },
+     {
+      "d": "Day 3",
+      "t": "Springs, departure",
+      "b": "Cleopatra spring and the salt lakes before the road back."
+     }
+    ]
+   },
+   "ar": {
+    "title": "واحة سيوة، ثلاثة أيام",
+    "dur": "٣ أيام",
+    "blurb": "بحيرات الملح وقلعة شالي وبحر الرمال الأعظم، على بعد ثماني ساعات من الساحل وتستحق كل ساعة منها.",
+    "highlights": [
+     "برك الملح في بئر وحيد",
+     "قلعة شالي عند الغروب",
+     "عين كليوباترا",
+     "التزلج على الرمال"
+    ],
+    "includes": [
+     "ليلتان في نزل من الطوب الطيني",
+     "كل التنقلات الصحراوية",
+     "مرشد من أهل سيوة",
+     "الإفطار وعشاء واحد"
+    ],
+    "plan": [
+     {
+      "d": "اليوم ١",
+      "t": "الوصول",
+      "b": "انتقال من مرسى مطروح أو القاهرة، وبعد الظهر في أطلال شالي."
+     },
+     {
+      "d": "اليوم ٢",
+      "t": "بحر الرمال",
+      "b": "حفريات وعين ساخنة وتزلج على الرمال وغروب فوق الكثبان."
+     },
+     {
+      "d": "اليوم ٣",
+      "t": "العيون والمغادرة",
+      "b": "عين كليوباترا وبحيرات الملح قبل طريق العودة."
+     }
+    ]
+   }
+  },
+  {
+   "id": "abusimbel",
+   "type": "day",
+   "cities": [
+    "aswan"
+   ],
+   "price": 95,
+   "rating": "4.9",
+   "reviews": 487,
+   "tone": "#E4F79B",
+   "en": {
+    "title": "Abu Simbel at dawn, from Aswan",
+    "dur": "12 hours",
+    "blurb": "Hotel pickup at 03:30, three hours south, and the facade with the light still low on it.",
+    "highlights": [
+     "Both temples",
+     "Back in Aswan by lunch",
+     "Air-conditioned vehicle",
+     "Guide at the site"
+    ],
+    "includes": [
+     "Hotel pickup and drop-off",
+     "Entrance tickets",
+     "Egyptologist guide",
+     "Water on board"
+    ],
+    "plan": [
+     {
+      "d": "03:30",
+      "t": "Pickup",
+      "b": "From your Aswan hotel, joining the road convoy south."
+     },
+     {
+      "d": "07:00",
+      "t": "Abu Simbel",
+      "b": "Two hours at the Great Temple and the Temple of Nefertari."
+     },
+     {
+      "d": "13:00",
+      "t": "Back in Aswan",
+      "b": "Dropped at your hotel with the afternoon free."
+     }
+    ]
+   },
+   "ar": {
+    "title": "أبو سمبل عند الفجر، من أسوان",
+    "dur": "١٢ ساعة",
+    "blurb": "استقبال من الفندق ٣:٣٠ فجرًا، ثلاث ساعات جنوبًا، والواجهة والضوء ما زال منخفضًا عليها.",
+    "highlights": [
+     "المعبدان",
+     "العودة إلى أسوان قبل الغداء",
+     "سيارة مكيفة",
+     "مرشد في الموقع"
+    ],
+    "includes": [
+     "انتقال من وإلى الفندق",
+     "تذاكر الدخول",
+     "مرشد آثار",
+     "مياه داخل السيارة"
+    ],
+    "plan": [
+     {
+      "d": "٣:٣٠",
+      "t": "الانطلاق",
+      "b": "من فندقك في أسوان مع القافلة المتجهة جنوبًا."
+     },
+     {
+      "d": "٧:٠٠",
+      "t": "أبو سمبل",
+      "b": "ساعتان في المعبد الكبير ومعبد نفرتاري."
+     },
+     {
+      "d": "١:٠٠",
+      "t": "العودة",
+      "b": "التوصيل إلى الفندق وبقية اليوم حرة."
+     }
+    ]
+   }
+  },
+  {
+   "id": "giftun",
+   "type": "day",
+   "cities": [
+    "hurghada"
+   ],
+   "price": 42,
+   "rating": "4.8",
+   "reviews": 642,
+   "tone": "#CFF2ED",
+   "featured": true,
+   "en": {
+    "title": "Giftun Island snorkelling day",
+    "dur": "8 hours",
+    "blurb": "Hotel pickup, two reef stops, lunch on board, back by 17:00. Gear and marine park fees included.",
+    "highlights": [
+     "Two separate reefs",
+     "Lunch cooked on board",
+     "Marine park fee paid",
+     "Maximum 18 people"
+    ],
+    "includes": [
+     "Hotel pickup and drop-off",
+     "Mask, snorkel and fins",
+     "Lunch and soft drinks",
+     "Marine park fees"
+    ],
+    "plan": [
+     {
+      "d": "08:00",
+      "t": "Pickup",
+      "b": "From your Hurghada or Makadi hotel to the marina."
+     },
+     {
+      "d": "10:30",
+      "t": "First reef",
+      "b": "Ninety minutes in the water with a guide in the group."
+     },
+     {
+      "d": "17:00",
+      "t": "Back at the hotel",
+      "b": "Second stop and lunch before the return."
+     }
+    ]
+   },
+   "ar": {
+    "title": "يوم غطس في جزيرة الجفتون",
+    "dur": "٨ ساعات",
+    "blurb": "استقبال من الفندق، محطتان على الشعاب، غداء على المركب، والعودة قبل الخامسة. المعدات ورسوم المحمية مشمولة.",
+    "highlights": [
+     "شعبتان منفصلتان",
+     "غداء يُطهى على المركب",
+     "رسوم المحمية مدفوعة",
+     "العدد الأقصى ١٨ شخصًا"
+    ],
+    "includes": [
+     "انتقال من وإلى الفندق",
+     "قناع وأنبوب وزعانف",
+     "الغداء والمشروبات",
+     "رسوم المحمية البحرية"
+    ],
+    "plan": [
+     {
+      "d": "٨:٠٠",
+      "t": "الانطلاق",
+      "b": "من فندقك في الغردقة أو مكادي إلى المارينا."
+     },
+     {
+      "d": "١٠:٣٠",
+      "t": "الشعبة الأولى",
+      "b": "تسعون دقيقة في الماء مع مرشد داخل المجموعة."
+     },
+     {
+      "d": "١٧:٠٠",
+      "t": "العودة",
+      "b": "محطة ثانية وغداء قبل الرجوع."
+     }
+    ]
+   }
+  },
+  {
+   "id": "rasmohammed",
+   "type": "day",
+   "cities": [
+    "sharm"
+   ],
+   "price": 58,
+   "rating": "4.8",
+   "reviews": 233,
+   "tone": "#D8E4F5",
+   "en": {
+    "title": "Ras Mohammed diving day",
+    "dur": "9 hours",
+    "blurb": "Two dives inside the national park with a divemaster who works these sites every week.",
+    "highlights": [
+     "Shark and Yolanda reef",
+     "Two guided dives",
+     "Certified divers only",
+     "Nitrox on request"
+    ],
+    "includes": [
+     "Tanks, weights and guide",
+     "Park fees",
+     "Lunch on board",
+     "Hotel transfer"
+    ],
+    "plan": [
+     {
+      "d": "07:30",
+      "t": "Pickup",
+      "b": "From Naama Bay or Nabq to the harbour."
+     },
+     {
+      "d": "10:00",
+      "t": "First dive",
+      "b": "Shark reef wall, forty-five minutes."
+     },
+     {
+      "d": "16:30",
+      "t": "Back ashore",
+      "b": "Second dive and lunch before the return."
+     }
+    ]
+   },
+   "ar": {
+    "title": "يوم غوص في رأس محمد",
+    "dur": "٩ ساعات",
+    "blurb": "غوصتان داخل المحمية مع مرشد غوص يعمل في هذه المواقع كل أسبوع.",
+    "highlights": [
+     "شعاب شارك ويولاندا",
+     "غوصتان بمرافقة مرشد",
+     "للغواصين المرخصين فقط",
+     "نيتروكس عند الطلب"
+    ],
+    "includes": [
+     "الاسطوانات والأوزان والمرشد",
+     "رسوم المحمية",
+     "غداء على المركب",
+     "انتقال من الفندق"
+    ],
+    "plan": [
+     {
+      "d": "٧:٣٠",
+      "t": "الانطلاق",
+      "b": "من خليج نعمة أو نبق إلى الميناء."
+     },
+     {
+      "d": "١٠:٠٠",
+      "t": "الغوصة الأولى",
+      "b": "جدار شعاب شارك، خمس وأربعون دقيقة."
+     },
+     {
+      "d": "١٦:٣٠",
+      "t": "العودة",
+      "b": "الغوصة الثانية والغداء قبل الرجوع."
+     }
+    ]
+   }
+  },
+  {
+   "id": "marsa",
+   "type": "day",
+   "cities": [
+    "marsa"
+   ],
+   "price": 48,
+   "rating": "4.9",
+   "reviews": 207,
+   "tone": "#E7DBF7",
+   "en": {
+    "title": "Dolphin House reef day, Marsa Alam",
+    "dur": "8 hours",
+    "blurb": "Samadai reef, where the spinner dolphins rest in the lagoon and boats keep their distance by law.",
+    "highlights": [
+     "Samadai lagoon",
+     "Snorkel zone only, no chasing",
+     "Two reef stops",
+     "Small boat"
+    ],
+    "includes": [
+     "Hotel pickup",
+     "Gear and guide",
+     "Lunch on board",
+     "Reserve fees"
+    ],
+    "plan": [
+     {
+      "d": "07:00",
+      "t": "Pickup",
+      "b": "From Marsa Alam or Port Ghalib hotels."
+     },
+     {
+      "d": "09:30",
+      "t": "Samadai",
+      "b": "Snorkelling in the permitted zone, dolphins on their own terms."
+     },
+     {
+      "d": "16:00",
+      "t": "Back at the hotel",
+      "b": "Second reef and lunch on the way in."
+     }
+    ]
+   },
+   "ar": {
+    "title": "يوم بيت الدلافين، مرسى علم",
+    "dur": "٨ ساعات",
+    "blurb": "شعاب سماداي، حيث ترتاح الدلافين الدوّارة في البحيرة وتلتزم المراكب بمسافة يحددها القانون.",
+    "highlights": [
+     "بحيرة سماداي",
+     "منطقة سنوركل فقط دون مطاردة",
+     "محطتان على الشعاب",
+     "مركب صغير"
+    ],
+    "includes": [
+     "استقبال من الفندق",
+     "المعدات والمرشد",
+     "غداء على المركب",
+     "رسوم المحمية"
+    ],
+    "plan": [
+     {
+      "d": "٧:٠٠",
+      "t": "الانطلاق",
+      "b": "من فنادق مرسى علم أو بورت غالب."
+     },
+     {
+      "d": "٩:٣٠",
+      "t": "سماداي",
+      "b": "غطس في المنطقة المسموح بها، والدلافين تقترب وقتما تشاء."
+     },
+     {
+      "d": "١٦:٠٠",
+      "t": "العودة",
+      "b": "شعبة ثانية وغداء في طريق الرجوع."
+     }
+    ]
+   }
+  },
+  {
+   "id": "dahabday",
+   "type": "day",
+   "cities": [
+    "dahab"
+   ],
+   "price": 40,
+   "rating": "4.8",
+   "reviews": 154,
+   "tone": "#E4F79B",
+   "en": {
+    "title": "Blue Hole and Abu Galum, Dahab",
+    "dur": "8 hours",
+    "blurb": "Snorkel the rim of the Blue Hole, then camel along the coast to a Bedouin camp for lunch.",
+    "highlights": [
+     "Blue Hole rim",
+     "Camel to Abu Galum",
+     "Lunch at the camp",
+     "Back before sunset"
+    ],
+    "includes": [
+     "Transfer from Dahab or Sharm",
+     "Snorkel gear",
+     "Camel ride",
+     "Lunch"
+    ],
+    "plan": [
+     {
+      "d": "08:30",
+      "t": "Pickup",
+      "b": "From your Dahab hotel, or 90 minutes earlier from Sharm."
+     },
+     {
+      "d": "10:00",
+      "t": "Blue Hole",
+      "b": "Snorkelling the rim, which is the part worth seeing anyway."
+     },
+     {
+      "d": "16:30",
+      "t": "Return",
+      "b": "Camel back along the coast after lunch at the camp."
+     }
+    ]
+   },
+   "ar": {
+    "title": "البلو هول وأبو جالوم، دهب",
+    "dur": "٨ ساعات",
+    "blurb": "غطس على حافة البلو هول، ثم رحلة بالجمال على الساحل إلى مخيم بدوي للغداء.",
+    "highlights": [
+     "حافة البلو هول",
+     "جمال إلى أبو جالوم",
+     "غداء في المخيم",
+     "العودة قبل الغروب"
+    ],
+    "includes": [
+     "انتقال من دهب أو شرم",
+     "معدات الغطس",
+     "ركوب الجمال",
+     "الغداء"
+    ],
+    "plan": [
+     {
+      "d": "٨:٣٠",
+      "t": "الانطلاق",
+      "b": "من فندقك في دهب، أو قبلها بساعة ونصف من شرم."
+     },
+     {
+      "d": "١٠:٠٠",
+      "t": "البلو هول",
+      "b": "غطس على الحافة، وهي الجزء الذي يستحق المشاهدة فعلًا."
+     },
+     {
+      "d": "١٦:٣٠",
+      "t": "العودة",
+      "b": "العودة بالجمال على الساحل بعد الغداء في المخيم."
+     }
+    ]
+   }
+  },
+  {
+   "id": "alexday",
+   "type": "route",
+   "from": "cairo",
+   "to": "alex",
+   "cities": [
+    "cairo",
+    "alex"
+   ],
+   "price": 75,
+   "rating": "4.7",
+   "reviews": 188,
+   "tone": "#F6DCCB",
+   "en": {
+    "title": "Alexandria in a day, from Cairo",
+    "dur": "13 hours",
+    "blurb": "Down the desert road at dawn, the catacombs, the library and a fish lunch on the corniche.",
+    "highlights": [
+     "Kom el-Shoqafa catacombs",
+     "Qaitbay citadel",
+     "Bibliotheca Alexandrina",
+     "Seafood on the corniche"
+    ],
+    "includes": [
+     "Private car and driver",
+     "Egyptologist guide",
+     "All entrance tickets",
+     "Cairo hotel pickup"
+    ],
+    "plan": [
+     {
+      "d": "06:00",
+      "t": "Leave Cairo",
+      "b": "Desert road, arriving on the coast around 09:30."
+     },
+     {
+      "d": "10:00",
+      "t": "The city",
+      "b": "Catacombs, Pompey's Pillar, the citadel and the library."
+     },
+     {
+      "d": "19:00",
+      "t": "Back in Cairo",
+      "b": "Returning after lunch on the corniche."
+     }
+    ]
+   },
+   "ar": {
+    "title": "الإسكندرية في يوم، من القاهرة",
+    "dur": "١٣ ساعة",
+    "blurb": "الطريق الصحراوي عند الفجر، ثم الكتاكومب والمكتبة وغداء سمك على الكورنيش.",
+    "highlights": [
+     "مقابر كوم الشقافة",
+     "قلعة قايتباي",
+     "مكتبة الإسكندرية",
+     "أسماك على الكورنيش"
+    ],
+    "includes": [
+     "سيارة خاصة وسائق",
+     "مرشد آثار",
+     "كل تذاكر الدخول",
+     "استقبال من فندق القاهرة"
+    ],
+    "plan": [
+     {
+      "d": "٦:٠٠",
+      "t": "المغادرة من القاهرة",
+      "b": "الطريق الصحراوي، والوصول إلى الساحل نحو ٩:٣٠."
+     },
+     {
+      "d": "١٠:٠٠",
+      "t": "المدينة",
+      "b": "الكتاكومب وعمود السواري والقلعة والمكتبة."
+     },
+     {
+      "d": "١٩:٠٠",
+      "t": "العودة",
+      "b": "الرجوع إلى القاهرة بعد الغداء على الكورنيش."
+     }
+    ]
+   }
+  }
+ ],
+ "places": [
+  {
+   "id": "pyramids",
+   "city": "giza",
+   "hours": "3 hrs",
+   "open": "08:00 – 17:00",
+   "en": {
+    "name": "Pyramids of Giza",
+    "kicker": "Old Kingdom · 2560 BC",
+    "body": "Three pyramids, six queens’ pyramids and the Sphinx on one plateau at the edge of the city. Khufu’s is the only one you can go inside, and the interior is a hot, low climb rather than a walk.",
+    "tip": "Go at opening. The panorama point is a five-minute drive west of the ticket gate."
+   },
+   "ar": {
+    "name": "أهرامات الجيزة",
+    "kicker": "الدولة القديمة · ٢٥٦٠ ق.م",
+    "body": "ثلاثة أهرامات وستة أهرامات للملكات وأبو الهول على هضبة واحدة عند حدود المدينة. هرم خوفو هو الوحيد الذي يمكن دخوله، والداخل صعود منخفض حار لا مجرد تجوّل.",
+    "tip": "اذهب عند الافتتاح. نقطة المنظر البانورامي على خمس دقائق بالسيارة غربًا من بوابة التذاكر."
+   }
+  },
+  {
+   "id": "gem",
+   "city": "giza",
+   "hours": "4 hrs",
+   "open": "09:00 – 18:00",
+   "en": {
+    "name": "Grand Egyptian Museum",
+    "kicker": "Opened 2025 · 50,000 objects",
+    "body": "The largest archaeological museum built for a single civilisation. Tutankhamun’s complete burial assemblage is here, over 5,000 pieces shown together for the first time since 1922.",
+    "tip": "The hanging obelisk and the grand staircase are free to see from the atrium."
+   },
+   "ar": {
+    "name": "المتحف المصري الكبير",
+    "kicker": "افتُتح ٢٠٢٥ · ٥٠٠٠٠ قطعة",
+    "body": "أكبر متحف أثري بُني لحضارة واحدة. مقتنيات توت عنخ آمون كاملة هنا، أكثر من ٥٠٠٠ قطعة تُعرض مجتمعة لأول مرة منذ ١٩٢٢.",
+    "tip": "المسلة المعلقة والسلم العظيم يمكن رؤيتهما من البهو دون تذكرة."
+   }
+  },
+  {
+   "id": "khanelkhalili",
+   "city": "cairo",
+   "hours": "2 hrs",
+   "open": "Daily until late",
+   "en": {
+    "name": "Khan el-Khalili",
+    "kicker": "Fatimid Cairo · 14th century",
+    "body": "A working market, not a museum: coppersmiths, perfume houses and a coffee house that has been open since 1773. The lanes behind the main run are where the craftsmen still work.",
+    "tip": "Evening is better than afternoon. Prices open high and are expected to be discussed."
+   },
+   "ar": {
+    "name": "خان الخليلي",
+    "kicker": "القاهرة الفاطمية · القرن الرابع عشر",
+    "body": "سوق يعمل فعلًا لا متحفًا: نحّاسون وبيوت عطور ومقهى مفتوح منذ ١٧٧٣. الحارات خلف الممر الرئيسي هي حيث ما زال الصنّاع يعملون.",
+    "tip": "المساء أفضل من العصر. الأسعار تبدأ مرتفعة والنقاش متوقّع."
+   }
+  },
+  {
+   "id": "citadel",
+   "city": "cairo",
+   "hours": "2.5 hrs",
+   "open": "09:00 – 17:00",
+   "en": {
+    "name": "Citadel and Muhammad Ali Mosque",
+    "kicker": "Ayyubid · 1176",
+    "body": "Saladin’s fortress on the Mokattam spur, held by every ruler of Egypt for seven hundred years. The alabaster mosque inside it dates from the 1830s and looks over the whole city.",
+    "tip": "The clearest view of the pyramids from central Cairo is from the eastern terrace."
+   },
+   "ar": {
+    "name": "القلعة ومسجد محمد علي",
+    "kicker": "أيوبية · ١١٧٦",
+    "body": "قلعة صلاح الدين على مقطم، حكمها كل حاكم لمصر سبعة قرون. مسجد الألبستر داخلها من ثلاثينيات القرن التاسع عشر ويطل على المدينة كلها.",
+    "tip": "أوضح مشهد للأهرامات من وسط القاهرة يكون من الشرفة الشرقية."
+   }
+  },
+  {
+   "id": "karnak",
+   "city": "luxor",
+   "hours": "3 hrs",
+   "open": "06:00 – 17:30",
+   "en": {
+    "name": "Karnak Temple",
+    "kicker": "Built over 2,000 years",
+    "body": "The largest religious building ever raised. The Hypostyle Hall alone holds 134 columns, the tallest of them twenty-four metres, and thirty pharaohs added to the site in turn.",
+    "tip": "Early morning light comes through the hall from the east, which is the shot everyone wants."
+   },
+   "ar": {
+    "name": "معبد الكرنك",
+    "kicker": "بُني على ألفي عام",
+    "body": "أكبر بناء ديني أُقيم على الأرض. قاعة الأعمدة وحدها بها ١٣٤ عمودًا أطولها أربعة وعشرون مترًا، وثلاثون فرعونًا أضافوا إلى الموقع بالتوالي.",
+    "tip": "ضوء الصباح الباكر يدخل القاعة من الشرق، وهي الصورة التي يريدها الجميع."
+   }
+  },
+  {
+   "id": "kings",
+   "city": "luxor",
+   "hours": "3 hrs",
+   "open": "06:00 – 17:00",
+   "en": {
+    "name": "Valley of the Kings",
+    "kicker": "63 tombs · New Kingdom",
+    "body": "Sixty-three tombs cut into limestone across the river from Luxor. The standard ticket admits you to three; Seti I and Tutankhamun are priced separately and Seti I is the finest painted tomb in Egypt.",
+    "tip": "Take the west bank before 08:00 — by ten the valley holds heat like an oven."
+   },
+   "ar": {
+    "name": "وادي الملوك",
+    "kicker": "٦٣ مقبرة · الدولة الحديثة",
+    "body": "ثلاث وستون مقبرة محفورة في الحجر الجيري عبر النهر من الأقصر. التذكرة العادية تدخلك ثلاثًا؛ سيتي الأول وتوت عنخ آمون بتذاكر منفصلة، ومقبرة سيتي الأول أجمل مقبرة مرسومة في مصر.",
+    "tip": "اعبر إلى الضفة الغربية قبل الثامنة — بحلول العاشرة يحتفظ الوادي بالحرارة كالفرن."
+   }
+  },
+  {
+   "id": "philae",
+   "city": "aswan",
+   "hours": "2.5 hrs",
+   "open": "07:00 – 16:00",
+   "en": {
+    "name": "Philae Temple",
+    "kicker": "Ptolemaic · moved 1980",
+    "body": "A temple to Isis that was cut into 40,000 blocks and rebuilt on higher ground when Lake Nasser rose. You reach it by motorboat, which is half of why it is memorable.",
+    "tip": "The last boats back leave around four. Confirm the return with your boatman before landing."
+   },
+   "ar": {
+    "name": "معبد فيلة",
+    "kicker": "بطلمي · نُقل ١٩٨٠",
+    "body": "معبد لإيزيس قُطع إلى ٤٠٠٠٠ كتلة وأُعيد بناؤه على أرض أعلى عندما ارتفعت بحيرة ناصر. تصل إليه بقارب، وهذا نصف سبب بقائه في الذاكرة.",
+    "tip": "آخر القوارب تعود نحو الرابعة. أكّد موعد العودة مع القارب قبل النزول."
+   }
+  },
+  {
+   "id": "abusimbel",
+   "city": "aswan",
+   "hours": "2 hrs",
+   "open": "05:00 – 18:00",
+   "en": {
+    "name": "Abu Simbel",
+    "kicker": "Ramesses II · 1264 BC",
+    "body": "Two rock temples with four twenty-metre colossi at the front, relocated block by block in the 1960s. Twice a year the sun reaches the inner sanctuary and lights three of the four seated gods.",
+    "tip": "Convoys leave Aswan around 04:00. Flying in gives you an hour on site and back by lunch."
+   },
+   "ar": {
+    "name": "أبو سمبل",
+    "kicker": "رمسيس الثاني · ١٢٦٤ ق.م",
+    "body": "معبدان محفوران في الصخر بأربعة تماثيل ضخمة بعشرين مترًا في الواجهة، نُقلا كتلة كتلة في الستينيات. مرتين في العام تصل الشمس إلى قدس الأقداس فتضيء ثلاثة من الأربعة الجالسين.",
+    "tip": "القوافل تنطلق من أسوان نحو الرابعة فجرًا. الطيران يمنحك ساعة في الموقع وعودة قبل الغداء."
+   }
+  },
+  {
+   "id": "giftun",
+   "city": "hurghada",
+   "hours": "Full day",
+   "open": "Boats 08:00",
+   "en": {
+    "name": "Giftun Island reefs",
+    "kicker": "Red Sea National Park",
+    "body": "Fringing reef in ten metres of water with visibility that regularly passes thirty. The island itself is protected, so the day is spent on the boat and in the water rather than on the sand.",
+    "tip": "Pick a wooden day boat over a large catamaran; fewer people in the water at each stop."
+   },
+   "ar": {
+    "name": "شعاب جزيرة الجفتون",
+    "kicker": "محمية البحر الأحمر",
+    "body": "شعاب حاجزة في عشرة أمتار من الماء بمدى رؤية يتجاوز الثلاثين بانتظام. الجزيرة نفسها محمية، فاليوم يمضي على القارب وفي الماء لا على الرمل.",
+    "tip": "اختر قاربًا خشبيًا يوميًا لا كاتاماران كبيرًا؛ عدد أقل في الماء عند كل محطة."
+   }
+  },
+  {
+   "id": "rasmohammed",
+   "city": "sharm",
+   "hours": "Full day",
+   "open": "Park 08:00 – 17:00",
+   "en": {
+    "name": "Ras Mohammed",
+    "kicker": "National park · 1983",
+    "body": "The tip of Sinai, where the Gulfs of Suez and Aqaba meet and the current pushes nutrients over the wall. Shark and Yolanda reefs are the reason divers plan trips around this park.",
+    "tip": "Mangrove channel and the Hidden Bay are worth the drive even if you do not dive."
+   },
+   "ar": {
+    "name": "رأس محمد",
+    "kicker": "محمية طبيعية · ١٩٨٣",
+    "body": "طرف سيناء، حيث يلتقي خليجا السويس والعقبة ويدفع التيار الغذاء فوق الجدار. شعاب شارك ويولاندا هي سبب تخطيط الغواصين لرحلاتهم حول هذه المحمية.",
+    "tip": "قناة المانجروف والخليج المخفي تستحقان الطريق حتى إن لم تغُص."
+   }
+  },
+  {
+   "id": "bibliotheca",
+   "city": "alex",
+   "hours": "2 hrs",
+   "open": "10:00 – 19:00",
+   "en": {
+    "name": "Bibliotheca Alexandrina",
+    "kicker": "Opened 2002",
+    "body": "A disc of grey Aswan granite tilted towards the sea, carved with characters from every writing system in use. Eleven cascading floors, four museums and a reading room that seats two thousand.",
+    "tip": "The antiquities museum in the basement is included and usually empty."
+   },
+   "ar": {
+    "name": "مكتبة الإسكندرية",
+    "kicker": "افتُتحت ٢٠٠٢",
+    "body": "قرص من جرانيت أسوان الرمادي مائل نحو البحر، منقوش بحروف من كل نظام كتابة مستخدم. أحد عشر طابقًا متدرجًا وأربعة متاحف وقاعة قراءة تتسع لألفين.",
+    "tip": "متحف الآثار في الطابق السفلي مشمول بالتذكرة وعادة ما يكون خاليًا."
+   }
+  },
+  {
+   "id": "siwaoasis",
+   "city": "siwa",
+   "hours": "2 days",
+   "open": "Year round",
+   "en": {
+    "name": "Shali and the salt lakes",
+    "kicker": "Oasis · 13th century fortress",
+    "body": "A mud-brick fortress town melting slowly back into the ground, surrounded by salt lakes so dense you float without effort. Eight hours from Cairo and the quietest place in Egypt.",
+    "tip": "Stay for sunset at Fatnas Island; the drive back is dark and slow, so plan on it."
+   },
+   "ar": {
+    "name": "شالي والبحيرات المالحة",
+    "kicker": "واحة · قلعة من القرن الثالث عشر",
+    "body": "مدينة قلعة من الطوب اللبن تعود ببطء إلى الأرض، تحيط بها بحيرات مالحة كثيفة تطفو فيها دون جهد. ثماني ساعات من القاهرة وأهدأ مكان في مصر.",
+    "tip": "ابقَ لغروب الشمس في جزيرة فطناس؛ طريق العودة مظلم وبطيء فاحسب له."
+   }
+  },
+  {
+   "id": "bluehole",
+   "city": "dahab",
+   "hours": "Half day",
+   "open": "Daily",
+   "en": {
+    "name": "The Blue Hole",
+    "kicker": "Sinai coast · 100 m deep",
+    "body": "A submerged sinkhole a few metres from the shore road, ringed by reef at six metres. Snorkelling the rim is calm and shallow; the depth beyond it is for technical divers only.",
+    "tip": "Snorkel the Bells side in the morning, then eat at the shacks above the bay."
+   },
+   "ar": {
+    "name": "البلو هول",
+    "kicker": "ساحل سيناء · ١٠٠ متر عمقًا",
+    "body": "حوض غائر على أمتار من طريق الساحل، تحيط به الشعاب عند ستة أمتار. الغطس السطحي على الحافة هادئ وضحل؛ العمق بعدها للغواصين الفنيين فقط.",
+    "tip": "اغطس عند جهة البِلز صباحًا ثم تناول الطعام في الأكشاك أعلى الخليج."
+   }
+  }
+ ],
+ "stopNotes": {
+  "eg11": {
+   "en": [
+    {
+     "time": "07:40",
+     "dur": "2 days",
+     "note": "Giza is loud, hot and completely unbothered by you — which is exactly why arriving at opening, before the coach parties, changes the whole thing."
+    },
+    {
+     "time": "09:15",
+     "dur": "1 day",
+     "note": "Karnak is not a temple so much as a city of them, built over two thousand years. The Hypostyle Hall at five in the afternoon turns orange and empties out."
+    },
+    {
+     "time": "06:00",
+     "dur": "3 days",
+     "note": "The stretch between Luxor and Aswan is the only part of Egypt still best seen from the water. Villages, sugar cane, and no road noise."
+    },
+    {
+     "time": "04:00",
+     "dur": "1 day",
+     "note": "Ramesses had four copies of himself carved eighteen metres high facing the sunrise, then the whole mountain was cut up and moved in the sixties. Both facts are visible at once."
+    },
+    {
+     "time": "11:00",
+     "dur": "3 days",
+     "note": "Hurghada is the decompression. Reef in the morning, nothing scheduled after that, and the Red Sea is twenty-six degrees most of the year."
+    },
+    {
+     "time": "—",
+     "dur": "3 hrs",
+     "note": "A quiet handover at the airport. Your guide waits until you are through security."
+    }
+   ],
+   "ar": [
+    {
+     "time": "٧:٤٠",
+     "dur": "يومان",
+     "note": "الجيزة صاخبة وحارة ولا تعبأ بك إطلاقًا — ولهذا فإن الوصول عند الفتح، قبل حافلات المجموعات، يغيّر التجربة كلها."
+    },
+    {
+     "time": "٩:١٥",
+     "dur": "يوم",
+     "note": "الكرنك ليس معبدًا بل مدينة من المعابد بُنيت على مدى ألفي عام. وقاعة الأعمدة في الخامسة عصرًا تتحول إلى برتقالي وتخلو من الزحام."
+    },
+    {
+     "time": "٦:٠٠",
+     "dur": "٣ أيام",
+     "note": "المسافة بين الأقصر وأسوان هي الجزء الوحيد من مصر الذي ما زال يُرى من الماء أفضل. قرى وقصب سكر وبلا ضجيج طرق."
+    },
+    {
+     "time": "٤:٠٠",
+     "dur": "يوم",
+     "note": "نحت رمسيس أربع نسخ من نفسه بارتفاع ثمانية عشر مترًا تواجه الشروق، ثم قُطع الجبل كله ونُقل في الستينيات. والحقيقتان مرئيتان معًا."
+    },
+    {
+     "time": "١١:٠٠",
+     "dur": "٣ أيام",
+     "note": "الغردقة هي فترة الاسترخاء. شعاب صباحًا، ولا شيء مجدول بعدها، والبحر الأحمر عند ست وعشرين درجة معظم العام."
+    },
+    {
+     "time": "—",
+     "dur": "٣ ساعات",
+     "note": "توديع هادئ في المطار. مرشدك ينتظر حتى تعبر بوابة الأمن."
+    }
+   ]
+  },
+  "luxaswan5": {
+   "en": [
+    {
+     "time": "16:00",
+     "dur": "2 hrs",
+     "note": "Entering Karnak an hour before closing means the Hypostyle Hall to yourselves, with the light coming in sideways through the clerestory."
+    },
+    {
+     "time": "06:30",
+     "dur": "5 hrs",
+     "note": "The west bank was where the dead lived. Three tombs are included and your guide will tell you which three are open and worth it that week."
+    },
+    {
+     "time": "08:00",
+     "dur": "6 hrs",
+     "note": "Edfu is the best-preserved temple in Egypt and the quietest stop of the day if you arrive before eleven. Kom Ombo sits right on the river bend."
+    },
+    {
+     "time": "04:00",
+     "dur": "9 hrs",
+     "note": "Abu Simbel first, then Philae — a temple on an island that was also moved, stone by stone, when the dam went in."
+    },
+    {
+     "time": "—",
+     "dur": "1 hr",
+     "note": "Transfer with enough margin that a delayed convoy never becomes a missed flight."
+    }
+   ],
+   "ar": [
+    {
+     "time": "١٦:٠٠",
+     "dur": "ساعتان",
+     "note": "دخول الكرنك قبل الإغلاق بساعة يعني قاعة الأعمدة لكم وحدكم، والضوء يدخل جانبيًا من النوافذ العلوية."
+    },
+    {
+     "time": "٦:٣٠",
+     "dur": "٥ ساعات",
+     "note": "البر الغربي هو حيث سكن الموتى. ثلاث مقابر مشمولة، ومرشدك سيخبرك أيها مفتوح ويستحق تلك الأسبوع."
+    },
+    {
+     "time": "٨:٠٠",
+     "dur": "٦ ساعات",
+     "note": "إدفو أفضل معبد محفوظ في مصر وأهدأ محطة في اليوم إن وصلت قبل الحادية عشرة. وكوم أمبو يقف على منعطف النهر مباشرة."
+    },
+    {
+     "time": "٤:٠٠",
+     "dur": "٩ ساعات",
+     "note": "أبو سمبل أولًا ثم فيلة — معبد على جزيرة نُقل هو الآخر حجرًا حجرًا عند بناء السد."
+    },
+    {
+     "time": "—",
+     "dur": "ساعة",
+     "note": "انتقال بهامش وقت يكفي حتى لا تتحول قافلة متأخرة إلى رحلة فائتة."
+    }
+   ]
+  },
+  "cruise": {
+   "en": [
+    {
+     "time": "12:00",
+     "dur": "6 hrs",
+     "note": "Embarkation is the easy part. Luxor Temple after dark is lit from below and takes forty minutes."
+    },
+    {
+     "time": "06:30",
+     "dur": "1 day",
+     "note": "Tombs in the cool of the morning, then the engine starts and the bank begins moving past the sun deck."
+    },
+    {
+     "time": "08:00",
+     "dur": "1 day",
+     "note": "Both temples are a short walk from where the boat ties up. No coach, no transfer, no waiting in a car park."
+    },
+    {
+     "time": "09:00",
+     "dur": "1 day",
+     "note": "Aswan is where the Nile stops being agricultural and starts being granite. Philae, the dam, and the obelisk still lying in its quarry."
+    },
+    {
+     "time": "08:00",
+     "dur": "1 hr",
+     "note": "Breakfast on board while the boat is still tied up, which is the calmest half hour of the trip."
+    }
+   ],
+   "ar": [
+    {
+     "time": "١٢:٠٠",
+     "dur": "٦ ساعات",
+     "note": "الصعود هو الجزء السهل. ومعبد الأقصر بعد المغرب مُضاء من أسفل ويستغرق أربعين دقيقة."
+    },
+    {
+     "time": "٦:٣٠",
+     "dur": "يوم",
+     "note": "المقابر في برودة الصباح، ثم يبدأ المحرك ويبدأ الشاطئ في المرور أمام السطح الشمسي."
+    },
+    {
+     "time": "٨:٠٠",
+     "dur": "يوم",
+     "note": "المعبدان على مسافة قصيرة من مرسى الباخرة. بلا حافلة ولا انتقال ولا انتظار في موقف."
+    },
+    {
+     "time": "٩:٠٠",
+     "dur": "يوم",
+     "note": "أسوان حيث يتوقف النيل عن كونه زراعيًا ويصير جرانيتًا. فيلة والسد والمسلة ما زالت راقدة في محجرها."
+    },
+    {
+     "time": "٨:٠٠",
+     "dur": "ساعة",
+     "note": "إفطار على الباخرة وهي ما زالت راسية، وهو أهدأ نصف ساعة في الرحلة."
+    }
+   ]
+  },
+  "cairo4": {
+   "en": [
+    {
+     "time": "—",
+     "dur": "3 hrs",
+     "note": "Khan el-Khalili after dark is a working market first and a tourist stop second. Coffee at El Fishawy has been served continuously since 1797."
+    },
+    {
+     "time": "08:00",
+     "dur": "5 hrs",
+     "note": "Khufu is the only one of the seven wonders still standing, and it was already two thousand years old when Cleopatra was born."
+    },
+    {
+     "time": "09:00",
+     "dur": "6 hrs",
+     "note": "The Grand Egyptian Museum holds the complete Tutankhamun collection for the first time. Saqqara after lunch is where pyramid-building was invented and got it wrong twice first."
+    },
+    {
+     "time": "09:30",
+     "dur": "3 hrs",
+     "note": "Coptic Cairo is six streets of churches and a synagogue stacked on Roman foundations, and it is quiet in a way the rest of the city never is."
+    }
+   ],
+   "ar": [
+    {
+     "time": "—",
+     "dur": "٣ ساعات",
+     "note": "خان الخليلي بعد المغرب سوق عامل أولًا ومزار سياحي ثانيًا. والقهوة في الفيشاوي تُقدَّم بلا انقطاع منذ ١٧٩٧."
+    },
+    {
+     "time": "٨:٠٠",
+     "dur": "٥ ساعات",
+     "note": "خوفو هو الوحيد الباقي من عجائب الدنيا السبع، وكان عمره ألفي عام حين وُلدت كليوباترا."
+    },
+    {
+     "time": "٩:٠٠",
+     "dur": "٦ ساعات",
+     "note": "المتحف المصري الكبير يضم مجموعة توت عنخ آمون كاملة لأول مرة. وسقارة بعد الغداء حيث اختُرع بناء الأهرامات بعد محاولتين فاشلتين."
+    },
+    {
+     "time": "٩:٣٠",
+     "dur": "٣ ساعات",
+     "note": "مصر القديمة ستة شوارع من الكنائس ومعبد يهودي فوق أساسات رومانية، وهي هادئة على نحو لا تعرفه بقية المدينة."
+    }
+   ]
+  },
+  "whitedesert": {
+   "en": [
+    {
+     "time": "06:00",
+     "dur": "8 hrs",
+     "note": "The Black Desert is volcanic gravel over orange sand and looks like a photographic negative of everything around it."
+    },
+    {
+     "time": "18:30",
+     "dur": "overnight",
+     "note": "The chalk formations were carved by wind out of an ancient seabed. At night with no generator running you can hear the sand move."
+    },
+    {
+     "time": "05:40",
+     "dur": "8 hrs",
+     "note": "First light hits the formations from the side and they go from white to pink for about twenty minutes."
+    }
+   ],
+   "ar": [
+    {
+     "time": "٦:٠٠",
+     "dur": "٨ ساعات",
+     "note": "الصحراء السوداء حصى بركاني فوق رمل برتقالي، وتبدو كالنيغاتيف الفوتوغرافي لكل ما حولها."
+    },
+    {
+     "time": "١٨:٣٠",
+     "dur": "مبيت",
+     "note": "نحتت الرياح التكوينات الطباشيرية من قاع بحر قديم. وفي الليل بلا مولد يعمل يمكنك سماع الرمل يتحرك."
+    },
+    {
+     "time": "٥:٤٠",
+     "dur": "٨ ساعات",
+     "note": "أول ضوء يضرب التكوينات من الجانب فتتحول من الأبيض إلى الوردي نحو عشرين دقيقة."
+    }
+   ]
+  },
+  "siwa3": {
+   "en": [
+    {
+     "time": "16:00",
+     "dur": "4 hrs",
+     "note": "Shali was built entirely from salt-mud brick and partly dissolved in a three-day rainstorm in 1926. What is left is still standing and still lived around."
+    },
+    {
+     "time": "08:00",
+     "dur": "1 day",
+     "note": "The Great Sand Sea starts where the palms stop, abruptly. There are marine fossils on the ground here, which takes a second to accept."
+    },
+    {
+     "time": "09:00",
+     "dur": "4 hrs",
+     "note": "Cleopatra spring is a stone pool of clear water that never stops moving, and the salt lakes nearby are the colour of swimming pools by accident."
+    }
+   ],
+   "ar": [
+    {
+     "time": "١٦:٠٠",
+     "dur": "٤ ساعات",
+     "note": "بُنيت شالي بالكامل من طوب الطين المالح وذابت جزئيًا في مطر استمر ثلاثة أيام عام ١٩٢٦. وما بقي منها ما زال قائمًا ومسكونًا حوله."
+    },
+    {
+     "time": "٨:٠٠",
+     "dur": "يوم",
+     "note": "بحر الرمال الأعظم يبدأ حيث ينتهي النخيل، فجأة. وهناك حفريات بحرية على الأرض هنا، ويحتاج الأمر لحظة لتصديقه."
+    },
+    {
+     "time": "٩:٠٠",
+     "dur": "٤ ساعات",
+     "note": "عين كليوباترا بركة حجرية بماء صافٍ لا يتوقف عن الحركة، وبحيرات الملح القريبة بلون حمامات السباحة بالمصادفة."
+    }
+   ]
+  },
+  "abusimbel": {
+   "en": [
+    {
+     "time": "03:30",
+     "dur": "30 min",
+     "note": "An unreasonable hour, but the convoy system means everyone leaves together and the road south is empty."
+    },
+    {
+     "time": "07:00",
+     "dur": "2 hrs",
+     "note": "The facade faces east so it is lit from the front at exactly the hour you arrive. Inside, the sanctuary was aligned so sunlight reaches the back wall twice a year."
+    },
+    {
+     "time": "13:00",
+     "dur": "20 min",
+     "note": "Back at the hotel by early afternoon with the rest of the day and a very good reason to nap."
+    }
+   ],
+   "ar": [
+    {
+     "time": "٣:٣٠",
+     "dur": "٣٠ دقيقة",
+     "note": "ساعة غير معقولة، لكن نظام القوافل يعني أن الجميع ينطلق معًا والطريق جنوبًا خالٍ."
+    },
+    {
+     "time": "٧:٠٠",
+     "dur": "ساعتان",
+     "note": "الواجهة تتجه شرقًا فتكون مضاءة من الأمام في الساعة نفسها التي تصل فيها. وفي الداخل، صُمم قدس الأقداس ليصل الضوء إلى جداره الخلفي مرتين في السنة."
+    },
+    {
+     "time": "١٣:٠٠",
+     "dur": "٢٠ دقيقة",
+     "note": "العودة إلى الفندق بعد الظهر مبكرًا، وأمامك بقية اليوم وسبب وجيه جدًا للنوم."
+    }
+   ]
+  },
+  "giftun": {
+   "en": [
+    {
+     "time": "08:00",
+     "dur": "1 hr",
+     "note": "The marina run is short. The boat is a wooden day boat with shade, not a party catamaran."
+    },
+    {
+     "time": "10:30",
+     "dur": "90 min",
+     "note": "The first reef drops from waist-deep to about twelve metres within a few fin kicks, which is why it works for people who have never snorkelled."
+    },
+    {
+     "time": "17:00",
+     "dur": "1 hr",
+     "note": "Second stop after lunch, then a slow run back with the wind behind you."
+    }
+   ],
+   "ar": [
+    {
+     "time": "٨:٠٠",
+     "dur": "ساعة",
+     "note": "الطريق إلى المارينا قصير. والمركب خشبي نهاري بمظلات، لا كاتاماران حفلات."
+    },
+    {
+     "time": "١٠:٣٠",
+     "dur": "٩٠ دقيقة",
+     "note": "الشعبة الأولى تهبط من عمق الخصر إلى نحو اثني عشر مترًا خلال ضربات زعانف قليلة، ولهذا تناسب من لم يغطس من قبل."
+    },
+    {
+     "time": "١٧:٠٠",
+     "dur": "ساعة",
+     "note": "محطة ثانية بعد الغداء، ثم عودة هادئة والريح من خلفك."
+    }
+   ]
+  },
+  "rasmohammed": {
+   "en": [
+    {
+     "time": "07:30",
+     "dur": "1 hr",
+     "note": "Ras Mohammed is a national park at the tip of Sinai where two seas meet, which is why the fish density is what it is."
+    },
+    {
+     "time": "10:00",
+     "dur": "45 min",
+     "note": "Shark reef is a vertical wall. You drift it rather than swim it, and the schooling barracuda are usually at about eighteen metres."
+    },
+    {
+     "time": "16:30",
+     "dur": "45 min",
+     "note": "Yolanda reef has a cargo of bathroom fittings scattered across the sand from a 1980 wreck, which is genuinely how it is."
+    }
+   ],
+   "ar": [
+    {
+     "time": "٧:٣٠",
+     "dur": "ساعة",
+     "note": "رأس محمد محمية طبيعية عند طرف سيناء يلتقي فيها بحران، ولهذا كثافة الأسماك على ما هي عليه."
+    },
+    {
+     "time": "١٠:٠٠",
+     "dur": "٤٥ دقيقة",
+     "note": "شعبة شارك جدار رأسي. تنجرف معه لا تسبح فيه، وأسراب الباراكودا عادة على عمق ثمانية عشر مترًا."
+    },
+    {
+     "time": "١٦:٣٠",
+     "dur": "٤٥ دقيقة",
+     "note": "شعبة يولاندا تحمل شحنة أدوات صحية متناثرة على الرمل من حطام سفينة عام ١٩٨٠، وهذا بالضبط ما هو عليه الأمر."
+    }
+   ]
+  },
+  "marsa": {
+   "en": [
+    {
+     "time": "07:00",
+     "dur": "90 min",
+     "note": "Samadai is a horseshoe reef with a lagoon inside it. The dolphins sleep there in daylight, which is why the rules exist."
+    },
+    {
+     "time": "09:30",
+     "dur": "2 hrs",
+     "note": "Boats stay outside the core zone by law and you snorkel the permitted band. Nobody chases anything, and they come closer for it."
+    },
+    {
+     "time": "16:00",
+     "dur": "90 min",
+     "note": "A second reef on the way in, usually with turtles on the seagrass."
+    }
+   ],
+   "ar": [
+    {
+     "time": "٧:٠٠",
+     "dur": "٩٠ دقيقة",
+     "note": "سماداي شعبة على شكل حدوة حصان بداخلها بحيرة. والدلافين تنام فيها نهارًا، ولهذا وُضعت القواعد."
+    },
+    {
+     "time": "٩:٣٠",
+     "dur": "ساعتان",
+     "note": "المراكب تبقى خارج المنطقة الأساسية بحكم القانون وتغطس في النطاق المسموح. لا أحد يطارد شيئًا، ولهذا تقترب أكثر."
+    },
+    {
+     "time": "١٦:٠٠",
+     "dur": "٩٠ دقيقة",
+     "note": "شعبة ثانية في طريق العودة، وعادة بها سلاحف على أعشاب البحر."
+    }
+   ]
+  },
+  "dahabday": {
+   "en": [
+    {
+     "time": "08:30",
+     "dur": "1 hr",
+     "note": "Dahab is the one place on the Sinai coast that never became a resort strip, and it shows in the first five minutes."
+    },
+    {
+     "time": "10:00",
+     "dur": "2 hrs",
+     "note": "The Blue Hole has a reputation it earned from technical divers. The rim is shallow, safe and the best coral of the day."
+    },
+    {
+     "time": "16:30",
+     "dur": "3 hrs",
+     "note": "Abu Galum is reachable only by camel or boat, which is the entire reason the beach is empty when you get there."
+    }
+   ],
+   "ar": [
+    {
+     "time": "٨:٣٠",
+     "dur": "ساعة",
+     "note": "دهب المكان الوحيد على ساحل سيناء الذي لم يتحول إلى شريط منتجعات، ويظهر ذلك في أول خمس دقائق."
+    },
+    {
+     "time": "١٠:٠٠",
+     "dur": "ساعتان",
+     "note": "للبلو هول سمعة اكتسبها من الغواصين التقنيين. أما الحافة فضحلة وآمنة وفيها أجمل مرجان في اليوم."
+    },
+    {
+     "time": "١٦:٣٠",
+     "dur": "٣ ساعات",
+     "note": "أبو جالوم لا يُوصل إليه إلا بالجمال أو بالقارب، وهذا هو السبب الكامل في أن الشاطئ خالٍ حين تصل."
+    }
+   ]
+  },
+  "alexday": {
+   "en": [
+    {
+     "time": "06:00",
+     "dur": "3.5 hrs",
+     "note": "The desert road is fast and dull, which is the point — you arrive with the whole day still ahead of you."
+    },
+    {
+     "time": "10:00",
+     "dur": "6 hrs",
+     "note": "Kom el-Shoqafa is a Roman tomb complex cut three levels into rock, with Egyptian gods carved in Roman dress. Nowhere else looks like it."
+    },
+    {
+     "time": "19:00",
+     "dur": "3.5 hrs",
+     "note": "Lunch is on the corniche and the fish is chosen from ice at the front, not from a menu."
+    }
+   ],
+   "ar": [
+    {
+     "time": "٦:٠٠",
+     "dur": "٣٫٥ ساعة",
+     "note": "الطريق الصحراوي سريع وممل، وهذا هو المقصود — تصل واليوم كله ما زال أمامك."
+    },
+    {
+     "time": "١٠:٠٠",
+     "dur": "٦ ساعات",
+     "note": "كوم الشقافة مجمع مقابر روماني محفور ثلاثة مستويات في الصخر، بآلهة مصرية منحوتة بزي روماني. ولا يوجد مكان آخر يشبهه."
+    },
+    {
+     "time": "١٩:٠٠",
+     "dur": "٣٫٥ ساعة",
+     "note": "الغداء على الكورنيش، والسمك يُختار من الثلج في الواجهة لا من قائمة طعام."
+    }
+   ]
+  }
+ },
+ "mapRoutes": {
+  "eg11": [
+   {
+    "place": "giza",
+    "acts": {
+     "en": [
+      "Plateau at opening time",
+      "Khafre chamber ticket",
+      "Grand Egyptian Museum",
+      "Old Cairo walk"
+     ],
+     "ar": [
+      "الهضبة عند الفتح",
+      "تذكرة غرفة خفرع",
+      "المتحف المصري الكبير",
+      "تمشية في القاهرة القديمة"
+     ]
+    }
+   },
+   {
+    "place": "luxor",
+    "acts": {
+     "en": [
+      "Karnak in late light",
+      "Luxor Temple after dark",
+      "Board the boat"
+     ],
+     "ar": [
+      "الكرنك في ضوء العصر",
+      "معبد الأقصر بعد المغرب",
+      "الصعود إلى الباخرة"
+     ]
+    }
+   },
+   {
+    "place": "aswan",
+    "via": [
+     [
+      32.87,
+      24.98
+     ],
+     [
+      32.93,
+      24.47
+     ]
+    ],
+    "acts": {
+     "en": [
+      "Valley of the Kings",
+      "Edfu from the mooring",
+      "Kom Ombo at sunset",
+      "Philae by motorboat"
+     ],
+     "ar": [
+      "وادي الملوك",
+      "إدفو من المرسى",
+      "كوم أمبو عند الغروب",
+      "فيلة بلنش"
+     ]
+    }
+   },
+   {
+    "place": "abusimbel",
+    "via": [
+     [
+      32.1,
+      23.2
+     ]
+    ],
+    "acts": {
+     "en": [
+      "04:00 convoy",
+      "Both temples",
+      "Back by lunch"
+     ],
+     "ar": [
+      "قافلة الرابعة صباحًا",
+      "المعبدان",
+      "العودة قبل الغداء"
+     ]
+    }
+   },
+   {
+    "place": "hurghada",
+    "via": [
+     [
+      33.2,
+      25.6
+     ]
+    ],
+    "acts": {
+     "en": [
+      "Full reef day",
+      "Two open days",
+      "Nothing scheduled"
+     ],
+     "ar": [
+      "يوم كامل على الشعاب",
+      "يومان مفتوحان",
+      "بلا جدول"
+     ]
+    }
+   },
+   {
+    "place": "hurghadaair",
+    "acts": {
+     "en": [
+      "Airport transfer",
+      "Guide waits at security"
+     ],
+     "ar": [
+      "انتقال المطار",
+      "المرشد ينتظر عند الأمن"
+     ]
+    }
+   }
+  ],
+  "dahabday": [
+   {
+    "place": "dahab",
+    "acts": {
+     "en": [
+      "Hotel pickup",
+      "Gear check"
+     ],
+     "ar": [
+      "الانطلاق من الفندق",
+      "مراجعة المعدات"
+     ]
+    }
+   },
+   {
+    "place": "bluehole",
+    "acts": {
+     "en": [
+      "Snorkel the rim",
+      "Coral wall",
+      "Shade break"
+     ],
+     "ar": [
+      "غطس على الحافة",
+      "حائط الشعاب",
+      "استراحة في الظل"
+     ]
+    }
+   },
+   {
+    "place": "abugalum",
+    "acts": {
+     "en": [
+      "Camel along the coast",
+      "Lunch at the camp",
+      "Back before sunset"
+     ],
+     "ar": [
+      "جمال على الساحل",
+      "غداء في المخيم",
+      "العودة قبل الغروب"
+     ]
+    }
+   }
+  ]
+ },
+ "places_geo": {
+  "cairo": {
+   "lon": 31.24,
+   "lat": 30.06,
+   "en": "Cairo",
+   "ar": "القاهرة"
+  },
+  "giza": {
+   "lon": 31.13,
+   "lat": 29.98,
+   "en": "Giza",
+   "ar": "الجيزة"
+  },
+  "luxor": {
+   "lon": 32.64,
+   "lat": 25.69,
+   "en": "Luxor",
+   "ar": "الأقصر"
+  },
+  "edfu": {
+   "lon": 32.87,
+   "lat": 24.98,
+   "en": "Edfu",
+   "ar": "إدفو"
+  },
+  "komombo": {
+   "lon": 32.93,
+   "lat": 24.47,
+   "en": "Kom Ombo",
+   "ar": "كوم أمبو"
+  },
+  "aswan": {
+   "lon": 32.9,
+   "lat": 24.09,
+   "en": "Aswan",
+   "ar": "أسوان"
+  },
+  "abusimbel": {
+   "lon": 31.63,
+   "lat": 22.34,
+   "en": "Abu Simbel",
+   "ar": "أبو سمبل"
+  },
+  "hurghada": {
+   "lon": 33.81,
+   "lat": 27.26,
+   "en": "Hurghada",
+   "ar": "الغردقة"
+  },
+  "hurghadaair": {
+   "lon": 33.8,
+   "lat": 27.17,
+   "en": "Hurghada International",
+   "ar": "مطار الغردقة"
+  },
+  "sharm": {
+   "lon": 34.33,
+   "lat": 27.91,
+   "en": "Sharm El Sheikh",
+   "ar": "شرم الشيخ"
+  },
+  "dahab": {
+   "lon": 34.51,
+   "lat": 28.5,
+   "en": "Dahab",
+   "ar": "دهب"
+  },
+  "bluehole": {
+   "lon": 34.537,
+   "lat": 28.572,
+   "en": "Blue Hole",
+   "ar": "البلو هول"
+  },
+  "abugalum": {
+   "lon": 34.545,
+   "lat": 28.64,
+   "en": "Abu Galum",
+   "ar": "أبو جالوم"
+  },
+  "marsa": {
+   "lon": 34.9,
+   "lat": 25.07,
+   "en": "Marsa Alam",
+   "ar": "مرسى علم"
+  },
+  "alex": {
+   "lon": 29.92,
+   "lat": 31.2,
+   "en": "Alexandria",
+   "ar": "الإسكندرية"
+  },
+  "siwa": {
+   "lon": 25.52,
+   "lat": 29.2,
+   "en": "Siwa",
+   "ar": "سيوة"
+  }
+ }
+}

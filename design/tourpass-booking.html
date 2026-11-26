@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TourPass Booking</title>
+<script src="./tp-store.js"></script>
+<script src="./logic-tourpass-booking.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&family=Cairo:wght@300..900&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; background:#fff; font-family:'Figtree','Cairo',system-ui,sans-serif; -webkit-font-smoothing:antialiased; color:#1C2436; }
+  * { box-sizing:border-box; }
+  a { color:#2A514C; text-decoration:none; }
+  a:hover { color:#1C2436; }
+  ::selection { background:#EBFA9E; color:#1C2436; }
+  input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline:2px solid #2A514C; outline-offset:2px; }
+  [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] p, [dir="rtl"] span, [dir="rtl"] button, [dir="rtl"] label { letter-spacing:0 !important; }
+  @keyframes tpSpin { to { transform: rotate(360deg); } }
+  .tp-cvv .tp-cvv-tip { opacity:0; visibility:hidden; transform:translateY(4px); transition:opacity .16s ease, transform .16s ease, visibility .16s; }
+  .tp-cvv:hover .tp-cvv-tip, .tp-cvv:focus-within .tp-cvv-tip { opacity:1; visibility:visible; transform:none; }
+  @media (min-width: 641px) { [data-tp-header] { position:sticky; top:0; z-index:60; } }
+  html[data-tp-scrolled] [data-tp-header] { box-shadow: 0 8px 24px rgba(28,36,54,.08); border-bottom-color: transparent !important; }
+  @media (max-width: 640px) {
+    header > div { flex-wrap:wrap; row-gap:12px !important; padding:12px 16px !important }
+    header > div > div { width:100%; margin-inline-start:0 !important }
+  }
+</style>
+</helmet>
+
+<div dir="{{ dir }}" style="min-height:100vh;display:flex;flex-direction:column;background:#fff">
+
+  <header data-tp-header="1" style="border-bottom:1px solid #EBEDF0;background:#fff;transition:box-shadow .2s ease,border-color .2s ease">
+    <div style="width:100%;max-width:1180px;margin:0 auto;padding:15px 28px;display:flex;align-items:center;gap:18px">
+      <a href="#/home" style="display:flex;align-items:center;gap:10px;flex-shrink:0" aria-label="TourPass">
+        <span style="position:relative;display:block;width:30px;height:30px;border:3px solid #2A514C;border-radius:50%">
+          <span style="position:absolute;inset:5px;border:3px solid #C7E86B;border-right-color:transparent;border-radius:50%;transform:rotate(-30deg)"></span>
+        </span>
+        <span style="font-size:17px;font-weight:800;letter-spacing:-.03em;color:#1C2436">TourPass</span>
+      </a>
+      <nav style="display:flex;align-items:center;gap:20px;margin-inline-start:12px">
+        <a href="#/search" style="font-size:15px;font-weight:500;color:#1C2436;white-space:nowrap" style-hover="color:#2A514C">{{ t.navSearch }}</a>
+        <a href="#/home" style="font-size:15px;font-weight:500;color:#1C2436;white-space:nowrap" style-hover="color:#2A514C">{{ t.navSite }}</a>
+      </nav>
+      <div style="margin-inline-start:auto;display:flex;align-items:center;gap:10px">
+        <button type="button" onClick="{{ swapLang }}" aria-label="Language" style="display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #E6E8EC;background:#fff;font-family:inherit;font-size:13px;font-weight:700;color:#1C2436;cursor:pointer" style-hover="border-color:#1C2436">
+          <sc-if value="{{ isEn }}" hint-placeholder-val="{{ true }}">
+            <svg width="20" height="14" viewBox="0 0 60 40" style="display:block" aria-hidden="true"><rect width="60" height="40" fill="#012169"></rect><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"></path><path d="M0 0l60 40M60 0L0 40" stroke="#C8102E" stroke-width="4"></path><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="13"></path><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="8"></path></svg>
+          </sc-if>
+          <sc-if value="{{ isAr }}" hint-placeholder-val="{{ false }}">
+            <svg width="20" height="14" viewBox="0 0 60 40" style="display:block" aria-hidden="true"><rect width="60" height="13.33" fill="#CE1126"></rect><rect y="13.33" width="60" height="13.33" fill="#fff"></rect><rect y="26.66" width="60" height="13.34" fill="#000"></rect><circle cx="30" cy="20" r="4.6" fill="#C09300"></circle></svg>
+          </sc-if>
+          {{ langLabel }}
+        </button>
+        <sc-if value="{{ loggedOut }}" hint-placeholder-val="{{ true }}">
+          <span style="display:flex;align-items:center;gap:8px">
+            <button type="button" onClick="{{ signIn }}" style="padding:10px 15px;background:none;border:0;font-family:inherit;font-size:14px;font-weight:600;color:#1C2436;cursor:pointer" style-hover="color:#2A514C">{{ t.signIn }}</button>
+            <button type="button" onClick="{{ signIn }}" style="padding:11px 19px;background:#1C2436;border:0;font-family:inherit;font-size:14px;font-weight:700;color:#fff;cursor:pointer;white-space:nowrap" style-hover="background:#2A514C">{{ t.createAccount }}</button>
+          </span>
+        </sc-if>
+        <sc-if value="{{ loggedIn }}" hint-placeholder-val="{{ false }}">
+          <span style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:14px;color:#5D6473;white-space:nowrap">{{ t.hello }}</span>
+            <span style="width:34px;height:34px;border-radius:50%;background:#CFF2ED;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#2A514C">{{ initials }}</span>
+            <button type="button" onClick="{{ signOut }}" style="padding:0;background:none;border:0;font-family:inherit;font-size:13px;font-weight:600;color:#8A9099;cursor:pointer;text-decoration:underline">{{ t.signOut }}</button>
+          </span>
+        </sc-if>
+      </div>
+    </div>
+  </header>
+
+  <main style="flex:1;display:flex;flex-direction:column">
+
+  <sc-if value="{{ atSearch }}" hint-placeholder-val="{{ true }}">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;padding:clamp(44px,7vw,96px) 28px clamp(48px,7vw,88px)">
+      <div style="width:100%;max-width:800px;text-align:center">
+        <h1 style="margin:0;font-size:clamp(36px,5.2vw,62px);font-weight:800;line-height:1.05;letter-spacing:-.04em;color:#2A514C;text-wrap:balance">{{ t.appTitle }}</h1>
+        <p style="margin:16px 0 0;font-size:clamp(16px,1.8vw,19px);color:#7A98A4">{{ t.appSub }}</p>
+      </div>
+
+      <div style="margin:clamp(30px,4vw,50px) 0 0;width:100%;max-width:640px;background:#fff;border:1px solid #E6E8EC;box-shadow:0 18px 48px rgba(28,36,54,.11)">
+        <div style="display:flex;border-bottom:1px solid #EDEFF2">
+          <button type="button" onClick="{{ pickTabFind }}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:9px;padding:17px 12px;background:none;border:0;border-bottom:3px solid {{ tabFindBd }};font-family:inherit;font-size:15px;font-weight:600;color:{{ tabFindFg }};cursor:pointer">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            {{ t.tabFind }}
+          </button>
+          <button type="button" onClick="{{ pickTabRef }}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:9px;padding:17px 12px;background:none;border:0;border-bottom:3px solid {{ tabRefBd }};font-family:inherit;font-size:15px;font-weight:600;color:{{ tabRefFg }};cursor:pointer">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17"></rect><path d="M8 2v4M16 2v4M3 10h18"></path></svg>
+            {{ t.tabRef }}
+          </button>
+        </div>
+
+        <sc-if value="{{ onFind }}" hint-placeholder-val="{{ true }}">
+          <form onSubmit="{{ runSearch }}" noValidate="{{ true }}" style="padding:clamp(22px,3vw,30px);display:grid;gap:14px">
+            <div style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+              <label style="display:block">
+                <span style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:7px">{{ t.fCity }}</span>
+                <select value="{{ fCity }}" onChange="{{ onCity }}" style="width:100%;padding:13px 14px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:15px;color:#1C2436;cursor:pointer">
+                  <sc-for list="{{ cityOpts }}" as="c" hint-placeholder-count="11">
+                    <option value="{{ c.id }}">{{ c.label }}</option>
+                  </sc-for>
+                </select>
+              </label>
+              <label style="display:block">
+                <span style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:7px">{{ t.fType }}</span>
+                <select value="{{ fType }}" onChange="{{ onType }}" style="width:100%;padding:13px 14px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:15px;color:#1C2436;cursor:pointer">
+                  <sc-for list="{{ typeOpts }}" as="x" hint-placeholder-count="4">
+                    <option value="{{ x.id }}">{{ x.label }}</option>
+                  </sc-for>
+                </select>
+              </label>
+            </div>
+            <div style="position:relative">
+              <input type="search" value="{{ q }}" onChange="{{ onQ }}" placeholder="{{ t.fSearch }}" style="width:100%;padding:14px 16px;padding-inline-end:46px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:15px;color:#1C2436" />
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8A9099" stroke-width="1.5" stroke-linecap="round" style="position:absolute;inset-inline-end:15px;top:15px;pointer-events:none" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            </div>
+            <button type="submit" style="justify-self:center;margin-top:6px;padding:14px 44px;background:#2A514C;border:0;font-family:inherit;font-size:15px;font-weight:700;color:#fff;cursor:pointer" style-hover="background:#1C2436">{{ t.searchBtn }}</button>
+            <p style="margin:4px 0 0;text-align:center;font-size:14px;color:#5D6473">{{ t.noneFit }} <a href="#/contact" style="font-weight:700;color:#2A514C;border-bottom:2px solid #EBFA9E">{{ t.askUs }}</a></p>
+          </form>
+        </sc-if>
+
+        <sc-if value="{{ onRef }}" hint-placeholder-val="{{ false }}">
+          <form onSubmit="{{ lookupRef }}" noValidate="{{ true }}" style="padding:clamp(22px,3vw,30px);display:grid;gap:14px">
+            <label style="display:block">
+              <span style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:7px">{{ t.refLabel }}</span>
+              <input type="text" value="{{ refVal }}" onChange="{{ onRefVal }}" placeholder="TP-4127-EG" dir="ltr" style="width:100%;padding:14px 16px;border:1px solid {{ refBd }};background:#fff;font-family:inherit;font-size:16px;font-weight:600;letter-spacing:.06em;color:#1C2436" />
+              <p style="margin:8px 0 0;font-size:13px;font-weight:600;color:#C0392B;min-height:17px">{{ refErr }}</p>
+            </label>
+            <button type="submit" style="justify-self:center;padding:14px 44px;background:#2A514C;border:0;font-family:inherit;font-size:15px;font-weight:700;color:#fff;cursor:pointer" style-hover="background:#1C2436">{{ t.lookupBtn }}</button>
+            <p style="margin:2px 0 0;text-align:center;font-size:14px;color:#8A9099">{{ t.refHint }}</p>
+          </form>
+        </sc-if>
+      </div>
+
+      <div style="margin:clamp(38px,5vw,62px) 0 0;width:100%;max-width:900px;text-align:center">
+        <p style="margin:0 0 18px;font-size:14px;font-style:italic;color:#8A9099">{{ t.popular }}</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+          <sc-for list="{{ chips }}" as="c" hint-placeholder-count="10">
+            <button type="button" onClick="{{ c.pick }}" style="padding:10px 18px;border-radius:999px;border:1px solid #E6E8EC;background:#F4F5F7;font-family:inherit;font-size:14px;font-weight:500;color:#1C2436;cursor:pointer;white-space:nowrap" style-hover="background:#EBFA9E;border-color:#D8EE84">{{ c.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ atResults }}" hint-placeholder-val="{{ false }}">
+    <div style="width:100%;max-width:1180px;margin:0 auto;padding:clamp(28px,4vw,50px) 28px clamp(56px,7vw,96px)">
+      <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between;margin-bottom:26px">
+        <div>
+          <button type="button" onClick="{{ goSearch }}" style="padding:0;background:none;border:0;font-family:inherit;font-size:14px;font-weight:600;color:#5D6473;cursor:pointer" style-hover="color:#1C2436">{{ t.newSearch }}</button>
+          <h1 style="margin:14px 0 0;font-size:clamp(26px,3.2vw,38px);font-weight:800;letter-spacing:-.03em;color:#1C2436">{{ hitsTitle }}</h1>
+          <p style="margin:8px 0 0;font-size:15px;color:#5D6473">{{ hitsSub }}</p>
+        </div>
+        <button type="button" onClick="{{ clearAll }}" style="padding:12px 22px;border:1px solid #DDE1E6;background:none;font-family:inherit;font-size:14px;font-weight:600;color:#5D6473;cursor:pointer" style-hover="border-color:#1C2436;color:#1C2436">{{ t.clearAll }}</button>
+      </div>
+
+      <sc-if value="{{ noHits }}" hint-placeholder-val="{{ false }}">
+        <div style="border:1px solid #E6E8EC;background:#fff;box-shadow:0 10px 30px rgba(28,36,54,.09);padding:clamp(40px,6vw,80px);text-align:center">
+          <h3 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;color:#1C2436">{{ t.noHits }}</h3>
+          <p style="margin:12px 0 0;font-size:16px;color:#5D6473">{{ t.noHitsBody }}</p>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ hasHits }}" hint-placeholder-val="{{ true }}">
+        <div style="display:grid;gap:16px">
+          <sc-for list="{{ hits }}" as="h" hint-placeholder-count="5">
+            <div style="border:1px solid #E6E8EC;background:#fff;box-shadow:0 10px 30px rgba(28,36,54,.09);transition:box-shadow .25s ease;display:flex;flex-wrap:wrap;gap:22px;align-items:center;padding:22px" style-hover="box-shadow:0 20px 46px rgba(28,36,54,.15)">
+              <span style="flex-shrink:0;width:92px;height:92px;background:{{ h.tone }}"></span>
+              <div style="flex:1 1 240px;min-width:0">
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                  <span style="padding:5px 11px;background:#F2F4F6;font-size:12px;font-weight:700;color:#1C2436">{{ h.typeLabel }}</span>
+                  <span style="padding:5px 11px;background:#F2F4F6;font-size:12px;font-weight:700;color:#1C2436">{{ h.dur }}</span>
+                  <sc-if value="{{ h.hasOff }}" hint-placeholder-val="{{ false }}">
+                    <span style="padding:5px 11px;background:#C0392B;font-size:12px;font-weight:800;color:#fff">{{ h.offLabel }}</span>
+                  </sc-if>
+                </div>
+                <h3 style="margin:12px 0 0;font-size:19px;font-weight:800;line-height:1.28;letter-spacing:-.02em;color:#1C2436">{{ h.title }}</h3>
+                <p style="margin:6px 0 0;font-size:14px;color:#8A9099">{{ h.cityLabel }}</p>
+              </div>
+              <div style="flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:18px">
+                <div style="text-align:end">
+                  <p dir="ltr" style="margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;color:#1C2436">{{ h.priceLabel }}</p>
+                  <p style="margin:2px 0 0;font-size:13px;color:#8A9099">{{ t.perPerson }}</p>
+                </div>
+                <button type="button" onClick="{{ h.pick }}" style="padding:14px 26px;background:#EBFA9E;border:0;font-family:inherit;font-size:15px;font-weight:700;color:#1C2436;cursor:pointer;white-space:nowrap" style-hover="background:#E0F583">{{ t.select }}</button>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ atFlow }}" hint-placeholder-val="{{ false }}">
+    <div style="width:100%;max-width:1180px;margin:0 auto;padding:clamp(28px,4vw,50px) 28px clamp(56px,7vw,96px)">
+      <button type="button" onClick="{{ goResults }}" style="padding:0;background:none;border:0;font-family:inherit;font-size:14px;font-weight:600;color:#5D6473;cursor:pointer" style-hover="color:#1C2436">{{ t.backResults }}</button>
+
+      <div style="margin:24px 0 0;display:flex;gap:6px">
+        <sc-for list="{{ steps }}" as="st" hint-placeholder-count="4">
+          <div style="flex:1;min-width:0">
+            <div style="height:4px;background:{{ st.barBg }};margin-bottom:12px"></div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="flex-shrink:0;width:22px;height:22px;display:flex;align-items:center;justify-content:center;background:{{ st.numBg }};color:{{ st.numFg }};font-size:11px;font-weight:800">{{ st.num }}</span>
+              <span style="font-size:13px;font-weight:600;color:{{ st.fg }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ st.label }}</span>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="margin:30px 0 0;display:flex;flex-wrap:wrap;gap:clamp(22px,3vw,42px);align-items:flex-start">
+        <div style="flex:1 1 420px;min-width:290px">
+
+          <sc-if value="{{ atDate }}" hint-placeholder-val="{{ true }}">
+            <form onSubmit="{{ submitDate }}" noValidate="{{ true }}" style="border:1px solid #E6E8EC;background:#fff;box-shadow:0 14px 38px rgba(28,36,54,.12);padding:clamp(24px,3vw,38px);display:grid;gap:22px">
+              <h2 style="margin:0;font-size:23px;font-weight:800;letter-spacing:-.025em;color:#1C2436">{{ t.pickDate }}</h2>
+              <sc-if value="{{ hasDates }}" hint-placeholder-val="{{ true }}"><div style="display:grid;gap:10px">
+                <sc-for list="{{ dates }}" as="dd" hint-placeholder-count="4">
+                  <button type="button" data-tp="bk-date" onClick="{{ dd.pick }}" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:17px 20px;border:1px solid {{ dd.bd }};background:{{ dd.bg }};font-family:inherit;text-align:start;cursor:pointer;opacity:{{ dd.op }}">
+                    <span>
+                      <span style="display:block;font-size:16px;font-weight:700;color:#1C2436">{{ dd.label }}</span>
+                      <span style="display:block;margin-top:4px;font-size:13px;color:{{ dd.subFg }}">{{ dd.sub }}</span>
+                    </span>
+                    <span style="display:flex;align-items:center;gap:12px"><sc-if value="{{ dd.hasPriceTag }}" hint-placeholder-val="{{ false }}"><b dir="ltr" style="font-size:14px;color:#2A514C">{{ dd.priceTag }}</b></sc-if><span style="flex-shrink:0;width:22px;height:22px;border-radius:50%;border:2px solid {{ dd.dotBd }};background:{{ dd.dotBg }}"></span></span>
+                  </button>
+                </sc-for>
+              </div></sc-if>
+              <sc-if value="{{ wlOn }}" hint-placeholder-val="{{ false }}"><div data-tp="bk-wl" style="display:grid;gap:12px;padding:18px 20px;border:1px solid #F1C40F;background:#FFFBEA"><b style="font-size:16px;color:#1C2436">{{ wlTitle }}</b><span style="font-size:13.5px;line-height:1.5;color:#5D6473">{{ px.wlNote }}</span><div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))"><label style="display:grid;gap:6px;font-size:13px;font-weight:700;color:#5D6473">{{ px.wlName }}<input data-tp="bk-wl-name" type="text" value="{{ wlName }}" onChange="{{ onWlName }}" autocomplete="name" style="width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:15px;color:#1C2436" /></label><label style="display:grid;gap:6px;font-size:13px;font-weight:700;color:#5D6473">{{ px.wlContact }}<input data-tp="bk-wl-contact" type="text" value="{{ wlContact }}" onChange="{{ onWlContact }}" dir="ltr" style="width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:15px;color:#1C2436" /></label><label style="display:grid;gap:6px;font-size:13px;font-weight:700;color:#5D6473">{{ px.wlPax }}<input data-tp="bk-wl-pax" type="number" min="1" max="20" value="{{ wlPaxV }}" onChange="{{ onWlPax }}" style="width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:15px;color:#1C2436" /></label></div><sc-if value="{{ hasWlErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:0;font-size:13.5px;font-weight:700;color:#C0392B">{{ wlErr }}</p></sc-if><div><button type="button" data-tp="bk-wl-join" onClick="{{ wlJoin }}" style="padding:12px 20px;border:0;background:#1C2436;font-family:inherit;font-size:15px;font-weight:700;color:#fff;cursor:pointer">{{ px.wlJoin }}</button></div></div></sc-if>
+              <sc-if value="{{ wlDoneOn }}" hint-placeholder-val="{{ false }}"><p data-tp="bk-wl-done" role="status" style="margin:0;padding:14px 16px;background:#E8F3EE;font-size:14.5px;font-weight:700;color:#2A514C">{{ wlDoneTxt }}</p></sc-if>
+              <sc-if value="{{ noDates }}" hint-placeholder-val="{{ false }}"><p data-tp="bk-no-dates" style="margin:0;padding:14px 16px;background:#FFF6E5;font-size:14px;font-weight:600;color:#8A5A00">{{ px.none }}</p></sc-if>
+              <sc-if value="{{ isReq }}" hint-placeholder-val="{{ false }}"><label data-tp="bk-req" style="display:grid;gap:8px"><span style="font-size:15px;font-weight:700;color:#1C2436">{{ px.reqTitle }}</span><span style="font-size:13px;line-height:1.5;color:#5D6473">{{ px.reqNote }}</span><input data-tp="bk-req-date" type="date" min="{{ reqMin }}" value="{{ reqDate }}" onChange="{{ onReqDate }}" style="max-width:260px;padding:12px 14px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:15px;color:#1C2436" /></label></sc-if>
+              <div style="display:grid">
+                <span style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:6px">{{ t.travellers }} <span style="font-weight:500;color:#8A9099">· {{ maxNote }}</span></span>
+                <div data-tp="bk-adults" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 0;border-top:1px solid #EDEFF2"><span style="min-width:0"><span style="display:block;font-size:15px;font-weight:700;color:#1C2436">{{ px.adults }}</span></span><span style="display:flex;align-items:center;gap:12px"><button type="button" data-tp="bk-adults-less" onClick="{{ less }}" aria-label="−" style="width:42px;height:42px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:20px;font-weight:700;color:#1C2436;cursor:pointer" style-hover="border-color:#1C2436">−</button><span dir="ltr" style="min-width:34px;text-align:center;font-size:20px;font-weight:800;color:#1C2436;font-variant-numeric:tabular-nums">{{ pax }}</span><button type="button" data-tp="bk-adults-more" onClick="{{ more }}" aria-label="+" style="width:42px;height:42px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:20px;font-weight:700;color:#1C2436;cursor:pointer" style-hover="border-color:#1C2436">+</button></span></div>
+                <sc-if value="{{ kidsOn }}" hint-placeholder-val="{{ false }}"><div data-tp="bk-kids" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 0;border-top:1px solid #EDEFF2"><span style="min-width:0"><span style="display:block;font-size:15px;font-weight:700;color:#1C2436">{{ kidsLbl }}</span><span style="display:block;margin-top:2px;font-size:12.5px;color:#8A9099">{{ kidsPrice }}</span></span><span style="display:flex;align-items:center;gap:12px"><button type="button" data-tp="bk-kids-less" onClick="{{ kidsLess }}" aria-label="−" style="width:42px;height:42px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:20px;font-weight:700;color:#1C2436;cursor:pointer" style-hover="border-color:#1C2436">−</button><span dir="ltr" style="min-width:34px;text-align:center;font-size:20px;font-weight:800;color:#1C2436;font-variant-numeric:tabular-nums">{{ kidsN }}</span><button type="button" data-tp="bk-kids-more" onClick="{{ kidsMore }}" aria-label="+" style="width:42px;height:42px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:20px;font-weight:700;color:#1C2436;cursor:pointer" style-hover="border-color:#1C2436">+</button></span></div></sc-if>
+                <sc-if value="{{ kidsOn }}" hint-placeholder-val="{{ false }}"><div data-tp="bk-inf" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 0;border-top:1px solid #EDEFF2"><span style="min-width:0"><span style="display:block;font-size:15px;font-weight:700;color:#1C2436">{{ infLbl }}</span><span style="display:block;margin-top:2px;font-size:12.5px;color:#8A9099">{{ px.infFree }}</span></span><span style="display:flex;align-items:center;gap:12px"><button type="button" data-tp="bk-inf-less" onClick="{{ infLess }}" aria-label="−" style="width:42px;height:42px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:20px;font-weight:700;color:#1C2436;cursor:pointer" style-hover="border-color:#1C2436">−</button><span dir="ltr" style="min-width:34px;text-align:center;font-size:20px;font-weight:800;color:#1C2436;font-variant-numeric:tabular-nums">{{ infN }}</span><button type="button" data-tp="bk-inf-more" onClick="{{ infMore }}" aria-label="+" style="width:42px;height:42px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:20px;font-weight:700;color:#1C2436;cursor:pointer" style-hover="border-color:#1C2436">+</button></span></div></sc-if>
+                <sc-if value="{{ singlesOn }}" hint-placeholder-val="{{ false }}"><div data-tp="bk-singles" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 0;border-top:1px solid #EDEFF2"><span style="min-width:0"><span style="display:block;font-size:15px;font-weight:700;color:#1C2436">{{ px.singles }}</span><span style="display:block;margin-top:2px;font-size:12.5px;color:#8A9099">{{ singlesPrice }}</span></span><span style="display:flex;align-items:center;gap:12px"><button type="button" data-tp="bk-singles-less" onClick="{{ singlesLess }}" aria-label="−" style="width:42px;height:42px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:20px;font-weight:700;color:#1C2436;cursor:pointer" style-hover="border-color:#1C2436">−</button><span dir="ltr" style="min-width:34px;text-align:center;font-size:20px;font-weight:800;color:#1C2436;font-variant-numeric:tabular-nums">{{ singlesN }}</span><button type="button" data-tp="bk-singles-more" onClick="{{ singlesMore }}" aria-label="+" style="width:42px;height:42px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:20px;font-weight:700;color:#1C2436;cursor:pointer" style-hover="border-color:#1C2436">+</button></span></div></sc-if>
+              </div>
+              <sc-if value="{{ hasDateErr }}" hint-placeholder-val="{{ false }}"><p role="alert" data-tp="bk-date-err" style="margin:0;font-size:14px;font-weight:700;color:#C0392B">{{ dateErr }}</p></sc-if>
+              <sc-if value="{{ rtOn }}" hint-placeholder-val="{{ false }}">
+              <section data-tp="bk-route" style="display:grid;gap:14px;padding-top:20px;border-top:1px solid #EDEFF2">
+                <div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;justify-content:space-between">
+                  <div style="flex:1 1 320px;min-width:0"><h3 style="margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em;color:#1C2436">{{ t.customize }}</h3><p style="margin:6px 0 0;font-size:14px;line-height:1.55;color:#5D6473">{{ t.rtSub }}</p></div>
+                  <sc-if value="{{ rt.hasChanges }}" hint-placeholder-val="{{ false }}"><div data-tp="bk-rt-changes" style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center"><span dir="auto" style="padding:6px 10px;background:#EBFA9E;font-size:13px;font-weight:800;color:#1C2436">{{ rt.changes }}</span><button type="button" data-tp="bk-rt-reset" onClick="{{ rt.reset }}" style="padding:0;background:none;border:0;font-family:inherit;font-size:13px;font-weight:700;color:#2A514C;text-decoration:underline;cursor:pointer">{{ t.rtReset }}</button></div></sc-if>
+                </div>
+
+                <div data-tp="bk-rt-trip" style="border:1px solid #E6E8EC;background:#fff">
+                  <div style="display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid #EDEFF2"><span aria-hidden="true" style="flex-shrink:0;display:flex;align-items:center;justify-content:center;width:32px;height:32px;background:#F2F4F6;color:#2A514C"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path></svg></span><span style="min-width:0"><span style="display:block;font-size:15px;font-weight:800;color:#1C2436">{{ t.rtTrip }}</span><span style="display:block;margin-top:2px;font-size:12.5px;color:#8A9099">{{ rt.tripSub }}</span></span></div>
+                  <div style="padding:14px 16px 16px;display:grid;gap:14px"><sc-for list="{{ rt.tripBlock }}" as="bl" hint-placeholder-count="1">
+                <sc-for list="{{ bl.groups }}" as="gr" hint-placeholder-count="1"><div data-tp="bk-rt-group" style="display:grid;gap:8px"><span style="font-size:13px;font-weight:700;color:#5D6473">{{ gr.label }}</span>
+                  <div style="display:grid;gap:8px"><sc-for list="{{ gr.opts }}" as="go" hint-placeholder-count="3"><button type="button" data-tp="bk-rt-alt" onClick="{{ go.pick }}" aria-pressed="{{ go.on }}" style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 15px;border:1px solid {{ go.bd }};background:{{ go.bg }};font-family:inherit;text-align:start;cursor:pointer"><span style="min-width:0"><span style="display:block;font-size:14.5px;font-weight:700;color:#1C2436">{{ go.name }}</span><span style="display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:#8A9099">{{ go.desc }}</span></span><span style="flex-shrink:0;display:flex;align-items:center;gap:10px"><b dir="ltr" style="font-size:13.5px;color:{{ go.priceFg }};white-space:nowrap">{{ go.price }}</b><span style="width:20px;height:20px;border-radius:50%;border:2px solid {{ go.dotBd }};background:{{ go.dotBg }}"></span></span></button></sc-for></div>
+                </div></sc-for>
+                <sc-if value="{{ bl.hasIncs }}" hint-placeholder-val="{{ true }}"><div style="display:grid;gap:6px"><span style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2A514C">{{ t.rtIncluded }}</span>
+                  <sc-for list="{{ bl.incs }}" as="ic" hint-placeholder-count="3"><div data-tp="bk-rt-inc" style="display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid #EDEFF2;background:{{ ic.bg }}">
+                    <span aria-hidden="true" style="flex-shrink:0;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:{{ ic.icoBg }};color:{{ ic.icoFg }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ ic.ico }}"></path></svg></span>
+                    <span style="flex:1;min-width:0"><span data-tp="bk-rt-name" style="display:block;font-size:14px;font-weight:700;color:{{ ic.fg }};text-decoration:{{ ic.deco }}">{{ ic.name }}</span><span style="display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:#8A9099">{{ ic.sub }}</span></span>
+                    <sc-if value="{{ ic.canRm }}" hint-placeholder-val="{{ true }}"><button type="button" data-tp="bk-rt-rm" onClick="{{ ic.toggle }}" aria-pressed="{{ ic.removed }}" style="flex-shrink:0;padding:7px 12px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:12.5px;font-weight:700;color:{{ ic.btnFg }};cursor:pointer;white-space:nowrap" style-hover="border-color:#1C2436">{{ ic.btn }}</button></sc-if>
+                  </div></sc-for>
+                </div></sc-if>
+                <sc-if value="{{ bl.hasOpts }}" hint-placeholder-val="{{ true }}"><div style="display:grid;gap:8px"><span style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8A9099">{{ bl.optHead }}</span>
+                  <sc-for list="{{ bl.opts }}" as="ai" hint-placeholder-count="3"><div data-tp="bk-rt-opt" style="border:1px solid {{ ai.bd }};background:{{ ai.bg }}">
+                    <button type="button" onClick="{{ ai.toggle }}" aria-pressed="{{ ai.on }}" style="width:100%;display:flex;align-items:center;gap:14px;padding:13px 15px;border:0;background:transparent;font-family:inherit;text-align:start;cursor:pointer"><span style="flex-shrink:0;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border:2px solid {{ ai.boxBd }};background:{{ ai.boxBg }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:{{ ai.tick }}"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex:1;min-width:0"><span data-tp="bk-rt-name" style="display:block;font-size:14.5px;font-weight:700;color:#1C2436">{{ ai.name }}</span><span style="display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:#8A9099">{{ ai.desc }}</span></span><span style="flex-shrink:0;display:grid;justify-items:end;gap:2px"><b dir="ltr" style="font-size:13.5px;color:#1C2436;white-space:nowrap">{{ ai.price }}</b><b dir="ltr" style="font-size:12.5px;color:#2A514C">{{ ai.lineTotal }}</b></span></button>
+                    <sc-if value="{{ ai.showQty }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:10px;padding:0 15px 13px;padding-inline-start:51px"><span style="font-size:13px;font-weight:700;color:#5D6473">{{ ai.qtyLabel }}</span><button type="button" onClick="{{ ai.less }}" aria-label="minus" style="width:34px;height:34px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:17px;font-weight:700;color:#1C2436;cursor:pointer">−</button><span dir="ltr" style="min-width:26px;text-align:center;font-size:16px;font-weight:800;color:#1C2436">{{ ai.qty }}</span><button type="button" onClick="{{ ai.more }}" aria-label="plus" style="width:34px;height:34px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:17px;font-weight:700;color:#1C2436;cursor:pointer">+</button><span style="font-size:13px;color:#8A9099">{{ t.travellers }}</span></div></sc-if>
+                    <sc-if value="{{ ai.isEvent }}" hint-placeholder-val="{{ false }}"><label style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:0 15px 13px;padding-inline-start:51px"><span style="font-size:13px;font-weight:700;color:#5D6473">{{ ai.nightLabel }}</span><select data-tp="bk-rt-night" value="{{ ai.night }}" onChange="{{ ai.onNight }}" style="flex:1;min-width:180px;padding:9px 10px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:14px;color:#1C2436"><sc-for list="{{ ai.nights }}" as="nt" hint-placeholder-count="3"><option value="{{ nt.value }}">{{ nt.label }}</option></sc-for></select></label></sc-if>
+                  </div></sc-for>
+                </div></sc-if>
+                <sc-if value="{{ bl.hasXn }}" hint-placeholder-val="{{ false }}"><div data-tp="bk-rt-xn" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:13px 15px;background:#F7F8F5">
+                  <span style="flex:1 1 220px;min-width:0"><span style="display:block;font-size:14px;font-weight:700;color:#1C2436">{{ t.rtNights }}</span><span style="display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:#8A9099">{{ bl.xnNote }}</span></span>
+                  <div style="display:flex;align-items:center;gap:10px"><button type="button" data-tp="bk-rt-xn-less" onClick="{{ bl.xnLess }}" aria-label="{{ t.rtLess }}" style="width:36px;height:36px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:18px;font-weight:700;color:#1C2436;cursor:pointer">−</button><span data-tp="bk-rt-xn-n" dir="ltr" style="min-width:24px;text-align:center;font-size:17px;font-weight:800;color:#1C2436">{{ bl.xn }}</span><button type="button" data-tp="bk-rt-xn-more" onClick="{{ bl.xnMore }}" aria-label="{{ t.rtMoreN }}" style="width:36px;height:36px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:18px;font-weight:700;color:#1C2436;cursor:pointer">+</button><b dir="ltr" style="min-width:56px;text-align:end;font-size:13.5px;color:#2A514C">{{ bl.xnTotal }}</b></div>
+                </div></sc-if>
+                  </sc-for></div>
+                </div>
+
+                <sc-for list="{{ rt.stops }}" as="rs" hint-placeholder-count="3"><div data-tp="bk-rt-stop" style="border:1px solid {{ rs.bd }};background:#fff">
+                  <button type="button" data-tp="bk-rt-head" onClick="{{ rs.toggle }}" aria-expanded="{{ rs.open }}" style="width:100%;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:0;background:transparent;font-family:inherit;text-align:start;cursor:pointer">
+                    <span aria-hidden="true" style="flex-shrink:0;display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:{{ rs.numBg }};font-size:13px;font-weight:800;color:#1C2436">{{ rs.n }}</span>
+                    <span style="flex:1;min-width:0"><span data-tp="bk-rt-when" style="display:block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8A9099">{{ rs.when }}</span><span style="display:block;margin-top:3px;font-size:15.5px;font-weight:800;line-height:1.3;color:#1C2436">{{ rs.title }}</span><span style="display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:#5D6473">{{ rs.sub }}</span></span>
+                    <sc-if value="{{ rs.hasBadge }}" hint-placeholder-val="{{ false }}"><span data-tp="bk-rt-badge" style="flex-shrink:0;padding:4px 8px;background:#EBFA9E;font-size:12px;font-weight:800;color:#1C2436;white-space:nowrap">{{ rs.badge }}</span></sc-if>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5D6473" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:6px;transform:rotate({{ rs.rot }});transition:transform .2s ease"><path d="m6 9 6 6 6-6"></path></svg>
+                  </button>
+                  <sc-if value="{{ rs.isOpen }}" hint-placeholder-val="{{ false }}"><div style="padding:0 16px 16px;display:grid;gap:14px">
+                    <sc-if value="{{ rs.hasBody }}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:13.5px;line-height:1.6;color:#5D6473">{{ rs.body }}</p></sc-if>
+                    <sc-for list="{{ rs.block }}" as="bl" hint-placeholder-count="1">
+                <sc-for list="{{ bl.groups }}" as="gr" hint-placeholder-count="1"><div data-tp="bk-rt-group" style="display:grid;gap:8px"><span style="font-size:13px;font-weight:700;color:#5D6473">{{ gr.label }}</span>
+                  <div style="display:grid;gap:8px"><sc-for list="{{ gr.opts }}" as="go" hint-placeholder-count="3"><button type="button" data-tp="bk-rt-alt" onClick="{{ go.pick }}" aria-pressed="{{ go.on }}" style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 15px;border:1px solid {{ go.bd }};background:{{ go.bg }};font-family:inherit;text-align:start;cursor:pointer"><span style="min-width:0"><span style="display:block;font-size:14.5px;font-weight:700;color:#1C2436">{{ go.name }}</span><span style="display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:#8A9099">{{ go.desc }}</span></span><span style="flex-shrink:0;display:flex;align-items:center;gap:10px"><b dir="ltr" style="font-size:13.5px;color:{{ go.priceFg }};white-space:nowrap">{{ go.price }}</b><span style="width:20px;height:20px;border-radius:50%;border:2px solid {{ go.dotBd }};background:{{ go.dotBg }}"></span></span></button></sc-for></div>
+                </div></sc-for>
+                <sc-if value="{{ bl.hasIncs }}" hint-placeholder-val="{{ true }}"><div style="display:grid;gap:6px"><span style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2A514C">{{ t.rtIncluded }}</span>
+                  <sc-for list="{{ bl.incs }}" as="ic" hint-placeholder-count="3"><div data-tp="bk-rt-inc" style="display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid #EDEFF2;background:{{ ic.bg }}">
+                    <span aria-hidden="true" style="flex-shrink:0;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:{{ ic.icoBg }};color:{{ ic.icoFg }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ ic.ico }}"></path></svg></span>
+                    <span style="flex:1;min-width:0"><span data-tp="bk-rt-name" style="display:block;font-size:14px;font-weight:700;color:{{ ic.fg }};text-decoration:{{ ic.deco }}">{{ ic.name }}</span><span style="display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:#8A9099">{{ ic.sub }}</span></span>
+                    <sc-if value="{{ ic.canRm }}" hint-placeholder-val="{{ true }}"><button type="button" data-tp="bk-rt-rm" onClick="{{ ic.toggle }}" aria-pressed="{{ ic.removed }}" style="flex-shrink:0;padding:7px 12px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:12.5px;font-weight:700;color:{{ ic.btnFg }};cursor:pointer;white-space:nowrap" style-hover="border-color:#1C2436">{{ ic.btn }}</button></sc-if>
+                  </div></sc-for>
+                </div></sc-if>
+                <sc-if value="{{ bl.hasOpts }}" hint-placeholder-val="{{ true }}"><div style="display:grid;gap:8px"><span style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8A9099">{{ bl.optHead }}</span>
+                  <sc-for list="{{ bl.opts }}" as="ai" hint-placeholder-count="3"><div data-tp="bk-rt-opt" style="border:1px solid {{ ai.bd }};background:{{ ai.bg }}">
+                    <button type="button" onClick="{{ ai.toggle }}" aria-pressed="{{ ai.on }}" style="width:100%;display:flex;align-items:center;gap:14px;padding:13px 15px;border:0;background:transparent;font-family:inherit;text-align:start;cursor:pointer"><span style="flex-shrink:0;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border:2px solid {{ ai.boxBd }};background:{{ ai.boxBg }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:{{ ai.tick }}"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex:1;min-width:0"><span data-tp="bk-rt-name" style="display:block;font-size:14.5px;font-weight:700;color:#1C2436">{{ ai.name }}</span><span style="display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:#8A9099">{{ ai.desc }}</span></span><span style="flex-shrink:0;display:grid;justify-items:end;gap:2px"><b dir="ltr" style="font-size:13.5px;color:#1C2436;white-space:nowrap">{{ ai.price }}</b><b dir="ltr" style="font-size:12.5px;color:#2A514C">{{ ai.lineTotal }}</b></span></button>
+                    <sc-if value="{{ ai.showQty }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:10px;padding:0 15px 13px;padding-inline-start:51px"><span style="font-size:13px;font-weight:700;color:#5D6473">{{ ai.qtyLabel }}</span><button type="button" onClick="{{ ai.less }}" aria-label="minus" style="width:34px;height:34px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:17px;font-weight:700;color:#1C2436;cursor:pointer">−</button><span dir="ltr" style="min-width:26px;text-align:center;font-size:16px;font-weight:800;color:#1C2436">{{ ai.qty }}</span><button type="button" onClick="{{ ai.more }}" aria-label="plus" style="width:34px;height:34px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:17px;font-weight:700;color:#1C2436;cursor:pointer">+</button><span style="font-size:13px;color:#8A9099">{{ t.travellers }}</span></div></sc-if>
+                    <sc-if value="{{ ai.isEvent }}" hint-placeholder-val="{{ false }}"><label style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:0 15px 13px;padding-inline-start:51px"><span style="font-size:13px;font-weight:700;color:#5D6473">{{ ai.nightLabel }}</span><select data-tp="bk-rt-night" value="{{ ai.night }}" onChange="{{ ai.onNight }}" style="flex:1;min-width:180px;padding:9px 10px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:14px;color:#1C2436"><sc-for list="{{ ai.nights }}" as="nt" hint-placeholder-count="3"><option value="{{ nt.value }}">{{ nt.label }}</option></sc-for></select></label></sc-if>
+                  </div></sc-for>
+                </div></sc-if>
+                <sc-if value="{{ bl.hasXn }}" hint-placeholder-val="{{ false }}"><div data-tp="bk-rt-xn" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:13px 15px;background:#F7F8F5">
+                  <span style="flex:1 1 220px;min-width:0"><span style="display:block;font-size:14px;font-weight:700;color:#1C2436">{{ t.rtNights }}</span><span style="display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:#8A9099">{{ bl.xnNote }}</span></span>
+                  <div style="display:flex;align-items:center;gap:10px"><button type="button" data-tp="bk-rt-xn-less" onClick="{{ bl.xnLess }}" aria-label="{{ t.rtLess }}" style="width:36px;height:36px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:18px;font-weight:700;color:#1C2436;cursor:pointer">−</button><span data-tp="bk-rt-xn-n" dir="ltr" style="min-width:24px;text-align:center;font-size:17px;font-weight:800;color:#1C2436">{{ bl.xn }}</span><button type="button" data-tp="bk-rt-xn-more" onClick="{{ bl.xnMore }}" aria-label="{{ t.rtMoreN }}" style="width:36px;height:36px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:18px;font-weight:700;color:#1C2436;cursor:pointer">+</button><b dir="ltr" style="min-width:56px;text-align:end;font-size:13.5px;color:#2A514C">{{ bl.xnTotal }}</b></div>
+                </div></sc-if>
+                    </sc-for>
+                  </div></sc-if>
+                </div></sc-for>
+
+                <sc-if value="{{ rt.hasMore }}" hint-placeholder-val="{{ false }}"><div data-tp="bk-rt-more" style="display:grid;gap:12px;padding-top:6px"><span style="font-size:15px;font-weight:800;color:#1C2436">{{ t.rtMore }}</span>
+                <sc-for list="{{ adGroups }}" as="ag" hint-placeholder-count="1"><div style="display:grid;gap:8px"><span style="font-size:13px;font-weight:700;color:#5D6473">{{ ag.label }}</span>
+                  <div style="display:grid;gap:8px"><sc-for list="{{ ag.opts }}" as="ao" hint-placeholder-count="3"><button type="button" data-tp="bk-choice" onClick="{{ ao.pick }}" aria-pressed="{{ ao.on }}" style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border:1px solid {{ ao.bd }};background:{{ ao.bg }};font-family:inherit;text-align:start;cursor:pointer"><span style="min-width:0"><span style="display:block;font-size:15px;font-weight:700;color:#1C2436">{{ ao.name }}</span><span style="display:block;margin-top:3px;font-size:12.5px;color:#8A9099">{{ ao.desc }}</span></span><span style="flex-shrink:0;display:flex;align-items:center;gap:10px"><b dir="ltr" style="font-size:13.5px;color:#2A514C;white-space:nowrap">{{ ao.price }}</b><span style="width:20px;height:20px;border-radius:50%;border:2px solid {{ ao.dotBd }};background:{{ ao.dotBg }}"></span></span></button></sc-for></div>
+                </div></sc-for>
+                <div style="display:grid;gap:8px"><sc-for list="{{ adItems }}" as="ai" hint-placeholder-count="4"><div data-tp="bk-addon" style="border:1px solid {{ ai.bd }};background:{{ ai.bg }}">
+                  <button type="button" onClick="{{ ai.toggle }}" aria-pressed="{{ ai.on }}" style="width:100%;display:flex;align-items:center;gap:14px;padding:14px 16px;border:0;background:transparent;font-family:inherit;text-align:start;cursor:pointer"><span style="flex-shrink:0;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border:2px solid {{ ai.boxBd }};background:{{ ai.boxBg }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:{{ ai.tick }}"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex:1;min-width:0"><span style="display:block;font-size:15px;font-weight:700;color:#1C2436">{{ ai.name }}</span><span style="display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:#8A9099">{{ ai.desc }}</span></span><span style="flex-shrink:0;display:grid;justify-items:end;gap:2px"><b dir="ltr" style="font-size:13.5px;color:#1C2436;white-space:nowrap">{{ ai.price }}</b><b dir="ltr" style="font-size:12.5px;color:#2A514C">{{ ai.lineTotal }}</b></span></button>
+                  <sc-if value="{{ ai.showQty }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:10px;padding:0 16px 14px;padding-inline-start:52px"><span style="font-size:13px;font-weight:700;color:#5D6473">{{ ai.qtyLabel }}</span><button type="button" onClick="{{ ai.less }}" aria-label="minus" style="width:34px;height:34px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:17px;font-weight:700;color:#1C2436;cursor:pointer">−</button><span dir="ltr" style="min-width:26px;text-align:center;font-size:16px;font-weight:800;color:#1C2436">{{ ai.qty }}</span><button type="button" onClick="{{ ai.more }}" aria-label="plus" style="width:34px;height:34px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:17px;font-weight:700;color:#1C2436;cursor:pointer">+</button><span style="font-size:13px;color:#8A9099">{{ t.travellers }}</span></div></sc-if>
+                  <sc-if value="{{ ai.isEvent }}" hint-placeholder-val="{{ false }}"><label style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:0 16px 14px;padding-inline-start:52px"><span style="font-size:13px;font-weight:700;color:#5D6473">{{ ai.nightLabel }}</span><select data-tp="bk-night" value="{{ ai.night }}" onChange="{{ ai.onNight }}" style="flex:1;min-width:180px;padding:9px 10px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:14px;color:#1C2436"><sc-for list="{{ ai.nights }}" as="nt" hint-placeholder-count="3"><option value="{{ nt.value }}">{{ nt.label }}</option></sc-for></select></label></sc-if>
+                </div></sc-for></div>
+                </div></sc-if>
+              </section>
+              </sc-if>
+              <sc-if value="{{ adOn }}" hint-placeholder-val="{{ false }}">
+              <section data-tp="bk-addons" style="display:grid;gap:16px;padding-top:20px;border-top:1px solid #EDEFF2">
+                <div><h3 style="margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em;color:#1C2436">{{ t.customize }}</h3><p style="margin:6px 0 0;font-size:14px;line-height:1.55;color:#5D6473">{{ t.customizeSub }}</p></div>
+                <sc-for list="{{ adGroups }}" as="ag" hint-placeholder-count="1"><div style="display:grid;gap:8px"><span style="font-size:13px;font-weight:700;color:#5D6473">{{ ag.label }}</span>
+                  <div style="display:grid;gap:8px"><sc-for list="{{ ag.opts }}" as="ao" hint-placeholder-count="3"><button type="button" data-tp="bk-choice" onClick="{{ ao.pick }}" aria-pressed="{{ ao.on }}" style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border:1px solid {{ ao.bd }};background:{{ ao.bg }};font-family:inherit;text-align:start;cursor:pointer"><span style="min-width:0"><span style="display:block;font-size:15px;font-weight:700;color:#1C2436">{{ ao.name }}</span><span style="display:block;margin-top:3px;font-size:12.5px;color:#8A9099">{{ ao.desc }}</span></span><span style="flex-shrink:0;display:flex;align-items:center;gap:10px"><b dir="ltr" style="font-size:13.5px;color:#2A514C;white-space:nowrap">{{ ao.price }}</b><span style="width:20px;height:20px;border-radius:50%;border:2px solid {{ ao.dotBd }};background:{{ ao.dotBg }}"></span></span></button></sc-for></div>
+                </div></sc-for>
+                <div style="display:grid;gap:8px"><sc-for list="{{ adItems }}" as="ai" hint-placeholder-count="4"><div data-tp="bk-addon" style="border:1px solid {{ ai.bd }};background:{{ ai.bg }}">
+                  <button type="button" onClick="{{ ai.toggle }}" aria-pressed="{{ ai.on }}" style="width:100%;display:flex;align-items:center;gap:14px;padding:14px 16px;border:0;background:transparent;font-family:inherit;text-align:start;cursor:pointer"><span style="flex-shrink:0;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border:2px solid {{ ai.boxBd }};background:{{ ai.boxBg }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:{{ ai.tick }}"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex:1;min-width:0"><span style="display:block;font-size:15px;font-weight:700;color:#1C2436">{{ ai.name }}</span><span style="display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:#8A9099">{{ ai.desc }}</span></span><span style="flex-shrink:0;display:grid;justify-items:end;gap:2px"><b dir="ltr" style="font-size:13.5px;color:#1C2436;white-space:nowrap">{{ ai.price }}</b><b dir="ltr" style="font-size:12.5px;color:#2A514C">{{ ai.lineTotal }}</b></span></button>
+                  <sc-if value="{{ ai.showQty }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:10px;padding:0 16px 14px;padding-inline-start:52px"><span style="font-size:13px;font-weight:700;color:#5D6473">{{ ai.qtyLabel }}</span><button type="button" onClick="{{ ai.less }}" aria-label="minus" style="width:34px;height:34px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:17px;font-weight:700;color:#1C2436;cursor:pointer">−</button><span dir="ltr" style="min-width:26px;text-align:center;font-size:16px;font-weight:800;color:#1C2436">{{ ai.qty }}</span><button type="button" onClick="{{ ai.more }}" aria-label="plus" style="width:34px;height:34px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:17px;font-weight:700;color:#1C2436;cursor:pointer">+</button><span style="font-size:13px;color:#8A9099">{{ t.travellers }}</span></div></sc-if>
+                  <sc-if value="{{ ai.isEvent }}" hint-placeholder-val="{{ false }}"><label style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:0 16px 14px;padding-inline-start:52px"><span style="font-size:13px;font-weight:700;color:#5D6473">{{ ai.nightLabel }}</span><select data-tp="bk-night" value="{{ ai.night }}" onChange="{{ ai.onNight }}" style="flex:1;min-width:180px;padding:9px 10px;border:1px solid #DDE1E6;background:#fff;font-family:inherit;font-size:14px;color:#1C2436"><sc-for list="{{ ai.nights }}" as="nt" hint-placeholder-count="3"><option value="{{ nt.value }}">{{ nt.label }}</option></sc-for></select></label></sc-if>
+                </div></sc-for></div>
+              </section>
+              </sc-if>
+              <button type="submit" style="padding:17px 30px;background:#2A514C;border:0;font-family:inherit;font-size:16px;font-weight:700;color:#fff;cursor:pointer" style-hover="background:#1C2436">{{ t.continue }}</button>
+            </form>
+          </sc-if>
+
+          <sc-if value="{{ atWho }}" hint-placeholder-val="{{ false }}">
+            <form onSubmit="{{ submitWho }}" noValidate="{{ true }}" style="border:1px solid #E6E8EC;background:#fff;box-shadow:0 14px 38px rgba(28,36,54,.12);padding:clamp(24px,3vw,38px);display:grid;gap:20px">
+              <h2 style="margin:0;font-size:23px;font-weight:800;letter-spacing:-.025em;color:#1C2436">{{ t.leadTraveller }}</h2>
+              <div>
+                <label for="ck-name" style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:8px">{{ t.fullName }}</label>
+                <input id="ck-name" type="text" value="{{ cName }}" onChange="{{ onCName }}" placeholder="{{ t.namePh }}" style="width:100%;padding:14px 16px;border:1px solid {{ cNameBd }};background:#fff;font-family:inherit;font-size:16px;color:#1C2436" />
+                <p style="margin:7px 0 0;font-size:13px;font-weight:600;color:#C0392B;min-height:17px">{{ cNameErr }}</p>
+              </div>
+              <div>
+                <label for="ck-email" style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:8px">{{ t.email }}</label>
+                <input id="ck-email" type="email" value="{{ cEmail }}" onChange="{{ onCEmail }}" placeholder="you@example.com" dir="ltr" style="width:100%;padding:14px 16px;border:1px solid {{ cEmailBd }};background:#fff;font-family:inherit;font-size:16px;color:#1C2436" />
+                <p style="margin:7px 0 0;font-size:13px;font-weight:600;color:#C0392B;min-height:17px">{{ cEmailErr }}</p>
+              </div>
+              <div>
+                <label for="ck-phone" style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:8px">{{ t.phone }}</label>
+                <div dir="ltr" style="display:flex;border:1px solid {{ cPhoneBd }};background:#fff">
+                  <span style="display:flex;align-items:center;gap:8px;padding:14px;border-right:1px solid #E6E8EC;background:#F7F8F5;font-size:15px;font-weight:700;color:#1C2436;white-space:nowrap">
+                    <svg width="20" height="14" viewBox="0 0 60 40" style="display:block" aria-hidden="true"><rect width="60" height="13.33" fill="#CE1126"></rect><rect y="13.33" width="60" height="13.33" fill="#fff"></rect><rect y="26.66" width="60" height="13.34" fill="#000"></rect><circle cx="30" cy="20" r="4.6" fill="#C09300"></circle></svg>
+                    +20
+                  </span>
+                  <input id="ck-phone" type="tel" inputMode="numeric" value="{{ cPhone }}" onChange="{{ onCPhone }}" placeholder="10 1234 5678" style="flex:1;min-width:0;padding:14px 16px;border:0;background:transparent;font-family:inherit;font-size:16px;color:#1C2436;letter-spacing:.04em" />
+                </div>
+                <p style="margin:7px 0 0;font-size:13px;color:#8A9099">{{ t.phoneHint }}</p>
+                <p style="margin:5px 0 0;font-size:13px;font-weight:600;color:#C0392B;min-height:17px">{{ cPhoneErr }}</p>
+              </div>
+              <label data-tp="bk-wa-opt" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid #E6E8EC;background:#FBFCFD;cursor:pointer"><input type="checkbox" checked="{{ waOptOn }}" onChange="{{ toggleWaOpt }}" style="flex-shrink:0;width:19px;height:19px;margin:1px 0 0;accent-color:#2A514C" /><span style="font-size:14px;line-height:1.5;color:#1C2436"><b style="font-weight:700">{{ t.waOpt }}</b><span style="display:block;margin-top:2px;font-size:12.5px;color:#8A9099">{{ t.waOptNote }}</span></span></label>
+              <div style="display:flex;flex-wrap:wrap;gap:12px">
+                <button type="submit" style="flex:1;min-width:170px;padding:17px 30px;background:#2A514C;border:0;font-family:inherit;font-size:16px;font-weight:700;color:#fff;cursor:pointer" style-hover="background:#1C2436">{{ t.continue }}</button>
+                <button type="button" onClick="{{ backDate }}" style="padding:17px 24px;background:none;border:1px solid #DDE1E6;font-family:inherit;font-size:15px;font-weight:600;color:#5D6473;cursor:pointer" style-hover="border-color:#1C2436;color:#1C2436">{{ t.back }}</button>
+              </div>
+            </form>
+          </sc-if>
+
+          <sc-if value="{{ atPay }}" hint-placeholder-val="{{ false }}">
+            <sc-if value="{{ ck.form }}" hint-placeholder-val="{{ true }}">
+            <form onSubmit="{{ submitPay }}" noValidate="{{ true }}" style="border:1px solid #E6E8EC;background:#fff;box-shadow:0 14px 38px rgba(28,36,54,.12);padding:clamp(24px,3vw,38px);display:grid;gap:22px">
+              <div><h2 style="margin:0;font-size:23px;font-weight:800;letter-spacing:-.025em;color:#1C2436">{{ t.payDeposit }}</h2><p style="margin:8px 0 0;font-size:15px;line-height:1.5;color:#5D6473">{{ ck.dueLine }}</p></div>
+              <sc-if value="{{ ck.pickOther }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin:0;padding:12px 14px;border-inline-start:3px solid #2A514C;background:#F7F8F5;font-size:14px;font-weight:600;line-height:1.5;color:#1C2436">{{ p.ckPickOther }}</p></sc-if>
+              <div>
+                <p id="ck-ways" style="margin:0;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8A9099;margin-bottom:10px">{{ p.ckChoose }}</p>
+                <div role="radiogroup" aria-labelledby="ck-ways" style="display:grid;gap:10px"><sc-for list="{{ methods }}" as="m" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{ m.on }}" onClick="{{ m.pick }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border:1px solid {{ m.bd }};background:{{ m.bg }};font-family:inherit;text-align:start;cursor:pointer" style-hover="border-color:#1C2436"><span style="flex-shrink:0;width:20px;height:20px;border-radius:50%;border:2px solid {{ m.dotBd }};background:{{ m.dotBg }};box-shadow:inset 0 0 0 3px #fff"></span><span style="flex:1;min-width:0"><span style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#1C2436">{{ m.label }}<sc-if value="{{ m.hasTag }}" hint-placeholder-val="{{ false }}"><span style="padding:3px 8px;background:#1C2436;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#EBFA9E">{{ m.tag }}</span></sc-if></span><span style="display:block;margin-top:3px;font-size:13px;line-height:1.45;color:#8A9099">{{ m.sub }}</span><sc-if value="{{ m.hasMarks }}" hint-placeholder-val="{{ false }}"><span dir="ltr" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px"><sc-for list="{{ m.marks }}" as="mk" hint-placeholder-count="3"><span style="padding:3px 7px;border:1px solid #DDE1E6;background:#fff;font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#1C2436;white-space:nowrap">{{ mk.label }}</span></sc-for></span></sc-if></span></button></sc-for></div>
+                <sc-if value="{{ ck.hasOther }}" hint-placeholder-val="{{ false }}"><p id="ck-other" style="margin:0;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8A9099;margin:18px 0 10px">{{ p.ckOtherWays }}</p><div role="radiogroup" aria-labelledby="ck-other" style="display:grid;gap:10px"><sc-for list="{{ otherMethods }}" as="m" hint-placeholder-count="1"><button type="button" role="radio" aria-checked="{{ m.on }}" onClick="{{ m.pick }}" style="display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border:1px solid {{ m.bd }};background:{{ m.bg }};font-family:inherit;text-align:start;cursor:pointer" style-hover="border-color:#1C2436"><span style="flex-shrink:0;width:20px;height:20px;border-radius:50%;border:2px solid {{ m.dotBd }};background:{{ m.dotBg }};box-shadow:inset 0 0 0 3px #fff"></span><span style="flex:1;min-width:0"><span style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#1C2436">{{ m.label }}<sc-if value="{{ m.hasTag }}" hint-placeholder-val="{{ false }}"><span style="padding:3px 8px;background:#1C2436;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#EBFA9E">{{ m.tag }}</span></sc-if></span><span style="display:block;margin-top:3px;font-size:13px;line-height:1.45;color:#8A9099">{{ m.sub }}</span><sc-if value="{{ m.hasMarks }}" hint-placeholder-val="{{ false }}"><span dir="ltr" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px"><sc-for list="{{ m.marks }}" as="mk" hint-placeholder-count="3"><span style="padding:3px 7px;border:1px solid #DDE1E6;background:#fff;font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#1C2436;white-space:nowrap">{{ mk.label }}</span></sc-for></span></sc-if></span></button></sc-for></div></sc-if>
+              </div>
+              <sc-if value="{{ ck.isInsta }}" hint-placeholder-val="{{ true }}"><div style="padding:20px;background:#F7F8F5;border:1px solid #EDEFF2"><div><label for="ck-ipa" style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:8px">{{ p.ckIpaLabel }}</label><input id="ck-ipa" type="text" value="{{ ck.ipa }}" onChange="{{ ck.onIpa }}" placeholder="name@instapay" dir="ltr" autoComplete="off" style="width:100%;padding:14px 16px;background:#fff;font-family:inherit;font-size:16px;color:#1C2436;border:1px solid {{ ck.ipaBd }}" /><p role="alert" style="margin:7px 0 0;font-size:13px;font-weight:600;color:#C0392B;min-height:17px">{{ ck.ipaErr }}</p></div><p style="margin:0;font-size:13px;line-height:1.55;color:#5D6473">{{ p.ckIpaHint }}</p></div></sc-if>
+              <sc-if value="{{ ck.isCard }}" hint-placeholder-val="{{ false }}"><div style="padding:20px;background:#F7F8F5;border:1px solid #EDEFF2;display:grid;gap:6px;grid-template-columns:minmax(0,1fr)"><sc-if value="{{ ck.hasSaved }}" hint-placeholder-val="{{ false }}"><div style="margin-bottom:12px;min-width:0"><p id="ck-saved" style="margin:0 0 8px;font-size:13px;font-weight:700;color:#5D6473">{{ p.ckSavedTitle }}</p><div role="radiogroup" aria-labelledby="ck-saved" style="display:grid;gap:8px;grid-template-columns:minmax(0,1fr)"><sc-for list="{{ ck.saved }}" as="sv" hint-placeholder-count="1"><div style="display:flex;align-items:center;gap:10px;padding:4px;padding-inline-end:14px;border:1px solid {{ sv.bd }};background:{{ sv.bg }}"><button type="button" role="radio" aria-checked="{{ sv.on }}" onClick="{{ sv.pick }}" style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px;background:none;border:0;font-family:inherit;text-align:start;cursor:pointer"><span style="flex-shrink:0;width:18px;height:18px;border-radius:50%;border:2px solid {{ sv.dotBd }};background:{{ sv.dotBg }};box-shadow:inset 0 0 0 3px #fff"></span><span dir="ltr" style="flex-shrink:0;padding:3px 7px;background:#1C2436;font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#EBFA9E">{{ sv.brand }}</span><span style="min-width:0"><b dir="ltr" style="display:block;font-size:15px;color:#1C2436">{{ sv.num }}</b><span style="display:block;margin-top:2px;font-size:12.5px;color:#8A9099;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ sv.sub }}</span></span></button><button type="button" onClick="{{ sv.remove }}" aria-label="{{ sv.removeLabel }}" style="flex-shrink:0;padding:6px 2px;background:none;border:0;font-family:inherit;font-size:13px;font-weight:600;color:#8A9099;text-decoration:underline;cursor:pointer" style-hover="color:#C0392B">{{ p.ckRemove }}</button></div></sc-for><button type="button" role="radio" aria-checked="{{ ck.newOn }}" onClick="{{ ck.pickNew }}" style="display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid {{ ck.newBd }};background:{{ ck.newBg }};font-family:inherit;font-size:14.5px;font-weight:700;color:#1C2436;text-align:start;cursor:pointer" style-hover="border-color:#1C2436"><span style="flex-shrink:0;width:18px;height:18px;border-radius:50%;border:2px solid {{ ck.newDotBd }};background:{{ ck.newDotBg }};box-shadow:inset 0 0 0 3px #fff"></span>{{ p.ckNewCard }}</button></div></div></sc-if><sc-if value="{{ ck.isNewCard }}" hint-placeholder-val="{{ true }}"><div><label for="ck-cname" style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:8px">{{ p.ckCardName }}</label><input id="ck-cname" type="text" value="{{ ck.cname }}" onChange="{{ ck.onCname }}" placeholder="{{ p.ckCardNamePh }}" dir="ltr" autoComplete="cc-name" style="width:100%;padding:14px 16px;background:#fff;font-family:inherit;font-size:16px;color:#1C2436;border:1px solid {{ ck.cnameBd }}" /><p role="alert" style="margin:7px 0 0;font-size:13px;font-weight:600;color:#C0392B;min-height:17px">{{ ck.cnameErr }}</p></div><div><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:8px"><label for="ck-cnum" style="display:block;font-size:13px;font-weight:700;color:#5D6473">{{ p.ckCardNum }}</label><span dir="ltr" aria-hidden="true" style="display:flex;gap:5px"><sc-for list="{{ ck.brands }}" as="br" hint-placeholder-count="3"><span style="padding:3px 8px;border:1px solid {{ br.bd }};background:{{ br.bg }};font-size:10.5px;font-weight:800;letter-spacing:.04em;color:{{ br.fg }};opacity:{{ br.op }};transition:opacity .2s ease,background .2s ease">{{ br.label }}</span></sc-for></span></div><div style="position:relative"><input id="ck-cnum" type="text" inputMode="numeric" autoComplete="cc-number" value="{{ ck.cnum }}" onChange="{{ ck.onCnum }}" placeholder="0000 0000 0000 0000" aria-describedby="ck-brand" dir="ltr" style="width:100%;padding:14px 16px;background:#fff;font-family:inherit;font-size:16px;color:#1C2436;border:1px solid {{ ck.cnumBd }};letter-spacing:.06em;padding-right:118px" /><span id="ck-brand" dir="ltr" style="position:absolute;top:50%;right:14px;transform:translateY(-50%);font-size:12px;font-weight:800;letter-spacing:.06em;color:#2A514C">{{ ck.brandName }}</span></div><p role="alert" style="margin:7px 0 0;font-size:13px;font-weight:600;color:#C0392B;min-height:17px">{{ ck.cnumErr }}</p></div></sc-if><div style="display:flex;flex-wrap:wrap;gap:6px 14px"><sc-if value="{{ ck.isNewCard }}" hint-placeholder-val="{{ true }}"><div style="flex:1 1 170px"><span id="ck-exp-l" style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:8px">{{ p.ckExpiry }}</span><div dir="ltr" role="group" aria-labelledby="ck-exp-l" style="display:flex;align-items:center;border:1px solid {{ ck.expBd }};background:#fff"><input id="ck-mm" type="text" inputMode="numeric" autoComplete="cc-exp-month" value="{{ ck.mm }}" onChange="{{ ck.onMm }}" placeholder="MM" aria-label="{{ p.ckMonth }}" style="width:100%;min-width:0;padding:14px 6px 14px 16px;border:0;background:transparent;font-family:inherit;font-size:16px;color:#1C2436;text-align:center" /><span aria-hidden="true" style="font-size:18px;color:#8A9099">/</span><input id="ck-yy" type="text" inputMode="numeric" autoComplete="cc-exp-year" value="{{ ck.yy }}" onChange="{{ ck.onYy }}" placeholder="YY" aria-label="{{ p.ckYear }}" style="width:100%;min-width:0;padding:14px 16px 14px 6px;border:0;background:transparent;font-family:inherit;font-size:16px;color:#1C2436;text-align:center" /></div><p role="alert" style="margin:7px 0 0;font-size:13px;font-weight:600;color:#C0392B;min-height:17px">{{ ck.expErr }}</p></div></sc-if><div class="tp-cvv" style="flex:{{ ck.cvvFlex }};position:relative"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><label for="ck-cvc" style="display:block;font-size:13px;font-weight:700;color:#5D6473">{{ p.ckCvv }}</label><button type="button" aria-label="{{ p.ckCvvWhat }}" aria-describedby="ck-cvv-tip" style="width:20px;height:20px;padding:0;border-radius:50%;border:1px solid #8A9099;background:#fff;font-family:inherit;font-size:12px;font-weight:800;line-height:1;color:#5D6473;cursor:help">?</button></div><span class="tp-cvv-tip" role="tooltip" id="ck-cvv-tip" style="position:absolute;bottom:calc(100% + 10px);inset-inline-end:0;z-index:20;width:240px;padding:14px;background:#1C2436;box-shadow:0 14px 38px rgba(28,36,54,.3);pointer-events:none"><span dir="ltr" style="display:block;position:relative;height:124px;border-radius:10px;background:linear-gradient(140deg,#465266,#1C2436);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);overflow:hidden"><span style="position:absolute;left:0;right:0;top:16px;height:26px;background:#0B0F17"></span><span style="position:absolute;left:14px;right:72px;top:58px;height:26px;background:repeating-linear-gradient(-45deg,#F2F4F6,#F2F4F6 4px,#E1E4E9 4px,#E1E4E9 8px)"></span><span style="position:absolute;right:14px;top:55px;padding:5px 8px;border:2px solid #EBFA9E;background:#fff;font-size:13px;font-weight:800;letter-spacing:.06em;color:#1C2436">123</span><span style="position:absolute;left:14px;bottom:12px;width:34px;height:6px;background:rgba(255,255,255,.22)"></span></span><span style="display:block;margin-top:10px;font-size:12.5px;line-height:1.5;color:#fff">{{ p.ckCvvTip }}</span></span><input id="ck-cvc" type="password" inputMode="numeric" autoComplete="cc-csc" value="{{ ck.cvc }}" onChange="{{ ck.onCvc }}" placeholder="•••" aria-describedby="ck-cvv-tip" dir="ltr" style="width:100%;padding:14px 16px;background:#fff;font-family:inherit;font-size:16px;color:#1C2436;border:1px solid {{ ck.cvcBd }};letter-spacing:.2em" /><p role="alert" style="margin:7px 0 0;font-size:13px;font-weight:600;color:#C0392B;min-height:17px">{{ ck.cvcErr }}</p></div></div><sc-if value="{{ ck.isNewCard }}" hint-placeholder-val="{{ true }}"><label style="display:flex;gap:12px;align-items:flex-start;padding:2px 0 6px;cursor:pointer"><input id="ck-save" type="checkbox" checked="{{ ck.saveOn }}" onChange="{{ ck.toggleSave }}" style="margin-top:2px;width:18px;height:18px;accent-color:#2A514C;cursor:pointer" /><span><span style="display:block;font-size:14px;font-weight:700;color:#1C2436">{{ p.ckSaveCard }}</span><span style="display:block;margin-top:3px;font-size:12.5px;line-height:1.5;color:#8A9099">{{ p.ckSaveCardNote }}</span></span></label></sc-if><sc-if value="{{ ck.isSavedCard }}" hint-placeholder-val="{{ false }}"><p style="margin:0 0 6px;font-size:13px;line-height:1.55;color:#5D6473">{{ p.ckSavedCvv }}</p></sc-if><p style="margin:0;display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.55;color:#5D6473"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z"></path></svg>{{ p.ckCard3ds }}</p></div></sc-if>
+              <sc-if value="{{ ck.isWallet }}" hint-placeholder-val="{{ false }}"><div style="padding:20px;background:#F7F8F5;border:1px solid #EDEFF2;display:grid;gap:14px"><div><span id="ck-prov" style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:8px">{{ p.ckProvider }}</span><div role="group" aria-labelledby="ck-prov" style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{ ck.providers }}" as="pv" hint-placeholder-count="4"><button type="button" onClick="{{ pv.pick }}" aria-pressed="{{ pv.on }}" style="display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid {{ pv.bd }};background:{{ pv.bg }};font-family:inherit;font-size:14px;font-weight:700;color:{{ pv.fg }};cursor:pointer" style-hover="border-color:#1C2436"><span dir="ltr" style="font-size:12px;font-weight:800;opacity:.7">{{ pv.prefix }}</span>{{ pv.label }}</button></sc-for></div></div><div><label for="ck-mw" style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:8px">{{ p.ckWalletNum }}</label><input id="ck-mw" type="tel" inputMode="numeric" autoComplete="tel-national" value="{{ ck.mw }}" onChange="{{ ck.onMw }}" placeholder="010 1234 5678" dir="ltr" style="width:100%;padding:14px 16px;background:#fff;font-family:inherit;font-size:16px;color:#1C2436;border:1px solid {{ ck.mwBd }};letter-spacing:.05em" /><p style="margin:7px 0 0;font-size:13px;line-height:1.5;color:{{ ck.mwHintFg }};font-weight:{{ ck.mwHintW }}">{{ ck.mwHint }}</p><p role="alert" style="margin:7px 0 0;font-size:13px;font-weight:600;color:#C0392B;min-height:17px">{{ ck.mwErr }}</p></div></div></sc-if>
+              <sc-if value="{{ ck.isFawry }}" hint-placeholder-val="{{ false }}"><div style="padding:20px;background:#F7F8F5;border:1px solid #EDEFF2;display:grid;gap:12px"><p style="margin:0;font-size:15px;line-height:1.6;color:#1C2436">{{ p.ckFawryHow }}</p><ol style="margin:0;padding-inline-start:20px;display:grid;gap:6px;font-size:14px;line-height:1.55;color:#5D6473"><li>{{ p.ckFawry1 }}</li><li>{{ p.ckFawry2 }}</li><li>{{ p.ckFawry3 }}</li></ol></div></sc-if>
+              <sc-if value="{{ ck.isBank }}" hint-placeholder-val="{{ false }}"><div style="padding:20px;background:#F7F8F5;border:1px solid #EDEFF2"><p style="margin:0;font-size:15px;line-height:1.6;color:#1C2436">{{ t.mBankSub }}</p></div></sc-if>
+              <label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer">
+                <input type="checkbox" checked="{{ agree }}" onChange="{{ onAgree }}" style="margin-top:3px;width:18px;height:18px;accent-color:#2A514C;cursor:pointer" />
+                <span data-tp="bk-agree" style="font-size:14px;line-height:1.55;color:#5D6473">{{ agreeText }}</span>
+              </label>
+              <p role="alert" style="margin:0;font-size:13px;font-weight:600;color:#C0392B;min-height:17px">{{ agreeErr }}</p>
+              <div style="display:flex;flex-wrap:wrap;gap:12px">
+                <button type="submit" style="flex:1;min-width:220px;padding:17px 30px;background:#EBFA9E;border:0;font-family:inherit;font-size:16px;font-weight:800;color:#1C2436;cursor:pointer" style-hover="background:#E0F583">{{ ck.cta }}</button>
+                <button type="button" onClick="{{ backWho }}" style="padding:17px 24px;background:none;border:1px solid #DDE1E6;font-family:inherit;font-size:15px;font-weight:600;color:#5D6473;cursor:pointer" style-hover="border-color:#1C2436;color:#1C2436">{{ t.back }}</button>
+              </div>
+              <p style="margin:0;display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.55;color:#5D6473"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z"></path></svg>{{ p.ckSecure }}</p>
+              <p style="margin:0;padding:12px 14px;border:1px dashed #DDE1E6;font-size:12.5px;line-height:1.55;color:#8A9099">{{ p.ckDemo }}</p>
+            </form>
+            </sc-if>
+            <sc-if value="{{ ck.busy }}" hint-placeholder-val="{{ false }}"><div role="status" style="border:1px solid #E6E8EC;background:#fff;box-shadow:0 14px 38px rgba(28,36,54,.12);padding:clamp(34px,5vw,64px) 24px;text-align:center"><span style="display:block;width:46px;height:46px;margin:0 auto;border-radius:50%;border:3px solid #E6E8EC;border-top-color:#2A514C;animation:tpSpin .8s linear infinite"></span><p style="margin:22px 0 0;font-size:18px;font-weight:800;color:#1C2436">{{ p.ckBusy }}</p><p style="margin:8px 0 0;font-size:14px;color:#5D6473">{{ p.ckBusyNote }}</p></div></sc-if>
+            <sc-if value="{{ ck.s3ds }}" hint-placeholder-val="{{ false }}"><div role="dialog" aria-labelledby="ck-3ds-t" style="border:1px solid #E6E8EC;background:#fff;box-shadow:0 14px 38px rgba(28,36,54,.12);max-width:560px"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:16px clamp(20px,3vw,30px);background:#F7F8F5;border-bottom:1px solid #EDEFF2"><span dir="ltr" style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:.06em;color:#1C2436"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z"></path></svg>{{ ck.secureName }}</span><span style="font-size:13px;font-weight:600;color:#8A9099">{{ p.ckYourBank }}</span></div><div style="padding:clamp(22px,3vw,32px);display:grid;gap:16px"><div><h2 id="ck-3ds-t" style="margin:0;font-size:23px;font-weight:800;letter-spacing:-.025em;color:#1C2436">{{ p.ck3dsTitle }}</h2><p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:#5D6473">{{ p.ck3dsBody }} <b dir="ltr" style="color:#1C2436;white-space:nowrap">{{ ck.phoneEnd }}</b>.</p></div><div style="display:grid;gap:8px;padding:14px 16px;background:#F7F8F5;border:1px solid #EDEFF2"><sc-for list="{{ ck.s3dsRows }}" as="r" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;gap:12px;font-size:14px"><span style="color:#5D6473">{{ r.k }}</span><b dir="ltr" style="color:#1C2436">{{ r.v }}</b></div></sc-for></div><div><label for="ck-otp" style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:8px">{{ p.ckOtpLabel }}</label><input id="ck-otp" type="text" inputMode="numeric" autoComplete="one-time-code" value="{{ ck.otp }}" onChange="{{ ck.onOtp }}" placeholder="000000" dir="ltr" style="width:100%;padding:14px 16px;background:#fff;font-family:inherit;font-size:16px;color:#1C2436;max-width:260px;border:1px solid {{ ck.otpBd }};font-size:24px;font-weight:800;letter-spacing:.35em" /><p role="alert" style="margin:7px 0 0;font-size:13px;font-weight:600;color:#C0392B;min-height:17px">{{ ck.otpErr }}</p></div><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"><button type="button" onClick="{{ ck.confirmOtp }}" style="flex:1;min-width:200px;padding:16px 26px;background:#2A514C;border:0;font-family:inherit;font-size:16px;font-weight:700;color:#fff;cursor:pointer" style-hover="background:#1C2436">{{ p.ckConfirm }} · {{ ck.amount }}</button><button type="button" onClick="{{ ck.resend }}" disabled="{{ ck.resendOff }}" style="padding:10px 4px;background:none;border:0;font-family:inherit;font-size:14px;font-weight:700;color:{{ ck.resendFg }};cursor:pointer">{{ ck.resendLabel }}</button></div><sc-if value="{{ ck.resentNote }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin:0;font-size:13px;font-weight:600;color:#2A514C">{{ p.ckResent }}</p></sc-if><button type="button" onClick="{{ ck.cancel }}" style="justify-self:start;padding:0;background:none;border:0;font-family:inherit;font-size:14px;font-weight:600;color:#5D6473;text-decoration:underline;cursor:pointer">{{ p.ckCancelPay }}</button></div></div></sc-if>
+            <sc-if value="{{ ck.sCollect }}" hint-placeholder-val="{{ false }}"><div role="dialog" aria-modal="true" aria-labelledby="ck-col-t" style="position:fixed;inset:0;z-index:300;display:flex;align-items:flex-start;justify-content:center;padding:20px;background:rgba(28,36,54,.88);overflow-y:auto"><div style="width:100%;max-width:460px;margin:auto;background:#fff;padding:clamp(24px,4vw,38px);text-align:center"><div style="position:relative;width:136px;height:136px;margin:0 auto"><svg viewBox="0 0 44 44" style="width:100%;height:100%;transform:rotate(-90deg)" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="#EDEFF2" stroke-width="2.5"></circle><circle cx="22" cy="22" r="20" fill="none" stroke="{{ ck.ringColor }}" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="{{ ck.ringDash }}" style="transition:stroke-dasharray 1s linear"></circle></svg><span role="timer" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><b dir="ltr" style="font-size:30px;font-weight:800;letter-spacing:-.02em;color:#1C2436;font-variant-numeric:tabular-nums">{{ ck.clock }}</b><span style="margin-top:2px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8A9099">{{ p.ckLeft }}</span></span></div><h2 id="ck-col-t" style="margin:22px 0 0;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.25;color:#1C2436;text-wrap:balance">{{ p.ckCollectTitle }}</h2><p style="margin:10px 0 0;font-size:15px;line-height:1.6;color:#5D6473">{{ p.ckCollectSent }} <b dir="ltr" style="color:#1C2436;white-space:nowrap">{{ ck.ipaShown }}</b>. {{ p.ckCollectOpen }}</p><p role="status" style="margin:16px 0 0;display:inline-flex;align-items:center;gap:10px;padding:9px 14px;background:{{ ck.statusBg }};font-size:14px;font-weight:700;color:#1C2436"><sc-if value="{{ ck.waiting }}" hint-placeholder-val="{{ true }}"><span style="flex-shrink:0;width:16px;height:16px;border-radius:50%;border:2px solid #C9CED6;border-top-color:#2A514C;animation:tpSpin .8s linear infinite"></span></sc-if>{{ ck.collectStatus }}</p><div style="margin:22px 0 0;text-align:start"><p style="margin:0;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8A9099">{{ p.ckOnPhone }}</p><div aria-hidden="true" style="margin-top:8px;padding:14px;border-radius:14px;background:#F2F4F6;box-shadow:inset 0 0 0 1px #E6E8EC"><div style="display:flex;align-items:center;gap:10px"><span style="flex-shrink:0;width:30px;height:30px;border-radius:8px;background:#1C2436;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#EBFA9E">IPN</span><span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:800;color:#1C2436">InstaPay · {{ p.ckPushTitle }}</span><span style="display:block;margin-top:2px;font-size:12.5px;color:#5D6473">{{ p.ckPushFrom }} <b dir="ltr" style="white-space:nowrap">{{ ck.amount }}</b></span></span></div><div style="margin-top:12px;display:flex;gap:8px"><span style="flex:1;padding:8px;border-radius:9px;background:#2A514C;font-size:13px;font-weight:700;color:#fff;text-align:center">{{ p.ckApprove }}</span><span style="flex:1;padding:8px;border-radius:9px;background:#fff;font-size:13px;font-weight:700;color:#5D6473;text-align:center;box-shadow:inset 0 0 0 1px #DDE1E6">{{ p.ckDecline }}</span></div></div></div><button type="button" onClick="{{ ck.cancel }}" style="margin-top:22px;padding:14px 22px;background:none;border:1px solid #DDE1E6;font-family:inherit;font-size:15px;font-weight:600;color:#5D6473;cursor:pointer" style-hover="border-color:#1C2436;color:#1C2436">{{ p.ckCancelReq }}</button></div></div></sc-if>
+            <sc-if value="{{ ck.sWallet }}" hint-placeholder-val="{{ false }}"><div role="dialog" aria-modal="true" aria-labelledby="ck-mw-t" style="position:fixed;inset:0;z-index:300;display:flex;align-items:flex-start;justify-content:center;padding:20px;background:rgba(28,36,54,.88);overflow-y:auto"><div style="width:100%;max-width:470px;margin:auto;background:#fff;padding:clamp(24px,4vw,36px);display:grid;gap:16px"><div><p style="margin:0;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8A9099">{{ ck.walletName }}</p><h2 id="ck-mw-t" style="margin:0;font-size:23px;font-weight:800;letter-spacing:-.025em;color:#1C2436;margin-top:8px;line-height:1.25">{{ p.ckConfirmIn }} {{ ck.walletName }}</h2><p style="margin:10px 0 0;font-size:15px;line-height:1.6;color:#5D6473">{{ p.ckWalletSent }} <b dir="ltr" style="color:#1C2436;white-space:nowrap">{{ ck.mwShown }}</b> · <b dir="ltr" style="color:#1C2436;white-space:nowrap">{{ ck.amount }}</b>. {{ p.ckWalletOpen }}</p></div><sc-if value="{{ ck.mwApp }}" hint-placeholder-val="{{ true }}"><p role="status" style="margin:0;display:flex;align-items:center;gap:10px;padding:12px 14px;background:#F2F4F6;font-size:14px;font-weight:700;color:#1C2436"><span style="flex-shrink:0;width:16px;height:16px;border-radius:50%;border:2px solid #C9CED6;border-top-color:#2A514C;animation:tpSpin .8s linear infinite"></span>{{ p.ckWaiting }}</p><button type="button" onClick="{{ ck.usePin }}" style="justify-self:start;padding:0;background:none;border:0;font-family:inherit;font-size:14px;font-weight:600;color:#5D6473;text-decoration:underline;cursor:pointer;color:#2A514C;font-weight:700">{{ p.ckUsePin }}</button></sc-if><sc-if value="{{ ck.mwPin }}" hint-placeholder-val="{{ false }}"><div style="display:grid;gap:4px"><div><label for="ck-pin" style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:8px">{{ p.ckPin }}</label><input id="ck-pin" type="password" inputMode="numeric" autoComplete="off" value="{{ ck.pin }}" onChange="{{ ck.onPin }}" placeholder="••••••" dir="ltr" style="width:100%;padding:14px 16px;background:#fff;font-family:inherit;font-size:16px;color:#1C2436;border:1px solid {{ ck.pinBd }};letter-spacing:.3em" /></div><div style="margin-top:12px"><label for="ck-sms" style="display:block;font-size:13px;font-weight:700;color:#5D6473;margin-bottom:8px">{{ p.ckSmsCode }}</label><input id="ck-sms" type="text" inputMode="numeric" autoComplete="one-time-code" value="{{ ck.sms }}" onChange="{{ ck.onSms }}" placeholder="000000" dir="ltr" style="width:100%;padding:14px 16px;background:#fff;font-family:inherit;font-size:16px;color:#1C2436;border:1px solid {{ ck.smsBd }};letter-spacing:.3em" /></div><p role="alert" style="margin:7px 0 0;font-size:13px;font-weight:600;color:#C0392B;min-height:17px">{{ ck.pinErr }}</p><button type="button" onClick="{{ ck.confirmPin }}" style="padding:16px 26px;background:#2A514C;border:0;font-family:inherit;font-size:16px;font-weight:700;color:#fff;cursor:pointer" style-hover="background:#1C2436">{{ p.ckConfirm }} · {{ ck.amount }}</button><button type="button" onClick="{{ ck.useApp }}" style="justify-self:start;padding:0;background:none;border:0;font-family:inherit;font-size:14px;font-weight:600;color:#5D6473;text-decoration:underline;cursor:pointer;margin-top:10px">{{ p.ckUseApp }}</button></div></sc-if><button type="button" onClick="{{ ck.cancel }}" style="justify-self:start;padding:14px 22px;background:none;border:1px solid #DDE1E6;font-family:inherit;font-size:15px;font-weight:600;color:#5D6473;cursor:pointer" style-hover="border-color:#1C2436;color:#1C2436">{{ p.ckCancelPay }}</button></div></div></sc-if>
+            <sc-if value="{{ ck.sFawry }}" hint-placeholder-val="{{ false }}"><div style="border:1px solid #E6E8EC;background:#fff;box-shadow:0 14px 38px rgba(28,36,54,.12);padding:clamp(24px,3vw,38px)"><p style="margin:0;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8A9099">{{ p.ckFawryKicker }}</p><h2 style="margin:0;font-size:23px;font-weight:800;letter-spacing:-.025em;color:#1C2436;margin-top:10px">{{ p.ckFawryTitle }}</h2><div style="margin:20px 0 0;padding:clamp(22px,4vw,34px) 18px;background:#1C2436;text-align:center"><p dir="ltr" aria-label="{{ ck.fawryAria }}" style="margin:0;font-size:clamp(34px,7vw,54px);font-weight:800;letter-spacing:.1em;line-height:1.1;color:#EBFA9E;font-variant-numeric:tabular-nums">{{ ck.fawryCode }}</p><p dir="ltr" style="margin:12px 0 0;font-size:16px;font-weight:700;color:#fff">{{ ck.amount }}</p></div><p style="margin:14px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14.5px;font-weight:700;color:#1C2436"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#C0392B" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2"></path></svg>{{ p.ckValidFor }} <span>{{ ck.fawryUntil }}</span></p><div style="margin:16px 0 0;display:flex;flex-wrap:wrap;gap:10px"><button type="button" onClick="{{ ck.copyCode }}" style="padding:14px 22px;background:#1C2436;border:0;font-family:inherit;font-size:15px;font-weight:700;color:#fff;cursor:pointer" style-hover="background:#2A514C">{{ ck.copyLabel }}</button><button type="button" onClick="{{ ck.smsCode }}" style="padding:14px 22px;background:none;border:1px solid #DDE1E6;font-family:inherit;font-size:15px;font-weight:600;color:#5D6473;cursor:pointer" style-hover="border-color:#1C2436;color:#1C2436">{{ ck.smsLabel }}</button></div><ol style="margin:22px 0 0;padding-inline-start:20px;display:grid;gap:8px;font-size:14.5px;line-height:1.55;color:#5D6473"><li>{{ p.ckFawry1 }}</li><li>{{ p.ckFawry2 }}</li><li>{{ p.ckFawry3 }}</li></ol><p style="margin:18px 0 0;padding:14px 16px;background:#F7F8F5;border:1px solid #EDEFF2;font-size:14px;line-height:1.6;color:#1C2436">{{ p.ckFawryHeld }} <span style="white-space:nowrap">{{ t.refLabel }}: <b dir="ltr">{{ newRef }}</b></span></p><div style="margin:22px 0 0;display:flex;flex-wrap:wrap;gap:12px"><button type="button" onClick="{{ goSearch }}" style="padding:14px 22px;background:#1C2436;border:0;font-family:inherit;font-size:15px;font-weight:700;color:#fff;cursor:pointer" style-hover="background:#2A514C">{{ t.bookAnother }}</button><a href="#/home" style="padding:14px 22px;border:1px solid #1C2436;font-size:15px;font-weight:600;color:#1C2436" style-hover="background:#1C2436;color:#fff">{{ t.navSite }}</a></div></div></sc-if>
+            <sc-if value="{{ ck.sFail }}" hint-placeholder-val="{{ false }}"><div role="alert" style="border:1px solid #E6E8EC;background:#fff;box-shadow:0 14px 38px rgba(28,36,54,.12);border-top:4px solid #C0392B;padding:clamp(24px,3vw,38px)"><div style="display:flex;gap:16px;align-items:flex-start"><span style="flex-shrink:0;width:48px;height:48px;border-radius:50%;background:#FDECEA;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C0392B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M18 6 6 18M6 6l12 12"></path></svg></span><div style="flex:1;min-width:0"><p style="margin:0;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#C0392B">{{ p.ckFailKicker }}</p><h2 style="margin:8px 0 0;font-size:24px;font-weight:800;letter-spacing:-.025em;line-height:1.2;color:#1C2436">{{ ck.failTitle }}</h2><p style="margin:10px 0 0;font-size:15.5px;line-height:1.6;color:#5D6473">{{ ck.failBody }}</p></div></div><p style="margin:20px 0 0;padding:14px 16px;background:#F7F8F5;border:1px solid #EDEFF2;font-size:14px;line-height:1.55;color:#1C2436">{{ p.ckNothing }}</p><div style="margin:22px 0 0;display:flex;flex-wrap:wrap;gap:12px;align-items:center"><button type="button" onClick="{{ ck.retry }}" style="flex:1;min-width:200px;padding:17px 30px;background:#EBFA9E;border:0;font-family:inherit;font-size:16px;font-weight:800;color:#1C2436;cursor:pointer" style-hover="background:#E0F583">{{ p.ckTryAgain }}</button><button type="button" onClick="{{ ck.otherWay }}" style="padding:17px 22px;background:none;border:1px solid #1C2436;font-family:inherit;font-size:15px;font-weight:700;color:#1C2436;cursor:pointer" style-hover="background:#1C2436;color:#fff">{{ p.ckChangeMethod }}</button></div><div style="margin:24px 0 0;padding-top:18px;border-top:1px solid #EDEFF2;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center"><span style="flex:1 1 220px;font-size:14px;line-height:1.5;color:#5D6473">{{ p.ckHelp }}</span><a href="{{ ck.chatHref }}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#2A514C"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>{{ p.ckChat }}</a><a href="{{ ck.telHref }}" style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#2A514C"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path></svg>{{ p.ckCall }} <span dir="ltr">{{ ck.phoneShown }}</span></a></div></div></sc-if>
+          </sc-if>
+
+          <sc-if value="{{ atDone }}" hint-placeholder-val="{{ false }}">
+            <div style="border:1px solid #E6E8EC;background:#fff;box-shadow:0 14px 38px rgba(28,36,54,.12);padding:clamp(26px,3.2vw,44px)">
+              <span style="display:flex;align-items:center;justify-content:center;width:54px;height:54px;background:#EBFA9E"><svg width="24" height="18" viewBox="0 0 14 11" fill="none" aria-hidden="true"><path d="M1 5.4 5 9.4 13 1.4" stroke="#1C2436" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+              <h2 style="margin:24px 0 0;font-size:27px;font-weight:800;letter-spacing:-.025em;color:#1C2436">{{ t.confirmed }}</h2>
+              <p style="margin:14px 0 0;font-size:16px;line-height:1.62;color:#5D6473;max-width:440px;text-wrap:pretty">{{ t.confirmedBody }}</p>
+              <div style="margin:24px 0 0;background:#F7F8F5;border:1px solid #EDEFF2;padding:20px;display:grid;gap:12px">
+                <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between"><span style="font-size:14px;color:#5D6473">{{ t.refLabel }}</span><b dir="ltr" style="font-size:16px;font-weight:800;letter-spacing:.06em;color:#1C2436">{{ newRef }}</b></div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between"><span style="font-size:14px;color:#5D6473">{{ t.email }}</span><b dir="ltr" style="font-size:15px;color:#1C2436">{{ cEmail }}</b></div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between"><span style="font-size:14px;color:#5D6473">{{ t.paidToday }}</span><b dir="ltr" style="font-size:15px;color:#2A514C">{{ depositLabel }}</b></div>
+              </div>
+              <div style="margin:26px 0 0;display:flex;flex-wrap:wrap;gap:12px">
+                <button type="button" onClick="{{ goSearch }}" style="padding:16px 30px;background:#1C2436;border:0;font-family:inherit;font-size:15px;font-weight:700;color:#fff;cursor:pointer" style-hover="background:#2A514C">{{ t.bookAnother }}</button>
+                <a href="#/home" style="padding:16px 30px;border:1px solid #1C2436;font-size:15px;font-weight:600;color:#1C2436" style-hover="background:#1C2436;color:#fff">{{ t.navSite }}</a>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+
+        <aside style="flex:1 1 300px;min-width:270px;position:sticky;top:24px">
+          <div style="border:1px solid #E6E8EC;background:#fff;box-shadow:0 14px 38px rgba(28,36,54,.12);padding:clamp(22px,2.6vw,32px)">
+            <p style="margin:0;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8A9099">{{ t.summary }}</p>
+            <div style="margin:16px 0 0;display:flex;gap:14px;align-items:flex-start">
+              <span style="flex-shrink:0;width:56px;height:56px;background:{{ selTone }}"></span>
+              <div style="flex:1;min-width:0">
+                <h3 style="margin:0;font-size:17px;font-weight:800;line-height:1.3;letter-spacing:-.02em;color:#1C2436">{{ selTitle }}</h3>
+                <p style="margin:5px 0 0;font-size:13px;color:#8A9099">{{ selCity }}</p>
+              </div>
+            </div>
+            <div style="margin:20px 0 0;border-top:1px solid #EDEFF2;padding-top:16px;display:grid;gap:11px">
+              <div style="display:flex;gap:12px;justify-content:space-between"><span style="font-size:14px;color:#5D6473">{{ t.date }}</span><b style="font-size:14px;color:#1C2436">{{ selDate }}</b></div>
+              <div style="display:flex;gap:12px;justify-content:space-between"><span style="font-size:14px;color:#5D6473">{{ t.travellers }}</span><b style="font-size:14px;color:#1C2436;text-align:end">{{ paxText }}</b></div>
+              <div style="display:flex;gap:12px;justify-content:space-between"><span style="font-size:14px;color:#5D6473">{{ t.perPerson }}</span><b dir="ltr" style="font-size:14px;color:#1C2436">{{ selPrice }}</b></div>
+              <sc-for list="{{ pxRows }}" as="pr" hint-placeholder-count="0"><div data-tp="bk-px-row" style="display:flex;gap:12px;justify-content:space-between"><span style="font-size:14px;color:#5D6473">{{ pr.name }}</span><b dir="ltr" style="font-size:14px;color:#1C2436">{{ pr.amount }}</b></div></sc-for>
+              <sc-if value="{{ hasDiscount }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;gap:12px;justify-content:space-between"><span style="font-size:14px;color:#C0392B;font-weight:600">{{ offLabel }}</span><b dir="ltr" style="font-size:14px;color:#C0392B">−{{ saveLabel }}</b></div>
+              </sc-if>
+              <sc-if value="{{ promoRow }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:12px;justify-content:space-between;align-items:flex-start"><span style="min-width:0;font-size:14px;color:#2A514C;font-weight:700">{{ promoLabel }}<button type="button" onClick="{{ removePromo }}" style="margin-inline-start:8px;padding:0;background:none;border:0;font-family:inherit;font-size:12.5px;font-weight:600;color:#8A9099;text-decoration:underline;cursor:pointer" style-hover="color:#C0392B">{{ t.promoRemove }}</button><span style="display:block;margin-top:2px;font-size:12px;font-weight:500;color:#8A9099">{{ promoNote }}</span></span><b dir="ltr" style="flex-shrink:0;font-size:14px;color:#2A514C">{{ promoSave }}</b></div></sc-if>
+              <sc-if value="{{ hasAdLines }}" hint-placeholder-val="{{ false }}"><div data-tp="bk-sum-addons" style="display:grid;gap:7px;padding-top:9px;border-top:1px dashed #EDEFF2"><span style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8A9099">{{ t.addonsTitle }}</span><sc-for list="{{ adLines }}" as="al" hint-placeholder-count="2"><div style="display:flex;gap:12px;justify-content:space-between"><span style="min-width:0;font-size:13.5px;color:#5D6473">{{ al.name }}</span><b dir="ltr" style="flex-shrink:0;font-size:13.5px;color:#1C2436">{{ al.amount }}</b></div></sc-for></div></sc-if>
+              <sc-if value="{{ hasCzLines }}" hint-placeholder-val="{{ false }}"><div data-tp="bk-sum-route" style="display:grid;gap:7px;padding-top:9px;border-top:1px dashed #EDEFF2"><span style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8A9099">{{ t.rtYours }}</span><sc-for list="{{ czLines }}" as="cl" hint-placeholder-count="2"><div style="display:flex;gap:12px;justify-content:space-between"><span style="min-width:0;font-size:13.5px;color:#5D6473">{{ cl.name }}</span><b dir="ltr" style="flex-shrink:0;font-size:13.5px;color:{{ cl.fg }}">{{ cl.amount }}</b></div></sc-for></div></sc-if>
+              <sc-if value="{{ vcRow }}" hint-placeholder-val="{{ false }}"><div data-tp="bk-voucher" style="display:flex;gap:12px;justify-content:space-between;align-items:flex-start"><span style="min-width:0;font-size:14px;color:#2A514C;font-weight:700">{{ vcText }}<button type="button" onClick="{{ removeVc }}" style="margin-inline-start:8px;padding:0;background:none;border:0;font-family:inherit;font-size:12.5px;font-weight:600;color:#8A9099;text-decoration:underline;cursor:pointer" style-hover="color:#C0392B">{{ t.promoRemove }}</button></span><b dir="ltr" style="flex-shrink:0;font-size:14px;color:#2A514C">{{ vcSave }}</b></div></sc-if>
+            </div>
+            <sc-if value="{{ promoAsk }}" hint-placeholder-val="{{ true }}"><div style="margin:14px 0 0"><sc-if value="{{ promoClosed }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ openPromo }}" style="padding:0;background:none;border:0;font-family:inherit;font-size:13.5px;font-weight:700;color:#2A514C;text-decoration:underline;cursor:pointer">{{ t.promoAsk }}</button></sc-if><sc-if value="{{ promoOpen }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:6px"><input id="bk-promo" type="text" value="{{ promo }}" onChange="{{ onPromo }}" placeholder="{{ t.promoPh }}" aria-label="{{ t.promoPh }}" dir="ltr" autoComplete="off" style="flex:1;min-width:0;padding:11px 12px;border:1px solid {{ promoBd }};background:#fff;font-family:inherit;font-size:15px;font-weight:700;letter-spacing:.04em;color:#1C2436" /><button type="button" onClick="{{ applyPromo }}" style="padding:11px 16px;background:#1C2436;border:0;font-family:inherit;font-size:14px;font-weight:700;color:#fff;cursor:pointer" style-hover="background:#2A514C">{{ t.promoApply }}</button></div><p role="alert" style="margin:6px 0 0;font-size:12.5px;font-weight:600;color:#C0392B;min-height:16px">{{ promoErr }}</p></sc-if></div></sc-if>
+            <div style="margin:18px 0 0;border-top:1px solid #EDEFF2;padding-top:16px;display:flex;gap:12px;justify-content:space-between;align-items:baseline">
+              <span style="font-size:15px;font-weight:700;color:#1C2436">{{ t.total }}</span>
+              <b dir="ltr" style="font-size:24px;font-weight:800;letter-spacing:-.025em;color:#1C2436">{{ totalLabel }}</b>
+            </div>
+            <div style="margin:16px 0 0;background:#F7F8F5;padding:16px">
+              <div style="display:flex;gap:12px;justify-content:space-between;align-items:baseline">
+                <span style="font-size:13px;font-weight:700;color:#2A514C">{{ t.dueToday }}</span>
+                <b dir="ltr" style="font-size:19px;font-weight:800;color:#2A514C">{{ depositLabel }}</b>
+              </div>
+              <div style="margin:12px 0 0;height:7px;background:#E3E7E0"><span style="display:block;width:{{ depositPct }}%;height:100%;background:#2A514C"></span></div>
+              <p dir="ltr" style="margin:10px 0 0;font-size:13px;color:#8A9099;text-align:start">{{ balanceLabel }} · {{ balanceWhen }}</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </sc-if>
+
+  </main>
+
+  <footer style="border-top:1px solid #EBEDF0;background:#fff">
+    <div style="width:100%;max-width:1180px;margin:0 auto;padding:22px 28px;display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center">
+      <p style="margin:0;font-size:13px;color:#8A9099">{{ t.copyright }}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:20px">
+        <a href="#/faq" style="font-size:13px;color:#8A9099" style-hover="color:#2A514C">{{ t.help }}</a>
+        <a href="#/contact" style="font-size:13px;color:#8A9099" style-hover="color:#2A514C">{{ t.contact }}</a>
+      </div>
+    </div>
+  </footer>
+
+</div>
+  <dc-import name="TpChat" lang="{{ wLang }}" hint-size="0px,0px"></dc-import>
+  <sc-if value="{{ wAi }}" hint-placeholder-val="{{ true }}"><dc-import name="TpAi" lang="{{ wLang }}" cur="usd" resident="{{ false }}" hint-size="0px,0px"></dc-import></sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:900},&quot;depositPercent&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:20,&quot;min&quot;:5,&quot;max&quot;:50,&quot;step&quot;:5,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Booking&quot;}}">
+const T = {
+  en: {
+    navSearch: 'Find a trip', navSite: 'Main site',
+    signIn: 'Sign in', createAccount: 'Create account', hello: 'Welcome back', signOut: 'Sign out',
+    appTitle: 'Book your trip in Egypt', appSub: 'One operator, prices on the front, 20% confirms the seat',
+    tabFind: 'Find a trip', tabRef: 'My booking',
+    fCity: 'City', fType: 'Kind of trip', fSearch: 'Search by name or place',
+    searchBtn: 'Search', noneFit: 'Nothing quite fits?', askUs: 'Ask us to build it',
+    refLabel: 'Booking reference', lookupBtn: 'Find booking',
+    refHint: 'Six digits and two letters, from your confirmation email.',
+    refErr: 'Use the format TP-0000-XX.', refNone: 'No booking found with that reference.',
+    popular: 'Popular right now',
+    newSearch: '← New search', clearAll: 'Clear filters',
+    noHits: 'Nothing matches that combination.', noHitsBody: 'Try another city, or widen the kind of trip.',
+    perPerson: 'per person', select: 'Select',
+    backResults: '← Back to results',
+    stepDate: 'Date', stepWho: 'Traveller', stepPay: 'Deposit', stepDone: 'Confirmed',
+    pickDate: 'Choose a departure', travellers: 'Travellers', continue: 'Continue', back: 'Back',
+    seatsLeft: 'seats left', filling: 'filling fast', open: 'good availability',
+    leadTraveller: 'Lead traveller', fullName: 'Full name', namePh: 'Sarah Whitfield',
+    email: 'Email', phone: 'Egyptian mobile',
+    phoneHint: 'Starts 010, 011, 012 or 015 — your driver calls this number.',
+    errName: 'Please enter the lead traveller name.',
+    errEmail: 'A valid email address is required.',
+    errPhone: 'Egyptian mobiles are 10 digits starting 10, 11, 12 or 15.',
+    payDeposit: 'Pay the deposit', agree: 'I accept the booking terms and the free-cancellation window of 24 hours before departure.',
+    agreeErr: 'Please accept the terms to continue.',
+    mBank: 'Bank transfer', mBankSub: 'Confirmed within one working day',
+    confirmed: 'Booking confirmed.', confirmedBody: 'Your itinerary and your guide\u2019s number are on the way by email and SMS. The balance is due 48 hours before departure.',
+    paidToday: 'Paid today', bookAnother: 'Book another trip',
+    summary: 'Your booking', date: 'Departure', total: 'Total', dueToday: 'Due today',
+    promoAsk: 'Have a promo code?', promoPh: 'Promo code', promoApply: 'Apply', promoBad: 'That code is not valid.', promoLabel: 'Promo',
+    promoRemove: 'Remove', promoFromLink: 'From your agent\u2019s link', promoFromCode: 'Agent code',
+    waOpt: 'Send me offers and trip news on WhatsApp', waOptNote: 'Optional. Reply STOP, or tap "Stop offers", to stop them at any time.',
+    customize: 'Customise your trip', customizeSub: 'Choose your vehicle and add what makes the trip yours. Your booking updates as you go.',
+    adVehicle: 'Vehicle', adIncluded: 'Included', adPer: { person: 'per traveller', booking: 'per booking', day: 'per day', personday: 'per traveller per day', personnight: 'per traveller per night', night: 'per night' },
+    adFor: 'For', adNight: 'Night', adSeats: '{n} seats left', adFull: 'Full', addonsTitle: 'Add-ons', vcLabel: 'Voucher',
+    vcNotFit: 'This voucher is for {x}, which this trip does not include.', vcOk: 'Added to your trip.',
+    rtSub: 'Everything on this route is already in your price. Change a hotel, take out what you will skip, or add experiences along the way. Your total updates as you go.',
+    rtTrip: 'The whole trip', rtTripSub: 'From the first day to the last', rtIncluded: 'Included', rtAddHere: 'Add along the way', rtMore: 'More for this trip', rtAddTrip: 'Add to the whole trip',
+    rtRemove: 'Remove', rtUndo: 'Undo', rtRemoved: 'Removed', rtAlways: 'Always included', rtNotNeeded: 'Not needed',
+    rtNights: 'Extra nights here', rtNightsNote: '{x} a night for your group at {h}', rtLess: 'One night less', rtMoreN: 'One more night',
+    rtChange1: '1 change', rtChangeN: '{n} changes', rtReset: 'Back to the original route', rtYours: 'Your changes',
+    rtDay1: 'Day {a}', rtDayN: 'Days {a}–{b}', rtNight1: '1 night', rtNightN: '{n} nights', rtNoNight: 'no overnight',
+    rtInc: '{n} included', rtOpt: '{n} to add', rtStopN: 'Stop {n}', rtShow: 'Show the day', rtHide: 'Hide the day',
+    rtUpg: 'Upgrade: ', rtXn: 'Extra nights: ', rtRm: 'Removed: ', rtTo: 'Changed to: ', rtInstead: 'instead of {x}',
+    rtG: { hotel: 'Hotel', cruise: 'Cabin on the boat', move: 'Getting there', guide: 'Guide', meal: 'Meals', car: 'Vehicle', other: 'Option' },
+    copyright: '© 2026 TourPass · Licence 4127', help: 'Help', contact: 'Contact',
+    dates: [
+      { label: '14 October 2026', sub: '6 seats left', hot: true },
+      { label: '28 October 2026', sub: 'good availability', hot: false },
+      { label: '11 November 2026', sub: 'good availability', hot: false },
+      { label: '2 December 2026', sub: '3 seats left', hot: true }
+    ]
+  },
+  ar: {
+    navSearch: 'ابحث عن رحلة', navSite: 'الموقع الرئيسي',
+    signIn: 'تسجيل الدخول', createAccount: 'إنشاء حساب', hello: 'أهلًا بك', signOut: 'خروج',
+    appTitle: 'احجز رحلتك في مصر', appSub: 'مشغّل واحد، أسعار معلنة، و٢٠٪ تؤكد المقعد',
+    tabFind: 'ابحث عن رحلة', tabRef: 'حجزي',
+    fCity: 'المدينة', fType: 'نوع الرحلة', fSearch: 'ابحث بالاسم أو المكان',
+    searchBtn: 'بحث', noneFit: 'لا يوجد ما يناسبك تمامًا؟', askUs: 'اطلب منا تصميمها',
+    refLabel: 'رقم الحجز', lookupBtn: 'ابحث عن الحجز',
+    refHint: 'ستة أرقام وحرفان، من بريد التأكيد.',
+    refErr: 'استخدم الصيغة TP-0000-XX.', refNone: 'لا يوجد حجز بهذا الرقم.',
+    popular: 'الأكثر طلبًا الآن',
+    newSearch: '→ بحث جديد', clearAll: 'مسح التصفية',
+    noHits: 'لا يوجد ما يطابق هذا الاختيار.', noHitsBody: 'جرّب مدينة أخرى أو وسّع نوع الرحلة.',
+    perPerson: 'للفرد', select: 'اختر',
+    backResults: '→ العودة إلى النتائج',
+    stepDate: 'التاريخ', stepWho: 'المسافر', stepPay: 'الدفعة', stepDone: 'تأكيد',
+    pickDate: 'اختر موعد المغادرة', travellers: 'عدد المسافرين', continue: 'متابعة', back: 'رجوع',
+    seatsLeft: 'مقاعد متبقية', filling: 'تمتلئ سريعًا', open: 'أماكن متاحة',
+    leadTraveller: 'المسافر الرئيسي', fullName: 'الاسم الكامل', namePh: 'سارة ويتفيلد',
+    email: 'البريد الإلكتروني', phone: 'موبايل مصري',
+    phoneHint: 'يبدأ بـ ٠١٠ أو ٠١١ أو ٠١٢ أو ٠١٥ — السائق يتصل بهذا الرقم.',
+    errName: 'من فضلك أدخل اسم المسافر الرئيسي.',
+    errEmail: 'مطلوب بريد إلكتروني صحيح.',
+    errPhone: 'الرقم المصري عشرة أرقام ويبدأ بـ ١٠ أو ١١ أو ١٢ أو ١٥.',
+    payDeposit: 'ادفع الدفعة المقدمة', agree: 'أوافق على شروط الحجز وعلى مهلة الإلغاء المجاني قبل الانطلاق بأربع وعشرين ساعة.',
+    agreeErr: 'من فضلك وافق على الشروط للمتابعة.',
+    mBank: 'تحويل بنكي', mBankSub: 'يُؤكَّد خلال يوم عمل واحد',
+    confirmed: 'تم تأكيد الحجز.', confirmedBody: 'برنامجك ورقم مرشدك في الطريق إليك بالبريد والرسائل النصية. والباقي يُدفع قبل الانطلاق بثمانٍ وأربعين ساعة.',
+    paidToday: 'المدفوع اليوم', bookAnother: 'احجز رحلة أخرى',
+    summary: 'حجزك', date: 'المغادرة', total: 'الإجمالي', dueToday: 'المستحق اليوم',
+    promoAsk: 'لديك كود خصم؟', promoPh: 'كود الخصم', promoApply: 'تطبيق', promoBad: 'هذا الكود غير صالح.', promoLabel: 'كود الخصم',
+    promoRemove: 'إزالة', promoFromLink: 'من رابط الوكيل', promoFromCode: 'كود وكيل',
+    waOpt: 'أرسلوا لي العروض وأخبار الرحلات على واتساب', waOptNote: 'اختياري. أرسل «إيقاف» أو اضغط «إيقاف العروض» لإيقافها في أي وقت.',
+    customize: 'خصّص رحلتك', customizeSub: 'اختر سيارتك وأضف ما يجعل الرحلة على ذوقك، ويتحدث حجزك أولًا بأول.',
+    adVehicle: 'المركبة', adIncluded: 'مشمولة', adPer: { person: 'لكل مسافر', booking: 'لكل حجز', day: 'لكل يوم', personday: 'لكل مسافر في اليوم', personnight: 'لكل مسافر في الليلة', night: 'لكل ليلة' },
+    adFor: 'لـ', adNight: 'الليلة', adSeats: '{n} مقعد متبقٍ', adFull: 'مكتملة', addonsTitle: 'الإضافات', vcLabel: 'قسيمة',
+    vcNotFit: 'هذه القسيمة خاصة بـ{x}، وهي غير متاحة في هذه الرحلة.', vcOk: 'أُضيفت إلى رحلتك.',
+    rtSub: 'كل ما في هذا المسار مشمول في سعرك. غيّر الفندق، أو احذف ما لن تحتاجه، أو أضف تجارب على الطريق، ويتحدث الإجمالي أولًا بأول.',
+    rtTrip: 'طوال الرحلة', rtTripSub: 'من أول يوم إلى آخر يوم', rtIncluded: 'مشمول', rtAddHere: 'أضف على الطريق', rtMore: 'المزيد لهذه الرحلة', rtAddTrip: 'أضف إلى الرحلة كلها',
+    rtRemove: 'حذف', rtUndo: 'تراجع', rtRemoved: 'محذوف', rtAlways: 'مشمول دائمًا', rtNotNeeded: 'لا أحتاجه',
+    rtNights: 'ليالٍ إضافية هنا', rtNightsNote: '{x} لليلة لمجموعتك في {h}', rtLess: 'ليلة أقل', rtMoreN: 'ليلة أخرى',
+    rtChange1: 'تعديل واحد', rtChangeN: '{n} تعديلات', rtReset: 'العودة إلى المسار الأصلي', rtYours: 'تعديلاتك',
+    rtDay1: 'اليوم {a}', rtDayN: 'الأيام {a}–{b}', rtNight1: 'ليلة واحدة', rtNightN: '{n} ليالٍ', rtNoNight: 'بدون مبيت',
+    rtInc: '{n} مشمول', rtOpt: '{n} للإضافة', rtStopN: 'المحطة {n}', rtShow: 'اعرض اليوم', rtHide: 'أخفِ اليوم',
+    rtUpg: 'ترقية: ', rtXn: 'ليالٍ إضافية: ', rtRm: 'حذف: ', rtTo: 'تغيير إلى: ', rtInstead: 'بدل {x}',
+    rtG: { hotel: 'الفندق', cruise: 'الكابينة على الباخرة', move: 'وسيلة الانتقال', guide: 'المرشد', meal: 'الوجبات', car: 'المركبة', other: 'الخيار' },
+    copyright: '© ٢٠٢٦ تور باس · ترخيص ٤١٢٧', help: 'المساعدة', contact: 'اتصل بنا',
+    dates: [
+      { label: '١٤ أكتوبر ٢٠٢٦', sub: '٦ مقاعد متبقية', hot: true },
+      { label: '٢٨ أكتوبر ٢٠٢٦', sub: 'أماكن متاحة', hot: false },
+      { label: '١١ نوفمبر ٢٠٢٦', sub: 'أماكن متاحة', hot: false },
+      { label: '٢ ديسمبر ٢٠٢٦', sub: '٣ مقاعد متبقية', hot: true }
+    ]
+  }
+};
+
+// The departures offered on the date step (their labels are in T.*.dates).
+const BOOK_DATES = ['2026-10-14', '2026-10-28', '2026-11-11', '2026-12-02'];
+// Departures, seats and prices come from the programme (Admin → Programmes → the editor) through
+// TPData.progx: the next open dates with the seats left, children, infants, a single room, the
+// season and group price, and the programme's own deposit and when the rest is due.
+const PX_L = {
+  en: { wd: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], full: 'Full', guar: 'Guaranteed departure', few: 'Only {n} seats left', good: 'Good availability', none: 'No departure is open for booking right now. Ask us for a date.',
+    reqTitle: 'Pick the date you want', reqNote: 'This trip runs on request: we confirm the date with you before your deposit is taken.', reqErr: 'Pick a date.',
+    adults: 'Adults', kids: 'Children ({a}–{b})', infants: 'Babies under {a}', infFree: 'free, on a lap', singles: 'Single rooms', singleEach: '+{x} each',
+    minErr: 'This trip needs at least {n} travellers.', fullErr: 'That date is full. Pick another one.', maxNote: 'Up to {n} travellers per booking.',
+    kidLine: '{n} × child', singleLine: 'Single rooms × {n}', adultWord: '{n} adult', adultsWord: '{n} adults', kidWord: '{n} child', kidsWord: '{n} children', infWord: '{n} baby', infsWord: '{n} babies',
+    wlTitle: 'This date is full: join the waitlist', wlNote: 'We tell you as soon as a seat opens up. Nothing is charged.', wlName: 'Your name', wlContact: 'WhatsApp number or e-mail', wlPax: 'Travellers', wlJoin: 'Join the waitlist', wlDone: 'You are on the waitlist for {d}. We will be in touch.', wlErr: 'Add your name and a phone number or e-mail.', wlTag: 'Join the waitlist',
+    balDue: 'due {n} days before departure', balDue0: 'due on departure day', season: 'Season price', group: 'Group price −{p}%' },
+  ar: { wd: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], full: 'مكتمل', guar: 'خروج مؤكد', few: 'المقاعد المتبقية: {n} فقط', good: 'أماكن متاحة', none: 'لا يوجد موعد مفتوح للحجز الآن. اطلب منا موعدًا.',
+    reqTitle: 'اختر التاريخ الذي تريده', reqNote: 'هذه الرحلة عند الطلب: نؤكد معك التاريخ قبل خصم العربون.', reqErr: 'اختر تاريخًا.',
+    adults: 'البالغون', kids: 'الأطفال ({a}–{b})', infants: 'الرضّع أقل من {a}', infFree: 'مجانًا وبدون مقعد', singles: 'غرف مفردة', singleEach: '+{x} للغرفة',
+    minErr: 'هذه الرحلة تحتاج {n} مسافرين على الأقل.', fullErr: 'هذا الموعد مكتمل. اختر موعدًا آخر.', maxNote: 'حتى {n} مسافرين في الحجز الواحد.',
+    kidLine: '{n} × طفل', singleLine: 'غرف مفردة × {n}', adultWord: '{n} بالغ', adultsWord: '{n} بالغين', kidWord: '{n} طفل', kidsWord: '{n} أطفال', infWord: '{n} رضيع', infsWord: '{n} رضّع',
+    wlTitle: 'هذا الموعد مكتمل: انضم لقائمة الانتظار', wlNote: 'نبلغك فور توفر مكان. لن يُخصم أي مبلغ.', wlName: 'اسمك', wlContact: 'رقم واتساب أو بريد إلكتروني', wlPax: 'عدد المسافرين', wlJoin: 'انضم لقائمة الانتظار', wlDone: 'أنت في قائمة الانتظار لموعد {d}. سنتواصل معك.', wlErr: 'أضف اسمك ورقم هاتف أو بريدًا إلكترونيًا.', wlTag: 'انضم للانتظار',
+    balDue: 'يُدفع قبل الخروج بـ {n} أيام', balDue0: 'يُدفع يوم الخروج', season: 'سعر الموسم', group: 'سعر المجموعة −{p}٪' }
+};
+
+class Component extends DCLogic {
+  state = {
+    lang: 'en', view: 'search', tab: 'find', signedIn: !!(window.TPData && window.TPData.session()),
+    city: 'all', ptype: 'all', q: '', ref: '', refErr: '',
+    sel: null, step: 1, dateIx: 0, pax: 2, kids: 0, inf: 0, singles: 0, reqDate: '', dateErr: '', waitD: '', wlName: '', wlContact: '', wlPax: 2, wlErr: '', wlDone: '', method: '', agree: false, promo: '', promoOn: '', promoOff: false, promoErr: '', promoOpen: false,
+    adSel: {}, adChoice: {}, vcOn: '', waOpt: false, cz: {}, czPid: '', rtOpen: {},
+    ckStage: 'form', ipa: '', cname: '', cnum: '', mm: '', yy: '', cvc: '', cardPick: '', saveCard: true, mw: '', otp: '', pin: '', sms: '', mwMode: 'app',
+    ckErr: {}, failWhy: '', ckPickOther: false, collectEnd: 0, resendAt: 0, resent: false, approved: false, fawry: null, copied: false, smsSent: false,
+    pk: null, ps: null, mo: null, rv: null,
+    name: '', email: '', phone: '', err: {}, bookingRef: '',
+    data: null
+  };
+
+  componentDidMount() {
+    // once the page moves, the toolbar (which stays at the top on wider screens) gets a soft shadow
+    this._onScrollHdr = () => { const past = (window.scrollY || window.pageYOffset || 0) > 4; if (past !== this._past) { this._past = past; if (past) document.documentElement.setAttribute('data-tp-scrolled', ''); else document.documentElement.removeAttribute('data-tp-scrolled'); } };
+    window.addEventListener('scroll', this._onScrollHdr, { passive: true });
+    this._onScrollHdr();
+    if (window.TPData) {
+      // The Admin changed the data (here or on another device): redraw with it in
+      // place, so a visitor keeps their scroll position and anything typed. A change
+      // of who is signed in reloads.
+      this._sess = JSON.stringify(window.TPData.session() || null);
+      this._offStore = window.TPData.onChange((external) => {
+        const sess = JSON.stringify(window.TPData.session() || null);
+        if (!external) { this._sess = sess; return; }
+        if (sess !== this._sess) { window.location.reload(); return; }
+        clearTimeout(this._refreshT);
+        this._refreshT = setTimeout(() => this.refreshData(), 300);
+      });
+    }
+    Promise.all([import('./tour-data.js'), import('./tour-deals.js'), import('./pay-kit.js'), import('./pay-strings.js'), import('./tour-money.js'), import('./tour-places.js'), import('./route-view.js')])
+      .then(([d, g, pk, ps, mo, pl, rv]) => this.setState({ pk: pk, ps: ps, mo: mo, rv: rv, data: { CITIES: d.CITIES, TYPES: d.TYPES, PROGRAMS: d.PROGRAMS, DEALS: g.DEALS, PLACES: pl.PLACES || [] } }));
+    this._onHash = () => {
+      const raw = (window.location.hash || '').replace(/^#\/?/, '');
+      const parts = raw.split('/');
+      const v = parts[0] || 'search';
+      const next = { view: ['search', 'results', 'flow'].indexOf(v) > -1 ? v : 'search' };
+      if (v === 'flow' && parts[1]) { next.sel = parts[1]; next.step = 1; }
+      this.ckClear();
+      next.ckStage = 'form'; next.approved = false; next.ckPickOther = false;
+      this.setState(next);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', this._onHash);
+    let saved = null;
+    try { saved = window.localStorage.getItem('tp-lang'); } catch (e) {}
+    if (saved === 'ar') this.setState({ lang: 'ar' });
+    // a first visit opens in the language chosen in Admin → Settings
+    else if (!saved && window.TPData) window.TPData.ready().then(() => { const S = window.TPData.settings() || {}; if (S.defLang === 'ar' && this.state.lang !== 'ar') this.setState({ lang: 'ar' }); }, () => {});
+    if (window.location.hash) this._onHash();
+  }
+
+  componentWillUnmount() { this.ckClear(); window.removeEventListener('hashchange', this._onHash); window.removeEventListener('scroll', this._onScrollHdr); document.documentElement.removeAttribute('data-tp-scrolled'); if (this._offStore) this._offStore(); }
+
+  // Deposit and payment methods follow Admin → Settings.
+  // The newest programmes and deals, without a reload.
+  refreshData() {
+    Promise.all([import('./tour-data.js'), import('./tour-deals.js'), import('./tour-places.js')])
+      .then(([d, g, pl]) => this.setState({ data: { CITIES: d.CITIES, TYPES: d.TYPES, PROGRAMS: d.PROGRAMS, DEALS: g.DEALS, PLACES: pl.PLACES || [] } }));
+  }
+  depositPct() { const st = window.TPData && window.TPData.settings(); return st && st.depositPct > 0 ? st.depositPct : 20; }
+  methodOn(id) { const st = window.TPData && window.TPData.settings(); return !st || !st.methods || st.methods[id] !== false; }
+
+
+  // ================= checkout =================
+  // c: what renderVals worked out (programme, prices, traveller); kept for the timers.
+  checkout(c) {
+    const s = this.state, K = s.pk, ar = c.ar, L = c.L;
+    const pt = (window.TPData && window.TPData.db() && window.TPData.db().payText) || {};
+    const P = s.ps ? Object.assign({}, ar ? s.ps.BASE_PAY_AR : s.ps.BASE_PAY_EN, pt[ar ? 'ar' : 'en'] || {}) : {};
+    if (!K) return { P: P, methods: [], others: [], form: true };
+    const on = (id) => this.methodOn(id);
+    const tiers = K.ORDER.filter(on);
+    const others = ['bank'].filter(on);
+    const method = (tiers.concat(others).indexOf(s.method) > -1) ? s.method : (tiers[0] || others[0] || 'card');
+    const local = K.LOCAL.indexOf(method) > -1;
+    // Local ways to pay charge pounds at the tourist rate: "EGP 20,310" / "20,310 ج.م".
+    const egp = (usd) => {
+      const v = Math.round((s.mo ? s.mo.convert(usd, 'egp', false) : usd * 48.6) / 10) * 10;
+      return ar ? v.toLocaleString('en-US') + ' ج.م' : 'EGP ' + v.toLocaleString('en-US');
+    };
+    const amount = local ? egp(c.deposit) : this.money(c.deposit);
+    this._ck = Object.assign({}, c, { method: method, amount: amount, P: P });
+    const meta = {
+      instapay: { label: P.ckInsta, sub: P.ckInstaSub, tag: P.ckFast },
+      card: { label: P.ckCard, sub: P.ckCardSub, marks: K.BRANDS.map((b) => ({ label: b.label })) },
+      mwallet: { label: P.ckWallet, sub: P.ckWalletSub },
+      fawry: { label: P.ckFawry, sub: P.ckFawrySub },
+      bank: { label: L.mBank, sub: L.mBankSub }
+    };
+    const tile = (id) => Object.assign({
+      label: meta[id].label, sub: meta[id].sub, on: method === id, hasTag: !!meta[id].tag, tag: meta[id].tag || '',
+      hasMarks: !!(meta[id].marks && meta[id].marks.length), marks: meta[id].marks || [],
+      pick: () => this.setState({ method: id, ckErr: {}, ckPickOther: false })
+    }, c.dot(method === id));
+    const er = s.ckErr || {};
+    const bad = (k) => (er[k] ? '#C0392B' : '#DDE1E6');
+    const clearErr = (k) => Object.assign({}, er, { [k]: '' });
+    const brand = K.cardBrand(s.cnum);
+    const brandLabel = (K.BRANDS.filter((b) => b.id === brand)[0] || { label: '' }).label;
+    // Saved cards (tokens) of the signed-in traveller: the first is ready with its CVV, or a new card.
+    const brandOf = (id) => (K.BRANDS.filter((b) => b.id === id)[0] || { label: String(id || '').toUpperCase() }).label;
+    const sess = window.TPData && window.TPData.session();
+    const trusted = !!(sess && sess.how !== 'booking');
+    const saved = ((trusted && c.me && c.me.cards) || []).filter((x) => x && x.id && x.last4);
+    const pickId = s.cardPick === 'new' || !saved.length ? 'new' : (saved.some((x) => x.id === s.cardPick) ? s.cardPick : saved[0].id);
+    const savedCard = method === 'card' && pickId !== 'new' ? saved.filter((x) => x.id === pickId)[0] : null;
+    this._ck.savedCard = savedCard;
+    const shownBrand = savedCard ? brandOf(savedCard.brand) : brandLabel;
+    const shownMask = savedCard ? '•••• ' + savedCard.last4 : K.mask(s.cnum);
+    const wal = K.walletOf(s.mw);
+    const wNum = K.walletNumber(s.mw);
+    const left = Math.max(0, Math.ceil(((s.collectEnd || 0) - Date.now()) / 1000));
+    const resendLeft = Math.max(0, Math.ceil(((s.resendAt || 0) - Date.now()) / 1000));
+    const st = (window.TPData && window.TPData.settings()) || {};
+    const phone = st.phone || '+20 10 1234 5678';
+    const WHY = { funds: 'Funds', timeout: 'Timeout', otp: 'Otp', expired: 'Expired', rejected: 'Rejected', declined: 'Declined' };
+    const why = WHY[s.failWhy] || 'Declined';
+    const until = s.fawry ? new Date(s.fawry.until) : null;
+    return {
+      P: P, methods: tiers.map(tile), others: others.map(tile), hasOther: others.length > 0,
+      form: s.ckStage === 'form', busy: s.ckStage === 'busy', s3ds: s.ckStage === '3ds', sCollect: s.ckStage === 'collect',
+      sWallet: s.ckStage === 'wallet', sFawry: s.ckStage === 'fawry', sFail: s.ckStage === 'fail',
+      dueLine: L.dueToday + ': ' + amount + (local ? ' · ' + P.ckInEgp + ' (≈ ' + this.money(c.deposit) + ')' : ''),
+      pickOther: !!s.ckPickOther, amount: amount,
+      isInsta: method === 'instapay', isCard: method === 'card', isWallet: method === 'mwallet', isFawry: method === 'fawry', isBank: method === 'bank',
+      cta: method === 'fawry' ? P.ckGenCode : P.ckPayNow + ' · ' + amount,
+      // InstaPay
+      ipa: s.ipa, onIpa: (e) => this.setState({ ipa: e.target.value, ckErr: clearErr('ipa') }), ipaErr: er.ipa || '', ipaBd: bad('ipa'),
+      // card
+      cname: s.cname, onCname: (e) => this.setState({ cname: e.target.value.toUpperCase(), ckErr: clearErr('cname') }), cnameErr: er.cname || '', cnameBd: bad('cname'),
+      cnum: s.cnum, onCnum: (e) => this.setState({ cnum: K.formatCard(e.target.value), ckErr: clearErr('cnum') }), cnumErr: er.cnum || '', cnumBd: bad('cnum'),
+      brandName: brandLabel,
+      hasSaved: saved.length > 0, isNewCard: !savedCard, isSavedCard: !!savedCard, cvvFlex: savedCard ? '0 1 260px' : '1 1 170px',
+      saved: saved.map((x) => {
+        const on = !!savedCard && savedCard.id === x.id;
+        return Object.assign({
+          brand: brandOf(x.brand), num: '•••• ' + x.last4, sub: P.ckExpires + ' ' + x.mm + '/' + x.yy + (x.name ? ' · ' + x.name : ''), on: on,
+          pick: () => this.setState({ cardPick: x.id, cvc: '', ckErr: {} }),
+          remove: () => { if (window.TPData && window.TPData.client.removeCard) window.TPData.client.removeCard(x.id); this.setState({ cardPick: '', cvc: '', ckErr: {} }); },
+          removeLabel: P.ckRemove + ' ' + brandOf(x.brand) + ' •••• ' + x.last4
+        }, c.dot(on));
+      }),
+      newOn: !savedCard, newBd: c.dot(!savedCard).bd, newBg: c.dot(!savedCard).bg, newDotBd: c.dot(!savedCard).dotBd, newDotBg: c.dot(!savedCard).dotBg,
+      pickNew: () => this.setState({ cardPick: 'new', cvc: '', ckErr: {} }),
+      saveOn: !!s.saveCard, toggleSave: () => this.setState({ saveCard: !s.saveCard }),
+      brands: K.BRANDS.map((b) => ({ label: b.label, bd: brand === b.id ? '#1C2436' : '#DDE1E6', bg: brand === b.id ? '#1C2436' : '#fff', fg: brand === b.id ? '#EBFA9E' : '#1C2436', op: !brand || brand === b.id ? '1' : '.3' })),
+      mm: s.mm, yy: s.yy,
+      onMm: (e) => {
+        const v = K.digits(e.target.value).slice(0, 2);
+        this.setState({ mm: v, ckErr: clearErr('exp') });
+        if (v.length === 2) { const y = document.getElementById('ck-yy'); if (y) y.focus(); }
+      },
+      onYy: (e) => this.setState({ yy: K.digits(e.target.value).slice(0, 2), ckErr: clearErr('exp') }),
+      expErr: er.exp || '', expBd: bad('exp'),
+      cvc: s.cvc, onCvc: (e) => this.setState({ cvc: K.digits(e.target.value).slice(0, 4), ckErr: clearErr('cvc') }), cvcErr: er.cvc || '', cvcBd: bad('cvc'),
+      // mobile wallet
+      providers: K.WALLETS.map((w) => {
+        const hit = !!(wal && wal.id === w.id);
+        return { label: ar ? w.ar : w.en, prefix: w.prefix, on: hit, bd: hit ? '#1C2436' : '#DDE1E6', bg: hit ? '#1C2436' : '#fff', fg: hit ? '#fff' : '#1C2436',
+          pick: () => { if (!wal || wal.id !== w.id) this.setState({ mw: K.formatWallet(w.prefix + wNum.slice(3)), ckErr: clearErr('mw') }); const i = document.getElementById('ck-mw'); if (i) i.focus(); } };
+      }),
+      mw: s.mw, onMw: (e) => this.setState({ mw: K.formatWallet(K.walletNumber(e.target.value)), ckErr: clearErr('mw') }),
+      mwHint: wal ? P.ckWalletFound + ' ' + (ar ? wal.ar : wal.en) : P.ckWalletHint, mwHintFg: wal ? '#2A514C' : '#8A9099', mwHintW: wal ? '700' : '400',
+      mwErr: er.mw || '', mwBd: bad('mw'),
+      // card: 3-D Secure
+      secureName: (shownBrand || P.ckCardWord) + ' · 3-D Secure', phoneEnd: '•• ' + String(s.phone || '').slice(-2),
+      s3dsRows: [{ k: P.ckMerchant, v: 'TourPass' }, { k: P.ckAmount, v: amount }, { k: P.ckCardWord, v: (shownBrand ? shownBrand + ' ' : '') + shownMask }],
+      otp: s.otp, onOtp: (e) => this.setState({ otp: K.digits(e.target.value).slice(0, 6), ckErr: clearErr('otp') }), otpErr: er.otp || '', otpBd: bad('otp'),
+      confirmOtp: () => this.ckConfirmOtp(), resend: () => this.ckResend(),
+      resendOff: resendLeft > 0, resendFg: resendLeft > 0 ? '#8A9099' : '#2A514C',
+      resendLabel: resendLeft > 0 ? P.ckResendIn + ' 0:' + String(resendLeft).padStart(2, '0') : P.ckResend, resentNote: !!s.resent,
+      cancel: () => this.ckCancel(),
+      // InstaPay: waiting for approval
+      clock: Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'),
+      ringDash: (left / K.COLLECT_SECONDS * 100).toFixed(2) + ' 100', ringColor: left <= 20 ? '#C0392B' : '#2A514C',
+      ipaShown: String(s.ipa || '').trim(), waiting: !s.approved,
+      collectStatus: s.approved ? P.ckApproved : P.ckWaiting, statusBg: s.approved ? '#EBFA9E' : '#F2F4F6',
+      // mobile wallet: confirm
+      walletName: wal ? (ar ? wal.ar : wal.en) : P.ckWallet, mwShown: K.formatWallet(wNum),
+      mwApp: s.mwMode !== 'pin', mwPin: s.mwMode === 'pin',
+      usePin: () => { clearTimeout(this._ckT); this.setState({ mwMode: 'pin', ckErr: {} }); },
+      useApp: () => { this.setState({ mwMode: 'app', ckErr: {} }); this.ckWalletWait(); },
+      pin: s.pin, onPin: (e) => this.setState({ pin: K.digits(e.target.value).slice(0, 6), ckErr: {} }), pinBd: bad('pin'),
+      sms: s.sms, onSms: (e) => this.setState({ sms: K.digits(e.target.value).slice(0, 6), ckErr: {} }), smsBd: bad('sms'),
+      pinErr: er.pin || er.sms || '', confirmPin: () => this.ckConfirmPin(),
+      // Fawry
+      fawryCode: s.fawry ? K.formatFawry(s.fawry.code) : '', fawryAria: s.fawry ? s.fawry.code.split('').join(' ') : '',
+      fawryUntil: until ? until.toLocaleString(ar ? 'ar-EG' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '',
+      copyLabel: s.copied ? P.ckCopied + ' ✓' : P.ckCopy, copyCode: () => this.ckCopy(),
+      smsLabel: s.smsSent ? P.ckSmsSent + ' ' + K.formatWallet('0' + (s.phone || '')) : P.ckSms, smsCode: () => this.setState({ smsSent: true }),
+      // when it did not go through
+      failTitle: P['ckWhy' + why + 'T'], failBody: P['ckWhy' + why + 'B'],
+      retry: () => this.ckRetry(), otherWay: () => this.ckOtherWay(),
+      chatHref: 'https://wa.me/' + String(st.whatsapp || phone).replace(/[^\d]/g, ''), telHref: 'tel:' + String(phone).replace(/[^+\d]/g, ''), phoneShown: phone
+    };
+  }
+  ckClear() { clearTimeout(this._ckT); clearInterval(this._ckTick); this._ckT = 0; this._ckTick = 0; }
+  // One tick a second while a timer is on screen (InstaPay countdown, resend code).
+  ckTicker() {
+    clearInterval(this._ckTick);
+    this._ckTick = setInterval(() => {
+      const st = this.state;
+      if (st.ckStage === 'collect' && !st.approved && Date.now() >= st.collectEnd) { this.ckFail('expired'); return; }
+      if (st.ckStage !== 'collect' && st.ckStage !== '3ds') { clearInterval(this._ckTick); return; }
+      this.setState({ tick: Date.now() });
+    }, 1000);
+  }
+  // A timer only acts while the traveller is still on the checkout step it was set for.
+  ckLater(fn, ms, stage) {
+    clearTimeout(this._ckT);
+    this._ckT = setTimeout(() => { const st = this.state; if (st.view === 'flow' && st.step === 3 && (!stage || st.ckStage === stage)) fn(); }, ms);
+  }
+  ckSubmit() {
+    const s = this.state, K = s.pk, c = this._ck;
+    if (!K || !c) return;
+    const P = c.P, er = {};
+    if (!s.agree) { this.setState({ err: Object.assign({}, s.err, { agree: c.L.agreeErr }) }); return; }
+    if (c.method === 'instapay') {
+      if (!K.ipaOk(s.ipa)) { this.setState({ ckErr: { ipa: P.ckIpaErr } }); return; }
+      this.setState({ ckStage: 'collect', collectEnd: Date.now() + K.COLLECT_SECONDS * 1000, approved: false, ckErr: {} });
+      this.ckTicker();
+      const out = K.ipaOutcome(s.ipa);
+      if (out === 'rejected') this.ckLater(() => this.ckFail('rejected'), 4000, 'collect');
+      else if (out !== 'never') this.ckLater(() => { this.setState({ approved: true }); this.ckLater(() => this.ckComplete(), 1300, 'collect'); }, 5000, 'collect');
+      return;
+    }
+    if (c.method === 'card' && c.savedCard) {
+      if (!K.cvcOk(s.cvc)) { this.setState({ ckErr: { cvc: P.ckErrCvv } }); return; }
+      this.setState({ ckStage: 'busy', ckErr: {} });
+      this.ckLater(() => { this.setState({ ckStage: '3ds', otp: '', resendAt: Date.now() + 30000, resent: false }); this.ckTicker(); }, 1100, 'busy');
+      return;
+    }
+    if (c.method === 'card') {
+      if (!s.cname.trim()) er.cname = P.ckErrName;
+      if (!K.cardOk(s.cnum)) er.cnum = P.ckErrNum;
+      const mm = Number(s.mm);
+      if (s.mm.length !== 2 || s.yy.length !== 2 || !(mm >= 1 && mm <= 12)) er.exp = P.ckErrExp;
+      else if (!K.expiryOk(s.mm, s.yy, window.TPData ? window.TPData.now() : Date.now())) er.exp = P.ckErrExpired;
+      if (!K.cvcOk(s.cvc)) er.cvc = P.ckErrCvv;
+      if (Object.keys(er).length) { this.setState({ ckErr: er }); return; }
+      this.setState({ ckStage: 'busy', ckErr: {} });
+      if (K.cardOutcome(s.cnum) === 'declined') { this.ckLater(() => this.ckFail('declined'), 1300, 'busy'); return; }
+      this.ckLater(() => { this.setState({ ckStage: '3ds', otp: '', resendAt: Date.now() + 30000, resent: false }); this.ckTicker(); }, 1100, 'busy');
+      return;
+    }
+    if (c.method === 'mwallet') {
+      if (!K.walletOk(s.mw)) { this.setState({ ckErr: { mw: P.ckErrWallet } }); return; }
+      this.setState({ ckStage: 'wallet', mwMode: 'app', pin: '', sms: '', ckErr: {} });
+      this.ckWalletWait();
+      return;
+    }
+    if (c.method === 'fawry') { this.setState({ ckStage: 'busy', ckErr: {} }); this.ckLater(() => this.ckFawry(), 900, 'busy'); return; }
+    this.ckBook(false);   // bank transfer: booked now, paid later
+  }
+  // The wallet app approves on its own after a few seconds in this demo.
+  ckWalletWait() {
+    const out = this.state.pk.walletOutcome(this.state.mw);
+    this.ckLater(() => {
+      if (this.state.mwMode === 'pin') return;
+      if (out) this.ckFail(out); else this.ckComplete();
+    }, 7000, 'wallet');
+  }
+  ckConfirmOtp() {
+    const s = this.state, K = s.pk, P = this._ck.P;
+    if (!/^\d{6}$/.test(s.otp)) { this.setState({ ckErr: { otp: P.ckErrOtp } }); return; }
+    const out = s.otp === K.TEST.badOtp ? 'otp' : (this._ck.savedCard ? '' : K.cardOutcome(s.cnum));
+    this.setState({ ckStage: 'busy', ckErr: {} });
+    this.ckLater(() => (out ? this.ckFail(out) : this.ckComplete()), out === 'timeout' ? 2600 : 1000, 'busy');
+  }
+  ckConfirmPin() {
+    const s = this.state, K = s.pk, P = this._ck.P;
+    if (!/^\d{6}$/.test(s.pin)) { this.setState({ ckErr: { pin: P.ckErrPin } }); return; }
+    if (!/^\d{6}$/.test(s.sms)) { this.setState({ ckErr: { sms: P.ckErrOtp } }); return; }
+    const out = s.sms === K.TEST.badOtp ? 'otp' : K.walletOutcome(s.mw);
+    this.setState({ ckStage: 'busy', ckErr: {} });
+    this.ckLater(() => (out ? this.ckFail(out) : this.ckComplete()), 1000, 'busy');
+  }
+  ckResend() { if (Date.now() < this.state.resendAt) return; this.setState({ resendAt: Date.now() + 30000, resent: true, otp: '' }); }
+  ckCancel() { this.ckClear(); this.setState({ ckStage: 'form', approved: false, otp: '', pin: '', sms: '', ckErr: {} }); }
+  // Try again keeps everything typed except the security code and one-time codes.
+  ckRetry() { this.ckClear(); this.setState({ ckStage: 'form', ckPickOther: false, otp: '', cvc: '', pin: '', sms: '', approved: false, ckErr: {} }); }
+  ckOtherWay() {
+    this.ckClear();
+    // The highest tier that is not the one that just failed.
+    const c = this._ck, next = this.state.pk.ORDER.filter((id) => this.methodOn(id) && id !== c.method)[0] || c.method;
+    this.setState({ ckStage: 'form', ckPickOther: true, method: next, otp: '', cvc: '', pin: '', sms: '', approved: false, ckErr: {} });
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  payerOf(m) {
+    const s = this.state, K = s.pk;
+    const sc = this._ck && this._ck.savedCard;
+    if (m === 'card' && sc) return ((K.BRANDS.filter((b) => b.id === sc.brand)[0] || { label: 'Card' }).label) + ' •••• ' + sc.last4;
+    if (m === 'card') return ((K.BRANDS.filter((b) => b.id === K.cardBrand(s.cnum))[0] || { label: 'Card' }).label) + ' ' + K.mask(s.cnum);
+    if (m === 'mwallet') { const w = K.walletOf(s.mw); return (w ? w.en + ' ' : '') + K.formatWallet(K.walletNumber(s.mw)); }
+    if (m === 'instapay') return String(s.ipa || '').trim();
+    return '';
+  }
+  ckFail(why) {
+    this.ckClear();
+    const c = this._ck;
+    this.setState({ ckStage: 'fail', failWhy: why, approved: false, otp: '', cvc: '', pin: '', sms: '' });
+    try { window.scrollTo(0, 0); } catch (e) {}
+    if (window.TPData && c) window.TPData.payFailed({ customer: c.me ? c.me.id : '', method: c.method, usd: c.deposit, cur: 'usd', reason: why, payer: this.payerOf(c.method), program: c.sel.id });
+  }
+  ckComplete() { this.ckClear(); this.ckBook(true); }
+  newRef() { return 'TP-' + String(1000 + Math.floor(Math.random() * 8999)) + '-EG'; }
+  // ---------- the route, day by day (Admin → Programmes → Routes) ----------
+  // What each stop includes (keep it, change it within its group, or take it out) and what can
+  // be added there, plus extra nights where there is a hotel. The changes (TPData.routes) are
+  // kept per programme and priced by the store, which books them with the trip.
+  czOf(pid) { const s = this.state; return s.czPid === pid && s.cz ? s.cz : {}; }
+  setCz(pid, fn) { this.setState((st) => { const next = JSON.parse(JSON.stringify(st.czPid === pid && st.cz ? st.cz : {})); fn(next); return { cz: next, czPid: pid }; }); }
+  rtView(sel, L, ar, pax, d) {
+    const R = window.TPData && window.TPData.routes, s = this.state, RV = s.rv;
+    const off = R && RV && sel ? R.offer(sel.id, pax, this.czOf(sel.id)) : null;
+    const v = RV ? RV.routeView({ off: off, sel: sel, L: L, ar: ar, pax: pax, money: (x) => this.money(x), fmtDate: (iso) => window.TPData.fmtDate(iso, ar ? 'ar' : 'en'),
+      places: d.PLACES || [], cityName: (id) => this.name(d.CITIES, id, ar), set: (fn) => this.setCz(sel.id, fn), opened: s.rtOpen || {},
+      toggle: (key, open) => this.setState({ rtOpen: Object.assign({}, this.state.rtOpen, { [key]: open }) }),
+      catalog: (window.TPData.db() && window.TPData.db().addons) || [], C: RV.C_BOOKING }) : null;
+    if (!v || !v.rtOn) return { rtOn: false, rt: null, cq: null, inRoute: {}, inGroup: {}, sumLines: [], optFor: () => null };
+    v.rt.reset = () => this.setState({ cz: {}, czPid: sel.id });
+    return v;
+  }
+
+  // A real booking: it shows in Admin → Bookings and in this traveller's App.
+  ckBook(paid) {
+    const s = this.state, c = this._ck, r = this.newRef();
+    const later = !paid, keep = paid ? this.cardToKeep() : null;
+    this.setState({ step: 4, err: {}, bookingRef: r, signedIn: true, ckStage: 'form', otp: '', cvc: '', pin: '', sms: '', approved: false, cardPick: '' });
+    try { window.scrollTo(0, 0); } catch (e) {}
+    if (window.TPData) {
+      window.TPData.book({ ref: r, program: c.sel.id, pax: s.pax, start: c.start, method: c.method,
+        name: s.name, email: s.email, phone: s.phone, customer: c.me ? c.me.id : undefined, unitUsd: c.unit, totalUsd: c.total,
+        paidUsd: later ? 0 : c.deposit, dueUsd: c.deposit, status: later ? 'pending' : 'confirmed', pay: later ? 'awaiting' : 'deposit',
+        source: 'booking page', payer: this.payerOf(c.method), saveCard: keep,
+        agentCode: c.promo ? c.promo.code : '', agentVia: c.promo ? c.promo.via : '', agentOff: c.promo ? c.promo.usd : 0, useRef: !c.noRef,
+        addons: c.addons || [], custom: c.custom || null, voucher: c.vc || '', waOpt: !!c.waOpt, px: c.px || undefined,
+        notes: c.req ? 'Date requested by the traveller: confirm it with them.' : undefined });
+    }
+  }
+  // A new card the traveller asked to keep: stored as a token (brand, last 4 digits, expiry).
+  cardToKeep() {
+    const s = this.state, K = s.pk, c = this._ck;
+    if (!K || !c || c.method !== 'card' || c.savedCard || !s.saveCard || !K.cardOk(s.cnum)) return null;
+    return { brand: K.cardBrand(s.cnum) || 'card', last4: K.last4(s.cnum), mm: s.mm, yy: s.yy, name: s.cname };
+  }
+  ckFawry() {
+    const s = this.state, c = this._ck, K = s.pk, r = this.newRef();
+    const code = K.fawryCode(), until = (window.TPData ? window.TPData.now() : Date.now()) + K.FAWRY_HOURS * 3600000;
+    this.setState({ ckStage: 'fawry', fawry: { code: code, until: until }, bookingRef: r, signedIn: true, copied: false, smsSent: false });
+    try { window.scrollTo(0, 0); } catch (e) {}
+    if (window.TPData) {
+      window.TPData.book({ ref: r, program: c.sel.id, pax: s.pax, start: c.start, method: 'fawry',
+        name: s.name, email: s.email, phone: s.phone, customer: c.me ? c.me.id : undefined, unitUsd: c.unit, totalUsd: c.total,
+        paidUsd: 0, dueUsd: c.deposit, status: 'pending', pay: 'awaiting', source: 'booking page', payRef: code, payExpires: until, payer: 'Fawry ' + code,
+        agentCode: c.promo ? c.promo.code : '', agentVia: c.promo ? c.promo.via : '', agentOff: c.promo ? c.promo.usd : 0, useRef: !c.noRef,
+        addons: c.addons || [], custom: c.custom || null, voucher: c.vc || '', waOpt: !!c.waOpt, px: c.px || undefined,
+        notes: c.req ? 'Date requested by the traveller: confirm it with them.' : undefined });
+    }
+  }
+  ckCopy() {
+    const code = this.state.fawry ? this.state.fawry.code : '';
+    const done = () => this.setState({ copied: true });
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(code).then(done, () => { this.copyFallback(code); done(); }); return; }
+    } catch (e) {}
+    this.copyFallback(code); done();
+  }
+  copyFallback(text) {
+    try {
+      const t = document.createElement('textarea');
+      t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+    } catch (e) {}
+  }
+
+  go(h) { window.location.hash = h; }
+
+  money(n) { return '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  name(list, id, ar) {
+    const x = list.filter((y) => y.id === id)[0];
+    return x ? (ar ? x.ar : x.en) : '';
+  }
+
+  // Tells the page shell that real content is on screen, so its loading screen can go.
+  tpReady() {
+    if (this._tpReady) return;
+    this._tpReady = true;
+    const go = () => { if (window.__tpReady) window.__tpReady(); };
+    if (window.requestAnimationFrame) window.requestAnimationFrame(() => window.requestAnimationFrame(go)); else setTimeout(go, 30);
+  }
+  renderVals() {
+    const s = this.state;
+    const ar = s.lang === 'ar';
+    const over = (window.TPData && window.TPData.db() && window.TPData.db().bookText) || {};
+    const L = Object.assign({}, T[ar ? 'ar' : 'en'], over[ar ? 'ar' : 'en'] || {});
+    const d = s.data;
+    const base = {
+      dir: ar ? 'rtl' : 'ltr', t: L,
+      isEn: !ar, isAr: ar, langLabel: ar ? 'ع' : 'EN',
+      loggedIn: s.signedIn, loggedOut: !s.signedIn,
+      initials: (() => { const c = window.TPData && window.TPData.session() ? window.TPData.customer() : null; const n = (c ? c.name : s.name || 'Sarah Whitfield').trim().split(/\s+/); return ((n[0] || '').charAt(0) + (n[1] || '').charAt(0)).toUpperCase() || 'TP'; })(),
+      swapLang: () => {
+        const nx = ar ? 'en' : 'ar';
+        try { window.localStorage.setItem('tp-lang', nx); } catch (e) {}
+        this.setState({ lang: nx });
+      },
+      // Sign in / Create account part-way through a booking: the trip, date and number of
+      // travellers are kept, and wait in the traveller's bookings once they are signed in.
+      signIn: () => {
+        const TPk = window.TPData && window.TPData.pick;
+        const id = s.view === 'flow' && s.step < 4 && d ? ((d.PROGRAMS.filter((x) => x.id === s.sel)[0] || {}).id || '') : '';
+        if (id && TPk && !window.TPData.session()) {
+          TPk.set({ program: id, pax: s.pax, start: this._startIso || '', from: 'booking page' });
+          window.location.href = '#/book/' + id;
+        } else window.location.href = '#/book';
+      },
+      signOut: () => { if (window.TPData) window.TPData.signOut(); this.setState({ signedIn: false }); },
+      atSearch: s.view === 'search', atResults: s.view === 'results', atFlow: s.view === 'flow',
+      // the chat stays for help at every step; the AI assistant is for finding a trip, not during checkout
+      wLang: ar ? 'ar' : 'en', wAi: s.view !== 'flow',
+      goSearch: () => this.go('#/search'), goResults: () => this.go('#/results')
+    };
+    if (!d) return base;
+    this.tpReady();
+
+    const cityOpts = [{ id: 'all', label: ar ? 'كل المدن' : 'All cities' }]
+      .concat(d.CITIES.map((c) => ({ id: c.id, label: ar ? c.ar : c.en })));
+    const typeOpts = [{ id: 'all', label: ar ? 'كل الأنواع' : 'All kinds' }]
+      .concat(d.TYPES.map((x) => ({ id: x.id, label: ar ? x.ar : x.en })));
+
+    const dealOf = (id) => d.DEALS.filter((g) => g.id === id)[0];
+    const row = (p) => {
+      const src = ar ? p.ar : p.en;
+      const g = dealOf(p.id);
+      const now = g ? Math.round(p.price * (100 - g.off) / 100) : p.price;
+      return {
+        id: p.id, title: src.title, dur: src.dur, tone: p.tone,
+        typeLabel: this.name(d.TYPES, p.type, ar),
+        cityLabel: p.cities.map((c) => this.name(d.CITIES, c, ar)).join(' · '),
+        priceLabel: this.money(now), hasOff: !!g, offLabel: g ? '−' + g.off + '%' : '',
+        pick: () => { this.setState({ sel: p.id, step: 1 }); this.go('#/flow/' + p.id); }
+      };
+    };
+
+    const ql = s.q.trim().toLowerCase();
+    const hits = d.PROGRAMS
+      .filter((p) => s.city === 'all' || p.cities.indexOf(s.city) > -1)
+      .filter((p) => s.ptype === 'all' || p.type === s.ptype)
+      .filter((p) => !ql || (p.en.title + ' ' + p.ar.title + ' ' + p.cities.join(' ')).toLowerCase().indexOf(ql) > -1)
+      .map(row);
+
+    const sel = d.PROGRAMS.filter((p) => p.id === s.sel)[0] || d.PROGRAMS[0];
+    const selSrc = ar ? sel.ar : sel.en;
+    const g = dealOf(sel.id);
+    const PX = window.TPData && window.TPData.progx, PL = PX_L[ar ? 'ar' : 'en'];
+    const sch = PX ? PX.sched(sel) : null, deps = PX ? PX.departures(sel, { n: 8 }) : [];
+    const isReq = !!sch && sch.mode === 'request';
+    const dIx = Math.min(s.dateIx, Math.max(0, deps.length - 1)), dep = deps[dIx] || null;
+    const startIso = isReq ? (s.reqDate || '') : (dep ? dep.d : '');
+    this._startIso = startIso;
+    const kids = Math.min(s.kids || 0, s.pax), adults = Math.max(0, s.pax - kids);
+    const pqIn = { date: startIso, adults: adults, children: kids, infants: s.inf || 0, singles: s.singles || 0 };
+    const pq = PX ? PX.quote(sel, Object.assign({ off: g ? g.off : 0 }, pqIn)) : null, pq0 = PX && g ? PX.quote(sel, pqIn) : pq;
+    const unit = pq ? pq.unit : (g ? Math.round(sel.price * (100 - g.off) / 100) : sel.price);
+    // An agent's promo code, typed here or carried by their referral link.
+    const AK = window.TPData && window.TPData.agents;
+    const promoRef = AK && !s.promoOff && !s.promoOn ? AK.ref() : null;
+    const promoAg = AK ? (s.promoOn ? AK.byCode(s.promoOn) : (promoRef ? AK.get(promoRef.agent) : null)) : null;
+    // An agent's own code or one of their coupons (KARIM10…): each carries its own discount.
+    const promoCode = promoAg ? (s.promoOn || (promoRef ? promoRef.code : promoAg.code)) : '';
+    const promoPct = promoAg ? (s.promoOn ? AK.discountFor(s.promoOn) : (promoRef ? promoRef.pct : AK.settings().discountPct)) : 0;
+    const gross = pq ? pq.total : unit * s.pax;
+    const promoUsd = promoAg ? Math.round(gross * promoPct / 100) : 0;
+    // Add-ons for this programme: one vehicle per choice group, then activities, event nights
+    // and services (TPData.addons). A voucher such as TP-BALLOON makes one of its add-on free.
+    const AD = window.TPData && window.TPData.addons;
+    // With a route (Admin → Programmes → Routes) the trip is customised day by day: what each
+    // stop includes and what can be added there (rtView); the programme's other add-ons follow.
+    const RT = this.rtView(sel, L, ar, s.pax, d);
+    const fitAd = (AD ? AD.forProgram(sel.id) : []).filter((a) => !RT.inRoute[a.id] && !(a.kind === 'choice' && RT.inGroup[a.group]));
+    const durM = /(\d+)/.exec((sel.en && sel.en.dur) || ''), tripDays = (!durM || /hour/i.test(sel.en.dur) ? 1 : (/night/i.test(sel.en.dur) ? +durM[1] + 1 : +durM[1])) + (RT.cq ? RT.cq.nights : 0);
+    const groups = {};
+    fitAd.filter((a) => a.kind === 'choice').forEach((a) => { (groups[a.group] = groups[a.group] || []).push(a); });
+    const choiceOf = (g) => { const own = s.adChoice[g]; return groups[g].some((a) => a.id === own) ? own : (groups[g].filter((a) => a.dflt)[0] || groups[g][0]).id; };
+    const picks = Object.keys(groups).map((g) => ({ id: choiceOf(g) })).concat(Object.keys(s.adSel).filter((id) => fitAd.some((a) => a.id === id && a.kind !== 'choice'))
+      .map((id) => ({ id: id, qty: Math.min(s.pax, s.adSel[id].qty || s.pax), date: s.adSel[id].date || '' })));
+    const adq = AD ? AD.quote(sel.id, s.pax, tripDays, picks) : { lines: [], usd: 0 };
+    const vcRec = s.vcOn && window.TPData && window.TPData.db() ? (window.TPData.db().vouchers || []).filter((v) => v.code === s.vcOn)[0] : null;
+    // a voucher makes one of its add-on free, whether it was added along the route or below it
+    const catAll = (window.TPData && window.TPData.db() && window.TPData.db().addons) || [];
+    const vcPool = adq.lines.map((l) => ({ id: l.id, total: l.total, price: l.price })).concat(RT.cq ? RT.cq.lines.filter((l) => l.op === 'add').map((l) => ({ id: l.id, total: l.total, price: l.qty ? l.total / l.qty : l.total })) : []);
+    const vcLine = vcRec ? vcPool.filter((l) => catAll.some((a) => a.id === l.id && a.voucher === vcRec.code))[0] : null;
+    const vcUsd = vcLine ? Math.round(Math.min(vcLine.total, vcLine.price, vcRec.value || vcLine.price)) : 0;
+    const czAdd = RT.cq ? RT.cq.addUsd : 0, czCut = RT.cq ? RT.cq.creditUsd : 0;
+    const total = gross - promoUsd + adq.usd + czAdd - czCut - vcUsd;
+    const depPct = pq ? pq.depositPct : this.depositPct();
+    const deposit = Math.round(total * depPct / 100);
+    const me = window.TPData && window.TPData.session() ? window.TPData.customer() : null;
+    const DATES = BOOK_DATES;
+
+    const stepLabels = [L.stepDate, L.stepWho, L.stepPay, L.stepDone];
+    const dot = (on) => ({ dotBd: on ? '#2A514C' : '#DDE1E6', dotBg: on ? '#2A514C' : '#fff', bd: on ? '#1C2436' : '#E6E8EC', bg: on ? '#FBFDF3' : '#fff' });
+    const ck = this.checkout({ ar: ar, L: L, sel: sel, unit: unit, total: total, deposit: deposit, me: me, start: startIso || DATES[0], dot: dot, req: isReq,
+      px: pq ? { kids: pq.kids, inf: pq.inf, singles: pq.singles, listUsd: pq0 ? pq0.listUsd : pq.listUsd, total: pq.total } : null,
+      promo: promoAg ? { code: promoCode, usd: promoUsd, via: s.promoOn ? 'code' : 'link' } : null, noRef: !!s.promoOff,
+      addons: adq.lines.map((l) => ({ id: l.id, qty: l.qty, date: l.date })), custom: RT.cq && RT.cq.n ? this.czOf(sel.id) : null, vc: vcUsd ? vcRec.code : '', waOpt: !!s.waOpt });
+
+    return Object.assign(base, {
+      cityOpts: cityOpts, typeOpts: typeOpts,
+      fCity: s.city, fType: s.ptype, q: s.q,
+      onCity: (e) => this.setState({ city: e.target.value }),
+      onType: (e) => this.setState({ ptype: e.target.value }),
+      onQ: (e) => this.setState({ q: e.target.value }),
+      runSearch: (e) => { e.preventDefault(); this.go('#/results'); },
+      onFind: s.tab === 'find', onRef: s.tab === 'ref',
+      pickTabFind: () => this.setState({ tab: 'find' }),
+      pickTabRef: () => this.setState({ tab: 'ref' }),
+      tabFindBd: s.tab === 'find' ? '#2A514C' : 'transparent',
+      tabFindFg: s.tab === 'find' ? '#1C2436' : '#8A9099',
+      tabRefBd: s.tab === 'ref' ? '#2A514C' : 'transparent',
+      tabRefFg: s.tab === 'ref' ? '#1C2436' : '#8A9099',
+      refVal: s.ref, refErr: s.refErr, refBd: s.refErr ? '#C0392B' : '#DDE1E6',
+      onRefVal: (e) => this.setState({ ref: e.target.value.toUpperCase(), refErr: '', refOk: '' }),
+      refOk: s.refOk || '', hasRefOk: !!s.refOk,
+      lookupRef: (e) => {
+        e.preventDefault();
+        const hit = window.TPData && window.TPData.findBooking(s.ref);
+        if (hit) {
+          const p = d.PROGRAMS.filter((x) => x.id === hit.program)[0];
+          const stEn = { pending: 'waiting for payment', confirmed: 'confirmed', travelling: 'travelling now', completed: 'completed', cancelled: 'cancelled' };
+          const stAr = { pending: 'بانتظار الدفع', confirmed: 'مؤكد', travelling: 'في الرحلة الآن', completed: 'مكتمل', cancelled: 'ملغى' };
+          this.setState({ refErr: '', refOk: (p ? (ar ? p.ar.title : p.en.title) + ' · ' : '') + window.TPData.fmtDate(hit.start, ar ? 'ar' : 'en') + ' · ' + hit.pax + (ar ? ' مسافر · ' : ' travellers · ') + (ar ? stAr[hit.status] : stEn[hit.status]) });
+        } else if (!/^TP-[A-Z0-9]{2,6}-[A-Z0-9]{2,6}$/.test(s.ref.trim())) this.setState({ refErr: L.refErr, refOk: '' });
+        else this.setState({ refErr: L.refNone, refOk: '' });
+      },
+      chips: d.CITIES.map((c) => ({
+        label: ar ? c.ar : c.en,
+        pick: () => { this.setState({ city: c.id, ptype: 'all', q: '' }); this.go('#/results'); }
+      })),
+
+      hits: hits, hasHits: hits.length > 0, noHits: hits.length === 0,
+      hitsTitle: s.city === 'all' ? (ar ? 'كل الرحلات' : 'All trips') : this.name(d.CITIES, s.city, ar),
+      hitsSub: hits.length + ' ' + (ar ? 'نتيجة' : (hits.length === 1 ? 'result' : 'results')),
+      clearAll: () => this.setState({ city: 'all', ptype: 'all', q: '' }),
+
+      steps: stepLabels.map((label, i) => ({
+        label: label, num: String(i + 1),
+        numBg: s.step > i + 1 ? '#1C2436' : (s.step === i + 1 ? '#EBFA9E' : '#F2F4F6'),
+        numFg: s.step > i + 1 ? '#fff' : '#1C2436',
+        fg: s.step >= i + 1 ? '#1C2436' : '#8A9099',
+        barBg: s.step > i + 1 ? '#1C2436' : (s.step === i + 1 ? '#EBFA9E' : '#E6E8EC')
+      })),
+      atDate: s.step === 1, atWho: s.step === 2, atPay: s.step === 3, atDone: s.step === 4,
+
+      dates: deps.map((x, i) => Object.assign({
+        label: PL.wd[new Date(x.d + 'T12:00:00').getDay()] + (ar ? '، ' : ', ') + window.TPData.fmtDate(x.d, ar ? 'ar' : 'en', 'long'),
+        sub: x.full ? PL.full + ' · ' + PL.wlTag : (x.guaranteed ? PL.guar + ' · ' : '') + (x.left <= 5 ? PL.few.replace('{n}', String(x.left)) : PL.good),
+        subFg: x.full ? '#8A9099' : (x.left <= 5 ? '#C0392B' : (x.guaranteed ? '#2A514C' : '#8A9099')),
+        priceTag: x.price && x.price !== sel.price ? this.money(x.price) : '', hasPriceTag: !!(x.price && x.price !== sel.price), op: x.full ? '.5' : '1',
+        pick: () => { if (!x.full) this.setState({ dateIx: i, dateErr: '', waitD: '' }); else this.setState({ waitD: x.d, wlErr: '', wlDone: '' }); }
+      }, dot(dIx === i && !x.full))),
+      hasDates: deps.length > 0, noDates: !deps.length && !isReq, isReq: isReq, px: PL,
+      // a full date: the traveller can wait for a seat (TPData.progx.joinWait)
+      wlOn: !!s.waitD && !s.wlDone, wlDoneOn: !!s.wlDone, wlDoneTxt: s.wlDone, wlTitle: PL.wlTitle + ' — ' + (s.waitD ? window.TPData.fmtDate(s.waitD, ar ? 'ar' : 'en') : ''),
+      wlName: s.wlName, wlContact: s.wlContact, wlPaxV: String(s.wlPax), wlErr: s.wlErr, hasWlErr: !!s.wlErr,
+      onWlName: (e) => this.setState({ wlName: e.target.value }), onWlContact: (e) => this.setState({ wlContact: e.target.value }),
+      onWlPax: (e) => this.setState({ wlPax: Math.max(1, Math.min(20, Number(e.target.value) || 1)) }),
+      wlJoin: (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const c = String(s.wlContact || '').trim(), mail = /@/.test(c);
+        if (!String(s.wlName || '').trim() || (!mail && c.replace(/[^\d]/g, '').length < 7)) { this.setState({ wlErr: PL.wlErr }); return; }
+        const se = window.TPData.session ? window.TPData.session() : null;
+        window.TPData.progx.joinWait({ program: sel.id, date: s.waitD, name: s.wlName.trim(), phone: mail ? '' : c, email: mail ? c : '', pax: s.wlPax, lang: ar ? 'ar' : 'en', customer: se && se.customer ? se.customer : '' });
+        this.setState({ wlDone: PL.wlDone.replace('{d}', window.TPData.fmtDate(s.waitD, ar ? 'ar' : 'en')), wlErr: '' });
+      },
+      reqDate: s.reqDate, onReqDate: (e) => this.setState({ reqDate: e.target.value, dateErr: '' }),
+      reqMin: window.TPData.isoDay(window.TPData.now() + ((sch ? sch.cutoffH : 48) + 24) * 3600000),
+      pax: String(adults), dateErr: s.dateErr, hasDateErr: !!s.dateErr,
+      less: () => this.setState({ pax: Math.max(kids + 1, s.pax - 1) }),
+      more: () => this.setState({ pax: Math.min(sch ? Math.min(sch.maxPax, dep && !isReq ? dep.left : 99) : 12, s.pax + 1) }),
+      kidsOn: !!(pq && pq.pricing.child.on), kidsLbl: pq ? PL.kids.replace('{a}', pq.pricing.child.from).replace('{b}', pq.pricing.child.to) : '', kidsN: String(kids),
+      kidsPrice: pq && pq.pricing.child.on ? this.money(pq.childUnit) : '',
+      kidsLess: () => this.setState({ kids: Math.max(0, kids - 1), pax: Math.max(1, s.pax - 1) }),
+      kidsMore: () => { if (s.pax < (sch ? Math.min(sch.maxPax, dep && !isReq ? dep.left : 99) : 12)) this.setState({ kids: kids + 1, pax: s.pax + 1 }); },
+      infLbl: pq ? PL.infants.replace('{a}', pq.pricing.child.from) : '', infN: String(s.inf || 0),
+      infLess: () => this.setState({ inf: Math.max(0, (s.inf || 0) - 1) }), infMore: () => this.setState({ inf: Math.min(6, (s.inf || 0) + 1) }),
+      singlesOn: !!(pq && pq.pricing.single.on), singlesN: String(pq ? pq.singles : 0), singlesPrice: pq ? PL.singleEach.replace('{x}', this.money(pq.pricing.single.usd)) : '',
+      singlesLess: () => this.setState({ singles: Math.max(0, (s.singles || 0) - 1) }), singlesMore: () => this.setState({ singles: Math.min(adults, (s.singles || 0) + 1) }),
+      maxNote: sch ? PL.maxNote.replace('{n}', String(sch.maxPax)) : '',
+      submitDate: (e) => {
+        e.preventDefault();
+        if (isReq && !s.reqDate) { this.setState({ dateErr: PL.reqErr }); return; }
+        if (!isReq && (!dep || dep.full)) { this.setState({ dateErr: dep ? PL.fullErr : PL.none }); return; }
+        if (sch && s.pax < sch.minPax) { this.setState({ dateErr: PL.minErr.replace('{n}', String(sch.minPax)) }); return; }
+        if (dep && s.pax > dep.left) { this.setState({ dateErr: PL.fullErr }); return; }
+        this.setState({ step: 2, dateErr: '' });
+      },
+
+      cName: s.name || (me ? me.name : ''), cEmail: s.email || (me ? me.email : ''), cPhone: s.phone || (me && me.login ? me.login.phone : ''),
+      cNameErr: s.err.name || '', cEmailErr: s.err.email || '', cPhoneErr: s.err.phone || '',
+      cNameBd: s.err.name ? '#C0392B' : '#DDE1E6',
+      cEmailBd: s.err.email ? '#C0392B' : '#DDE1E6',
+      cPhoneBd: s.err.phone ? '#C0392B' : '#DDE1E6',
+      onCName: (e) => this.setState({ name: e.target.value, err: Object.assign({}, s.err, { name: '' }) }),
+      onCEmail: (e) => this.setState({ email: e.target.value, err: Object.assign({}, s.err, { email: '' }) }),
+      onCPhone: (e) => this.setState({ phone: e.target.value.replace(/[^\d]/g, '').slice(0, 10), err: Object.assign({}, s.err, { phone: '' }) }),
+      submitWho: (e) => {
+        e.preventDefault();
+        const er = {};
+        const nm = (s.name || (me ? me.name : '')).trim(), em = (s.email || (me ? me.email : '')).trim(), ph = (s.phone || (me && me.login ? me.login.phone : '')).trim();
+        if (!nm) er.name = L.errName;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) er.email = L.errEmail;
+        if (!/^1[0125]\d{8}$/.test(ph)) er.phone = L.errPhone;
+        if (Object.keys(er).length) this.setState({ err: er });
+        else this.setState({ step: 3, err: {}, name: nm, email: em, phone: ph });
+      },
+      backDate: () => this.setState({ step: 1 }),
+
+      methods: ck.methods, otherMethods: ck.others,
+      agree: s.agree, agreeErr: s.err.agree || '',
+      // the programme's own free-cancellation window (Programmes → Policies & info)
+      agreeText: (() => { const h = PX ? PX.policy(sel).freeH : 24; return h === 24 ? L.agree : (ar ? L.agree.replace('بأربع وعشرين ساعة', 'بـ ' + String(h).replace(/\d/g, (c) => '٠١٢٣٤٥٦٧٨٩'[c]) + ' ساعة') : L.agree.replace('24 hours', h + ' hours')); })(),
+      onAgree: (e) => this.setState({ agree: e.target.checked, err: Object.assign({}, s.err, { agree: '' }) }),
+      submitPay: (e) => { if (e && e.preventDefault) e.preventDefault(); this.ckSubmit(); },
+      backWho: () => { this.ckClear(); this.setState({ step: 2, ckStage: 'form', ckPickOther: false }); },
+      newRef: s.bookingRef || 'TP-4127-EG',
+      p: ck.P, ck: ck,
+
+      selTitle: selSrc.title, selTone: sel.tone,
+      selCity: sel.cities.map((c) => this.name(d.CITIES, c, ar)).join(' · '),
+      selDate: startIso ? window.TPData.fmtDate(startIso, ar ? 'ar' : 'en') : '—', selPrice: this.money(unit),
+      paxText: [adults ? (adults === 1 ? PL.adultWord : PL.adultsWord).replace('{n}', adults) : '', kids ? (kids === 1 ? PL.kidWord : PL.kidsWord).replace('{n}', kids) : '',
+        s.inf ? (s.inf === 1 ? PL.infWord : PL.infsWord).replace('{n}', s.inf) : ''].filter(Boolean).join(' · '),
+      pxRows: pq ? [].concat(pq.kids ? [{ k: 'kids', name: PL.kidLine.replace('{n}', pq.kids), amount: this.money(pq.childUnit * pq.kids) }] : [],
+        pq.singles ? [{ k: 'single', name: PL.singleLine.replace('{n}', pq.singles), amount: '+' + this.money(pq.singleUsd) }] : [],
+        pq.seasonPct ? [{ k: 'season', name: PL.season + ' ' + (pq.seasonPct > 0 ? '+' : '') + pq.seasonPct + '%', amount: '' }] : [],
+        pq.tierPct ? [{ k: 'tier', name: PL.group.replace('{p}', pq.tierPct), amount: '' }] : []) : [],
+      depositPct: String(depPct), balanceWhen: pq && pq.balanceDays ? PL.balDue.replace('{n}', pq.balanceDays) : PL.balDue0,
+      hasDiscount: !!g, offLabel: g ? '−' + g.off + '%' : '',
+      saveLabel: this.money(pq && pq0 ? Math.max(0, pq0.total - pq.total) : (sel.price - unit) * s.pax),
+      totalLabel: this.money(total), depositLabel: this.money(deposit),
+      waOptOn: !!s.waOpt, toggleWaOpt: () => this.setState({ waOpt: !this.state.waOpt }),
+      adOn: fitAd.length > 0 && !RT.rtOn,
+      rtOn: RT.rtOn, rt: RT.rt ? Object.assign({}, RT.rt, { hasMore: fitAd.length > 0 }) : null, hasCzLines: RT.sumLines.length > 0, czLines: RT.sumLines,
+      adGroups: Object.keys(groups).map((g) => ({ label: g === 'car' ? L.adVehicle : g, opts: groups[g].map((a) => Object.assign({
+        name: ar ? (a.ar || a.en) : a.en, desc: ar ? (a.dAr || a.dEn || '') : (a.dEn || ''), price: a.price ? '+' + this.money(a.price) + ' ' + L.adPer[a.unit] : L.adIncluded,
+        on: choiceOf(g) === a.id ? 'true' : 'false', pick: () => this.setState({ adChoice: Object.assign({}, s.adChoice, { [g]: a.id }) })
+      }, dot(choiceOf(g) === a.id))) })),
+      adItems: fitAd.filter((a) => a.kind !== 'choice').map((a) => {
+        const own = s.adSel[a.id], on = !!own, perP = a.unit === 'person' || a.unit === 'personday', q = on ? Math.min(s.pax, own.qty || s.pax) : s.pax;
+        const nights = a.kind === 'event' && AD ? AD.dates(a) : [], line = adq.lines.filter((l) => l.id === a.id)[0];
+        const setOwn = (patch) => this.setState({ adSel: Object.assign({}, s.adSel, { [a.id]: Object.assign({}, own || { qty: s.pax }, patch) }) });
+        return {
+          id: a.id, name: ar ? (a.ar || a.en) : a.en, desc: ar ? (a.dAr || a.dEn || '') : (a.dEn || ''), price: this.money(a.price) + ' ' + L.adPer[a.unit],
+          on: on ? 'true' : 'false', isOn: on, bd: on ? '#1C2436' : '#E6E8EC', bg: on ? '#FBFDF3' : '#fff', boxBg: on ? '#2A514C' : '#fff', boxBd: on ? '#2A514C' : '#C9CED6', tick: on ? '1' : '0',
+          toggle: () => {
+            const next = Object.assign({}, s.adSel);
+            if (on) delete next[a.id];
+            else next[a.id] = { qty: s.pax, date: a.kind === 'event' ? ((nights.filter((n) => n.left >= s.pax)[0] || nights.filter((n) => n.left > 0)[0] || {}).d || '') : '' };
+            this.setState({ adSel: next });
+          },
+          showQty: on && perP && s.pax > 1, qty: String(q), qtyLabel: L.adFor,
+          less: () => setOwn({ qty: Math.max(1, q - 1) }), more: () => setOwn({ qty: Math.min(s.pax, q + 1) }),
+          isEvent: on && a.kind === 'event', nightLabel: L.adNight, night: on ? own.date || '' : '',
+          nights: nights.map((n) => ({ value: n.d, label: window.TPData.fmtDate(n.d, ar ? 'ar' : 'en') + ' · ' + (n.left ? L.adSeats.replace('{n}', ar ? String(n.left).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'.charAt(+d)) : n.left) : L.adFull) })),
+          onNight: (e) => setOwn({ date: e.target.value }),
+          lineTotal: line ? '+' + this.money(line.total) : ''
+        };
+      }),
+      adLines: adq.lines.filter((l) => l.total > 0).map((l) => ({ name: ar ? (l.ar || l.en) : l.en, amount: '+' + this.money(l.total) })),
+      hasAdLines: adq.lines.some((l) => l.total > 0),
+      vcRow: vcUsd > 0, vcText: vcUsd ? L.vcLabel + ' ' + vcRec.code : '', vcSave: '−' + this.money(vcUsd),
+      removeVc: () => this.setState({ vcOn: '' }),
+      balanceLabel: this.money(total - deposit),
+      promoRow: !!promoAg, promoAsk: !promoAg, promoOpen: !promoAg && !!s.promoOpen, promoClosed: !promoAg && !s.promoOpen,
+      promoLabel: promoAg ? L.promoLabel + ' ' + promoCode + ' −' + promoPct + '%' : '', promoSave: '−' + this.money(promoUsd),
+      promoNote: promoAg ? (s.promoOn ? L.promoFromCode : L.promoFromLink) + ' · ' + (promoAg.company || promoAg.name) : '',
+      promo: s.promo, promoErr: s.promoErr, promoBd: s.promoErr ? '#C0392B' : '#DDE1E6',
+      openPromo: () => this.setState({ promoOpen: true, promoErr: '' }),
+      onPromo: (e) => this.setState({ promo: e.target.value.toUpperCase(), promoErr: '' }),
+      applyPromo: () => {
+        const code = String(this.state.promo || '').trim().toUpperCase(), ag = AK && code ? AK.byCode(code) : null;
+        // a voucher for an add-on (TP-BALLOON): adds the add-on, one of it free
+        const vx = !ag && code && window.TPData && window.TPData.db() ? (window.TPData.db().vouchers || []).filter((v) => v.code === code && v.active !== false && v.kind === 'addon')[0] : null;
+        if (vx) {
+          const rx = RT.optFor(code);
+          if (rx) {
+            // added on its own day, and that day opens so the traveller sees it
+            this.setCz(sel.id, (c) => { c.add = c.add || {}; c.add[rx.key] = c.add[rx.key] || { qty: this.state.pax, date: '' }; });
+            this.setState({ vcOn: code, promo: '', promoErr: '', promoOpen: false, rtOpen: rx.w < 0 ? this.state.rtOpen : Object.assign({}, this.state.rtOpen, { [sel.id + ':' + rx.w]: true }) });
+            return;
+          }
+          const ax = fitAd.filter((a) => a.voucher === code)[0];
+          if (!ax) {
+            const any = ((window.TPData.db().addons) || []).filter((a) => a.voucher === code)[0];
+            this.setState({ promoErr: L.vcNotFit.replace('{x}', any ? (ar ? any.ar || any.en : any.en) : code) });
+            return;
+          }
+          this.setState({ vcOn: code, adSel: Object.assign({}, this.state.adSel, { [ax.id]: this.state.adSel[ax.id] || { qty: this.state.pax, date: '' } }), promo: '', promoErr: '', promoOpen: false });
+          return;
+        }
+        if (!ag) { this.setState({ promoErr: L.promoBad }); return; }
+        this.setState({ promoOn: code, promoOff: false, promoErr: '', promoOpen: false });
+      },
+      removePromo: () => this.setState({ promoOn: '', promoOff: true, promo: '', promoOpen: false, promoErr: '' })
+    });
+  }
+}
+</script>
+</body>
+</html>

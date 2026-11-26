@@ -1,0 +1,2737 @@
+# Infrastructure and Project Structure
+
+A reusable template for any medium or large web product with a public site, an admin dashboard, an API, payments and scheduled jobs. It is based on the **TourPass** design (Modular Monolith, TypeScript, NestJS + Next.js). Every section uses TourPass as the example, and the appendix holds its full file tree.
+
+**Contents**
+1. [Using this file in a new project](#1-using-this-file-in-a-new-project)
+2. [Stack and infrastructure](#2-stack-and-infrastructure)
+3. [Quality attributes](#3-quality-attributes)
+4. [Database properties](#4-database-properties)
+5. [Versioning](#5-versioning)
+6. [Project structure template](#6-project-structure-template)
+7. [Appendix: TourPass full structure](#7-appendix-tourpass-full-structure)
+
+---
+
+## 1. Using this file in a new project
+
+1. **Copy the structure template** from section 6: separate `backend/` and `frontend/` workspaces, plus `infra/`, `docs/` and `.github/`.
+2. **List the portals (one per audience) and their features.** Each portal has its own sign-in and its own app. In TourPass: `website`, `client-dashboard`, `agent-dashboard` and `admin-dashboard`, plus `webhooks` for providers. For each portal, list its features (screens or areas such as `bookings`, `trips` or `commissions`).
+3. **For each portal, create** `backend/apps/api/src/portals/<portal>/` with one folder per feature, and `frontend/apps/<portal>/` with `src/features/<feature>/` using the same names.
+4. **List the domain modules (business areas).** Ask: what does the system own and change the state of? In TourPass: `catalog`, `booking`, `pricing`, `payments` and so on. For each module, create:
+   - a backend folder: `backend/apps/api/src/modules/<module>/`
+   - a schema file: `backend/apps/api/prisma/schema/<module>.prisma`
+   - an events file, if it publishes events: `backend/packages/shared/src/events/<module>.events.ts`
+5. **Start at the "Launch" stage** of the infrastructure (section 2) and apply the "From day one" list (end of section 3).
+6. **Check the database properties** (section 4) when you design each table.
+7. **Write down the targets** before launch: SLOs, RPO and RTO (sections 3 and 4).
+
+---
+
+## 2. Stack and infrastructure
+
+### Stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Language | TypeScript everywhere | One language for frontend and backend, explicit types |
+| Backend | NestJS as a Modular Monolith | Modules and dependency injection fit SOLID; one deployable unit |
+| Database | PostgreSQL + Prisma | Strong relations and transactions, numbered migrations |
+| Background jobs | pg-boss (queue inside Postgres) | No extra service such as Redis at the start |
+| Website | Next.js (App Router) | SEO, server rendering, RTL support |
+| Client and agent dashboards | React + Vite (the client dashboard is an installable PWA) | Signed-in apps with no SEO needs; static files are cheap to serve |
+| Admin dashboard | React + Vite + Refine | Refine provides tables, forms and permissions |
+| Frontend/backend contract | One OpenAPI file per portal → generated client (orval) | Each app sees only its own portal's endpoints; the frontend never imports backend code |
+| UI | Tailwind + shadcn/ui | Components shared by web and admin |
+| Tests | Vitest, Playwright, Testcontainers | Unit, end-to-end, and integration on a real Postgres |
+| Package management | pnpm workspaces + Turborepo (one per side) | Builds and tests only what changed |
+
+### Infrastructure
+
+| Part | Choice | Notes |
+|---|---|---|
+| Local development | Docker Compose: Postgres, MinIO, Mailpit | Same environment for every developer with one command; Mailpit catches outgoing email |
+| Environments | local → staging → production | Staging mirrors production; payments run in test mode there |
+| Server | One VPS + Docker Compose to start | Cheap and simple; grow through the stages below |
+| Reverse proxy and load balancer | Caddy | Automatic HTTPS, request distribution, health checks; also serves the three dashboards as static files |
+| Domains | `tourpass.com` (website), `app.` (client dashboard), `partners.` (agent dashboard), `admin.` (admin dashboard), `api.` (API) | The customer session cookie is shared on `.tourpass.com` by the website and the client dashboard; agent and staff cookies stay on their own host |
+| CDN, DNS and protection | Cloudflare | Fast images and pages, WAF, DDoS protection |
+| File storage | S3-compatible (Cloudflare R2, MinIO locally) | Images and documents live off the app servers |
+| Email | Transactional provider (Resend, Brevo or Amazon SES) | Confirmations, reminders, invoices |
+| CI/CD | GitHub Actions | `backend-ci`, `frontend-ci` and `contract-check` on every PR; deploy to staging on merge, to production on a release tag |
+| Monitoring | Sentry, an uptime monitor, central logs and metrics | Find problems before customers do |
+| Secrets | Server environment variables and GitHub Secrets | Never in code, never in database rows |
+
+### Growth stages
+
+| Stage | Setup | Move on when |
+|---|---|---|
+| **Launch** | One server: Caddy (also serving the three dashboards), website, api, worker, Postgres. Cloudflare in front, off-site backups | CPU stays above 70%, response times rise, or one hour of downtime becomes a serious loss |
+| **Growth** | Two instances of each service behind a load balancer, managed Postgres with a standby, PgBouncer | Database connections run out, or reports slow down core operations |
+| **Scale** | Autoscaling, read replicas, Redis for caching and live messaging | — |
+
+```
+                        Users
+                          │
+             Cloudflare: CDN + WAF + DDoS
+                          │
+      Load balancer (Caddy or cloud LB) + sticky sessions
+         ┌────────────────┼─────────────────────┐
+    website ×2     dashboards (static)        api ×2 ───────┐
+                  client · agent · admin        │           │
+                                            PgBouncer   worker ×2 (pg-boss)
+                                                │           │
+                                     PostgreSQL primary ◄───┘
+                                                │  replication
+                                     PostgreSQL standby (failover)
+
+     S3/R2: images and documents      Sentry + logs + metrics + alerts
+```
+
+---
+
+## 3. Quality attributes
+
+Users never see these as features, but they decide whether the system is fast, survives load, stays up, and can be fixed.
+
+> **Rule:** design from day one so that scaling is possible, but do not build the scaling setup before you need it.
+
+### 3.1 Scalability
+
+| Property | What it is | Example (TourPass) |
+|---|---|---|
+| **Load balancing** | A balancer spreads requests across several instances and drops a failing one | Caddy spreads traffic over two or more `api` and `website` instances and checks `/health` every few seconds |
+| **Sticky sessions** | The balancer always sends a user to the same instance | A user's session stays on the server they signed in on |
+| **Horizontal scaling** | Add instances instead of a bigger server | `api`, `worker` and `website` are separate containers, each scaled on its own |
+| **A portal as its own process** | Run one portal from the same codebase as a separate process | Later, the admin API can run alone and be reachable only from the office or a VPN, with no rewrite |
+| **Jobs that run once** | A job runs once no matter how many instances exist | All jobs go through pg-boss, never `setInterval` inside each instance, or payment reminders go out several times |
+| **Live messages across instances** | WebSockets on several instances need a shared publish channel | Postgres `LISTEN/NOTIFY` first, Redis later |
+
+> **Project decision:** we do not use a stateless-server design. Consequences to know:
+> - The load balancer needs **sticky sessions**.
+> - When a new release is deployed or an instance fails, **its users must sign in again**.
+> - Uploaded files are stored in S3/R2 so every instance can serve them.
+
+### 3.2 Availability and reliability
+
+| Property | What it is | Example (TourPass) |
+|---|---|---|
+| **High availability** | No single point whose failure stops everything | At least two instances of each service, and a database standby |
+| **Health checks** | An endpoint that says whether the service is healthy | `/health` checks the database and storage and returns the version |
+| **Auto restart** | A failed service restarts on its own | `restart: unless-stopped` in Docker; the balancer takes it out meanwhile |
+| **Graceful shutdown** | On stop, the service finishes in-flight requests | A booking or payment webhook is never cut off during a deploy |
+| **Zero-downtime deploy** | Releasing without taking the site down | Rolling deploy: start the new instance → check `/health` → stop the old one |
+
+### 3.3 Resilience
+
+| Pattern | What it is | Example (TourPass) |
+|---|---|---|
+| **Timeouts** | A maximum wait for any external system | If Paymob does not answer within 10 seconds, show a clear message instead of a hanging page |
+| **Retries + exponential backoff** | Retry with growing gaps | Emails and webhooks retry after 1, 5, then 30 minutes |
+| **Dead-letter queue** | A place for jobs that failed every attempt | Staff see them; nothing fails silently |
+| **Circuit breaker** | After repeated failures, stop trying for a while | If Claude is down, the AI chat button is hidden for a while |
+| **Bulkhead** | Isolate parts so a slow one cannot starve the rest | AI requests get their own concurrency limit, separate from booking |
+| **Graceful degradation** | A secondary feature failing does not stop the core one | Analytics or chat failing never blocks booking and payment |
+
+### 3.4 Performance
+
+| Property | Example (TourPass) |
+|---|---|
+| **CDN** | Images and static files served from the point nearest the visitor |
+| **Layered caching** | (1) CDN for images, (2) Next.js ISR for programme pages, (3) in-memory cache for settings and exchange rates. **Invalidate** on publish through `api/revalidate` |
+| **Pagination** | Every list is paged |
+| **No N+1 queries** | Never load a list and then query each item on its own |
+| **Images** | Several sizes, WebP, lazy loading |
+| **Compression and HTTP/2** | Enabled by Caddy |
+| **Core Web Vitals** | Load speed and layout stability for better Google ranking |
+| **Load testing** | k6 load tests before peak season (for Egyptian tourism: October to April) |
+
+### 3.5 Protection against load and abuse
+
+| Property | Example (TourPass) |
+|---|---|
+| **Rate limiting** | Per-IP and per-user limits on sign-in, OTP, booking and AI |
+| **WAF and DDoS protection** | Cloudflare in front of everything |
+| **Budget for paid services** | Daily AI usage limits per visitor and for the whole platform |
+| **Backpressure** | Slow sending down when the queue fills, e.g. WhatsApp campaigns |
+
+### 3.6 Observability
+
+| Pillar | Tool | What we watch |
+|---|---|---|
+| **Logs** | Central JSON logs with a request id, no passwords or card data | Follow one request across every service |
+| **Metrics** | Prometheus + Grafana or a hosted service | Rate, errors, duration (RED), and business signals: bookings per hour, payment failure rate, queue length |
+| **Tracing** | OpenTelemetry | Where time goes in a slow request |
+| **Errors** | Sentry | Every error with its context |
+| **Uptime and alerts** | External monitor and alerts | Staff are paged when the site is down or payment failures rise |
+| **SLOs** | Written targets | e.g. 99.9% availability, booking API p95 under 500 ms |
+
+### 3.7 Deployability and operations
+
+| Property | Example (TourPass) |
+|---|---|
+| **Config in environment variables** | `env.schema.ts` validates them at startup; the app refuses to start if one is missing |
+| **Environment parity** | local, staging and production use the same Docker images and settings |
+| **Immutable images** | The same image moves from staging to production without a rebuild |
+| **Rollback** | Back to the previous release with one command: `infra/scripts/rollback.sh` |
+| **Feature flags** | Turn a feature on for some users, or off at once, without a deploy |
+| **Runbooks** | Written steps for deploy, restore and incidents in `docs/runbooks/` |
+
+### From day one vs later
+
+**From day one (cheap, and it makes scaling easy later):**
+1. Health checks and graceful shutdown.
+2. Timeouts and retries on every external system.
+3. Database indexes and pagination.
+4. CDN and caching.
+5. Logs, Sentry and uptime monitoring.
+6. Backups with a tested restore.
+7. Idempotency and row locks where it matters.
+8. Rate limiting.
+9. Config in environment variables.
+10. Scheduled jobs in a queue (pg-boss).
+
+**Later, only when needed:** Kubernetes, microservices, Redis, read replicas, multiple regions, Elasticsearch.
+
+---
+
+## 4. Database properties
+
+### 4.1 Integrity
+
+| Property | What it is | Example (TourPass) |
+|---|---|---|
+| **ACID transactions** | Several operations succeed together or fail together | Holding seats and creating the booking in one transaction |
+| **Primary and foreign keys** | Every row has an id; relations are enforced | A booking cannot point to a deleted programme |
+| **Unique constraints** | A value that must not repeat | Booking `ref`, voucher code, `(programme_id, start_date)` for a departure, `(booking_id, kind)` for a reminder, `provider_event_id` for payment events |
+| **Check constraints** | A rule on a value | `seats_sold <= seats`, rating between 1 and 5, amounts ≥ 0 |
+| **NOT NULL** | Required fields are required in the database itself, not only in code | |
+| **Correct data types** | Never a type that is "close enough" | Money as `integer` minor units plus a currency column (never `float`), moments as `timestamptz`, trip dates as `date`, ids as `uuid`, statuses as `enum` |
+| **Normalization** | Each fact lives in one place (3NF) | City is a table; programmes reference it |
+| **Deliberate denormalization** | Copy data on purpose, only for a clear reason | Price and policy snapshot inside the booking; reports in read models |
+
+### 4.2 Concurrency
+
+| Property | What it is | Example (TourPass) |
+|---|---|---|
+| **Isolation level** | How far transactions are isolated from each other | Postgres default (Read Committed) plus explicit locks where needed |
+| **Pessimistic locking** | Lock the row while changing it | `SELECT … FOR UPDATE` on the departure so the last seat is never sold twice |
+| **Optimistic locking** | A `version` column; the update fails if the row changed | Two staff edit the same programme: the second gets `409 VERSION_CONFLICT` |
+| **Idempotency keys** | A table that stores the result of a request by its key | Pressing "Pay" twice runs once |
+| **Short transactions** | Never call an external system inside a transaction | Save the booking, commit, then call Paymob |
+| **Deadlock avoidance** | Always lock rows in the same order | |
+
+### 4.3 Performance
+
+| Property | What it is | Example (TourPass) |
+|---|---|---|
+| **Indexes** | On columns used to filter, sort, join, and on foreign keys | `bookings(departure_id, status)`, `programmes(slug)`, `payments(provider_ref)` |
+| **Composite and partial indexes** | An index on several columns, or on a subset of rows | `waitlist(departure_id) WHERE status = 'waiting'` |
+| **GIN indexes** | Search inside `jsonb` and text | Searching translated programme titles |
+| **No over-indexing** | Every index slows down writes | Add an index after seeing a real slow query |
+| **Query analysis** | `EXPLAIN ANALYZE` and `pg_stat_statements` | Review the 10 slowest queries every week |
+| **Connection pooling** | A small set of connections reused | PgBouncer once there is more than one API instance |
+| **Keyset pagination** | Next page after the last id, instead of a large `OFFSET` | Audit log and site visits |
+| **Partitioning** | Split huge tables by month | `visits`, `audit_log`, `payment_events` |
+| **Materialized views** | Precomputed report results refreshed by a job | Sales and profitability reports |
+| **Full-text search** | Text search inside Postgres | `tsvector` and `pg_trgm` for English and Arabic search, before considering Elasticsearch |
+| **Maintenance** | `autovacuum`, `ANALYZE`, bloat monitoring | |
+
+### 4.4 Availability and recovery
+
+| Property | What it is | Example (TourPass) |
+|---|---|---|
+| **Replication** | A synchronized copy of the database | primary → standby for availability; a read replica for reports later |
+| **Automatic failover** | Switch to the standby when the primary fails | Managed Postgres service |
+| **Backups** | Daily full backup + WAL archiving | Off-site and encrypted |
+| **Point-in-time recovery** | Restore to an exact moment | One minute before an accidental delete |
+| **RPO and RTO** | Maximum data you may lose, and maximum time to recover | e.g. RPO = 15 minutes, RTO = 1 hour |
+| **Restore drills** | Actually restore the backup every month on a test server | A backup that was never restored cannot be trusted |
+
+### 4.5 Migrations
+
+| Property | Example (TourPass) |
+|---|---|
+| **Numbered and in git** | `prisma/migrations/<timestamp>_<name>/migration.sql` |
+| **Never edit an applied migration** | Any fix is a new migration |
+| **Backward compatible** | Expand → migrate → contract: add the new column, move the data, drop the old one in a later release |
+| **Indexes without locking the table** | `CREATE INDEX CONCURRENTLY` on large tables |
+| **Tested in CI** | Applied to an empty database and to a copy of staging |
+
+### 4.6 Security and privacy
+
+| Property | Example (TourPass) |
+|---|---|
+| **Least privilege** | One user for the app (read/write data only), one for migrations (schema changes), one read-only user for reports |
+| **Encryption in transit** | TLS between the app and the database |
+| **Encryption at rest** | Disk encryption, plus app-level encryption of sensitive columns: passport numbers and agent payout details |
+| **No secrets in tables** | Payment and AI keys live in environment variables only |
+| **No real data outside production** | Staging uses anonymized data; never real passports |
+| **Retention and deletion** | A retention period for each kind of data, and deletion or anonymization of personal data on request (Egypt's Personal Data Protection Law No. 151 of 2020) |
+| **Audit trail** | Who changed what and when, in `audit_log` |
+
+### 4.7 Design and organization
+
+| Property | Example (TourPass) |
+|---|---|
+| **Each module owns its tables** | One schema file per module, e.g. `prisma/schema/booking.prisma`; later possibly separate Postgres schemas such as `booking.bookings` |
+| **Consistent naming** | Tables and columns in `snake_case` in the database; Prisma maps them to `camelCase` in code |
+| **Standard columns** | `id`, `created_at`, `updated_at` on every table; `version` where several people edit |
+| **Careful soft delete** | `deleted_at` for business records only, with a partial unique index `WHERE deleted_at IS NULL`; personal data is truly deleted on request |
+| **Ledger pattern** | Points, wallet and payments: every movement is a new row; balances are never updated in place |
+| **Time** | Store in UTC, display in Cairo time |
+| **Money** | Amount + currency + the exchange rate used at the time |
+| **Translated text** | A `jsonb` column shaped `{ en, ar, … }` |
+| **Events with the data** | Events are published in the same transaction (pg-boss lives in Postgres), so no event is lost and none is sent for unsaved work |
+| **Seed data** | Reference data (cities, roles) kept separate from demo data |
+
+### 4.8 What we monitor in the database
+Connections, slow queries, locks and deadlocks, replication lag, disk usage, cache hit ratio, bloat, and backup success.
+
+---
+
+## 5. Versioning
+
+| Kind | How | Why |
+|---|---|---|
+| **Code releases** | SemVer (`1.4.2`), a git tag per release, CHANGELOG from Conventional Commits (`feat:`, `fix:`) via release-please | Know what is in production; roll back to a previous release |
+| **API** | In the URL: `/api/v1/…` | A breaking change goes to `v2` while `v1` keeps working for a while; vital once mobile apps exist |
+| **Database** | Numbered migrations (section 4.5) | Every environment has the same shape |
+| **Content** | A full snapshot on every publish (`ProgrammeRevision`) | Restore an earlier version of a programme |
+| **Snapshot at transaction time** | The booking stores price and policy as they were | Changing the price tomorrow does not change existing bookings |
+| **No overwriting others' edits** | `version` column (section 4.2) | One staff member never wipes out a colleague's edit |
+
+Extras: Docker images are tagged with the version and git sha, `/health` returns the version, and mobile apps ask the API for the minimum supported version.
+
+---
+
+## 6. Project structure template
+
+### 6.1 Overall shape
+The frontend and backend are separate projects inside one repository. Each has its own `package.json`, lockfile and `packages/shared`.
+
+The code is organized on two axes:
+- **Portals:** one per audience (`website`, `client-dashboard`, `agent-dashboard`, `admin-dashboard`). A portal owns everything a user of that audience touches: its routes, its sign-in and its screens. The backend portal holds only the HTTP layer; the frontend app with the same name holds the UI. Both list the same **features**.
+- **Domain modules:** one per business area (`catalog`, `booking`, `pricing`, `payments` …), in the backend only. They hold the business rules and own the tables. Every portal uses them, so a rule such as cancellation or seat locking is written once.
+
+The only link between frontend and backend is one OpenAPI contract per portal in `backend/apps/api/openapi/`.
+
+```
+<project>/
+├─ backend/                              ← standalone workspace
+│  ├─ package.json  pnpm-workspace.yaml  pnpm-lock.yaml  turbo.json  .env.example
+│  ├─ apps/
+│  │  └─ api/                            ← NestJS: API and worker from the same code
+│  │     ├─ openapi/<portal>.json        ← one contract per portal (generated, committed)
+│  │     ├─ prisma/
+│  │     │  ├─ schema/<module>.prisma
+│  │     │  ├─ migrations/
+│  │     │  └─ seed/
+│  │     ├─ scripts/
+│  │     ├─ src/
+│  │     │  ├─ main.ts  worker.ts  app.module.ts  worker.module.ts
+│  │     │  ├─ portals/<portal>/<feature>/   ← HTTP only: controllers, DTOs, guards
+│  │     │  ├─ modules/<module>/             ← business rules and tables
+│  │     │  └─ platform/                     ← NestJS plumbing: config, database, events,
+│  │     │                                      jobs, http, auth, storage, mail, logger, health
+│  │     └─ test/
+│  └─ packages/
+│     ├─ shared/                         ← money, time, errors, events, crypto, i18n (no NestJS, no DB)
+│     └─ config/
+│
+├─ frontend/                             ← standalone workspace
+│  ├─ package.json  pnpm-workspace.yaml  pnpm-lock.yaml  turbo.json
+│  ├─ apps/
+│  │  └─ <portal>/                       ← one app per portal, same name as the backend portal
+│  │     └─ src/
+│  │        ├─ app/ or router.tsx        ← routes only (app/ in Next.js, router.tsx in Vite)
+│  │        ├─ core/                     ← layout, providers, API client, i18n
+│  │        └─ features/<feature>/       ← same feature names as the backend portal
+│  └─ packages/
+│     ├─ api-client/                     ← one generated client per portal
+│     ├─ shared/                         ← format, i18n, hooks, utils, types
+│     ├─ ui/
+│     └─ config/
+│
+├─ infra/  docs/  .github/workflows/
+└─ package.json  commitlint.config.cjs  release-please-config.json  CHANGELOG.md
+```
+
+**One request through the layers** (a manager cancels a booking):
+```
+admin-dashboard app → POST /api/v1/admin/bookings/:ref/cancel
+  → portals/admin-dashboard/bookings/booking-actions.controller.ts   (guard: bookings at Full)
+    → modules/booking (index.ts) → cancel-booking.command.ts → cancellation-policy.ts
+      → modules/payments (index.ts) → refund-payment.command.ts
+
+The client dashboard's "Cancel trip" calls the same command from
+portals/client-dashboard/trips/cancellation.controller.ts.
+```
+
+### 6.2 Backend templates
+
+**Portal**
+```
+backend/apps/api/src/portals/<portal>/
+├─ <portal>.module.ts                    ← imports the domain modules this portal uses
+├─ <audience>-session.guard.ts           ← who may enter (none for website, which is public)
+└─ <feature>/
+   ├─ <feature>.controller.ts            ← /api/v1/<portal-prefix>/<feature>/…
+   ├─ <feature>.presenter.ts             ← optional: shapes module results for this audience
+   └─ dto/
+      ├─ <action>.dto.ts                 ← request bodies
+      ├─ <name>.query.dto.ts             ← query strings (filters, paging)
+      └─ <name>.response.dto.ts          ← responses
+```
+
+**Domain module**
+```
+backend/apps/api/src/modules/<module>/
+├─ <module>.module.ts                    ← binds the ports to other modules' services
+├─ index.ts                              ← the only public API
+├─ permissions.ts                        ← this module's permissions (e.g. bookings.refund)
+├─ listeners.ts                          ← events it reacts to
+├─ domain/                               ← pure rules: no NestJS, no database
+│  ├─ <entity>.ts
+│  └─ <entity>.spec.ts
+├─ application/
+│  ├─ ports.ts                           ← what it needs from outside
+│  ├─ commands/<action>.command.ts       ← operations that change data
+│  └─ queries/<name>.query.ts            ← read-only operations
+├─ infrastructure/
+│  ├─ prisma-<entity>.repository.ts
+│  └─ <provider>.client.ts               ← connection to an external system
+└─ jobs/<name>.job.ts                    ← scheduled or background jobs
+```
+
+| Portal | Route prefix | Sign-in | Frontend app | Host |
+|---|---|---|---|---|
+| `website` | `/api/v1/website` | None (rate-limited) | `frontend/apps/website` (Next.js) | tourpass.com |
+| `client-dashboard` | `/api/v1/client` | Customer session (email link or OTP) | `frontend/apps/client-dashboard` (Vite PWA) | app.tourpass.com |
+| `agent-dashboard` | `/api/v1/agent` | Agent session + 2FA | `frontend/apps/agent-dashboard` (Vite) | partners.tourpass.com |
+| `admin-dashboard` | `/api/v1/admin` | Staff session + 2FA + a permission per route | `frontend/apps/admin-dashboard` (Vite + Refine) | admin.tourpass.com |
+| `webhooks` | `/api/v1/webhooks` | Provider signature (HMAC) | None | api.tourpass.com |
+
+### 6.3 Frontend templates
+```
+frontend/apps/<portal>/src/features/<feature>/
+├─ index.ts                              ← the only public API
+├─ api.ts                                ← calls through this portal's generated client
+├─ schemas.ts                            ← UX-only validation (from the generated zod)
+├─ hooks/use-<x>.ts
+├─ pages/<x>-page.tsx                    ← admin-dashboard: <x>-list / -show / -edit / -create
+├─ components/<x>.tsx
+└─ resources.ts                          ← admin-dashboard only: menu placement and permission
+```
+- **website** (Next.js): `src/app/` holds thin routes; each `page.tsx` renders one page from a feature.
+- **client-dashboard** and **agent-dashboard** (Vite): `src/router.tsx` maps each route to a feature page.
+- **admin-dashboard** (Vite + Refine): `src/resources.ts` collects every feature's `resources.ts` into the menu.
+
+### 6.4 Rules
+1. **Portals hold HTTP only:** controllers, DTOs, guards and presenters. No Prisma and no business rules.
+2. **Portals and modules use a module only through its `index.ts`.** Enforced by `dependency-cruiser` in the backend and ESLint in the frontend; CI fails on a violation.
+3. **Each domain module owns its tables.** All modules share one database, but no module writes to another module's tables.
+4. **A rule lives in exactly one module.** When two portals need the same action (a customer cancels, a manager cancels), both call the same command.
+5. **Direct calls** when the answer is needed now (booking asks pricing for a quote). **Events** for reactions (after payment, the invoice is issued and the email is sent).
+6. **No circular dependencies:** if module A calls B, B publishes an event instead of calling A. Modules never import portals.
+7. **`domain/` uses no framework**, so business rules are tested alone and fast.
+8. **`platform/`, `core/` and both `packages/shared` hold no business logic.**
+9. **The frontend never decides money, permissions or status.** The backend always calculates and checks.
+10. **One OpenAPI contract per portal.** Each frontend app imports only its own portal's client, so the website cannot even see admin endpoints.
+11. **Same names on both sides:** `portals/<portal>/<feature>/` in the backend matches `apps/<portal>/src/features/<feature>/` in the frontend.
+12. **A feature uses another feature only through its `index.ts`, and never across apps.** A link to another app (e.g. "Book" in the client dashboard opens the website booking page) is a plain URL.
+
+### 6.5 Naming conventions
+
+| What | Convention | Example |
+|---|---|---|
+| Folders and files | kebab-case | `client-dashboard/`, `booking-actions.controller.ts` |
+| Portals | `website`, `<audience>-dashboard`, `webhooks` | `agent-dashboard` |
+| Features and modules | kebab-case nouns; plural for collections | `bookings`, `deals-vouchers`, `trip-builder` |
+| File role suffix | `.module` `.controller` `.guard` `.decorator` `.presenter` `.gateway` `.dto` `.command` `.query` `.repository` `.client` `.job` `.events` | `cancel-booking.command.ts` |
+| Tests | `.spec.ts` next to the file; `.int-spec.ts` (integration); `.e2e-spec.ts` (backend end-to-end); `tests/e2e/<flow>.spec.ts` (frontend) | `cancellation-policy.spec.ts` |
+| Classes | PascalCase + role suffix | `AdminBookingsController`, `CancelBookingCommand`, `PrismaBookingRepository`, `CreateBookingDto` |
+| Domain events | PascalCase, past tense | `BookingConfirmed`, `PaymentRefunded` |
+| Functions and variables | camelCase; booleans start with `is`, `has` or `can` | `holdSeats()`, `isGuaranteed` |
+| Constants | UPPER_SNAKE | `MAX_PAX` |
+| React components | PascalCase in a kebab-case file | `BookingWizard` in `booking-wizard.tsx` |
+| Hooks | `use` + PascalCase in `use-<name>.ts` | `useQuote` in `use-quote.ts` |
+| Frontend pages | `<name>-page.tsx`; admin: `<name>-list.tsx`, `-show.tsx`, `-edit.tsx`, `-create.tsx` | `trip-cancel-page.tsx`, `bookings-list.tsx` |
+| API routes | `/api/v1/<portal-prefix>/<feature>`; plural kebab-case nouns; actions as sub-resources | `POST /api/v1/client/trips/:ref/cancel` |
+| JSON fields | camelCase | `balanceDueOn` |
+| Database | Tables snake_case plural, columns snake_case; Prisma models PascalCase singular with `@@map` | `booking_travellers` ↔ `BookingTraveller` |
+| Permissions | `<section>.<action>` | `bookings.refund` |
+| Error codes | UPPER_SNAKE | `DEPARTURE_FULL` |
+| Environment variables | UPPER_SNAKE with a provider prefix | `PAYMOB_HMAC_SECRET` |
+| Git | Branches `feat/<KEY>-<topic>` and `fix/<KEY>-<topic>` with the Jira issue key; Conventional Commits with the portal or module as scope and the key at the end (see docs/SDLC.md §7) | `feat/TP-123-payout-batches`, `feat(admin-dashboard): add payout batches (TP-123)` |
+
+---
+
+## 7. Appendix: TourPass full structure
+
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,761 files** in total.
+
+- `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
+- `← feature: Page` next to `app/` files names the feature and the page the route renders.
+
+```text
+tourpass/
+├─ backend/                                                    # Standalone project: a workspace with its own package.json and lockfile
+│  ├─ package.json                                             # scripts: dev, build, test, db:migrate, db:seed
+│  ├─ pnpm-workspace.yaml                                      # apps/* and packages/*
+│  ├─ pnpm-lock.yaml
+│  ├─ turbo.json
+│  ├─ .env.example                                             # Variable names only, no secret values
+│  ├─ README.md
+│  ├─ apps/
+│  │  └─ api/                                                  # NestJS: the API and the worker from the same code
+│  │     ├─ package.json
+│  │     ├─ nest-cli.json
+│  │     ├─ tsconfig.json
+│  │     ├─ tsconfig.build.json
+│  │     ├─ prisma.config.ts
+│  │     ├─ eslint.config.mjs
+│  │     ├─ .dependency-cruiser.cjs                            # Portals and modules import modules only through index.ts; portals never import Prisma
+│  │     ├─ vitest.config.ts                                   # unit tests
+│  │     ├─ vitest.integration.config.ts                       # Integration tests on a real Postgres
+│  │     ├─ openapi/
+│  │     │  ├─ website.json                                    # Contract for the website app; generated from code and committed to git
+│  │     │  ├─ client.json                                     # Contract for the client dashboard
+│  │     │  ├─ agent.json                                      # Contract for the agent dashboard
+│  │     │  └─ admin.json                                      # Contract for the admin dashboard
+│  │     ├─ scripts/
+│  │     │  ├─ generate-openapi.ts                             # Writes one contract per portal into openapi/
+│  │     │  └─ create-owner.ts                                 # First owner account, no default passwords
+│  │     ├─ prisma/
+│  │     │  ├─ schema/                                         # One schema file per module
+│  │     │  │  ├─ _base.prisma                                 # generator and datasource
+│  │     │  │  ├─ catalog.prisma
+│  │     │  │  ├─ availability.prisma
+│  │     │  │  ├─ pricing.prisma
+│  │     │  │  ├─ promotions.prisma
+│  │     │  │  ├─ booking.prisma
+│  │     │  │  ├─ payments.prisma
+│  │     │  │  ├─ invoicing.prisma
+│  │     │  │  ├─ customers.prisma
+│  │     │  │  ├─ reviews.prisma
+│  │     │  │  ├─ agents.prisma
+│  │     │  │  ├─ loyalty.prisma
+│  │     │  │  ├─ messaging.prisma
+│  │     │  │  ├─ ai.prisma
+│  │     │  │  ├─ notifications.prisma
+│  │     │  │  ├─ whatsapp.prisma
+│  │     │  │  ├─ marketing.prisma
+│  │     │  │  ├─ analytics.prisma
+│  │     │  │  ├─ reporting.prisma
+│  │     │  │  ├─ iam.prisma
+│  │     │  │  ├─ audit.prisma
+│  │     │  │  ├─ settings.prisma
+│  │     │  │  ├─ cms.prisma
+│  │     │  │  ├─ media.prisma
+│  │     │  │  └─ platform.prisma                              # IdempotencyKey
+│  │     │  ├─ migrations/                                     # Database versioning
+│  │     │  │  ├─ migration_lock.toml
+│  │     │  │  └─ 20270101000000_init/
+│  │     │  │     └─ migration.sql
+│  │     │  └─ seed/
+│  │     │     ├─ seed.ts                                      # Reads seed/*.json from the repo root
+│  │     │     ├─ merge-programmes.ts                          # Merges catalog, meta and extra into one programme
+│  │     │     ├─ map-catalog.ts
+│  │     │     └─ map-demo-db.ts
+│  │     ├─ src/
+│  │     │  ├─ main.ts                                         # Starts the API on /api/v1
+│  │     │  ├─ worker.ts                                       # Starts the background jobs with the same modules
+│  │     │  ├─ app.module.ts
+│  │     │  ├─ worker.module.ts
+│  │     │  ├─ platform/                                       # NestJS technical plumbing, no business logic
+│  │     │  │  ├─ config/
+│  │     │  │  │  ├─ config.module.ts
+│  │     │  │  │  ├─ env.schema.ts                             # Validates environment variables at startup
+│  │     │  │  │  └─ config.service.ts
+│  │     │  │  ├─ database/
+│  │     │  │  │  ├─ database.module.ts
+│  │     │  │  │  ├─ prisma.service.ts
+│  │     │  │  │  └─ transaction.ts                            # One transaction across several modules
+│  │     │  │  ├─ events/
+│  │     │  │  │  ├─ events.module.ts
+│  │     │  │  │  ├─ event-bus.ts                              # Publishes events inside the same transaction through pg-boss
+│  │     │  │  │  └─ on-event.decorator.ts                     # @OnEvent('BookingConfirmed')
+│  │     │  │  ├─ jobs/
+│  │     │  │  │  ├─ jobs.module.ts
+│  │     │  │  │  ├─ pg-boss.service.ts
+│  │     │  │  │  └─ job.decorator.ts                          # @Job('name', { cron })
+│  │     │  │  ├─ http/
+│  │     │  │  │  ├─ versioning.ts                             # /api/v1
+│  │     │  │  │  ├─ problem-details.filter.ts                 # Turns a DomainError into one standard error response
+│  │     │  │  │  ├─ zod-validation.pipe.ts
+│  │     │  │  │  ├─ pagination.decorator.ts
+│  │     │  │  │  ├─ idempotency.interceptor.ts                # Stops the same request from running twice
+│  │     │  │  │  ├─ rate-limit.module.ts
+│  │     │  │  │  ├─ request-id.middleware.ts
+│  │     │  │  │  ├─ cors.ts                                   # Accepts the frontend domains only
+│  │     │  │  │  └─ openapi.setup.ts                          # Swagger: one document per portal
+│  │     │  │  ├─ auth/
+│  │     │  │  │  ├─ auth.module.ts
+│  │     │  │  │  ├─ session-cookie.ts
+│  │     │  │  │  ├─ current-actor.decorator.ts
+│  │     │  │  │  └─ csrf.middleware.ts
+│  │     │  │  ├─ storage/
+│  │     │  │  │  ├─ storage.module.ts
+│  │     │  │  │  └─ s3.client.ts
+│  │     │  │  ├─ mail/
+│  │     │  │  │  ├─ mail.module.ts
+│  │     │  │  │  └─ mail.client.ts
+│  │     │  │  ├─ logger/
+│  │     │  │  │  ├─ logger.module.ts
+│  │     │  │  │  └─ pino.config.ts                            # Keeps passwords and card data out of the logs
+│  │     │  │  ├─ health/
+│  │     │  │  │  └─ health.controller.ts                      # /health: database, storage and version number
+│  │     │  │  └─ observability/
+│  │     │  │     └─ sentry.ts
+│  │     │  ├─ portals/                                        # One module per dashboard: HTTP only (controllers, DTOs, guards). Calls domain modules through index.ts; no Prisma, no business rules
+│  │     │  │  ├─ website/                                     # /api/v1/website/...: public pages and booking, no sign-in, rate-limited
+│  │     │  │  │  ├─ website.module.ts                         # Imports only the domain modules this portal uses
+│  │     │  │  │  ├─ home/
+│  │     │  │  │  │  └─ home.controller.ts                     # GET /home: section order, featured programmes, deals
+│  │     │  │  │  ├─ programmes/
+│  │     │  │  │  │  ├─ programmes.controller.ts               # GET /programmes (filters), GET /programmes/:slug
+│  │     │  │  │  │  ├─ departures.controller.ts               # GET /programmes/:slug/departures
+│  │     │  │  │  │  ├─ reviews.controller.ts                  # GET /programmes/:slug/reviews
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ programme-list.query.dto.ts
+│  │     │  │  │  │     ├─ programme.response.dto.ts
+│  │     │  │  │  │     ├─ departure.response.dto.ts
+│  │     │  │  │  │     └─ review.response.dto.ts
+│  │     │  │  │  ├─ destinations/
+│  │     │  │  │  │  ├─ destinations.controller.ts             # GET /cities, /cities/:slug/places, /places/:slug
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ city.response.dto.ts
+│  │     │  │  │  │     └─ place.response.dto.ts
+│  │     │  │  │  ├─ content/
+│  │     │  │  │  │  ├─ content.controller.ts                  # GET /pages/:slug, /posts, /posts/:slug, /texts, /settings
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ page.response.dto.ts
+│  │     │  │  │  │     └─ post.response.dto.ts
+│  │     │  │  │  ├─ booking/
+│  │     │  │  │  │  ├─ quotes.controller.ts                   # POST /quotes
+│  │     │  │  │  │  ├─ bookings.controller.ts                 # POST /bookings (Idempotency-Key), GET /bookings/:ref/status
+│  │     │  │  │  │  ├─ waitlist.controller.ts                 # POST /waitlist
+│  │     │  │  │  │  ├─ codes.controller.ts                    # POST /codes/validate: voucher or agent coupon
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ quote.request.dto.ts
+│  │     │  │  │  │     ├─ quote.response.dto.ts
+│  │     │  │  │  │     ├─ create-booking.dto.ts
+│  │     │  │  │  │     ├─ booking-status.response.dto.ts
+│  │     │  │  │  │     ├─ join-waitlist.dto.ts
+│  │     │  │  │  │     └─ validate-code.dto.ts
+│  │     │  │  │  ├─ checkout/
+│  │     │  │  │  │  ├─ checkout.controller.ts                 # POST /bookings/:ref/payments (deposit or full), GET /payments/:id/status
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ create-payment.dto.ts
+│  │     │  │  │  │     └─ payment-status.response.dto.ts
+│  │     │  │  │  ├─ ai-chat/
+│  │     │  │  │  │  ├─ ai-chat.controller.ts                  # POST /ai/chats, POST /ai/chats/:id/messages, POST /ai/explore
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ ask.dto.ts
+│  │     │  │  │  │     └─ chat.response.dto.ts
+│  │     │  │  │  ├─ support-chat/
+│  │     │  │  │  │  ├─ support-chat.controller.ts             # POST /support/threads and messages for visitors
+│  │     │  │  │  │  ├─ support-chat.gateway.ts                # WebSocket for live chat
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ start-thread.dto.ts
+│  │     │  │  │  │     └─ message.dto.ts
+│  │     │  │  │  ├─ contact/
+│  │     │  │  │  │  ├─ contact.controller.ts                  # POST /contact
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     └─ contact.dto.ts
+│  │     │  │  │  ├─ newsletter/
+│  │     │  │  │  │  ├─ newsletter.controller.ts               # POST /newsletter, /newsletter/confirm, /newsletter/unsubscribe
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     └─ subscribe.dto.ts
+│  │     │  │  │  ├─ search/
+│  │     │  │  │  │  └─ search.controller.ts                   # GET /search
+│  │     │  │  │  ├─ referral/
+│  │     │  │  │  │  └─ referral.controller.ts                 # GET /a/:code records the agent click
+│  │     │  │  │  └─ analytics/
+│  │     │  │  │     ├─ collect.controller.ts                  # POST /collect, rate-limited, no personal data
+│  │     │  │  │     └─ dto/
+│  │     │  │  │        └─ collect.dto.ts
+│  │     │  │  ├─ client-dashboard/                            # /api/v1/client/...: signed-in customers
+│  │     │  │  │  ├─ client-dashboard.module.ts
+│  │     │  │  │  ├─ client-session.guard.ts                   # Customer session cookie (shared with the website on .tourpass.com)
+│  │     │  │  │  ├─ auth/
+│  │     │  │  │  │  ├─ auth.controller.ts                     # POST /auth/link, /auth/otp, /auth/verify, /auth/sign-out
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ sign-in.dto.ts
+│  │     │  │  │  │     └─ verify.dto.ts
+│  │     │  │  │  ├─ home/
+│  │     │  │  │  │  └─ home.controller.ts                     # GET /home: next trip, amount due, notifications, points
+│  │     │  │  │  ├─ trips/
+│  │     │  │  │  │  ├─ trips.controller.ts                    # GET /trips, GET /trips/:ref
+│  │     │  │  │  │  ├─ trip-changes.controller.ts             # POST /trips/:ref/change-requests
+│  │     │  │  │  │  ├─ cancellation.controller.ts             # GET /trips/:ref/cancellation-preview, POST /trips/:ref/cancel
+│  │     │  │  │  │  ├─ documents.controller.ts                # GET /trips/:ref/documents, POST upload links
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ trip.response.dto.ts
+│  │     │  │  │  │     ├─ change-request.dto.ts
+│  │     │  │  │  │     └─ cancel-trip.dto.ts
+│  │     │  │  │  ├─ payments/
+│  │     │  │  │  │  ├─ payments.controller.ts                 # POST /trips/:ref/payments (balance), GET /cards, DELETE /cards/:id
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ pay-balance.dto.ts
+│  │     │  │  │  │     └─ saved-card.response.dto.ts
+│  │     │  │  │  ├─ invoices/
+│  │     │  │  │  │  └─ invoices.controller.ts                 # GET /invoices, GET /invoices/:number/pdf
+│  │     │  │  │  ├─ trip-builder/
+│  │     │  │  │  │  ├─ trip-builder.controller.ts             # POST /trip-builder/quote, POST /trip-builder/drafts
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     └─ custom-trip.dto.ts
+│  │     │  │  │  ├─ deals/
+│  │     │  │  │  │  └─ deals.controller.ts                    # GET /deals, GET /vouchers
+│  │     │  │  │  ├─ loyalty/
+│  │     │  │  │  │  └─ loyalty.controller.ts                  # GET /loyalty, POST /rewards/:id/redeem
+│  │     │  │  │  ├─ wallet/
+│  │     │  │  │  │  └─ wallet.controller.ts                   # GET /wallet
+│  │     │  │  │  ├─ reviews/
+│  │     │  │  │  │  ├─ reviews.controller.ts                  # POST /trips/:ref/review
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     └─ review.dto.ts
+│  │     │  │  │  ├─ messages/
+│  │     │  │  │  │  ├─ messages.controller.ts                 # GET and POST /threads, /threads/:id/messages
+│  │     │  │  │  │  ├─ messages.gateway.ts                    # Live replies from the team
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     └─ message.dto.ts
+│  │     │  │  │  ├─ notifications/
+│  │     │  │  │  │  └─ notifications.controller.ts            # GET /notifications, POST /notifications/read
+│  │     │  │  │  └─ profile/
+│  │     │  │  │     ├─ profile.controller.ts                  # GET and PATCH /profile, consent, travel documents
+│  │     │  │  │     ├─ privacy.controller.ts                  # POST /privacy/export, POST /privacy/delete
+│  │     │  │  │     ├─ sessions.controller.ts                 # GET /sessions, DELETE /sessions (sign out of other devices)
+│  │     │  │  │     └─ dto/
+│  │     │  │  │        ├─ profile.dto.ts
+│  │     │  │  │        ├─ consent.dto.ts
+│  │     │  │  │        └─ document.dto.ts
+│  │     │  │  ├─ agent-dashboard/                             # /api/v1/agent/...: travel agents and affiliates
+│  │     │  │  │  ├─ agent-dashboard.module.ts
+│  │     │  │  │  ├─ agent-session.guard.ts                    # Agent session and 2FA
+│  │     │  │  │  ├─ auth/
+│  │     │  │  │  │  ├─ auth.controller.ts                     # Sign-in, 2FA, forgot and reset password
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ sign-in.dto.ts
+│  │     │  │  │  │     └─ two-factor.dto.ts
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  ├─ application.controller.ts              # POST /applications (public), GET /applications/:id/status, KYC upload links
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     └─ application.dto.ts
+│  │     │  │  │  ├─ home/
+│  │     │  │  │  │  └─ home.controller.ts                     # GET /home: clicks, bookings, earnings
+│  │     │  │  │  ├─ links/
+│  │     │  │  │  │  └─ links.controller.ts                    # GET and POST /links
+│  │     │  │  │  ├─ coupons/
+│  │     │  │  │  │  ├─ coupons.controller.ts                  # GET, POST and PATCH /coupons
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     └─ coupon.dto.ts
+│  │     │  │  │  ├─ bookings/
+│  │     │  │  │  │  └─ bookings.controller.ts                 # GET /bookings: bookings the agent referred
+│  │     │  │  │  ├─ commissions/
+│  │     │  │  │  │  └─ commissions.controller.ts              # GET /commissions
+│  │     │  │  │  ├─ payouts/
+│  │     │  │  │  │  ├─ payouts.controller.ts                  # GET /payouts, POST /payouts (request)
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     └─ payout-request.dto.ts
+│  │     │  │  │  ├─ notices/
+│  │     │  │  │  │  └─ notices.controller.ts                  # GET /notices
+│  │     │  │  │  ├─ messages/
+│  │     │  │  │  │  └─ messages.controller.ts                 # GET and POST /threads
+│  │     │  │  │  └─ profile/
+│  │     │  │  │     ├─ profile.controller.ts                  # Profile and payout details
+│  │     │  │  │     └─ dto/
+│  │     │  │  │        └─ profile.dto.ts
+│  │     │  │  ├─ admin-dashboard/                             # /api/v1/admin/...: staff; every route checks a permission
+│  │     │  │  │  ├─ admin-dashboard.module.ts
+│  │     │  │  │  ├─ staff-session.guard.ts                    # Staff session and 2FA
+│  │     │  │  │  ├─ permissions.guard.ts                      # Checks the role level for the section
+│  │     │  │  │  ├─ require-permission.decorator.ts           # @RequirePermission('bookings.refund')
+│  │     │  │  │  ├─ auth/
+│  │     │  │  │  │  ├─ auth.controller.ts                     # Sign-in, 2FA, invite, reset password
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ sign-in.dto.ts
+│  │     │  │  │  │     ├─ two-factor.dto.ts
+│  │     │  │  │  │     └─ invite.dto.ts
+│  │     │  │  │  ├─ overview/
+│  │     │  │  │  │  └─ overview.controller.ts                 # KPIs, today's departures, balances due, alerts
+│  │     │  │  │  ├─ bookings/
+│  │     │  │  │  │  ├─ bookings.controller.ts                 # List, filters, CSV export, detail, create (phone or WhatsApp)
+│  │     │  │  │  │  ├─ booking-actions.controller.ts          # Cancel, change date, assign guide, notes, resend confirmation
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ list-bookings.query.dto.ts
+│  │     │  │  │  │     ├─ booking.response.dto.ts
+│  │     │  │  │  │     ├─ create-booking.dto.ts
+│  │     │  │  │  │     ├─ cancel-booking.dto.ts
+│  │     │  │  │  │     └─ change-date.dto.ts
+│  │     │  │  │  ├─ programmes/
+│  │     │  │  │  │  ├─ programmes.controller.ts               # CRUD, duplicate, wizard
+│  │     │  │  │  │  ├─ publishing.controller.ts               # Publish, schedule, checklist, revisions, restore
+│  │     │  │  │  │  ├─ departures.controller.ts               # Schedule, blackout, departures, waitlist
+│  │     │  │  │  │  ├─ pricing.controller.ts                  # Pricing rules, quote preview
+│  │     │  │  │  │  ├─ route.controller.ts
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ upsert-programme.dto.ts
+│  │     │  │  │  │     ├─ publish-programme.dto.ts
+│  │     │  │  │  │     ├─ schedule.dto.ts
+│  │     │  │  │  │     ├─ pricing-rules.dto.ts
+│  │     │  │  │  │     └─ programme.response.dto.ts
+│  │     │  │  │  ├─ deals-vouchers/
+│  │     │  │  │  │  ├─ deals.controller.ts
+│  │     │  │  │  │  ├─ vouchers.controller.ts
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ deal.dto.ts
+│  │     │  │  │  │     └─ voucher.dto.ts
+│  │     │  │  │  ├─ customers/
+│  │     │  │  │  │  ├─ customers.controller.ts                # List, 360 view, block, merge
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     └─ customer.response.dto.ts
+│  │     │  │  │  ├─ places/
+│  │     │  │  │  │  ├─ cities.controller.ts
+│  │     │  │  │  │  ├─ places.controller.ts
+│  │     │  │  │  │  ├─ guides.controller.ts
+│  │     │  │  │  │  ├─ addons.controller.ts
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ city.dto.ts
+│  │     │  │  │  │     ├─ place.dto.ts
+│  │     │  │  │  │     ├─ guide.dto.ts
+│  │     │  │  │  │     └─ addon.dto.ts
+│  │     │  │  │  ├─ payments/
+│  │     │  │  │  │  ├─ payments.controller.ts                 # List, detail, manual payment, refund
+│  │     │  │  │  │  ├─ exchange-rates.controller.ts
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ manual-payment.dto.ts
+│  │     │  │  │  │     └─ refund.dto.ts
+│  │     │  │  │  ├─ invoices/
+│  │     │  │  │  │  └─ invoices.controller.ts                 # List, detail, credit note, PDF
+│  │     │  │  │  ├─ reports/
+│  │     │  │  │  │  ├─ reports.controller.ts                  # Sales, profitability, add-ons, agents, discounts, CSV
+│  │     │  │  │  │  ├─ expenses.controller.ts
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ report.query.dto.ts
+│  │     │  │  │  │     └─ expense.dto.ts
+│  │     │  │  │  ├─ reviews/
+│  │     │  │  │  │  └─ reviews.controller.ts                  # Reply, hide, feature
+│  │     │  │  │  ├─ inbox/
+│  │     │  │  │  │  ├─ inbox.controller.ts                    # Threads, assign, reply, close
+│  │     │  │  │  │  └─ inbox.gateway.ts                       # Live updates
+│  │     │  │  │  ├─ ai-chats/
+│  │     │  │  │  │  ├─ ai-chats.controller.ts                 # List, detail, usage
+│  │     │  │  │  │  └─ ai-builder.controller.ts               # Drafts a programme with AI
+│  │     │  │  │  ├─ broadcasts/
+│  │     │  │  │  │  ├─ broadcasts.controller.ts
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     └─ broadcast.dto.ts
+│  │     │  │  │  ├─ loyalty/
+│  │     │  │  │  │  └─ loyalty.controller.ts                  # Tiers, rewards, points adjustments
+│  │     │  │  │  ├─ visitors/
+│  │     │  │  │  │  └─ visitors.controller.ts                 # Overview, live, sessions, funnel
+│  │     │  │  │  ├─ campaigns/
+│  │     │  │  │  │  └─ campaigns.controller.ts                # UTM campaigns, ad spend, subscribers
+│  │     │  │  │  ├─ whatsapp/
+│  │     │  │  │  │  ├─ whatsapp.controller.ts                 # Connection, templates, campaigns
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ template.dto.ts
+│  │     │  │  │  │     └─ campaign.dto.ts
+│  │     │  │  │  ├─ agents/
+│  │     │  │  │  │  ├─ applications.controller.ts
+│  │     │  │  │  │  ├─ agents.controller.ts
+│  │     │  │  │  │  ├─ commissions.controller.ts
+│  │     │  │  │  │  ├─ payouts.controller.ts                  # Requests, batches, export for the bank
+│  │     │  │  │  │  ├─ fraud.controller.ts
+│  │     │  │  │  │  ├─ notices.controller.ts
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ review-application.dto.ts
+│  │     │  │  │  │     ├─ commission-adjustment.dto.ts
+│  │     │  │  │  │     └─ payout-batch.dto.ts
+│  │     │  │  │  ├─ team/
+│  │     │  │  │  │  ├─ staff.controller.ts
+│  │     │  │  │  │  ├─ roles.controller.ts
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ invite-staff.dto.ts
+│  │     │  │  │  │     └─ role.dto.ts
+│  │     │  │  │  ├─ settings/
+│  │     │  │  │  │  └─ settings.controller.ts                 # Company, booking and payments, languages, feature switches
+│  │     │  │  │  ├─ content/
+│  │     │  │  │  │  ├─ content.controller.ts                  # Website pages, home layout, texts, journal
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ page.dto.ts
+│  │     │  │  │  │     └─ post.dto.ts
+│  │     │  │  │  ├─ media/
+│  │     │  │  │  │  └─ media.controller.ts                    # Library, upload links, alt text
+│  │     │  │  │  └─ audit-log/
+│  │     │  │  │     └─ audit-log.controller.ts
+│  │     │  │  └─ webhooks/                                    # /api/v1/webhooks/...: signed calls from providers
+│  │     │  │     ├─ webhooks.module.ts
+│  │     │  │     ├─ paymob/
+│  │     │  │     │  └─ paymob-webhook.controller.ts           # Verifies the HMAC, stores the PaymentEvent, hands over to payments
+│  │     │  │     └─ whatsapp/
+│  │     │  │        └─ whatsapp-webhook.controller.ts         # GET to verify, POST for events
+│  │     │  └─ modules/                                        # 23 domain modules: business rules and table ownership, shared by every portal
+│  │     │     ├─ catalog/
+│  │     │     │  ├─ catalog.module.ts
+│  │     │     │  ├─ index.ts                                  # The module's only public API
+│  │     │     │  ├─ permissions.ts                            # programmes.view, programmes.edit, programmes.publish, catalog.edit
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ programme.ts +spec                     # draft → scheduled → published → archived
+│  │     │     │  │  ├─ programme-day.ts +spec
+│  │     │     │  │  ├─ route.ts +spec
+│  │     │     │  │  ├─ publish-checklist.ts +spec             # Price, days, photos, EN + AR
+│  │     │     │  │  └─ slug.ts +spec
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ ports.ts
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ create-programme.command.ts
+│  │     │     │  │  │  ├─ update-programme.command.ts         # With version, so one staff member cannot overwrite another's edit
+│  │     │     │  │  │  ├─ duplicate-programme.command.ts
+│  │     │     │  │  │  ├─ publish-programme.command.ts
+│  │     │     │  │  │  ├─ schedule-publish.command.ts
+│  │     │     │  │  │  ├─ archive-programme.command.ts
+│  │     │     │  │  │  ├─ restore-revision.command.ts
+│  │     │     │  │  │  ├─ reorder-days.command.ts
+│  │     │     │  │  │  ├─ attach-media.command.ts
+│  │     │     │  │  │  ├─ set-route.command.ts
+│  │     │     │  │  │  ├─ upsert-city.command.ts
+│  │     │     │  │  │  ├─ upsert-place.command.ts
+│  │     │     │  │  │  ├─ upsert-addon.command.ts
+│  │     │     │  │  │  └─ upsert-guide.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ list-programmes.query.ts
+│  │     │     │  │     ├─ get-programme.query.ts
+│  │     │     │  │     ├─ list-cities.query.ts
+│  │     │     │  │     ├─ list-places.query.ts
+│  │     │     │  │     ├─ list-addons.query.ts
+│  │     │     │  │     ├─ list-guides.query.ts
+│  │     │     │  │     └─ list-revisions.query.ts
+│  │     │     │  ├─ infrastructure/
+│  │     │     │  │  ├─ prisma-programme.repository.ts
+│  │     │     │  │  ├─ prisma-revision.repository.ts
+│  │     │     │  │  ├─ prisma-catalog.repository.ts           # Cities, places, add-ons and guides
+│  │     │     │  │  └─ web-revalidator.ts                     # Asks Next.js to refresh pages after publishing
+│  │     │     │  └─ jobs/
+│  │     │     │     └─ publish-scheduled.job.ts               # Publishes programmes at publishAt
+│  │     │     ├─ availability/
+│  │     │     │  ├─ availability.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # departures.view, departures.edit, waitlist.manage
+│  │     │     │  ├─ listeners.ts                              # BookingCancelled -> offer the seat to the waitlist
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ schedule.ts +spec                      # dates | weekly | daily | request
+│  │     │     │  │  ├─ departure-generator.ts +spec           # Upcoming departures up to horizonDays
+│  │     │     │  │  ├─ booking-window.ts +spec                # Cut-off, blackout and paused
+│  │     │     │  │  ├─ seat-capacity.ts +spec                 # Seats left, full, guaranteed, min/max pax
+│  │     │     │  │  └─ waitlist.ts +spec
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ update-schedule.command.ts
+│  │     │     │  │  │  ├─ add-blackout.command.ts
+│  │     │     │  │  │  ├─ remove-blackout.command.ts
+│  │     │     │  │  │  ├─ set-departure.command.ts            # Seats, price, status and guide
+│  │     │     │  │  │  ├─ hold-seats.command.ts               # SELECT … FOR UPDATE
+│  │     │     │  │  │  ├─ release-seats.command.ts
+│  │     │     │  │  │  ├─ join-waitlist.command.ts
+│  │     │     │  │  │  ├─ offer-waitlist-seats.command.ts
+│  │     │     │  │  │  └─ remove-waitlist-entry.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ open-departures.query.ts
+│  │     │     │  │     ├─ departure-calendar.query.ts
+│  │     │     │  │     └─ waitlist-for-departure.query.ts
+│  │     │     │  ├─ infrastructure/
+│  │     │     │  │  ├─ prisma-departure.repository.ts
+│  │     │     │  │  ├─ prisma-schedule.repository.ts
+│  │     │     │  │  └─ prisma-waitlist.repository.ts
+│  │     │     │  └─ jobs/
+│  │     │     │     ├─ waitlist-offers.job.ts
+│  │     │     │     └─ expire-waitlist-offers.job.ts
+│  │     │     ├─ pricing/
+│  │     │     │  ├─ pricing.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # pricing.edit, rates.edit
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ quote.ts +spec                         # Base price calculation (replaces pxQuote in the prototype)
+│  │     │     │  │  ├─ rules/                                 # One file per pricing rule (Open/Closed)
+│  │     │     │  │  │  ├─ pricing-rule.ts                     # The interface every rule implements
+│  │     │     │  │  │  ├─ season.rule.ts +spec
+│  │     │     │  │  │  ├─ group-tier.rule.ts +spec
+│  │     │     │  │  │  ├─ child.rule.ts +spec
+│  │     │     │  │  │  ├─ single-room.rule.ts +spec
+│  │     │     │  │  │  ├─ vehicle.rule.ts +spec
+│  │     │     │  │  │  ├─ resident.rule.ts +spec
+│  │     │     │  │  │  └─ deal.rule.ts +spec
+│  │     │     │  │  ├─ addon-quote.ts +spec                   # Per person, group, night or day
+│  │     │     │  │  ├─ route-quote.ts +spec                   # Price of route changes
+│  │     │     │  │  └─ deposit.ts +spec                       # Deposit and balance due date
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ ports.ts                               # CatalogPort, DealsPort
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ upsert-pricing-rules.command.ts
+│  │     │     │  │  │  └─ update-exchange-rates.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ get-quote.query.ts
+│  │     │     │  │     └─ price-calendar.query.ts
+│  │     │     │  ├─ infrastructure/
+│  │     │     │  │  ├─ prisma-pricing.repository.ts
+│  │     │     │  │  └─ exchange-rate.provider.ts
+│  │     │     │  └─ jobs/
+│  │     │     │     └─ refresh-exchange-rates.job.ts          # Optional daily refresh of the USD rate
+│  │     │     ├─ promotions/
+│  │     │     │  ├─ promotions.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # deals.edit, vouchers.edit
+│  │     │     │  ├─ listeners.ts                              # BookingCancelled -> give back the voucher use
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ deal.ts +spec                          # Countdown, rolling and seat limit
+│  │     │     │  │  └─ voucher.ts +spec                       # Kind, scope, expiry and limit
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ create-deal.command.ts
+│  │     │     │  │  │  ├─ update-deal.command.ts
+│  │     │     │  │  │  ├─ end-deal.command.ts
+│  │     │     │  │  │  ├─ create-voucher.command.ts
+│  │     │     │  │  │  ├─ update-voucher.command.ts
+│  │     │     │  │  │  ├─ disable-voucher.command.ts
+│  │     │     │  │  │  ├─ redeem-voucher.command.ts
+│  │     │     │  │  │  └─ release-voucher.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ active-deals.query.ts
+│  │     │     │  │     ├─ validate-voucher.query.ts
+│  │     │     │  │     └─ voucher-usage.query.ts
+│  │     │     │  └─ infrastructure/
+│  │     │     │     └─ prisma-promotions.repository.ts
+│  │     │     ├─ booking/
+│  │     │     │  ├─ booking.module.ts                         # Binds the ports to other modules' services
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # bookings.view, bookings.create, bookings.edit, bookings.cancel, bookings.export
+│  │     │     │  ├─ listeners.ts                              # PaymentSucceeded -> confirm, PaymentRefunded -> update payment status
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ booking.ts +spec                       # held → pending_payment → confirmed → completed | cancelled
+│  │     │     │  │  ├─ booking-ref.ts +spec                   # TP-EG11-3201
+│  │     │     │  │  ├─ travellers.ts +spec                    # Adults, children, infants and single rooms
+│  │     │     │  │  ├─ cancellation-policy.ts +spec           # Refund amount by time left before the trip
+│  │     │     │  │  ├─ balance.ts +spec                       # Amount owed, due date and reminder kind
+│  │     │     │  │  ├─ price-snapshot.ts +spec                # Price and policy snapshot at booking time
+│  │     │     │  │  └─ custom-route.ts +spec                  # The traveller's changes to the route
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ ports.ts                               # PricingPort, AvailabilityPort, PaymentsPort, CustomersPort, PromotionsPort, AgentsPort
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ create-booking.command.ts
+│  │     │     │  │  │  ├─ hold-booking.command.ts
+│  │     │     │  │  │  ├─ confirm-booking.command.ts
+│  │     │     │  │  │  ├─ admin-create-booking.command.ts     # Booking taken by phone or WhatsApp
+│  │     │     │  │  │  ├─ update-travellers.command.ts
+│  │     │     │  │  │  ├─ add-addons.command.ts
+│  │     │     │  │  │  ├─ change-date.command.ts
+│  │     │     │  │  │  ├─ cancel-booking.command.ts
+│  │     │     │  │  │  ├─ complete-booking.command.ts
+│  │     │     │  │  │  ├─ assign-guide.command.ts
+│  │     │     │  │  │  ├─ add-note.command.ts
+│  │     │     │  │  │  └─ resolve-discount-code.command.ts    # Voucher or agent coupon
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ get-booking.query.ts
+│  │     │     │  │     ├─ my-bookings.query.ts
+│  │     │     │  │     ├─ admin-list-bookings.query.ts
+│  │     │     │  │     ├─ booking-timeline.query.ts
+│  │     │     │  │     ├─ balances-due.query.ts
+│  │     │     │  │     └─ cancellation-preview.query.ts       # Refund amount before confirming
+│  │     │     │  ├─ infrastructure/
+│  │     │     │  │  ├─ prisma-booking.repository.ts
+│  │     │     │  │  └─ bookings-export.csv.ts
+│  │     │     │  └─ jobs/
+│  │     │     │     ├─ expire-holds.job.ts                    # Cancels an unpaid booking after heldUntil
+│  │     │     │     ├─ balance-reminders.job.ts
+│  │     │     │     └─ complete-finished-trips.job.ts
+│  │     │     ├─ payments/
+│  │     │     │  ├─ payments.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # payments.view, payments.record, payments.refund
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ payment.ts +spec
+│  │     │     │  │  └─ webhook-event.ts +spec                 # Stops a repeated event from running twice
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ ports.ts                               # PaymentGateway
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ create-payment-intent.command.ts
+│  │     │     │  │  │  ├─ handle-webhook.command.ts
+│  │     │     │  │  │  ├─ refund-payment.command.ts
+│  │     │     │  │  │  ├─ record-manual-payment.command.ts    # Cash or transfer recorded by finance
+│  │     │     │  │  │  ├─ expire-pending-payments.command.ts
+│  │     │     │  │  │  ├─ save-card.command.ts
+│  │     │     │  │  │  └─ delete-card.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ admin-list-payments.query.ts
+│  │     │     │  │     ├─ payment-status.query.ts
+│  │     │     │  │     └─ my-saved-cards.query.ts
+│  │     │     │  ├─ infrastructure/
+│  │     │     │  │  ├─ prisma-payment.repository.ts
+│  │     │     │  │  └─ gateways/
+│  │     │     │  │     ├─ paymob.gateway.ts +spec
+│  │     │     │  │     ├─ paymob-hmac.ts +spec                # Verifies the webhook signature
+│  │     │     │  │     └─ fake.gateway.ts                     # For development and tests
+│  │     │     │  └─ jobs/
+│  │     │     │     ├─ expire-kiosk-codes.job.ts
+│  │     │     │     └─ reconcile-payments.job.ts              # Daily reconciliation with Paymob
+│  │     │     ├─ invoicing/
+│  │     │     │  ├─ invoicing.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # invoices.view, invoices.issue
+│  │     │     │  ├─ listeners.ts                              # PaymentSucceeded -> invoice, PaymentRefunded -> credit note
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ invoice.ts +spec
+│  │     │     │  │  ├─ invoice-number.ts +spec                # Yearly sequence
+│  │     │     │  │  ├─ vat.ts +spec
+│  │     │     │  │  └─ credit-note.ts +spec
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ issue-invoice.command.ts
+│  │     │     │  │  │  ├─ issue-credit-note.command.ts
+│  │     │     │  │  │  └─ regenerate-pdf.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ my-invoices.query.ts
+│  │     │     │  │     ├─ get-invoice.query.ts
+│  │     │     │  │     └─ admin-list-invoices.query.ts
+│  │     │     │  └─ infrastructure/
+│  │     │     │     ├─ prisma-invoice.repository.ts
+│  │     │     │     └─ pdf/
+│  │     │     │        ├─ invoice-pdf.renderer.ts
+│  │     │     │        └─ invoice.template.tsx                # EN and AR
+│  │     │     ├─ customers/
+│  │     │     │  ├─ customers.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # customers.view, customers.edit, customers.contacts, customers.block
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ customer.ts +spec
+│  │     │     │  │  ├─ egyptian-phone.ts +spec                # Normalizes Egyptian mobile numbers
+│  │     │     │  │  ├─ travel-document.ts +spec               # Passport and ID (encrypted)
+│  │     │     │  │  ├─ consent.ts +spec                       # WhatsApp and newsletter consent
+│  │     │     │  │  └─ sign-in-token.ts +spec                 # Sign-in link and OTP
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ find-or-create-customer.command.ts
+│  │     │     │  │  │  ├─ request-sign-in-link.command.ts
+│  │     │     │  │  │  ├─ request-otp.command.ts
+│  │     │     │  │  │  ├─ verify-sign-in.command.ts
+│  │     │     │  │  │  ├─ sign-out.command.ts
+│  │     │     │  │  │  ├─ update-profile.command.ts
+│  │     │     │  │  │  ├─ add-document.command.ts
+│  │     │     │  │  │  ├─ set-consent.command.ts
+│  │     │     │  │  │  ├─ block-customer.command.ts
+│  │     │     │  │  │  ├─ merge-customers.command.ts
+│  │     │     │  │  │  ├─ export-my-data.command.ts
+│  │     │     │  │  │  └─ delete-my-data.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ me.query.ts
+│  │     │     │  │     ├─ admin-list-customers.query.ts
+│  │     │     │  │     └─ customer-360.query.ts               # Bookings, payments, points and messages
+│  │     │     │  └─ infrastructure/
+│  │     │     │     ├─ prisma-customer.repository.ts
+│  │     │     │     └─ customer-session.store.ts
+│  │     │     ├─ reviews/
+│  │     │     │  ├─ reviews.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # reviews.moderate
+│  │     │     │  ├─ listeners.ts                              # BookingCompleted -> ask for a review
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ review.ts +spec                        # Only travellers who completed the trip can review
+│  │     │     │  │  └─ rating.ts +spec                        # Average, and a New badge when there are no reviews
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ request-review.command.ts
+│  │     │     │  │  │  ├─ submit-review.command.ts
+│  │     │     │  │  │  ├─ reply-to-review.command.ts
+│  │     │     │  │  │  ├─ hide-review.command.ts
+│  │     │     │  │  │  ├─ feature-review.command.ts
+│  │     │     │  │  │  └─ like-review.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ programme-reviews.query.ts
+│  │     │     │  │     ├─ programme-rating.query.ts
+│  │     │     │  │     └─ admin-list-reviews.query.ts
+│  │     │     │  └─ infrastructure/
+│  │     │     │     └─ prisma-review.repository.ts
+│  │     │     ├─ agents/
+│  │     │     │  ├─ agents.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # agents.view, agents.approve, commissions.adjust, payouts.manage, fraud.review
+│  │     │     │  ├─ listeners.ts                              # BookingConfirmed -> pending commission, BookingCancelled -> reverse commission
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ agent-application.ts +spec             # Application stages and KYC
+│  │     │     │  │  ├─ agent.ts +spec                         # pending | active | frozen | closed, and sub-agents
+│  │     │     │  │  ├─ attribution.ts +spec                   # Code, then link, then account, within a set window
+│  │     │     │  │  ├─ commission.ts +spec                    # Rate or net price, and the payout release rule
+│  │     │     │  │  ├─ self-referral.ts +spec
+│  │     │     │  │  ├─ fraud-score.ts +spec
+│  │     │     │  │  └─ payout.ts +spec                        # Minimum, exchange rate and batches
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ ports.ts                               # CustomersPort for the self-referral check
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ submit-application.command.ts
+│  │     │     │  │  │  ├─ request-more-info.command.ts
+│  │     │     │  │  │  ├─ approve-application.command.ts
+│  │     │     │  │  │  ├─ reject-application.command.ts
+│  │     │     │  │  │  ├─ agent-sign-in.command.ts
+│  │     │     │  │  │  ├─ agent-verify-2fa.command.ts
+│  │     │     │  │  │  ├─ reset-agent-password.command.ts
+│  │     │     │  │  │  ├─ create-coupon.command.ts
+│  │     │     │  │  │  ├─ update-coupon.command.ts
+│  │     │     │  │  │  ├─ track-click.command.ts
+│  │     │     │  │  │  ├─ resolve-referral.command.ts
+│  │     │     │  │  │  ├─ accrue-commission.command.ts
+│  │     │     │  │  │  ├─ approve-commissions.command.ts
+│  │     │     │  │  │  ├─ adjust-commission.command.ts
+│  │     │     │  │  │  ├─ reverse-commission.command.ts
+│  │     │     │  │  │  ├─ request-payout.command.ts
+│  │     │     │  │  │  ├─ create-payout-batch.command.ts
+│  │     │     │  │  │  ├─ export-payout-batch.command.ts
+│  │     │     │  │  │  ├─ mark-batch-paid.command.ts
+│  │     │     │  │  │  ├─ freeze-agent.command.ts
+│  │     │     │  │  │  └─ send-agent-notice.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ agent-dashboard.query.ts            # Clicks, bookings and earnings
+│  │     │     │  │     ├─ my-commissions.query.ts
+│  │     │     │  │     ├─ my-payouts.query.ts
+│  │     │     │  │     ├─ my-links.query.ts
+│  │     │     │  │     ├─ application-status.query.ts
+│  │     │     │  │     ├─ admin-list-applications.query.ts
+│  │     │     │  │     ├─ admin-list-agents.query.ts
+│  │     │     │  │     ├─ admin-agent-detail.query.ts
+│  │     │     │  │     ├─ fraud-flags.query.ts
+│  │     │     │  │     └─ agents-ranking.query.ts
+│  │     │     │  ├─ infrastructure/
+│  │     │     │  │  ├─ prisma-agent.repository.ts
+│  │     │     │  │  ├─ prisma-commission.repository.ts
+│  │     │     │  │  └─ payout-export.csv.ts                   # Transfer file for the bank
+│  │     │     │  └─ jobs/
+│  │     │     │     ├─ release-commissions.job.ts
+│  │     │     │     └─ fraud-scan.job.ts
+│  │     │     ├─ loyalty/
+│  │     │     │  ├─ loyalty.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # loyalty.edit, points.adjust
+│  │     │     │  ├─ listeners.ts                              # BookingCompleted and ReviewSubmitted -> points, BookingCancelled -> take points back
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ tier.ts +spec
+│  │     │     │  │  ├─ points-rules.ts +spec                  # 20 points = 1 USD, as in the prototype
+│  │     │     │  │  ├─ points-ledger.ts +spec
+│  │     │     │  │  ├─ wallet-ledger.ts +spec
+│  │     │     │  │  └─ reward.ts +spec
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ award-points.command.ts
+│  │     │     │  │  │  ├─ spend-points.command.ts
+│  │     │     │  │  │  ├─ adjust-points.command.ts
+│  │     │     │  │  │  ├─ redeem-reward.command.ts
+│  │     │     │  │  │  ├─ credit-wallet.command.ts
+│  │     │     │  │  │  ├─ debit-wallet.command.ts
+│  │     │     │  │  │  ├─ upsert-tier.command.ts
+│  │     │     │  │  │  └─ upsert-reward.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ my-loyalty.query.ts
+│  │     │     │  │     ├─ my-wallet.query.ts
+│  │     │     │  │     ├─ rewards-catalog.query.ts
+│  │     │     │  │     └─ admin-loyalty-overview.query.ts
+│  │     │     │  └─ infrastructure/
+│  │     │     │     └─ prisma-loyalty.repository.ts
+│  │     │     ├─ messaging/
+│  │     │     │  ├─ messaging.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # inbox.view, inbox.reply, inbox.assign
+│  │     │     │  ├─ listeners.ts                              # WhatsAppReply and AiHandedOff -> conversation in the inbox
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ thread.ts +spec                        # Kinds, statuses and assignment
+│  │     │     │  │  └─ message.ts +spec
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ start-thread.command.ts             # Visitor or customer
+│  │     │     │  │  │  ├─ send-message.command.ts
+│  │     │     │  │  │  ├─ assign-thread.command.ts
+│  │     │     │  │  │  ├─ close-thread.command.ts
+│  │     │     │  │  │  ├─ reopen-thread.command.ts
+│  │     │     │  │  │  ├─ mark-read.command.ts
+│  │     │     │  │  │  └─ link-booking.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ my-threads.query.ts
+│  │     │     │  │     ├─ inbox.query.ts                      # mine | unassigned | open
+│  │     │     │  │     └─ thread-detail.query.ts
+│  │     │     │  └─ infrastructure/
+│  │     │     │     ├─ prisma-thread.repository.ts
+│  │     │     │     └─ realtime.publisher.ts                  # Publishes new messages to the portals' live connections
+│  │     │     ├─ ai/
+│  │     │     │  ├─ ai.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # ai-chats.view, ai.builder
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ chat-session.ts +spec
+│  │     │     │  │  ├─ trip-plan.ts +spec                     # Shape of the plan the model suggests
+│  │     │     │  │  ├─ guardrails.ts +spec                    # Allowed topics and limits
+│  │     │     │  │  └─ usage-budget.ts +spec                  # Cost limit per visitor and per day
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ ports.ts                               # LlmPort, CatalogPort, PricingPort, BookingPort, MessagingPort
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ ask.command.ts
+│  │     │     │  │  │  ├─ build-trip-plan.command.ts
+│  │     │     │  │  │  ├─ explore-city.command.ts
+│  │     │     │  │  │  ├─ generate-programme-draft.command.ts  # AI builder in the admin
+│  │     │     │  │  │  ├─ hand-off-to-team.command.ts
+│  │     │     │  │  │  └─ book-plan.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ admin-ai-chats.query.ts
+│  │     │     │  │     ├─ chat-detail.query.ts
+│  │     │     │  │     └─ usage-report.query.ts
+│  │     │     │  └─ infrastructure/
+│  │     │     │     ├─ claude.client.ts                       # The key stays on the server only
+│  │     │     │     ├─ answer-cache.ts
+│  │     │     │     ├─ prisma-ai-chat.repository.ts
+│  │     │     │     ├─ prompts/
+│  │     │     │     │  ├─ system.md
+│  │     │     │     │  ├─ planner.md
+│  │     │     │     │  ├─ city-guide.md
+│  │     │     │     │  └─ programme-builder.md
+│  │     │     │     └─ tools/
+│  │     │     │        ├─ search-programmes.tool.ts
+│  │     │     │        ├─ get-places.tool.ts
+│  │     │     │        └─ price-plan.tool.ts                  # The API prices the plan, not the model
+│  │     │     ├─ notifications/
+│  │     │     │  ├─ notifications.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ listeners.ts                              # Every event that needs a message to a customer, agent or staff
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ channel.ts +spec
+│  │     │     │  │  ├─ template-key.ts +spec                  # booking_confirmed, balance_due, seat_available …
+│  │     │     │  │  └─ recipient-prefs.ts +spec               # Language and consent
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ notify.command.ts                   # Adds the message to the outbox
+│  │     │     │  │  │  ├─ dispatch-outbox.command.ts
+│  │     │     │  │  │  ├─ mark-read.command.ts
+│  │     │     │  │  │  └─ mark-all-read.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ my-notifications.query.ts
+│  │     │     │  │     └─ unread-count.query.ts
+│  │     │     │  ├─ infrastructure/
+│  │     │     │  │  ├─ prisma-notification.repository.ts
+│  │     │     │  │  ├─ channels/
+│  │     │     │  │  │  ├─ email.channel.ts
+│  │     │     │  │  │  ├─ whatsapp.channel.ts
+│  │     │     │  │  │  ├─ in-app.channel.ts
+│  │     │     │  │  │  └─ push.channel.ts                     # Later
+│  │     │     │  │  └─ templates/                             # React Email templates in English and Arabic
+│  │     │     │  │     ├─ layout.tsx
+│  │     │     │  │     ├─ booking-confirmed.tsx
+│  │     │     │  │     ├─ payment-receipt.tsx
+│  │     │     │  │     ├─ balance-due.tsx
+│  │     │     │  │     ├─ seat-available.tsx
+│  │     │     │  │     ├─ sign-in-link.tsx
+│  │     │     │  │     ├─ review-request.tsx
+│  │     │     │  │     └─ agent-approved.tsx
+│  │     │     │  └─ jobs/
+│  │     │     │     └─ dispatch-outbox.job.ts                 # Sends with retries
+│  │     │     ├─ whatsapp/
+│  │     │     │  ├─ whatsapp.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # whatsapp.templates, whatsapp.campaigns
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ template.ts +spec                      # Meta categories, variables and approval status
+│  │     │     │  │  ├─ opt-in.ts +spec                        # STOP keyword and consent rules
+│  │     │     │  │  └─ send-rate.ts +spec
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ ports.ts                               # CustomersPort for consent
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ create-template.command.ts
+│  │     │     │  │  │  ├─ submit-template.command.ts
+│  │     │     │  │  │  ├─ sync-template-status.command.ts
+│  │     │     │  │  │  ├─ send-template-message.command.ts
+│  │     │     │  │  │  ├─ create-campaign.command.ts
+│  │     │     │  │  │  ├─ schedule-campaign.command.ts
+│  │     │     │  │  │  ├─ send-campaign-batch.command.ts
+│  │     │     │  │  │  ├─ handle-incoming.command.ts
+│  │     │     │  │  │  └─ handle-status.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ templates.query.ts
+│  │     │     │  │     ├─ campaigns.query.ts
+│  │     │     │  │     └─ campaign-stats.query.ts
+│  │     │     │  ├─ infrastructure/
+│  │     │     │  │  ├─ whatsapp-cloud.client.ts
+│  │     │     │  │  ├─ webhook-signature.ts +spec
+│  │     │     │  │  └─ prisma-whatsapp.repository.ts
+│  │     │     │  └─ jobs/
+│  │     │     │     └─ campaign-sender.job.ts
+│  │     │     ├─ marketing/
+│  │     │     │  ├─ marketing.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # broadcasts.send, campaigns.edit
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ audience.ts +spec                      # Upcoming trips, past travellers, country, language
+│  │     │     │  │  ├─ broadcast.ts +spec
+│  │     │     │  │  └─ campaign.ts +spec                      # UTM
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ create-broadcast.command.ts
+│  │     │     │  │  │  ├─ schedule-broadcast.command.ts
+│  │     │     │  │  │  ├─ send-broadcast.command.ts
+│  │     │     │  │  │  ├─ create-campaign.command.ts
+│  │     │     │  │  │  ├─ update-campaign.command.ts
+│  │     │     │  │  │  ├─ record-ad-spend.command.ts
+│  │     │     │  │  │  ├─ subscribe.command.ts
+│  │     │     │  │  │  ├─ confirm-subscription.command.ts
+│  │     │     │  │  │  └─ unsubscribe.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ broadcasts.query.ts
+│  │     │     │  │     ├─ campaign-performance.query.ts       # Visits -> bookings -> revenue vs cost
+│  │     │     │  │     └─ audience-preview.query.ts
+│  │     │     │  ├─ infrastructure/
+│  │     │     │  │  └─ prisma-marketing.repository.ts
+│  │     │     │  └─ jobs/
+│  │     │     │     └─ scheduled-broadcasts.job.ts
+│  │     │     ├─ analytics/
+│  │     │     │  ├─ analytics.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # visitors.view
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ visit.ts +spec                         # Excludes bots and staff
+│  │     │     │  │  ├─ visit-event.ts +spec
+│  │     │     │  │  └─ attribution-touch.ts +spec             # UTM
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ track-visit.command.ts
+│  │     │     │  │  │  └─ track-event.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ visitors-overview.query.ts
+│  │     │     │  │     ├─ live-visitors.query.ts
+│  │     │     │  │     ├─ funnel.query.ts                     # View -> pick -> book
+│  │     │     │  │     ├─ sources.query.ts
+│  │     │     │  │     ├─ devices.query.ts
+│  │     │     │  │     ├─ countries.query.ts
+│  │     │     │  │     └─ sessions.query.ts
+│  │     │     │  ├─ infrastructure/
+│  │     │     │  │  ├─ prisma-analytics.repository.ts
+│  │     │     │  │  ├─ geo-ip.ts
+│  │     │     │  │  └─ user-agent-parser.ts
+│  │     │     │  └─ jobs/
+│  │     │     │     ├─ rollup-daily-stats.job.ts
+│  │     │     │     └─ purge-old-visits.job.ts
+│  │     │     ├─ reporting/
+│  │     │     │  ├─ reporting.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # reports.view, reports.export, expenses.edit
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ profitability.ts +spec                 # Revenue - add-on cost - commissions - expenses
+│  │     │     │  │  └─ period.ts +spec
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ record-expense.command.ts
+│  │     │     │  │  │  ├─ update-expense.command.ts
+│  │     │     │  │  │  └─ delete-expense.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ overview-kpis.query.ts              # Admin Overview screen
+│  │     │     │  │     ├─ sales-report.query.ts
+│  │     │     │  │     ├─ profitability-report.query.ts
+│  │     │     │  │     ├─ addons-report.query.ts
+│  │     │     │  │     ├─ agents-report.query.ts
+│  │     │     │  │     ├─ payments-report.query.ts
+│  │     │     │  │     └─ discounts-report.query.ts
+│  │     │     │  └─ infrastructure/
+│  │     │     │     ├─ prisma-expense.repository.ts
+│  │     │     │     ├─ csv-exporter.ts
+│  │     │     │     └─ read-models/                           # Read-only from SQL views
+│  │     │     │        ├─ sales.read-model.ts
+│  │     │     │        ├─ profitability.read-model.ts
+│  │     │     │        ├─ addons.read-model.ts
+│  │     │     │        └─ agents.read-model.ts
+│  │     │     ├─ iam/
+│  │     │     │  ├─ iam.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # team.view, team.invite, roles.edit
+│  │     │     │  ├─ permission-catalog.ts                     # Collects permissions.ts from every module
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ staff.ts +spec
+│  │     │     │  │  ├─ role.ts +spec                          # owner, manager, planner, finance, support
+│  │     │     │  │  ├─ permission.ts +spec
+│  │     │     │  │  ├─ password-policy.ts +spec
+│  │     │     │  │  ├─ totp.ts +spec                          # 2FA
+│  │     │     │  │  └─ lockout.ts +spec
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ sign-in.command.ts
+│  │     │     │  │  │  ├─ verify-2fa.command.ts
+│  │     │     │  │  │  ├─ enable-2fa.command.ts
+│  │     │     │  │  │  ├─ sign-out.command.ts
+│  │     │     │  │  │  ├─ invite-staff.command.ts
+│  │     │     │  │  │  ├─ accept-invite.command.ts
+│  │     │     │  │  │  ├─ request-password-reset.command.ts
+│  │     │     │  │  │  ├─ reset-password.command.ts
+│  │     │     │  │  │  ├─ change-role.command.ts
+│  │     │     │  │  │  ├─ disable-staff.command.ts
+│  │     │     │  │  │  ├─ create-role.command.ts
+│  │     │     │  │  │  ├─ update-role-permissions.command.ts
+│  │     │     │  │  │  └─ revoke-sessions.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ me.query.ts
+│  │     │     │  │     ├─ list-staff.query.ts
+│  │     │     │  │     ├─ list-roles.query.ts
+│  │     │     │  │     └─ my-permissions.query.ts
+│  │     │     │  └─ infrastructure/
+│  │     │     │     ├─ argon2.hasher.ts
+│  │     │     │     ├─ staff-session.store.ts
+│  │     │     │     └─ prisma-iam.repository.ts
+│  │     │     ├─ audit/
+│  │     │     │  ├─ audit.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # audit.view
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ audit-entry.ts +spec
+│  │     │     │  │  └─ redaction.ts +spec                     # Masks sensitive fields in the log
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  └─ record-audit.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ audit-log.query.ts
+│  │     │     │  │     └─ entity-history.query.ts
+│  │     │     │  ├─ infrastructure/
+│  │     │     │  │  ├─ prisma-audit.repository.ts
+│  │     │     │  │  └─ audit.interceptor.ts                   # Records every admin write automatically
+│  │     │     │  └─ jobs/
+│  │     │     │     └─ archive-old-entries.job.ts
+│  │     │     ├─ settings/
+│  │     │     │  ├─ settings.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # settings.view, settings.edit
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ setting-keys.ts +spec                  # Typed list of settings; never any secrets here
+│  │     │     │  │  └─ feature-flags.ts +spec
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ update-settings.command.ts          # With version
+│  │     │     │  │  │  └─ toggle-feature.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ public-settings.query.ts            # The safe subset for the website
+│  │     │     │  │     └─ admin-settings.query.ts
+│  │     │     │  └─ infrastructure/
+│  │     │     │     ├─ prisma-settings.repository.ts
+│  │     │     │     └─ settings.cache.ts
+│  │     │     ├─ cms/
+│  │     │     │  ├─ cms.module.ts
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ permissions.ts                            # content.edit, content.publish
+│  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ text-key.ts +spec                      # website | booking | payment | app
+│  │     │     │  │  ├─ home-layout.ts +spec                   # hero, trust, strip, places, featured, pillars, why, deals, stats, how, quote
+│  │     │     │  │  ├─ page.ts +spec
+│  │     │     │  │  └─ post.ts +spec
+│  │     │     │  ├─ application/
+│  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ update-texts.command.ts
+│  │     │     │  │  │  ├─ reset-text.command.ts
+│  │     │     │  │  │  ├─ update-home-layout.command.ts
+│  │     │     │  │  │  ├─ upsert-page.command.ts
+│  │     │     │  │  │  ├─ publish-page.command.ts
+│  │     │     │  │  │  ├─ upsert-post.command.ts
+│  │     │     │  │  │  ├─ publish-post.command.ts
+│  │     │     │  │  │  └─ unpublish-post.command.ts
+│  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ texts.query.ts
+│  │     │     │  │     ├─ home-layout.query.ts
+│  │     │     │  │     ├─ get-page.query.ts
+│  │     │     │  │     ├─ list-posts.query.ts
+│  │     │     │  │     └─ get-post.query.ts
+│  │     │     │  └─ infrastructure/
+│  │     │     │     └─ prisma-cms.repository.ts
+│  │     │     └─ media/
+│  │     │        ├─ media.module.ts
+│  │     │        ├─ index.ts
+│  │     │        ├─ permissions.ts                            # media.upload, media.delete
+│  │     │        ├─ domain/
+│  │     │        │  ├─ media-asset.ts +spec
+│  │     │        │  └─ upload-policy.ts +spec                 # Types and size; public vs private files such as passports
+│  │     │        ├─ application/
+│  │     │        │  ├─ commands/
+│  │     │        │  │  ├─ create-upload-url.command.ts        # Direct upload link to storage
+│  │     │        │  │  ├─ confirm-upload.command.ts
+│  │     │        │  │  ├─ update-alt.command.ts
+│  │     │        │  │  └─ delete-asset.command.ts
+│  │     │        │  └─ queries/
+│  │     │        │     ├─ media-library.query.ts
+│  │     │        │     └─ signed-download-url.query.ts        # For private documents
+│  │     │        ├─ infrastructure/
+│  │     │        │  ├─ prisma-media.repository.ts
+│  │     │        │  └─ image-processor.ts                     # Several sizes + webp
+│  │     │        └─ jobs/
+│  │     │           ├─ process-image.job.ts
+│  │     │           └─ cleanup-orphans.job.ts
+│  │     └─ test/
+│  │        ├─ setup/
+│  │        │  ├─ global-setup.ts                              # Starts Postgres with Testcontainers and applies the migrations
+│  │        │  ├─ test-app.ts                                  # Starts the app with fake gateways
+│  │        │  └─ factories/
+│  │        │     ├─ programme.factory.ts
+│  │        │     ├─ departure.factory.ts
+│  │        │     ├─ customer.factory.ts
+│  │        │     ├─ booking.factory.ts
+│  │        │     ├─ staff.factory.ts
+│  │        │     └─ agent.factory.ts
+│  │        ├─ integration/
+│  │        │  ├─ catalog-publish.int-spec.ts
+│  │        │  ├─ seat-lock.int-spec.ts                        # Two bookings for the last seat at the same moment
+│  │        │  ├─ booking-flow.int-spec.ts
+│  │        │  ├─ paymob-webhook.int-spec.ts                   # Signature and repeated events
+│  │        │  ├─ cancellation-refund.int-spec.ts
+│  │        │  ├─ waitlist.int-spec.ts
+│  │        │  ├─ agents-commission.int-spec.ts
+│  │        │  └─ permissions.int-spec.ts
+│  │        ├─ e2e/
+│  │        │  ├─ booking.e2e-spec.ts
+│  │        │  └─ admin-programme.e2e-spec.ts
+│  │        ├─ fixtures/
+│  │        │  ├─ paymob/
+│  │        │  │  ├─ webhook-paid.json
+│  │        │  │  └─ webhook-refund.json
+│  │        │  └─ whatsapp/
+│  │        │     └─ webhook-status.json
+│  │        └─ golden/
+│  │           └─ prototype-quotes.json                        # Expected prices computed from the prototype
+│  └─ packages/                                                # Backend packages only
+│     ├─ shared/                                               # Code shared by backend modules: no NestJS and no database
+│     │  ├─ package.json
+│     │  ├─ tsconfig.json
+│     │  └─ src/
+│     │     ├─ index.ts
+│     │     ├─ money/
+│     │     │  ├─ money.ts +spec                               # Integers in the smallest unit + currency + rounding
+│     │     │  └─ currency.ts
+│     │     ├─ time/
+│     │     │  ├─ clock.ts
+│     │     │  ├─ fixed-clock.ts                               # Fixed clock for tests
+│     │     │  ├─ cairo-time.ts +spec
+│     │     │  └─ date-only.ts +spec                           # Trip dates without a time
+│     │     ├─ errors/
+│     │     │  ├─ domain-error.ts
+│     │     │  └─ error-codes.ts                               # DEPARTURE_FULL, VERSION_CONFLICT ...
+│     │     ├─ events/                                         # Shape of every cross-module event, so no module imports another
+│     │     │  ├─ domain-event.ts
+│     │     │  ├─ index.ts
+│     │     │  ├─ catalog.events.ts                            # ProgrammePublished, ProgrammeUpdated, ProgrammeArchived
+│     │     │  ├─ availability.events.ts                       # SeatsHeld, SeatsReleased, DepartureFull, WaitlistOffered
+│     │     │  ├─ promotions.events.ts                         # VoucherRedeemed, DealEnded
+│     │     │  ├─ booking.events.ts                            # BookingHeld, BookingConfirmed, BookingCancelled, BookingCompleted, BalanceDue
+│     │     │  ├─ payments.events.ts                           # PaymentSucceeded, PaymentFailed, PaymentRefunded
+│     │     │  ├─ customers.events.ts                          # CustomerRegistered, CustomerBlocked, ConsentChanged
+│     │     │  ├─ reviews.events.ts                            # ReviewSubmitted
+│     │     │  ├─ agents.events.ts                             # AgentApproved, CommissionAccrued, CommissionApproved, PayoutPaid
+│     │     │  ├─ messaging.events.ts                          # MessageReceived
+│     │     │  ├─ ai.events.ts                                 # AiPlanCreated, AiHandedOff
+│     │     │  ├─ whatsapp.events.ts                           # WhatsAppOptOut, WhatsAppReply
+│     │     │  └─ content.events.ts                            # ContentPublished, SettingsChanged
+│     │     ├─ crypto/
+│     │     │  ├─ field-encryption.ts +spec                    # Encrypts passports and payout details
+│     │     │  └─ hmac.ts +spec
+│     │     ├─ i18n/
+│     │     │  ├─ locales.ts
+│     │     │  └─ localized-text.ts +spec                      # Text as { en, ar, ... }
+│     │     ├─ pagination/
+│     │     │  └─ page.ts
+│     │     └─ validation/
+│     │        └─ common-schemas.ts                            # uuid, email, date, currency, locale
+│     └─ config/
+│        ├─ package.json
+│        ├─ eslint/
+│        │  ├─ base.mjs
+│        │  └─ nest.mjs
+│        ├─ tsconfig/
+│        │  ├─ base.json
+│        │  ├─ nest.json
+│        │  └─ library.json
+│        └─ prettier/
+│           └─ index.mjs
+├─ frontend/                                                   # Standalone project: a workspace with its own package.json and lockfile
+│  ├─ package.json                                             # scripts: dev, build, lint, test, generate:api
+│  ├─ pnpm-workspace.yaml                                      # apps/* and packages/*
+│  ├─ pnpm-lock.yaml
+│  ├─ turbo.json
+│  ├─ README.md
+│  ├─ apps/
+│  │  ├─ website/                                              # Next.js, tourpass.com: public pages and the booking flow, no sign-in
+│  │  │  ├─ package.json
+│  │  │  ├─ next.config.ts
+│  │  │  ├─ tsconfig.json
+│  │  │  ├─ postcss.config.mjs
+│  │  │  ├─ eslint.config.mjs                                  # Features import each other only through index.ts
+│  │  │  ├─ vitest.config.ts
+│  │  │  ├─ playwright.config.ts
+│  │  │  ├─ .env.example                                       # NEXT_PUBLIC_API_URL only, no secrets
+│  │  │  ├─ messages/
+│  │  │  │  ├─ en.json                                         # UI strings
+│  │  │  │  └─ ar.json
+│  │  │  ├─ public/
+│  │  │  │  └─ images/
+│  │  │  │     └─ og-default.jpg
+│  │  │  ├─ src/
+│  │  │  │  ├─ middleware.ts                                   # Picks the language
+│  │  │  │  ├─ i18n/
+│  │  │  │  │  ├─ routing.ts
+│  │  │  │  │  └─ request.ts
+│  │  │  │  ├─ app/                                            # Routes only: each page.tsx renders one page from a feature
+│  │  │  │  │  ├─ layout.tsx
+│  │  │  │  │  ├─ global-error.tsx
+│  │  │  │  │  ├─ sitemap.ts
+│  │  │  │  │  ├─ robots.ts
+│  │  │  │  │  ├─ a/
+│  │  │  │  │  │  └─ [code]/
+│  │  │  │  │  │     └─ route.ts                               # ← referral: Records the agent click, then redirects to the site
+│  │  │  │  │  ├─ api/
+│  │  │  │  │  │  ├─ revalidate/
+│  │  │  │  │  │  │  └─ route.ts                               # Called by the backend after publishing to refresh pages (key-protected)
+│  │  │  │  │  │  └─ health/
+│  │  │  │  │  │     └─ route.ts
+│  │  │  │  │  └─ [locale]/
+│  │  │  │  │     ├─ layout.tsx                                # lang and dir (rtl for Arabic), fonts and providers
+│  │  │  │  │     ├─ not-found.tsx
+│  │  │  │  │     ├─ (site)/
+│  │  │  │  │     │  ├─ layout.tsx                             # Header, footer and chat buttons
+│  │  │  │  │     │  ├─ page.tsx                               # ← home: HomePage
+│  │  │  │  │     │  ├─ loading.tsx
+│  │  │  │  │     │  ├─ error.tsx
+│  │  │  │  │     │  ├─ programs/
+│  │  │  │  │     │  │  ├─ page.tsx                            # ← programmes: ProgrammesPage
+│  │  │  │  │     │  │  └─ [slug]/
+│  │  │  │  │     │  │     ├─ page.tsx                         # ← programmes: ProgrammePage
+│  │  │  │  │     │  │     ├─ loading.tsx
+│  │  │  │  │     │  │     └─ opengraph-image.tsx              # ← programmes: Share image
+│  │  │  │  │     │  ├─ destinations/
+│  │  │  │  │     │  │  ├─ page.tsx                            # ← destinations: DestinationsPage
+│  │  │  │  │     │  │  └─ [city]/
+│  │  │  │  │     │  │     └─ page.tsx                         # ← destinations: CityGuidePage
+│  │  │  │  │     │  ├─ places/
+│  │  │  │  │     │  │  └─ [slug]/
+│  │  │  │  │     │  │     └─ page.tsx                         # ← destinations: PlacePage
+│  │  │  │  │     │  ├─ guides/
+│  │  │  │  │     │  │  └─ page.tsx                            # ← content: GuidesPage
+│  │  │  │  │     │  ├─ journal/
+│  │  │  │  │     │  │  ├─ page.tsx                            # ← content: JournalPage
+│  │  │  │  │     │  │  └─ [slug]/
+│  │  │  │  │     │  │     └─ page.tsx                         # ← content: PostPage
+│  │  │  │  │     │  ├─ search/
+│  │  │  │  │     │  │  └─ page.tsx                            # ← search: SearchPage
+│  │  │  │  │     │  ├─ faq/
+│  │  │  │  │     │  │  └─ page.tsx                            # ← content: FaqPage
+│  │  │  │  │     │  ├─ about/
+│  │  │  │  │     │  │  └─ page.tsx                            # ← content: AboutPage
+│  │  │  │  │     │  ├─ contact/
+│  │  │  │  │     │  │  └─ page.tsx                            # ← contact: ContactPage
+│  │  │  │  │     │  ├─ careers/
+│  │  │  │  │     │  │  └─ page.tsx                            # ← content: CareersPage
+│  │  │  │  │     │  ├─ legal/
+│  │  │  │  │     │  │  └─ [doc]/
+│  │  │  │  │     │  │     └─ page.tsx                         # ← content: LegalPage: privacy, terms, cancellation policy
+│  │  │  │  │     │  └─ unsubscribe/
+│  │  │  │  │     │     └─ page.tsx                            # ← newsletter: UnsubscribePage
+│  │  │  │  │     └─ (booking)/
+│  │  │  │  │        ├─ layout.tsx                             # Focused layout without distractions
+│  │  │  │  │        └─ book/
+│  │  │  │  │           └─ [slug]/
+│  │  │  │  │              ├─ page.tsx                         # ← booking: BookingPage: the four steps
+│  │  │  │  │              ├─ payment-return/
+│  │  │  │  │              │  └─ page.tsx                      # ← checkout: PaymentReturnPage
+│  │  │  │  │              └─ confirmed/
+│  │  │  │  │                 └─ [ref]/
+│  │  │  │  │                    └─ page.tsx                   # ← booking: BookingConfirmedPage: links to the client dashboard
+│  │  │  │  ├─ core/                                           # App shell shared by all features
+│  │  │  │  │  ├─ layout/
+│  │  │  │  │  │  ├─ site-header.tsx
+│  │  │  │  │  │  ├─ site-footer.tsx
+│  │  │  │  │  │  ├─ language-switcher.tsx
+│  │  │  │  │  │  └─ currency-switcher.tsx
+│  │  │  │  │  ├─ seo/
+│  │  │  │  │  │  ├─ json-ld.tsx                               # Structured data for trips
+│  │  │  │  │  │  └─ metadata.ts
+│  │  │  │  │  ├─ providers/
+│  │  │  │  │  │  └─ app-providers.tsx                         # Language, currency and public settings
+│  │  │  │  │  └─ lib/
+│  │  │  │  │     ├─ api.ts                                    # Website API client (/api/v1/website)
+│  │  │  │  │     └─ env.ts
+│  │  │  │  ├─ features/                                       # Same names as backend/apps/api/src/portals/website/
+│  │  │  │  │  ├─ home/
+│  │  │  │  │  │  ├─ index.ts                                  # The feature's only public API
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ section-registry.ts                       # Maps the admin section order to components
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  └─ home-page.tsx
+│  │  │  │  │  │  └─ sections/
+│  │  │  │  │  │     ├─ hero.tsx
+│  │  │  │  │  │     ├─ trust.tsx
+│  │  │  │  │  │     ├─ strip.tsx
+│  │  │  │  │  │     ├─ places.tsx
+│  │  │  │  │  │     ├─ featured.tsx
+│  │  │  │  │  │     ├─ pillars.tsx
+│  │  │  │  │  │     ├─ why.tsx
+│  │  │  │  │  │     ├─ deals.tsx
+│  │  │  │  │  │     ├─ stats.tsx
+│  │  │  │  │  │     ├─ how.tsx
+│  │  │  │  │  │     └─ quote.tsx
+│  │  │  │  │  ├─ programmes/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ filters.ts +spec                          # Filters <-> page URL
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  ├─ programmes-page.tsx                    # List and filters
+│  │  │  │  │  │  │  └─ programme-page.tsx                     # Price, departures, day by day, guide, before you book, gallery, reviews
+│  │  │  │  │  │  └─ components/
+│  │  │  │  │  │     ├─ programme-card.tsx
+│  │  │  │  │  │     ├─ programme-grid.tsx
+│  │  │  │  │  │     ├─ programme-filters.tsx
+│  │  │  │  │  │     ├─ price-box.tsx
+│  │  │  │  │  │     ├─ departures-list.tsx                    # Seats, guaranteed, waitlist button
+│  │  │  │  │  │     ├─ waitlist-dialog.tsx
+│  │  │  │  │  │     ├─ highlights.tsx
+│  │  │  │  │  │     ├─ day-timeline.tsx
+│  │  │  │  │  │     ├─ guide-card.tsx
+│  │  │  │  │  │     ├─ before-you-book.tsx
+│  │  │  │  │  │     ├─ gallery.tsx
+│  │  │  │  │  │     ├─ reviews-list.tsx
+│  │  │  │  │  │     └─ rating-summary.tsx
+│  │  │  │  │  ├─ destinations/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  ├─ destinations-page.tsx
+│  │  │  │  │  │  │  ├─ city-guide-page.tsx                    # Uses ai-chat for place suggestions
+│  │  │  │  │  │  │  └─ place-page.tsx
+│  │  │  │  │  │  └─ components/
+│  │  │  │  │  │     ├─ city-guide.tsx                         # Replaces TpExplore
+│  │  │  │  │  │     ├─ interest-picker.tsx
+│  │  │  │  │  │     ├─ place-card.tsx
+│  │  │  │  │  │     ├─ trip-tray.tsx
+│  │  │  │  │  │     └─ listen-button.tsx
+│  │  │  │  │  ├─ content/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  ├─ guides-page.tsx
+│  │  │  │  │  │  │  ├─ journal-page.tsx
+│  │  │  │  │  │  │  ├─ post-page.tsx
+│  │  │  │  │  │  │  ├─ faq-page.tsx
+│  │  │  │  │  │  │  ├─ about-page.tsx
+│  │  │  │  │  │  │  ├─ careers-page.tsx
+│  │  │  │  │  │  │  └─ legal-page.tsx
+│  │  │  │  │  │  └─ components/
+│  │  │  │  │  │     ├─ page-renderer.tsx
+│  │  │  │  │  │     ├─ rich-text.tsx
+│  │  │  │  │  │     └─ faq-list.tsx
+│  │  │  │  │  ├─ booking/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ schemas.ts                                # UX-only validation from the generated zod
+│  │  │  │  │  │  ├─ hooks/
+│  │  │  │  │  │  │  ├─ use-quote.ts
+│  │  │  │  │  │  │  └─ use-booking-draft.ts
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  ├─ booking-page.tsx                       # The four steps
+│  │  │  │  │  │  │  └─ booking-confirmed-page.tsx
+│  │  │  │  │  │  └─ components/
+│  │  │  │  │  │     ├─ booking-wizard.tsx
+│  │  │  │  │  │     ├─ step-date-travellers.tsx
+│  │  │  │  │  │     ├─ step-addons.tsx
+│  │  │  │  │  │     ├─ step-travellers.tsx
+│  │  │  │  │  │     ├─ step-payment.tsx
+│  │  │  │  │  │     ├─ booking-summary.tsx
+│  │  │  │  │  │     ├─ price-breakdown.tsx
+│  │  │  │  │  │     └─ voucher-input.tsx
+│  │  │  │  │  ├─ checkout/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ paymob-redirect.ts
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  └─ payment-return-page.tsx                # Waits for the payment webhook to confirm
+│  │  │  │  │  │  └─ components/
+│  │  │  │  │  │     └─ payment-status-poller.tsx
+│  │  │  │  │  ├─ ai-chat/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ hooks/
+│  │  │  │  │  │  │  └─ use-ai-chat.ts
+│  │  │  │  │  │  └─ components/
+│  │  │  │  │  │     ├─ ai-chat-widget.tsx                     # Replaces TpAi
+│  │  │  │  │  │     ├─ chat-message.tsx
+│  │  │  │  │  │     ├─ plan-card.tsx
+│  │  │  │  │  │     └─ quick-actions.tsx
+│  │  │  │  │  ├─ support-chat/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ hooks/
+│  │  │  │  │  │  │  └─ use-thread-socket.ts
+│  │  │  │  │  │  └─ components/
+│  │  │  │  │  │     └─ support-chat-widget.tsx                # Replaces TpChat
+│  │  │  │  │  ├─ contact/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  └─ contact-page.tsx
+│  │  │  │  │  │  └─ components/
+│  │  │  │  │  │     └─ contact-form.tsx
+│  │  │  │  │  ├─ newsletter/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  └─ unsubscribe-page.tsx
+│  │  │  │  │  │  └─ components/
+│  │  │  │  │  │     └─ newsletter-form.tsx
+│  │  │  │  │  ├─ search/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  └─ search-page.tsx
+│  │  │  │  │  │  └─ components/
+│  │  │  │  │  │     ├─ search-box.tsx
+│  │  │  │  │  │     └─ results-list.tsx
+│  │  │  │  │  ├─ referral/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  └─ referral-cookie.ts                        # Reads and stores the referral cookie
+│  │  │  │  │  └─ analytics/
+│  │  │  │  │     ├─ index.ts
+│  │  │  │  │     ├─ tracker.ts                                # Sends visits and events to /collect
+│  │  │  │  │     └─ utm.ts +spec
+│  │  │  │  └─ styles/
+│  │  │  │     ├─ globals.css
+│  │  │  │     └─ theme.css                                    # Colors, fonts and RTL
+│  │  │  └─ tests/
+│  │  │     └─ e2e/
+│  │  │        ├─ home.spec.ts
+│  │  │        ├─ programme.spec.ts
+│  │  │        ├─ booking.spec.ts
+│  │  │        └─ rtl-phone.spec.ts                            # Arabic on a 390px screen, no horizontal scroll
+│  │  ├─ client-dashboard/                                     # React + Vite PWA, app.tourpass.com: signed-in customers
+│  │  │  ├─ package.json
+│  │  │  ├─ index.html
+│  │  │  ├─ vite.config.ts                                     # vite-plugin-pwa: installable app and offline shell
+│  │  │  ├─ tsconfig.json
+│  │  │  ├─ eslint.config.mjs                                  # Features import each other only through index.ts
+│  │  │  ├─ vitest.config.ts
+│  │  │  ├─ playwright.config.ts
+│  │  │  ├─ .env.example
+│  │  │  ├─ public/
+│  │  │  │  └─ icons/
+│  │  │  │     ├─ icon-192.png
+│  │  │  │     ├─ icon-512.png
+│  │  │  │     └─ maskable-512.png
+│  │  │  ├─ src/
+│  │  │  │  ├─ main.tsx
+│  │  │  │  ├─ router.tsx                                      # Each route renders one page from a feature; sign-in required except auth
+│  │  │  │  ├─ core/
+│  │  │  │  │  ├─ layout/
+│  │  │  │  │  │  ├─ app-shell.tsx                             # Bottom bar on phones, side menu on desktop
+│  │  │  │  │  │  ├─ app-tab-bar.tsx
+│  │  │  │  │  │  └─ offline-banner.tsx
+│  │  │  │  │  ├─ providers/
+│  │  │  │  │  │  └─ app-providers.tsx                         # Query client, language and currency
+│  │  │  │  │  ├─ i18n/
+│  │  │  │  │  │  ├─ en.json
+│  │  │  │  │  │  └─ ar.json
+│  │  │  │  │  └─ lib/
+│  │  │  │  │     ├─ api.ts                                    # Client API client (/api/v1/client), sends the session cookie
+│  │  │  │  │     └─ env.ts
+│  │  │  │  └─ features/                                       # Same names as backend/apps/api/src/portals/client-dashboard/
+│  │  │  │     ├─ auth/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  ├─ sign-in-page.tsx
+│  │  │  │     │  │  └─ verify-page.tsx                        # Opens the email link or takes the OTP
+│  │  │  │     │  └─ components/
+│  │  │  │     │     ├─ sign-in-form.tsx
+│  │  │  │     │     └─ otp-input.tsx
+│  │  │  │     ├─ home/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  └─ pages/
+│  │  │  │     │     └─ home-page.tsx                          # Next trip, amount due, notifications, points
+│  │  │  │     ├─ trips/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  ├─ trips-page.tsx
+│  │  │  │     │  │  ├─ trip-page.tsx                          # Progress, route map, day by day, guide
+│  │  │  │     │  │  ├─ trip-documents-page.tsx
+│  │  │  │     │  │  ├─ trip-change-page.tsx
+│  │  │  │     │  │  └─ trip-cancel-page.tsx                   # Shows the refund amount before confirming
+│  │  │  │     │  └─ components/
+│  │  │  │     │     ├─ trip-card.tsx
+│  │  │  │     │     ├─ trip-progress.tsx
+│  │  │  │     │     ├─ route-map.tsx
+│  │  │  │     │     ├─ day-list.tsx
+│  │  │  │     │     ├─ documents-list.tsx
+│  │  │  │     │     └─ cancel-preview.tsx
+│  │  │  │     ├─ payments/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  └─ pay-balance-page.tsx
+│  │  │  │     │  └─ components/
+│  │  │  │     │     ├─ pay-button.tsx
+│  │  │  │     │     ├─ payment-methods.tsx
+│  │  │  │     │     ├─ saved-cards.tsx
+│  │  │  │     │     └─ points-and-wallet.tsx
+│  │  │  │     ├─ invoices/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  └─ pages/
+│  │  │  │     │     ├─ invoices-page.tsx
+│  │  │  │     │     └─ invoice-page.tsx
+│  │  │  │     ├─ trip-builder/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  ├─ trip-builder-page.tsx
+│  │  │  │     │  │  └─ custom-draft-page.tsx
+│  │  │  │     │  └─ components/
+│  │  │  │     │     ├─ builder.tsx
+│  │  │  │     │     ├─ stop-editor.tsx
+│  │  │  │     │     ├─ addon-picker.tsx
+│  │  │  │     │     └─ live-price.tsx
+│  │  │  │     ├─ deals/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  ├─ deals-page.tsx
+│  │  │  │     │  │  └─ vouchers-page.tsx
+│  │  │  │     │  └─ components/
+│  │  │  │     │     └─ deal-countdown.tsx
+│  │  │  │     ├─ loyalty/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  └─ loyalty-page.tsx
+│  │  │  │     │  └─ components/
+│  │  │  │     │     ├─ tier-card.tsx
+│  │  │  │     │     ├─ points-history.tsx
+│  │  │  │     │     └─ rewards-list.tsx
+│  │  │  │     ├─ wallet/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  └─ pages/
+│  │  │  │     │     └─ wallet-page.tsx
+│  │  │  │     ├─ reviews/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  └─ write-review-page.tsx
+│  │  │  │     │  └─ components/
+│  │  │  │     │     └─ review-form.tsx
+│  │  │  │     ├─ messages/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ hooks/
+│  │  │  │     │  │  └─ use-thread-socket.ts
+│  │  │  │     │  └─ pages/
+│  │  │  │     │     ├─ messages-page.tsx
+│  │  │  │     │     └─ thread-page.tsx
+│  │  │  │     ├─ notifications/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  └─ notifications-page.tsx
+│  │  │  │     │  └─ components/
+│  │  │  │     │     └─ notification-bell.tsx
+│  │  │  │     └─ profile/
+│  │  │  │        ├─ index.ts
+│  │  │  │        ├─ api.ts
+│  │  │  │        ├─ pages/
+│  │  │  │        │  ├─ profile-page.tsx
+│  │  │  │        │  ├─ documents-page.tsx
+│  │  │  │        │  ├─ privacy-page.tsx                       # Consent, download or delete my data
+│  │  │  │        │  └─ security-page.tsx                      # Devices, sign out of other devices
+│  │  │  │        └─ components/
+│  │  │  │           ├─ profile-form.tsx
+│  │  │  │           ├─ document-upload.tsx
+│  │  │  │           ├─ consent-toggles.tsx
+│  │  │  │           └─ devices-list.tsx
+│  │  │  └─ tests/
+│  │  │     └─ e2e/
+│  │  │        ├─ sign-in.spec.ts
+│  │  │        ├─ trips.spec.ts
+│  │  │        └─ pay-balance.spec.ts
+│  │  ├─ agent-dashboard/                                      # React + Vite, partners.tourpass.com: travel agents and affiliates
+│  │  │  ├─ package.json
+│  │  │  ├─ index.html
+│  │  │  ├─ vite.config.ts
+│  │  │  ├─ tsconfig.json
+│  │  │  ├─ eslint.config.mjs                                  # Features import each other only through index.ts
+│  │  │  ├─ vitest.config.ts
+│  │  │  ├─ playwright.config.ts
+│  │  │  ├─ .env.example
+│  │  │  ├─ src/
+│  │  │  │  ├─ main.tsx
+│  │  │  │  ├─ router.tsx                                      # Public routes (apply, track, sign-in) and signed-in routes
+│  │  │  │  ├─ core/
+│  │  │  │  │  ├─ layout/
+│  │  │  │  │  │  └─ partner-shell.tsx
+│  │  │  │  │  ├─ providers/
+│  │  │  │  │  │  └─ app-providers.tsx
+│  │  │  │  │  ├─ i18n/
+│  │  │  │  │  │  ├─ en.json
+│  │  │  │  │  │  └─ ar.json
+│  │  │  │  │  └─ lib/
+│  │  │  │  │     ├─ api.ts                                    # Agent API client (/api/v1/agent)
+│  │  │  │  │     └─ env.ts
+│  │  │  │  └─ features/                                       # Same names as backend/apps/api/src/portals/agent-dashboard/
+│  │  │  │     ├─ auth/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  └─ pages/
+│  │  │  │     │     ├─ sign-in-page.tsx
+│  │  │  │     │     ├─ two-factor-page.tsx
+│  │  │  │     │     └─ forgot-password-page.tsx
+│  │  │  │     ├─ application/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  ├─ become-partner-page.tsx
+│  │  │  │     │  │  ├─ register-page.tsx                      # Application in steps, with KYC uploads
+│  │  │  │     │  │  └─ track-application-page.tsx
+│  │  │  │     │  └─ components/
+│  │  │  │     │     ├─ application-form.tsx
+│  │  │  │     │     └─ application-status.tsx
+│  │  │  │     ├─ home/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  └─ home-page.tsx
+│  │  │  │     │  └─ components/
+│  │  │  │     │     ├─ stats-cards.tsx
+│  │  │  │     │     ├─ clicks-chart.tsx                       # Replaces AffChart
+│  │  │  │     │     └─ clicks-map.tsx                         # Replaces AffMap
+│  │  │  │     ├─ links/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  └─ links-page.tsx
+│  │  │  │     │  └─ components/
+│  │  │  │     │     └─ link-builder.tsx
+│  │  │  │     ├─ coupons/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  └─ coupons-page.tsx
+│  │  │  │     │  └─ components/
+│  │  │  │     │     └─ coupon-form.tsx
+│  │  │  │     ├─ bookings/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  └─ pages/
+│  │  │  │     │     └─ bookings-page.tsx
+│  │  │  │     ├─ commissions/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  └─ commissions-page.tsx
+│  │  │  │     │  └─ components/
+│  │  │  │     │     └─ commissions-table.tsx
+│  │  │  │     ├─ payouts/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  └─ payouts-page.tsx
+│  │  │  │     │  └─ components/
+│  │  │  │     │     ├─ payouts-table.tsx
+│  │  │  │     │     └─ payout-request-form.tsx
+│  │  │  │     ├─ notices/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  └─ pages/
+│  │  │  │     │     └─ notices-page.tsx
+│  │  │  │     ├─ messages/
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  └─ pages/
+│  │  │  │     │     └─ messages-page.tsx
+│  │  │  │     └─ profile/
+│  │  │  │        ├─ index.ts
+│  │  │  │        ├─ api.ts
+│  │  │  │        └─ pages/
+│  │  │  │           ├─ profile-page.tsx                       # Profile and payout details
+│  │  │  │           └─ security-page.tsx                      # 2FA
+│  │  │  └─ tests/
+│  │  │     └─ e2e/
+│  │  │        ├─ apply.spec.ts
+│  │  │        └─ commissions.spec.ts
+│  │  └─ admin-dashboard/                                      # React + Vite + Refine, admin.tourpass.com: staff
+│  │     ├─ package.json
+│  │     ├─ index.html
+│  │     ├─ vite.config.ts
+│  │     ├─ tsconfig.json
+│  │     ├─ eslint.config.mjs                                  # Features import each other only through index.ts
+│  │     ├─ vitest.config.ts
+│  │     ├─ playwright.config.ts
+│  │     ├─ .env.example
+│  │     ├─ public/
+│  │     │  └─ favicon.svg
+│  │     ├─ src/
+│  │     │  ├─ main.tsx
+│  │     │  ├─ App.tsx                                         # Refine with the providers
+│  │     │  ├─ routes.tsx
+│  │     │  ├─ resources.ts                                    # Collects resources.ts from every feature into the admin menu
+│  │     │  ├─ core/                                           # Admin shell shared by all features
+│  │     │  │  ├─ providers/
+│  │     │  │  │  ├─ data-provider.ts                          # Connects Refine to the admin API client: pagination, filters, sorting
+│  │     │  │  │  ├─ auth-provider.ts                          # Sign-in and 2FA
+│  │     │  │  │  ├─ access-control.ts                         # Hides what the role cannot use (the API checks again)
+│  │     │  │  │  ├─ i18n-provider.ts
+│  │     │  │  │  └─ live-provider.ts                          # Live inbox updates
+│  │     │  │  ├─ layout/
+│  │     │  │  │  ├─ admin-layout.tsx
+│  │     │  │  │  ├─ sidebar.tsx                               # Operate, Website, Money, Engage, Growth, People, System
+│  │     │  │  │  ├─ topbar.tsx
+│  │     │  │  │  └─ global-search.tsx
+│  │     │  │  ├─ components/
+│  │     │  │  │  ├─ data-table.tsx
+│  │     │  │  │  ├─ filters-bar.tsx
+│  │     │  │  │  ├─ status-badge.tsx
+│  │     │  │  │  ├─ money.tsx
+│  │     │  │  │  ├─ date-range-picker.tsx
+│  │     │  │  │  ├─ confirm-dialog.tsx
+│  │     │  │  │  ├─ translations-field.tsx                    # EN and AR side by side
+│  │     │  │  │  ├─ rich-text-editor.tsx
+│  │     │  │  │  ├─ image-uploader.tsx
+│  │     │  │  │  ├─ audit-trail.tsx
+│  │     │  │  │  └─ version-conflict-banner.tsx               # On 409 VERSION_CONFLICT
+│  │     │  │  ├─ pages/
+│  │     │  │  │  ├─ forbidden.tsx
+│  │     │  │  │  └─ not-found.tsx
+│  │     │  │  ├─ i18n/
+│  │     │  │  │  ├─ en.json
+│  │     │  │  │  └─ ar.json
+│  │     │  │  └─ lib/
+│  │     │  │     ├─ api.ts                                    # Admin API client (/api/v1/admin)
+│  │     │  │     └─ env.ts
+│  │     │  └─ features/                                       # Same names as backend/apps/api/src/portals/admin-dashboard/
+│  │     │     ├─ auth/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  └─ pages/
+│  │     │     │     ├─ sign-in.tsx
+│  │     │     │     ├─ two-factor.tsx
+│  │     │     │     ├─ accept-invite.tsx
+│  │     │     │     ├─ reset-password.tsx
+│  │     │     │     └─ my-account.tsx
+│  │     │     ├─ overview/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts                              # Menu placement and permission
+│  │     │     │  ├─ api.ts
+│  │     │     │  ├─ pages/
+│  │     │     │  │  └─ overview.tsx                           # First page in the admin
+│  │     │     │  └─ widgets/
+│  │     │     │     ├─ todays-departures.tsx
+│  │     │     │     ├─ revenue-card.tsx
+│  │     │     │     ├─ balances-due.tsx
+│  │     │     │     ├─ waitlist-card.tsx
+│  │     │     │     ├─ unread-inbox.tsx
+│  │     │     │     └─ alerts.tsx
+│  │     │     ├─ bookings/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  ├─ pages/
+│  │     │     │  │  ├─ bookings-list.tsx                      # Filters: status, payment, programme, date, channel, agent + CSV
+│  │     │     │  │  ├─ booking-show.tsx
+│  │     │     │  │  └─ booking-create.tsx                     # Booking taken by phone or WhatsApp
+│  │     │     │  ├─ components/
+│  │     │     │  │  ├─ booking-summary.tsx
+│  │     │     │  │  ├─ travellers-panel.tsx
+│  │     │     │  │  ├─ addons-panel.tsx
+│  │     │     │  │  ├─ payments-panel.tsx
+│  │     │     │  │  ├─ timeline-panel.tsx
+│  │     │     │  │  └─ notes-panel.tsx
+│  │     │     │  └─ actions/
+│  │     │     │     ├─ cancel.tsx
+│  │     │     │     ├─ change-date.tsx
+│  │     │     │     ├─ assign-guide.tsx
+│  │     │     │     └─ resend-confirmation.tsx
+│  │     │     ├─ programmes/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  ├─ pages/
+│  │     │     │  │  ├─ programmes-list.tsx
+│  │     │     │  │  ├─ programme-wizard.tsx
+│  │     │     │  │  └─ programme-editor.tsx                   # Tabs, publish checklist, save, publish, schedule
+│  │     │     │  ├─ editor-tabs/
+│  │     │     │  │  ├─ basics.tsx
+│  │     │     │  │  ├─ content.tsx
+│  │     │     │  │  ├─ day-by-day.tsx
+│  │     │     │  │  ├─ photos.tsx
+│  │     │     │  │  ├─ departures-seats.tsx
+│  │     │     │  │  ├─ price-deal.tsx
+│  │     │     │  │  ├─ add-ons.tsx
+│  │     │     │  │  ├─ route.tsx
+│  │     │     │  │  ├─ policies-info.tsx                      # Meeting point, guide, languages, level, FAQ and cancellation
+│  │     │     │  │  ├─ seo.tsx
+│  │     │     │  │  ├─ translations.tsx
+│  │     │     │  │  ├─ agents.tsx
+│  │     │     │  │  └─ history.tsx
+│  │     │     │  └─ components/
+│  │     │     │     ├─ publish-checklist.tsx
+│  │     │     │     ├─ schedule-dialog.tsx
+│  │     │     │     ├─ day-editor.tsx
+│  │     │     │     ├─ revision-diff.tsx
+│  │     │     │     ├─ pricing-rules-form.tsx
+│  │     │     │     ├─ quote-preview.tsx                      # Try the price before saving
+│  │     │     │     └─ waitlist-panel.tsx
+│  │     │     ├─ deals-vouchers/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  └─ pages/
+│  │     │     │     ├─ deals-list.tsx
+│  │     │     │     ├─ deal-edit.tsx
+│  │     │     │     ├─ vouchers-list.tsx
+│  │     │     │     ├─ voucher-create.tsx
+│  │     │     │     └─ voucher-edit.tsx
+│  │     │     ├─ customers/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  ├─ pages/
+│  │     │     │  │  ├─ customers-list.tsx
+│  │     │     │  │  └─ customer-show.tsx
+│  │     │     │  └─ components/
+│  │     │     │     ├─ profile-panel.tsx
+│  │     │     │     ├─ bookings-panel.tsx
+│  │     │     │     ├─ money-panel.tsx
+│  │     │     │     ├─ documents-panel.tsx
+│  │     │     │     ├─ consent-panel.tsx
+│  │     │     │     ├─ block-dialog.tsx
+│  │     │     │     └─ merge-dialog.tsx
+│  │     │     ├─ places/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  └─ pages/
+│  │     │     │     ├─ cities-list.tsx
+│  │     │     │     ├─ city-edit.tsx
+│  │     │     │     ├─ places-list.tsx
+│  │     │     │     ├─ place-edit.tsx
+│  │     │     │     ├─ places-map.tsx
+│  │     │     │     ├─ guides-list.tsx
+│  │     │     │     ├─ guide-edit.tsx
+│  │     │     │     ├─ addons-list.tsx
+│  │     │     │     └─ addon-edit.tsx
+│  │     │     ├─ payments/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  ├─ pages/
+│  │     │     │  │  ├─ payments-list.tsx
+│  │     │     │  │  ├─ payment-show.tsx
+│  │     │     │  │  ├─ refunds-list.tsx
+│  │     │     │  │  └─ exchange-rates.tsx
+│  │     │     │  └─ components/
+│  │     │     │     ├─ record-payment-dialog.tsx
+│  │     │     │     └─ refund-dialog.tsx
+│  │     │     ├─ invoices/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  └─ pages/
+│  │     │     │     ├─ invoices-list.tsx
+│  │     │     │     └─ invoice-show.tsx
+│  │     │     ├─ reports/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  └─ pages/
+│  │     │     │     ├─ sales.tsx
+│  │     │     │     ├─ profitability.tsx
+│  │     │     │     ├─ add-ons.tsx
+│  │     │     │     ├─ agents.tsx
+│  │     │     │     ├─ discounts.tsx
+│  │     │     │     └─ expenses.tsx
+│  │     │     ├─ reviews/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  ├─ pages/
+│  │     │     │  │  └─ reviews-list.tsx                       # Reply, hide and feature
+│  │     │     │  └─ components/
+│  │     │     │     └─ reply-dialog.tsx
+│  │     │     ├─ inbox/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  ├─ pages/
+│  │     │     │  │  ├─ inbox.tsx
+│  │     │     │  │  └─ thread.tsx
+│  │     │     │  └─ components/
+│  │     │     │     ├─ thread-list.tsx
+│  │     │     │     ├─ thread-view.tsx
+│  │     │     │     ├─ reply-box.tsx
+│  │     │     │     └─ assign-menu.tsx
+│  │     │     ├─ ai-chats/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  └─ pages/
+│  │     │     │     ├─ ai-chats-list.tsx
+│  │     │     │     ├─ ai-chat-show.tsx
+│  │     │     │     ├─ ai-builder.tsx                         # Drafts a programme with AI
+│  │     │     │     └─ ai-settings.tsx
+│  │     │     ├─ broadcasts/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  ├─ pages/
+│  │     │     │  │  ├─ broadcasts-list.tsx
+│  │     │     │  │  └─ broadcast-create.tsx
+│  │     │     │  └─ components/
+│  │     │     │     └─ audience-builder.tsx
+│  │     │     ├─ loyalty/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  └─ pages/
+│  │     │     │     ├─ tiers.tsx
+│  │     │     │     ├─ rewards.tsx
+│  │     │     │     └─ points-adjust.tsx
+│  │     │     ├─ visitors/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  ├─ pages/
+│  │     │     │  │  ├─ visitors-overview.tsx
+│  │     │     │  │  ├─ live-visitors.tsx
+│  │     │     │  │  └─ sessions.tsx
+│  │     │     │  └─ components/
+│  │     │     │     ├─ funnel-chart.tsx
+│  │     │     │     └─ sources-table.tsx
+│  │     │     ├─ campaigns/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  └─ pages/
+│  │     │     │     ├─ campaigns-list.tsx
+│  │     │     │     ├─ campaign-show.tsx
+│  │     │     │     ├─ ad-spend.tsx
+│  │     │     │     └─ subscribers.tsx
+│  │     │     ├─ whatsapp/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  ├─ pages/
+│  │     │     │  │  ├─ connection.tsx
+│  │     │     │  │  ├─ templates-list.tsx
+│  │     │     │  │  ├─ template-edit.tsx
+│  │     │     │  │  ├─ campaigns-list.tsx
+│  │     │     │  │  └─ campaign-create.tsx
+│  │     │     │  └─ components/
+│  │     │     │     └─ template-preview.tsx
+│  │     │     ├─ agents/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  ├─ pages/
+│  │     │     │  │  ├─ applications-list.tsx
+│  │     │     │  │  ├─ application-review.tsx
+│  │     │     │  │  ├─ agents-list.tsx
+│  │     │     │  │  ├─ agent-show.tsx
+│  │     │     │  │  ├─ commissions-list.tsx
+│  │     │     │  │  ├─ payout-requests.tsx
+│  │     │     │  │  ├─ payout-batches.tsx
+│  │     │     │  │  ├─ fraud-flags.tsx
+│  │     │     │  │  ├─ notices-list.tsx
+│  │     │     │  │  ├─ notice-create.tsx
+│  │     │     │  │  └─ programme-rules.tsx                    # Commission rates, referral window and payout rule
+│  │     │     │  └─ components/
+│  │     │     │     ├─ agent-stats.tsx
+│  │     │     │     ├─ commission-adjust-dialog.tsx
+│  │     │     │     └─ batch-export-dialog.tsx
+│  │     │     ├─ team/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  └─ pages/
+│  │     │     │     ├─ staff-list.tsx
+│  │     │     │     ├─ staff-invite.tsx
+│  │     │     │     ├─ staff-edit.tsx
+│  │     │     │     ├─ roles-list.tsx
+│  │     │     │     └─ role-permissions.tsx
+│  │     │     ├─ settings/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  └─ pages/
+│  │     │     │     ├─ company.tsx
+│  │     │     │     ├─ booking-payments.tsx                   # Deposit, due days, resident price and payment methods
+│  │     │     │     ├─ languages.tsx
+│  │     │     │     └─ feature-switches.tsx
+│  │     │     ├─ content/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  ├─ pages/
+│  │     │     │  │  ├─ website-pages.tsx                      # Home section order and pages
+│  │     │     │  │  ├─ texts.tsx                              # Booking, payment and app texts
+│  │     │     │  │  ├─ journal-list.tsx
+│  │     │     │  │  └─ post-edit.tsx
+│  │     │     │  └─ components/
+│  │     │     │     ├─ home-layout-editor.tsx
+│  │     │     │     └─ page-editor.tsx
+│  │     │     ├─ media/
+│  │     │     │  ├─ index.ts
+│  │     │     │  ├─ resources.ts
+│  │     │     │  ├─ api.ts
+│  │     │     │  ├─ pages/
+│  │     │     │  │  └─ media-library.tsx
+│  │     │     │  └─ components/
+│  │     │     │     └─ media-picker.tsx
+│  │     │     └─ audit-log/
+│  │     │        ├─ index.ts
+│  │     │        ├─ resources.ts
+│  │     │        ├─ api.ts
+│  │     │        └─ pages/
+│  │     │           └─ audit-log.tsx
+│  │     └─ tests/
+│  │        └─ e2e/
+│  │           ├─ sign-in.spec.ts
+│  │           ├─ programme-editor.spec.ts
+│  │           ├─ bookings.spec.ts
+│  │           └─ permissions.spec.ts
+│  └─ packages/                                                # Frontend packages only
+│     ├─ api-client/
+│     │  ├─ package.json
+│     │  ├─ orval.config.ts                                    # One client per portal from backend/apps/api/openapi/*.json
+│     │  └─ src/
+│     │     ├─ index.ts
+│     │     ├─ http.ts                                         # fetch with credentials, errors turned into ApiError
+│     │     ├─ errors.ts                                       # Error code -> translation key
+│     │     └─ generated/                                      # Generated automatically, never edited by hand; each app imports only its own portal
+│     │        ├─ website/
+│     │        │  ├─ endpoints.ts
+│     │        │  ├─ models.ts
+│     │        │  └─ zod.ts
+│     │        ├─ client/
+│     │        │  ├─ endpoints.ts
+│     │        │  ├─ models.ts
+│     │        │  └─ zod.ts
+│     │        ├─ agent/
+│     │        │  ├─ endpoints.ts
+│     │        │  ├─ models.ts
+│     │        │  └─ zod.ts
+│     │        └─ admin/
+│     │           ├─ endpoints.ts
+│     │           ├─ models.ts
+│     │           └─ zod.ts
+│     ├─ shared/                                               # Code shared by web and admin, no UI components
+│     │  ├─ package.json
+│     │  ├─ tsconfig.json
+│     │  ├─ src/
+│     │  │  ├─ index.ts
+│     │  │  ├─ i18n/
+│     │  │  │  ├─ locales.ts                                   # en and ar, and each language's direction
+│     │  │  │  ├─ localized.ts                                 # Picks the text from { en, ar } with a fallback
+│     │  │  │  └─ plural.ts
+│     │  │  ├─ format/
+│     │  │  │  ├─ money.ts +spec                               # Minor units to display text, e.g. $1,250 or EGP 1,250 (Arabic digits in AR)
+│     │  │  │  ├─ date.ts +spec                                # Cairo time and Arabic digits
+│     │  │  │  ├─ number.ts +spec
+│     │  │  │  └─ phone.ts +spec
+│     │  │  ├─ hooks/
+│     │  │  │  ├─ use-debounce.ts
+│     │  │  │  ├─ use-media-query.ts
+│     │  │  │  ├─ use-countdown.ts                             # Countdown for deals
+│     │  │  │  ├─ use-url-state.ts                             # Keeps filters in the page URL
+│     │  │  │  └─ use-local-storage.ts
+│     │  │  ├─ utils/
+│     │  │  │  └─ invariant.ts
+│     │  │  └─ types/
+│     │  │     └─ index.ts
+│     │  └─ messages/
+│     │     ├─ common.en.json
+│     │     └─ common.ar.json
+│     ├─ ui/
+│     │  ├─ package.json
+│     │  └─ src/
+│     │     ├─ index.ts
+│     │     ├─ lib/
+│     │     │  └─ cn.ts
+│     │     ├─ styles/
+│     │     │  └─ tokens.css
+│     │     └─ components/
+│     │        ├─ button.tsx
+│     │        ├─ input.tsx
+│     │        ├─ select.tsx                                   # Replaces TpSelect
+│     │        ├─ pager.tsx                                    # Replaces TpPager
+│     │        ├─ table.tsx
+│     │        ├─ card.tsx
+│     │        ├─ chip.tsx
+│     │        ├─ badge.tsx
+│     │        ├─ dialog.tsx
+│     │        ├─ sheet.tsx
+│     │        ├─ tabs.tsx
+│     │        ├─ toast.tsx
+│     │        ├─ tooltip.tsx
+│     │        ├─ skeleton.tsx
+│     │        ├─ empty-state.tsx
+│     │        ├─ date-picker.tsx
+│     │        ├─ counter.tsx                                  # Traveller counter
+│     │        └─ rating-stars.tsx
+│     └─ config/
+│        ├─ package.json
+│        ├─ eslint/
+│        │  ├─ base.mjs
+│        │  ├─ next.mjs
+│        │  └─ react.mjs
+│        ├─ tsconfig/
+│        │  ├─ base.json
+│        │  ├─ nextjs.json
+│        │  └─ vite.json
+│        └─ prettier/
+│           └─ index.mjs
+├─ infra/
+│  ├─ docker/
+│  │  ├─ api.Dockerfile                                        # One image that runs as api or worker
+│  │  ├─ website.Dockerfile
+│  │  └─ dashboard.Dockerfile                                  # Builds one dashboard (client, agent or admin) as static files served by Caddy
+│  ├─ compose/
+│  │  ├─ compose.dev.yml                                       # Postgres, MinIO and Mailpit for development
+│  │  ├─ compose.prod.yml                                      # caddy (serves the three dashboards), website, api, worker and postgres
+│  │  ├─ .env.staging.example
+│  │  └─ .env.production.example
+│  ├─ caddy/
+│  │  └─ Caddyfile                                             # HTTPS and the domains tourpass.com, app., partners., admin. and api.
+│  ├─ backup/
+│  │  ├─ backup.sh                                             # Daily pg_dump to external storage
+│  │  ├─ restore.sh
+│  │  └─ README.md                                             # Restore test every month
+│  └─ scripts/
+│     ├─ deploy.sh
+│     ├─ rollback.sh
+│     └─ healthcheck.sh
+├─ docs/
+│  ├─ backlog/                                                 # Initial Jira backlog; Jira is the source of truth after import
+│  │  ├─ source.mjs                                            # Versions, epics, acceptance criteria, tasks and sub-task rules
+│  │  ├─ build.mjs                                             # Builds backlog.json and BACKLOG.md; checks every use case is in exactly one epic
+│  │  ├─ backlog.json                                          # What is pushed to Jira (368 issues)
+│  │  └─ BACKLOG.md                                            # Readable backlog by version and epic
+│  ├─ ARCHITECTURE.md
+│  ├─ CLEAN-CODE.md
+│  ├─ DATA-MODEL.md                                            # Exists
+│  ├─ DECISIONS.md
+│  ├─ INFRASTRUCTURE.md                                        # Stack, infrastructure, quality attributes, database properties and this tree
+│  ├─ PLAN.md                                                  # Exists; to be rewritten for the MVP
+│  ├─ SCREENS.md                                               # Exists
+│  ├─ SDLC.md                                                  # Scrum, Jira hierarchy, Definition of Ready and Done, testing, Git and Jira
+│  ├─ SRS.md
+│  ├─ diagrams/                                                # Generated from tools/model.mjs; do not edit mermaid/, plantuml/ or drawio/ by hand
+│  │  ├─ README.md                                             # Index of all diagrams, how to view and regenerate them
+│  │  ├─ USE-CASES.md                                          # Use-case catalogue and the staff access matrix
+│  │  ├─ tools/
+│  │  │  ├─ model.mjs                                          # Single source for every diagram
+│  │  │  ├─ generate.mjs                                       # Writes the Mermaid, PlantUML and draw.io files from model.mjs
+│  │  │  ├─ build-page.mjs                                     # Builds the one-page HTML view of all diagrams (the claude.ai artifact page)
+│  │  │  └─ page-template.html                                 # Styles for that page
+│  │  ├─ mermaid/
+│  │  │  ├─ context.md
+│  │  │  ├─ erd-agents.md
+│  │  │  ├─ erd-availability.md
+│  │  │  ├─ erd-booking.md
+│  │  │  ├─ erd-catalog.md
+│  │  │  ├─ erd-engagement.md
+│  │  │  ├─ erd-full.md
+│  │  │  ├─ erd-marketing.md
+│  │  │  ├─ erd-overview.md
+│  │  │  ├─ erd-payments.md
+│  │  │  ├─ erd-system.md
+│  │  │  ├─ sequence-agent.md
+│  │  │  ├─ sequence-ai-planner.md
+│  │  │  ├─ sequence-balance-reminder.md
+│  │  │  ├─ sequence-booking-deposit.md
+│  │  │  ├─ sequence-cancel-waitlist.md
+│  │  │  ├─ sequence-customer-sign-in.md
+│  │  │  ├─ sequence-hold-expiry.md
+│  │  │  ├─ sequence-phone-booking.md
+│  │  │  ├─ sequence-publish-programme.md
+│  │  │  ├─ sequence-staff-sign-in.md
+│  │  │  ├─ sequence-whatsapp-campaign.md
+│  │  │  ├─ use-case-admin-growth.md
+│  │  │  ├─ use-case-admin-operations.md
+│  │  │  ├─ use-case-agent-dashboard.md
+│  │  │  ├─ use-case-automated-jobs.md
+│  │  │  ├─ use-case-client-dashboard.md
+│  │  │  ├─ use-case-overview.md
+│  │  │  ├─ use-case-website-booking.md
+│  │  │  └─ use-case-website.md
+│  │  ├─ plantuml/
+│  │  │  ├─ context.puml
+│  │  │  ├─ erd-agents.puml
+│  │  │  ├─ erd-availability.puml
+│  │  │  ├─ erd-booking.puml
+│  │  │  ├─ erd-catalog.puml
+│  │  │  ├─ erd-engagement.puml
+│  │  │  ├─ erd-full.puml
+│  │  │  ├─ erd-marketing.puml
+│  │  │  ├─ erd-overview.puml
+│  │  │  ├─ erd-payments.puml
+│  │  │  ├─ erd-system.puml
+│  │  │  ├─ sequence-agent.puml
+│  │  │  ├─ sequence-ai-planner.puml
+│  │  │  ├─ sequence-balance-reminder.puml
+│  │  │  ├─ sequence-booking-deposit.puml
+│  │  │  ├─ sequence-cancel-waitlist.puml
+│  │  │  ├─ sequence-customer-sign-in.puml
+│  │  │  ├─ sequence-hold-expiry.puml
+│  │  │  ├─ sequence-phone-booking.puml
+│  │  │  ├─ sequence-publish-programme.puml
+│  │  │  ├─ sequence-staff-sign-in.puml
+│  │  │  ├─ sequence-whatsapp-campaign.puml
+│  │  │  ├─ use-case-admin-growth.puml
+│  │  │  ├─ use-case-admin-operations.puml
+│  │  │  ├─ use-case-agent-dashboard.puml
+│  │  │  ├─ use-case-automated-jobs.puml
+│  │  │  ├─ use-case-client-dashboard.puml
+│  │  │  ├─ use-case-overview.puml
+│  │  │  ├─ use-case-website-booking.puml
+│  │  │  └─ use-case-website.puml
+│  │  └─ drawio/
+│  │     └─ tourpass.drawio                                    # One page per diagram (30 pages)
+│  ├─ runbooks/
+│  │  ├─ deploy.md
+│  │  ├─ rollback.md
+│  │  ├─ backup-restore.md
+│  │  ├─ incident.md
+│  │  └─ rotate-secrets.md
+│  └─ structure/                                               # Source of the file tree in INFRASTRUCTURE.md section 7
+│     ├─ structure.txt                                         # The tree: two spaces per level, "# note", "+spec", "@feature"
+│     ├─ render.mjs                                            # Checks structure.txt and rewrites the appendix tree and file count
+│     └─ page/
+│        └─ index.html                                         # Searchable page of every path (claude.ai artifact); publish with structure.txt beside it
+├─ design/                                                     # The current prototype (81 files): reference only, never deployed
+├─ seed/
+│  ├─ seed-db.json                                             # Exists
+│  └─ seed-catalog.json                                        # Exists
+├─ .github/
+│  ├─ workflows/
+│  │  ├─ backend-ci.yml                                        # Runs only when backend/ changes: lint, tests with Postgres, build
+│  │  ├─ frontend-ci.yml                                       # Runs only when frontend/ changes: lint, typecheck, tests, build for the four apps
+│  │  ├─ contract-check.yml                                    # Regenerates every portal client from openapi/*.json and fails if a frontend app is out of date
+│  │  ├─ deploy-staging.yml                                    # Auto-deploys to staging on merge to main
+│  │  └─ release.yml                                           # On a tag such as v1.4.0: builds images and deploys production
+│  ├─ CODEOWNERS                                               # Who reviews backend/ and who reviews frontend/
+│  ├─ pull_request_template.md
+│  └─ dependabot.yml
+├─ .husky/
+│  ├─ pre-commit                                               # lint-staged
+│  └─ commit-msg                                               # commitlint
+├─ .vscode/
+│  ├─ extensions.json                                          # Mermaid, PlantUML, draw.io, ESLint and Prisma
+│  └─ settings.json
+├─ .editorconfig
+├─ .gitignore
+├─ .nvmrc                                                      # The one Node version
+├─ package.json                                                # Repo tooling only: husky, commitlint and release-please, no app code
+├─ commitlint.config.cjs
+├─ release-please-config.json
+├─ .release-please-manifest.json                               # The single platform version number
+├─ CHANGELOG.md                                                # Generated from commit messages
+├─ CLAUDE.md                                                   # Exists
+└─ README.md                                                   # Exists
+```

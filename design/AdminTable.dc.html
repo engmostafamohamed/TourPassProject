@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div data-tp-table="1" style="scroll-margin-top:96px">
+<sc-if value="{{ stacked }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid">
+  <sc-for list="{{ cards }}" as="cd" hint-placeholder-count="3">
+    <div onClick="{{ cd.open }}" style="display:grid;gap:9px;padding:14px 16px;border-bottom:1px solid var(--line);background:{{ cd.bg }};cursor:{{ cd.cursor }}">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+        <span style="flex:1;min-width:0">
+          <span style="display:flex;align-items:center;gap:7px;min-width:0"><span style="font-size:14.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ cd.title }}</span><sc-if value="{{ cd.hasTag }}" hint-placeholder-val="{{ false }}"><span style="flex-shrink:0;padding:2px 8px;border-radius:20px;background:{{ cd.tagBg }};font-size:10px;font-weight:800;color:{{ cd.tagFg }}">{{ cd.tag }}</span></sc-if></span>
+          <sc-if value="{{ cd.hasSub }}" hint-placeholder-val="{{ false }}"><span style="display:block;margin-top:2px;font-size:12px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ cd.sub }}</span></sc-if>
+        </span>
+        <sc-if value="{{ cd.hasPill }}" hint-placeholder-val="{{ false }}"><span style="flex-shrink:0;display:grid;justify-items:end;gap:3px;max-width:52%"><span style="padding:4px 11px;border-radius:20px;background:{{ cd.pillBg }};font-size:12px;font-weight:800;color:{{ cd.pillFg }};white-space:nowrap">{{ cd.pill }}</span><sc-if value="{{ cd.hasPillSub }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;line-height:1.35;color:var(--muted2);text-align:end">{{ cd.pillSub }}</span></sc-if></span></sc-if>
+      </div>
+      <sc-for list="{{ cd.lines }}" as="ln" hint-placeholder-count="3">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:14px;font-size:13px">
+          <span style="flex-shrink:0;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2)">{{ ln.label }}</span>
+          <span style="min-width:0;text-align:end"><span dir="{{ ln.dir }}" style="display:block;font-weight:{{ ln.weight }};font-variant-numeric:tabular-nums;font-family:{{ ln.font }};overflow-wrap:anywhere">{{ ln.text }}</span><sc-if value="{{ ln.hasSub }}" hint-placeholder-val="{{ false }}"><span style="display:block;margin-top:1px;font-size:11.5px;color:var(--muted2);overflow-wrap:anywhere">{{ ln.sub }}</span></sc-if></span>
+        </div>
+      </sc-for>
+      <sc-if value="{{ cd.hasActs }}" hint-placeholder-val="{{ false }}">
+        <span style="display:flex;flex-wrap:wrap;gap:6px;padding-top:2px">
+          <sc-for list="{{ cd.acts }}" as="ac" hint-placeholder-count="2">
+            <button type="button" onClick="{{ ac.act }}" style="padding:8px 13px;border:1px solid {{ ac.bd }};background:{{ ac.bg }};font-size:12.5px;font-weight:800;color:{{ ac.fg }};cursor:pointer;white-space:nowrap">{{ ac.label }}</button>
+          </sc-for>
+        </span>
+      </sc-if>
+    </div>
+  </sc-for>
+  <sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
+    <p style="margin:0;padding:38px 20px;font-size:14px;color:var(--muted);text-align:center">{{ empty }}</p>
+  </sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+<div style="width:100%;overflow-x:auto">
+  <div style="min-width:{{ minW }}">
+    <div style="display:grid;grid-template-columns:{{ grid }};background:var(--bg-soft);border-bottom:1px solid var(--line)">
+      <sc-for list="{{ cols }}" as="c" hint-placeholder-count="6">
+        <div style="padding:12px 16px;text-align:{{ c.align }};font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted2);white-space:nowrap">{{ c.label }}</div>
+      </sc-for>
+    </div>
+    <sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
+      <div onClick="{{ r.open }}" style="display:grid;grid-template-columns:{{ grid }};align-items:center;border-bottom:1px solid var(--line);background:{{ r.bg }};cursor:{{ r.cursor }};transition:background .15s ease" style-hover="background:var(--bg-soft)">
+        <sc-for list="{{ r.cells }}" as="x" hint-placeholder-count="6">
+          <div style="min-width:0;padding:12px 16px;text-align:{{ x.align }};font-size:14px;line-height:1.35">
+            <sc-if value="{{ x.isText }}" hint-placeholder-val="{{ true }}">
+              <span style="display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.text }}</span>
+              <sc-if value="{{ x.hasSub }}" hint-placeholder-val="{{ false }}"><span style="display:block;margin-top:3px;font-size:12px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.sub }}</span></sc-if>
+            </sc-if>
+            <sc-if value="{{ x.isStrong }}" hint-placeholder-val="{{ false }}">
+              <span style="display:flex;align-items:center;gap:7px;min-width:0">
+                <span style="font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.text }}</span>
+                <sc-if value="{{ x.hasTag }}" hint-placeholder-val="{{ false }}"><span style="flex-shrink:0;padding:2px 8px;border-radius:20px;background:{{ x.tagBg }};font-size:10px;font-weight:800;color:{{ x.tagFg }}">{{ x.tag }}</span></sc-if>
+              </span>
+              <sc-if value="{{ x.hasSub }}" hint-placeholder-val="{{ false }}"><span style="display:block;margin-top:3px;font-size:12px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.sub }}</span></sc-if>
+            </sc-if>
+            <sc-if value="{{ x.isPerson }}" hint-placeholder-val="{{ false }}">
+              <span style="display:flex;align-items:center;gap:11px;min-width:0">
+                <span style="flex-shrink:0;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:{{ x.avBg }};font-size:13px;font-weight:800;color:{{ x.avFg }}">{{ x.initial }}</span>
+                <span style="min-width:0">
+                  <span style="display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.text }}</span>
+                  <sc-if value="{{ x.hasSub }}" hint-placeholder-val="{{ false }}"><span style="display:block;margin-top:2px;font-size:12px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.sub }}</span></sc-if>
+                </span>
+              </span>
+            </sc-if>
+            <sc-if value="{{ x.isPill }}" hint-placeholder-val="{{ false }}">
+              <span style="display:inline-block;padding:4px 11px;border-radius:20px;background:{{ x.bg }};font-size:12px;font-weight:800;color:{{ x.fg }};white-space:nowrap">{{ x.text }}</span>
+              <sc-if value="{{ x.hasSub }}" hint-placeholder-val="{{ false }}"><span style="display:block;margin-top:4px;font-size:11px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.sub }}</span></sc-if>
+            </sc-if>
+            <sc-if value="{{ x.isNum }}" hint-placeholder-val="{{ false }}">
+              <span dir="ltr" style="display:block;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap">{{ x.text }}</span>
+              <sc-if value="{{ x.hasSub }}" hint-placeholder-val="{{ false }}"><span style="display:block;margin-top:3px;font-size:12px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.sub }}</span></sc-if>
+            </sc-if>
+            <sc-if value="{{ x.isMono }}" hint-placeholder-val="{{ false }}">
+              <span dir="ltr" style="display:inline-block;padding:3px 8px;border-radius:6px;background:var(--bg);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;font-weight:700;letter-spacing:.04em;white-space:nowrap">{{ x.text }}</span>
+              <sc-if value="{{ x.hasSub }}" hint-placeholder-val="{{ false }}"><span style="display:block;margin-top:4px;font-size:12px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.sub }}</span></sc-if>
+            </sc-if>
+            <sc-if value="{{ x.isStars }}" hint-placeholder-val="{{ false }}">
+              <span style="display:inline-flex;align-items:center;gap:6px">
+                <span style="display:inline-flex;gap:1px" aria-hidden="true"><sc-for list="{{ x.stars }}" as="st" hint-placeholder-count="5"><svg width="13" height="13" viewBox="0 0 24 24" fill="{{ st }}"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg></sc-for></span>
+                <span style="font-weight:800">{{ x.text }}</span>
+              </span>
+            </sc-if>
+            <sc-if value="{{ x.isBar }}" hint-placeholder-val="{{ false }}">
+              <span style="display:block;font-size:12px;font-weight:700;color:var(--muted)">{{ x.text }}</span>
+              <span style="display:block;margin-top:6px;height:6px;border-radius:3px;background:var(--bg);overflow:hidden"><span style="display:block;height:6px;border-radius:3px;width:{{ x.pct }};background:{{ x.barFg }}"></span></span>
+            </sc-if>
+            <sc-if value="{{ x.isActions }}" hint-placeholder-val="{{ false }}">
+              <span style="display:flex;flex-wrap:wrap;gap:6px;justify-content:{{ x.just }}">
+                <sc-for list="{{ x.acts }}" as="ac" hint-placeholder-count="2">
+                  <button type="button" onClick="{{ ac.act }}" style="padding:7px 12px;border:1px solid {{ ac.bd }};background:{{ ac.bg }};font-size:12px;font-weight:800;color:{{ ac.fg }};cursor:pointer;white-space:nowrap" style-hover="border-color:var(--brand)">{{ ac.label }}</button>
+                </sc-for>
+              </span>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-for>
+    <sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
+      <p style="margin:0;padding:38px 20px;font-size:14px;color:var(--muted);text-align:center">{{ empty }}</p>
+    </sc-if>
+  </div>
+</div>
+</sc-if>
+<sc-if value="{{ paged }}" hint-placeholder-val="{{ false }}"><dc-import name="TpPager" total="{{ pg.total }}" page="{{ pg.page }}" size="{{ pg.size }}" sizes="{{ pg.sizes }}" on-page="{{ pg.onPage }}" on-size="{{ pg.onSize }}" hint-size="100%,58px"></dc-import></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:900,&quot;height&quot;:360},&quot;cols&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{label:string,align?:string}[]&quot;},&quot;rows&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{open?:Function,bg?:string,cells:object[]}[]&quot;},&quot;grid&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;minW&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;0&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;empty&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Nothing here yet.&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;stack&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;boolean&quot;}}">
+// Kinds a cell can take; each row cell names one with `k`.
+const KINDS = ['text', 'strong', 'person', 'pill', 'num', 'mono', 'stars', 'bar', 'actions'];
+
+class Component extends DCLogic {
+  // The page shown, and the list it belongs to: when the list changes (a filter, a sort),
+  // the table starts again from its first page.
+  state = { page: 0, at: '', size: 0 };
+  renderVals() {
+    const all = this.props.rows || [];
+    const sizes = Array.isArray(this.props.sizes) && this.props.sizes.length ? this.props.sizes.map(Number) : [10, 25, 50];
+    const off = this.props.paged === false;
+    const size = this.state.size || Number(this.props.pageSize) || sizes[0];
+    const c0 = all[0] && all[0].cells && all[0].cells[0];
+    const key = this.props.resetKey !== undefined && this.props.resetKey !== null ? String(this.props.resetKey) : all.length + '|' + String((c0 && c0.text) || '');
+    const pages = Math.max(1, Math.ceil(all.length / size));
+    const page = off ? 0 : Math.min(this.state.at === key ? this.state.page : 0, pages - 1);
+    const rows = off ? all : all.slice(page * size, page * size + size);
+    // back to the top of the table when the page changes below the fold
+    const toTop = (e) => setTimeout(() => {
+      const el = e && e.currentTarget && e.currentTarget.closest ? e.currentTarget.closest('[data-tp-table]') : null;
+      if (el && el.getBoundingClientRect().top < 72 && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 30);
+    const pg = { total: all.length, page: page, size: size, sizes: sizes,
+      onPage: (n, e) => { this.setState({ page: n, at: key }); toTop(e); },
+      onSize: (n) => this.setState({ size: n, page: 0, at: key }) };
+    const cols = (this.props.cols || []).map((c) => Object.assign({ align: 'start', label: '' }, c));
+    const mapped = rows.map((r) => ({
+      open: r.open || null,
+      bg: r.bg || 'transparent',
+      cursor: r.open ? 'pointer' : 'default',
+      cells: (r.cells || []).map((c) => {
+        const o = {
+          text: '', sub: '', tag: '', align: c.k === 'num' ? 'end' : 'start',
+          bg: 'var(--bg)', fg: 'var(--text)', initial: '', avBg: 'var(--brand-soft)', avFg: 'var(--brand)',
+          tagBg: 'var(--brand-soft)', tagFg: 'var(--brand)', stars: [], acts: [], pct: '0%', barFg: 'var(--brand)', just: 'flex-end'
+        };
+        KINDS.forEach((k) => { o['is' + k.charAt(0).toUpperCase() + k.slice(1)] = c.k === k; });
+        Object.assign(o, c);
+        o.hasSub = !!o.sub;
+        o.hasTag = !!o.tag;
+        o.acts = (o.acts || []).map((a) => Object.assign({ bg: 'var(--card)', fg: 'var(--text)', bd: 'var(--line)' }, a));
+        return o;
+      })
+    }));
+    // Phones (or stack={true}): one card per row instead of a table you scroll sideways.
+    const narrow = typeof window !== 'undefined' && window.innerWidth < 700;
+    const stacked = this.props.stack === undefined || this.props.stack === null ? narrow : !!this.props.stack;
+    const cards = !stacked ? [] : mapped.map((r) => {
+      // a leading rank number ("#") rides along with the name instead of being the card's title
+      const cells = r.cells, rank = cells.length > 1 && cells[0].isNum && (cells[1].isPerson || cells[1].isStrong || cells[1].isText);
+      const hi = rank ? 1 : 0, head0 = cells[hi] || { text: '', sub: '' };
+      const head = rank ? Object.assign({}, head0, { text: cells[0].text + '. ' + head0.text }) : head0;
+      const pill = cells.filter((c, i) => i > 0 && c.isPill)[0] || null;
+      const acts = cells.filter((c) => c.isActions).reduce((a, c) => a.concat(c.acts || []), []);
+      const lines = [];
+      cells.forEach((c, i) => {
+        if (i <= hi || c === pill || c.isActions) return;
+        const label = (cols[i] && cols[i].label) || '';
+        let text = c.text;
+        if (c.isStars) text = c.text + ' ★';
+        if (text === '' && !c.sub) return;
+        lines.push({ label: label, text: text, sub: c.sub || '', hasSub: !!c.sub, dir: c.isNum || c.isMono ? 'ltr' : 'auto',
+          weight: c.isNum || c.isStrong ? '800' : '600', font: c.isMono ? 'ui-monospace,SFMono-Regular,Menlo,monospace' : 'inherit' });
+      });
+      return { open: r.open, bg: r.bg, cursor: r.cursor, title: head.text, sub: head.sub || '', hasSub: !!head.sub, tag: head.tag || '', hasTag: !!head.tag,
+        tagBg: head.tagBg, tagFg: head.tagFg, hasPill: !!pill, pill: pill ? pill.text : '', pillBg: pill ? pill.bg : '', pillFg: pill ? pill.fg : '',
+        pillSub: pill ? pill.sub || '' : '', hasPillSub: !!(pill && pill.sub), lines: lines, acts: acts, hasActs: acts.length > 0 };
+    });
+    return {
+      stacked: stacked, wide: !stacked, cards: cards,
+      cols: cols,
+      grid: this.props.grid || 'repeat(' + Math.max(1, cols.length) + ',minmax(0,1fr))',
+      minW: this.props.minW || '0',
+      empty: this.props.empty || '',
+      noRows: all.length === 0,
+      rows: mapped,
+      paged: !off && all.length > 0, pg: pg
+    };
+  }
+}
+
+</script>
+</body>
+</html>

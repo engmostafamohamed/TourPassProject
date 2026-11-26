@@ -1,0 +1,468 @@
+<title>TourPass Project Structure</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: prose column on top; below it a sticky toolbar and a file list (full paths, by module, or tree) that fills the container width. */
+:root {
+  --bg: #F3F6F6;
+  --surface: #FFFFFF;
+  --fg: #142321;
+  --muted: #587370;
+  --line: #D2DEDC;
+  --accent: #0E7068;
+  --accent-soft: #DCEFEC;
+  --front: #6B4FA8;
+  --front-soft: #ECE6F7;
+  --test: #8A5A0B;
+  --font-display: "Space Grotesk", "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1615; --surface: #12201E; --fg: #E1EBE9; --muted: #92AAA6; --line: #243634;
+    --accent: #43C2B6; --accent-soft: #163A36; --front: #B39BEA; --front-soft: #2A2340; --test: #E3B25A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1615; --surface: #12201E; --fg: #E1EBE9; --muted: #92AAA6; --line: #243634;
+  --accent: #43C2B6; --accent-soft: #163A36; --front: #B39BEA; --front-soft: #2A2340; --test: #E3B25A;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 1rem; line-height: 1.6; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.page { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 4rem; }
+.wrap { max-width: 1180px; margin-inline: auto; }
+.prose { max-width: 70ch; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.25; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; font-weight: 600; }
+p { margin: 0; }
+code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header.top { padding-block: 2.5rem 1.25rem; display: grid; gap: 0.6rem; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.lede { color: var(--muted); font-size: 1.15rem; }
+
+section.split { display: grid; gap: 1rem; padding-block: 1rem 2rem; }
+.split-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .split-grid { grid-template-columns: minmax(0, 1fr); } }
+.mini-tree { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; overflow-x: auto; margin: 0; font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.65; }
+.mini-tree .b { color: var(--accent); font-weight: 600; }
+.mini-tree .f { color: var(--front); font-weight: 600; }
+.mini-tree .c { color: var(--muted); }
+.cards { display: grid; gap: 0.75rem; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem 1.1rem; display: grid; gap: 0.3rem; min-width: 0; }
+.card h3 { font-size: 1.05rem; display: flex; gap: 0.5rem; align-items: center; }
+.card p { color: var(--muted); font-size: 0.95rem; }
+.swatch { width: 0.7rem; height: 0.7rem; border-radius: 2px; flex: none; }
+.swatch.b { background: var(--accent); }
+.swatch.f { background: var(--front); }
+.swatch.k { background: var(--muted); }
+
+.stats { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; padding-block: 0.25rem 1rem; }
+.stat { display: grid; }
+.stat b { font-family: var(--font-display); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 0.875rem; }
+
+.toolbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 0.75rem; border-bottom: 1px solid var(--line); display: grid; gap: 0.6rem; }
+.tb-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.search { flex: 1 1 18rem; min-width: 0; display: flex; }
+.search input { width: 100%; min-width: 0; padding: 0.5rem 0.8rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-family: var(--font-mono); font-size: 0.9rem; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: transparent; padding: 0.4rem 0.8rem; cursor: pointer; font-size: 0.9rem; }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 0.4rem 0.9rem; cursor: pointer; font-size: 0.9rem; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.shown { color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; margin-inline-start: auto; }
+.copy-fallback { width: 100%; min-height: 8rem; font-family: var(--font-mono); font-size: 0.8rem; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem; }
+.view-note { color: var(--muted); font-size: 0.9rem; }
+
+#list { padding-top: 1rem; display: grid; gap: 1.25rem; }
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.group-head { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); }
+.group-head .key { font-family: var(--font-mono); font-weight: 600; font-size: 0.9rem; overflow-wrap: anywhere; min-width: 0; }
+.group-head .n { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.area-backend .group-head { box-shadow: inset 3px 0 0 var(--accent); }
+.area-frontend .group-head { box-shadow: inset 3px 0 0 var(--front); }
+.area-other .group-head { box-shadow: inset 3px 0 0 var(--muted); }
+.area-module .group-head { box-shadow: inset 3px 0 0 var(--fg); }
+.side { padding: 0.35rem 0.9rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+.side.backend { color: var(--accent); background: var(--accent-soft); }
+.side.web, .side.admin { color: var(--front); background: var(--front-soft); }
+.row { display: flex; flex-wrap: wrap; gap: 0.1rem 1.25rem; align-items: baseline; padding: 0.28rem 0.9rem; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row .p { flex: 1 1 24rem; min-width: 0; font-family: var(--font-mono); font-size: 0.82rem; overflow-wrap: anywhere; color: var(--muted); }
+.row .p b { color: var(--fg); font-weight: 600; }
+.row .p.spec b { color: var(--test); font-weight: 500; }
+.row .cm { flex: 1 1 16rem; min-width: 0; font-size: 0.85rem; color: var(--muted); }
+.mchip { display: inline-block; font-family: var(--font-mono); font-size: 0.75rem; padding: 0 0.45rem; border-radius: 4px; background: var(--front-soft); color: var(--front); margin-inline-end: 0.4rem; }
+
+.tree { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0; }
+.t { display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; align-items: baseline; padding-block: 0.12rem; padding-right: 0.9rem; }
+.t .nm { font-family: var(--font-mono); font-size: 0.82rem; min-width: 0; overflow-wrap: anywhere; }
+.t.dir .nm { font-weight: 600; }
+.t.dir.ab .nm { color: var(--accent); }
+.t.dir.af .nm { color: var(--front); }
+.t.spec .nm { color: var(--test); }
+.t .cm { font-size: 0.82rem; color: var(--muted); min-width: 0; }
+.empty, .loading { padding: 2rem 1rem; color: var(--muted); text-align: center; }
+footer { padding-block: 2.5rem 0; color: var(--muted); font-size: 0.925rem; display: grid; gap: 0.5rem; }
+</style>
+
+<div class="page">
+  <div class="wrap">
+    <header class="top">
+      <span class="eyebrow">TourPass · Modular Monolith · full file map</span>
+      <h1>TourPass project structure</h1>
+      <p class="lede prose">Every file in the product with its full path. Each audience has its own portal: <code>website</code>, <code>client-dashboard</code>, <code>agent-dashboard</code> and <code>admin-dashboard</code>. Every portal has the same features in the backend (HTTP layer) and in its frontend app. Business rules and tables live once, in shared domain modules.</p>
+    </header>
+
+    <section class="split" aria-labelledby="split-h">
+      <h2 id="split-h">Frontend and backend are separate</h2>
+      <div class="split-grid">
+<pre class="mini-tree"><span class="c">tourpass/</span>
+├─ <span class="b">backend/</span>                       <span class="c">package.json + lockfile</span>
+│  ├─ apps/api/
+│  │  ├─ openapi/&lt;portal&gt;.json       <span class="c">← one contract per portal</span>
+│  │  ├─ src/portals/               <span class="c">HTTP only, features inside</span>
+│  │  │  ├─ website/  client-dashboard/
+│  │  │  ├─ agent-dashboard/  admin-dashboard/
+│  │  │  └─ webhooks/
+│  │  ├─ src/modules/  <span class="c">(23)</span>         <span class="c">rules + tables, shared by portals</span>
+│  │  └─ src/platform/  prisma/  test/
+│  └─ packages/shared/  config/
+├─ <span class="f">frontend/</span>                      <span class="c">package.json + lockfile</span>
+│  ├─ apps/website/                 <span class="c">Next.js · src/features/</span>
+│  ├─ apps/client-dashboard/        <span class="c">Vite PWA · src/features/</span>
+│  ├─ apps/agent-dashboard/         <span class="c">Vite · src/features/</span>
+│  ├─ apps/admin-dashboard/         <span class="c">Refine · src/features/</span>
+│  └─ packages/api-client/  shared/  ui/  config/
+├─ infra/  docs/  design/  seed/
+└─ package.json                   <span class="c">git hooks + release only</span></pre>
+        <div class="cards">
+          <div class="card">
+            <h3><span class="swatch b" aria-hidden="true"></span>backend/ stands alone</h3>
+            <p><code>portals/</code> holds one module per dashboard with its features (controllers, DTOs, guards). <code>modules/</code> holds the 23 domain modules that own the rules and tables. It imports nothing from <code>frontend/</code>.</p>
+          </div>
+          <div class="card">
+            <h3><span class="swatch f" aria-hidden="true"></span>frontend/ stands alone</h3>
+            <p>Four apps, one per portal, each with <code>src/features/</code>, plus four packages: <code>api-client</code>, <code>shared</code>, <code>ui</code> and <code>config</code>. It never imports backend code.</p>
+          </div>
+          <div class="card">
+            <h3><span class="swatch k" aria-hidden="true"></span>One link: a contract per portal</h3>
+            <p>The backend generates <code>backend/apps/api/openapi/&lt;portal&gt;.json</code>; each app gets a client for its own portal only. The <code>contract-check</code> CI job fails when they drift apart.</p>
+          </div>
+          <div class="card">
+            <h3><span class="swatch b" aria-hidden="true"></span><span class="swatch f" aria-hidden="true"></span>Same features on both sides</h3>
+            <p><code>portals/admin-dashboard/bookings/</code> in the backend matches <code>apps/admin-dashboard/src/features/bookings/</code> in the frontend. The "By feature" view puts them side by side.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="stats" id="stats" aria-live="polite">
+      <div class="stat"><b id="s-total">…</b><span>files</span></div>
+      <div class="stat"><b id="s-back">…</b><span>in backend</span></div>
+      <div class="stat"><b id="s-front">…</b><span>in frontend</span></div>
+      <div class="stat"><b id="s-mod">…</b><span>portals · features</span></div>
+      <div class="stat"><b id="s-dom">…</b><span>domain modules</span></div>
+      <div class="stat"><b id="s-test">…</b><span>test files</span></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="tb-row">
+        <label class="search" for="q">
+          <input id="q" type="search" placeholder="booking, paymob, [slug], shared, .spec …" autocomplete="off" aria-label="Search paths and notes">
+        </label>
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" data-view="paths" aria-pressed="true">Full paths</button>
+          <button type="button" data-view="modules" aria-pressed="false">By feature</button>
+          <button type="button" data-view="tree" aria-pressed="false">Tree</button>
+        </div>
+      </div>
+      <div class="tb-row">
+        <div class="seg" role="group" aria-label="Area">
+          <button type="button" data-area="all" aria-pressed="true">All</button>
+          <button type="button" data-area="backend" aria-pressed="false">backend</button>
+          <button type="button" data-area="frontend" aria-pressed="false">frontend</button>
+          <button type="button" data-area="other" aria-pressed="false">infra, docs, root</button>
+        </div>
+        <button type="button" class="btn" id="copy">Copy visible paths</button>
+        <span class="shown" id="shown"></span>
+      </div>
+      <p class="view-note" id="view-note" hidden>Each group is one feature of one portal: its backend folder in <code>portals/&lt;portal&gt;/&lt;feature&gt;/</code>, its frontend folder in <code>apps/&lt;portal&gt;/src/features/&lt;feature&gt;/</code>, and the website routes that render its pages. Domain modules, platform, core and packages appear in the other two views.</p>
+      <textarea id="copy-fallback" class="copy-fallback" hidden readonly aria-label="Paths to copy by hand"></textarea>
+    </div>
+
+    <div id="list" aria-live="polite"><div class="loading">Loading the file list…</div></div>
+
+    <footer class="prose">
+      <p>A tree line such as <code>booking.ts +spec</code> stands for two files: the code and its test (<code>booking.spec.ts</code>).</p>
+      <p>Files under <code>app/</code> in the website are thin: each <code>page.tsx</code> renders one page from a feature, and the chip next to it names that feature.</p>
+      <p>The <code>design/</code> folder is the current prototype and stays reference only.</p>
+    </footer>
+  </div>
+</div>
+
+<script>
+(function () {
+  var PORTALS = ['website', 'client-dashboard', 'agent-dashboard', 'admin-dashboard', 'webhooks'];
+  var NODES = [], FILES = [];
+  var state = { view: 'paths', area: 'all', q: '' };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function areaOf(path) {
+    var top = path.split('/')[0];
+    if (top === 'backend') return 'backend';
+    if (top === 'frontend') return 'frontend';
+    return 'other';
+  }
+  function isTest(path) { return /\.(spec|int-spec|e2e-spec)\.tsx?$/.test(path); }
+
+  function parse(text) {
+    var stack = [];
+    text.split(/\r?\n/).forEach(function (raw) {
+      if (!raw.trim()) return;
+      var depth = raw.match(/^ */)[0].length / 2;
+      var t = raw.trim(), ci = t.indexOf(' # ');
+      var name = (ci > -1 ? t.slice(0, ci) : t).trim();
+      var comment = ci > -1 ? t.slice(ci + 3).trim() : '';
+      var mod = '';
+      var m = /^@([a-z-]+)\s*(.*)$/.exec(comment);
+      if (m) { mod = m[1]; comment = m[2]; }
+      var spec = /\s\+spec$/.test(name);
+      name = name.replace(/\s\+spec$/, '');
+      stack.length = depth;
+      var path = stack.join('') + name, isDir = /\/$/.test(name);
+      var node = { path: path, name: name, depth: depth, isDir: isDir, comment: comment, mod: mod, area: areaOf(path) };
+      NODES.push(node);
+      if (isDir) stack[depth] = name;
+      if (spec) {
+        NODES.push({ path: path.replace(/\.(tsx?)$/, '.spec.$1'), name: name.replace(/\.(tsx?)$/, '.spec.$1'),
+          depth: depth, isDir: false, comment: '', mod: '', area: node.area });
+      }
+    });
+    NODES.forEach(function (n, i) {
+      if (!n.isDir) { FILES.push(n); return; }
+      var next = NODES[i + 1];
+      if (!next || next.depth <= n.depth) FILES.push(n);
+    });
+  }
+
+  function groupKey(p) {
+    var s = p.replace(/\/$/, '').split('/'), n = s.length;
+    if ((s[0] === 'backend' || s[0] === 'frontend') && s[1] === 'apps') {
+      if (s[3] === 'src') {
+        if ((s[4] === 'modules' || s[4] === 'portals' || s[4] === 'features') && n > 6) return s.slice(0, 6).join('/') + '/';
+        if (s[4] === 'app' && s[5] === '[locale]' && n > 7) return s.slice(0, 7).join('/') + '/';
+        if (n > 5) return s.slice(0, 5).join('/') + '/';
+        return s.slice(0, 4).join('/') + '/';
+      }
+      if (n > 4) return s.slice(0, 4).join('/') + '/';
+      return s.slice(0, 3).join('/') + '/';
+    }
+    if ((s[0] === 'backend' || s[0] === 'frontend') && s[1] === 'packages' && n > 3) return s.slice(0, 3).join('/') + '/';
+    if (n > 2) return s.slice(0, 2).join('/') + '/';
+    if (n === 2) return s[0] + '/';
+    return '/';
+  }
+
+  function featureOf(f) {
+    var s = f.path.split('/');
+    if (s[0] === 'backend' && s[3] === 'src' && s[4] === 'portals' && s[5]) {
+      return s[5] + ' / ' + (s.length > 7 ? s[6] : '(portal module)');
+    }
+    if (s[0] === 'frontend' && s[1] === 'apps' && s[3] === 'src' && s[4] === 'features' && s.length > 6) return s[2] + ' / ' + s[5];
+    if (s[0] === 'frontend' && s[1] === 'apps' && f.mod) return s[2] + ' / ' + f.mod;
+    return null;
+  }
+  function sideOf(path) {
+    if (path.indexOf('backend/') === 0) return 'backend';
+    if (path.indexOf('frontend/') === 0) return 'frontend';
+    return 'other';
+  }
+
+  function matches(node) {
+    if (state.area !== 'all' && node.area !== state.area) return false;
+    if (!state.q) return true;
+    var q = state.q;
+    return node.path.toLowerCase().indexOf(q) > -1 || node.comment.toLowerCase().indexOf(q) > -1 || (node.mod && node.mod.indexOf(q) > -1);
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function pathCell(node) {
+    var p = el('span', 'p' + (isTest(node.path) ? ' spec' : ''));
+    var cut = node.isDir ? node.path.replace(/\/$/, '').lastIndexOf('/') : node.path.lastIndexOf('/');
+    p.appendChild(document.createTextNode(node.path.slice(0, cut + 1)));
+    p.appendChild(el('b', '', node.path.slice(cut + 1)));
+    return p;
+  }
+  function noteCell(n) {
+    var cm = el('span', 'cm');
+    if (n.mod) cm.appendChild(el('span', 'mchip', n.mod));
+    if (n.comment) cm.appendChild(document.createTextNode(n.comment));
+    return cm;
+  }
+  function row(f) {
+    var r = el('div', 'row');
+    r.appendChild(pathCell(f));
+    if (f.comment || f.mod) r.appendChild(noteCell(f));
+    return r;
+  }
+  function groupBox(area, title, count, extra) {
+    var box = el('section', 'group area-' + area);
+    var head = el('div', 'group-head');
+    head.appendChild(el('span', 'key', title));
+    head.appendChild(el('span', 'n', count + (count === 1 ? ' file' : ' files') + (extra ? ' · ' + extra : '')));
+    box.appendChild(head);
+    return box;
+  }
+
+  function renderPaths(list) {
+    var visible = FILES.filter(matches), groups = [], byKey = {};
+    visible.forEach(function (f) {
+      var k = groupKey(f.path);
+      if (!byKey[k]) { byKey[k] = { key: k, area: f.area, items: [] }; groups.push(byKey[k]); }
+      byKey[k].items.push(f);
+    });
+    var frag = document.createDocumentFragment();
+    groups.forEach(function (g) {
+      var box = groupBox(g.area, g.key === '/' ? '/ (repository root)' : g.key, g.items.length);
+      g.items.forEach(function (f) { box.appendChild(row(f)); });
+      frag.appendChild(box);
+    });
+    list.appendChild(frag);
+    return visible;
+  }
+
+  function renderModules(list) {
+    var visible = [], byKey = {}, order = [];
+    FILES.forEach(function (f) {
+      var k = featureOf(f);
+      if (!k || !matches(f)) return;
+      if (!byKey[k]) { byKey[k] = []; order.push(k); }
+      byKey[k].push(f);
+      visible.push(f);
+    });
+    order.sort(function (a, b) {
+      var pa = PORTALS.indexOf(a.split(' / ')[0]), pb = PORTALS.indexOf(b.split(' / ')[0]);
+      return pa !== pb ? pa - pb : (a < b ? -1 : a > b ? 1 : 0);
+    });
+    var frag = document.createDocumentFragment();
+    order.forEach(function (k) {
+      var items = byKey[k];
+      var sides = { backend: [], frontend: [] };
+      items.forEach(function (f) { var sd = sideOf(f.path); if (sides[sd]) sides[sd].push(f); });
+      var box = groupBox('module', k, items.length, 'backend ' + sides.backend.length + ' · frontend ' + sides.frontend.length);
+      ['backend', 'frontend'].forEach(function (sd) {
+        if (!sides[sd].length) return;
+        box.appendChild(el('div', 'side ' + (sd === 'backend' ? 'backend' : 'web'), sd));
+        sides[sd].forEach(function (f) { box.appendChild(row(f)); });
+      });
+      frag.appendChild(box);
+    });
+    list.appendChild(frag);
+    return visible;
+  }
+
+  function renderTree(list) {
+    var visibleFiles = FILES.filter(matches), keep = {};
+    visibleFiles.forEach(function (f) {
+      keep[f.path] = true;
+      var parts = f.path.replace(/\/$/, '').split('/');
+      for (var i = 1; i < parts.length; i++) keep[parts.slice(0, i).join('/') + '/'] = true;
+    });
+    var box = el('div', 'tree');
+    NODES.forEach(function (n) {
+      if (!keep[n.path]) return;
+      var cls = 't' + (n.isDir ? ' dir' : '') + (n.area === 'backend' ? ' ab' : n.area === 'frontend' ? ' af' : '') + (isTest(n.path) ? ' spec' : '');
+      var r = el('div', cls);
+      r.style.paddingLeft = (0.9 + n.depth * 1.15) + 'rem';
+      r.title = n.path;
+      r.appendChild(el('span', 'nm', n.name));
+      if (n.comment || n.mod) r.appendChild(noteCell(n));
+      box.appendChild(r);
+    });
+    list.appendChild(box);
+    return visibleFiles;
+  }
+
+  var lastVisible = [];
+  function render() {
+    var list = $('list');
+    list.textContent = '';
+    $('view-note').hidden = state.view !== 'modules';
+    lastVisible = state.view === 'paths' ? renderPaths(list) : state.view === 'modules' ? renderModules(list) : renderTree(list);
+    if (!lastVisible.length) list.appendChild(el('div', 'empty', 'No files match the search.'));
+    $('shown').textContent = lastVisible.length + ' / ' + FILES.length;
+  }
+
+  function stats() {
+    var files = FILES.filter(function (f) { return !f.isDir; });
+    var count = function (fn) { return files.filter(fn).length; };
+    $('s-total').textContent = files.length.toLocaleString('en');
+    $('s-back').textContent = count(function (f) { return f.area === 'backend'; }).toLocaleString('en');
+    $('s-front').textContent = count(function (f) { return f.area === 'frontend'; }).toLocaleString('en');
+    var setOf = function (prefix) {
+      var o = {};
+      files.forEach(function (f) { if (f.path.indexOf(prefix) === 0) o[f.path.slice(prefix.length).split('/')[0]] = 1; });
+      return Object.keys(o).length;
+    };
+    var feats = 0;
+    ['website', 'client-dashboard', 'agent-dashboard', 'admin-dashboard'].forEach(function (p) {
+      var o = {};
+      files.forEach(function (f) {
+        var pre = 'frontend/apps/' + p + '/src/features/';
+        if (f.path.indexOf(pre) === 0) o[f.path.slice(pre.length).split('/')[0]] = 1;
+      });
+      feats += Object.keys(o).length;
+    });
+    $('s-mod').textContent = '4 · ' + feats;
+    $('s-dom').textContent = setOf('backend/apps/api/src/modules/');
+    $('s-test').textContent = count(function (f) { return isTest(f.path); });
+  }
+
+  function setPressed(sel, btn) {
+    document.querySelectorAll(sel).forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+  }
+
+  var timer;
+  $('q').addEventListener('input', function (e) {
+    clearTimeout(timer);
+    var v = e.target.value.trim().toLowerCase();
+    timer = setTimeout(function () { state.q = v; render(); }, 120);
+  });
+  document.querySelectorAll('[data-view]').forEach(function (b) {
+    b.addEventListener('click', function () { state.view = b.getAttribute('data-view'); setPressed('[data-view]', b); render(); });
+  });
+  document.querySelectorAll('[data-area]').forEach(function (b) {
+    b.addEventListener('click', function () { state.area = b.getAttribute('data-area'); setPressed('[data-area]', b); render(); });
+  });
+  $('copy').addEventListener('click', function () {
+    var text = lastVisible.map(function (f) { return f.path; }).join('\n');
+    var btn = $('copy'), fb = $('copy-fallback');
+    var done = function () { fb.hidden = true; btn.textContent = 'Copied (' + lastVisible.length + ')'; setTimeout(function () { btn.textContent = 'Copy visible paths'; }, 2200); };
+    var fallback = function () { fb.value = text; fb.hidden = false; fb.focus(); fb.select(); btn.textContent = 'Select the text and copy it'; };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+      else fallback();
+    } catch (err) { fallback(); }
+  });
+
+  fetch('structure.txt', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function (t) { parse(t); stats(); render(); })
+    .catch(function () { $('list').innerHTML = '<div class="empty">The file list could not be loaded. Reload the page.</div>'; });
+})();
+</script>

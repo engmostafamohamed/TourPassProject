@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="position:relative;width:100%">
+  <div style="position:relative;width:100%;aspect-ratio:1000/520;border-radius:10px;background:var(--bg-soft);overflow:hidden">
+    <svg viewBox="0 0 1000 520" style="position:absolute;inset:0;width:100%;height:100%" role="img" aria-label="{{ aria }}">
+      <path d="{{ land }}" fill="var(--map-land)" stroke="var(--card)" stroke-width="0.7"></path>
+      <path d="{{ d1 }}" fill="var(--seq1)" stroke="var(--card)" stroke-width="0.7"></path>
+      <path d="{{ d2 }}" fill="var(--seq2)" stroke="var(--card)" stroke-width="0.7"></path>
+      <path d="{{ d3 }}" fill="var(--seq3)" stroke="var(--card)" stroke-width="0.7"></path>
+      <path d="{{ d4 }}" fill="var(--seq4)" stroke="var(--card)" stroke-width="0.7"></path>
+    </svg>
+    <sc-for list="{{ dots }}" as="p" hint-placeholder-count="6">
+      <span class="tp-pt" tabIndex="0" aria-label="{{ p.name }}: {{ p.tip }}" style="position:absolute;left:{{ p.x }};top:{{ p.y }};width:{{ p.s }};height:{{ p.s }};transform:translate(-50%,-50%);border-radius:50%;background:rgba(105,108,255,.16);border:2px solid var(--brand);box-shadow:0 0 0 2px var(--card)">
+        <span class="tp-tip" style="position:absolute;z-index:3;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);padding:6px 10px;border-radius:6px;background:var(--ink);box-shadow:var(--shadow);font-size:11px;font-weight:700;line-height:1.4;color:#fff;white-space:nowrap"><b style="display:block;font-size:12px">{{ p.name }}</b>{{ p.tip }}</span>
+      </span>
+    </sc-for>
+    <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--muted2)">…</span></sc-if>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:9px;font-size:11.5px;font-weight:700;color:var(--muted)">
+    <span>{{ low }}</span>
+    <span style="display:flex;gap:2px" aria-hidden="true"><span style="width:24px;height:10px;border-radius:2px;background:var(--seq1)"></span><span style="width:24px;height:10px;border-radius:2px;background:var(--seq2)"></span><span style="width:24px;height:10px;border-radius:2px;background:var(--seq3)"></span><span style="width:24px;height:10px;border-radius:2px;background:var(--seq4)"></span></span>
+    <span>{{ high }}</span>
+    <span style="margin-inline-start:auto;color:var(--muted2)">{{ note }}</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:720,&quot;height&quot;:420},&quot;points&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{cc:string,n:number,label?:string}[]&quot;},&quot;unit&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;clicks&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;note&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+// Where visitors come from: countries shaded light to dark by count (one hue),
+// with a bubble per leading country that names it on hover or focus.
+class Component extends DCLogic {
+  state = { M: null };
+  componentDidMount() {
+    import('./world-map.js').then((M) => this.setState({ M: M })).catch(() => this.setState({ M: { C: {}, OTHER: '', NAMES: {} } }));
+  }
+  renderVals() {
+    const M = this.state.M, pts = (this.props.points || []).filter((p) => p && p.cc && p.n > 0);
+    const ar = typeof document !== 'undefined' && document.documentElement.getAttribute('lang') === 'ar';
+    const unit = this.props.unit || 'clicks';
+    if (!M) return { loading: true, land: 'M0 0', d1: 'M0 0', d2: 'M0 0', d3: 'M0 0', d4: 'M0 0', dots: [], aria: '', low: '', high: '', note: '' };
+    const max = Math.max.apply(null, pts.map((p) => p.n).concat([1]));
+    const tot = pts.reduce((a, p) => a + p.n, 0) || 1;
+    const buckets = ['', '', '', ''], has = {};
+    pts.forEach((p) => {
+      const c = M.C[p.cc];
+      has[p.cc] = 1;
+      if (!c || !c.d) return;
+      const r = p.n / max, k = r > 0.5 ? 3 : (r > 0.2 ? 2 : (r > 0.06 ? 1 : 0));
+      buckets[k] += c.d;
+    });
+    const land = Object.keys(M.C).filter((k) => !has[k] && M.C[k].d).map((k) => M.C[k].d).join('') + (M.OTHER || '');
+    const name = (cc) => { const n = M.NAMES[cc]; return n ? (ar ? n[1] || n[0] : n[0]) : cc; };
+    const dots = pts.slice().sort((a, b) => b.n - a.n).slice(0, 12).filter((p) => M.C[p.cc]).map((p) => {
+      const c = M.C[p.cc].c, s = Math.round(10 + 22 * Math.sqrt(p.n / max));
+      return { x: (c[0] / 10) + '%', y: (c[1] / 5.2) + '%', s: s + 'px', name: (M.flag ? M.flag(p.cc) + ' ' : '') + name(p.cc),
+        tip: (p.label || p.n.toLocaleString('en-US')) + ' ' + unit + ' · ' + Math.round(p.n / tot * 100) + '%' };
+    });
+    return {
+      loading: false, land: land || 'M0 0', d1: buckets[0] || 'M0 0', d2: buckets[1] || 'M0 0', d3: buckets[2] || 'M0 0', d4: buckets[3] || 'M0 0', dots: dots,
+      aria: dots.map((d) => d.name + ' ' + d.tip).join(', '),
+      low: ar ? 'أقل' : 'Fewer', high: ar ? 'أكثر' : 'More',
+      note: this.props.note !== undefined && this.props.note !== null ? this.props.note : (ar ? 'الدولة من المنطقة الزمنية للزائر' : 'Country from the visitor’s time zone')
+    };
+  }
+}
+</script>
+</body>
+</html>

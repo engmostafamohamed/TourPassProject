@@ -1,0 +1,302 @@
+<title>TourPass System Diagrams</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one reading column with a sticky section bar; every diagram sits in its own scroll frame that may run wider than the text. */
+:root {
+  --bg: #F3F6F6;
+  --surface: #FFFFFF;
+  --fg: #142321;
+  --muted: #587370;
+  --line: #D2DEDC;
+  --accent: #0E7068;
+  --accent-soft: #DCEFEC;
+  --later: #8A5A0B;
+  --later-soft: #F7ECD6;
+  --font-display: "Space Grotesk", "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1615; --surface: #12201E; --fg: #E1EBE9; --muted: #92AAA6; --line: #243634;
+    --accent: #43C2B6; --accent-soft: #163A36; --later: #E3B25A; --later-soft: #3A2E15;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1615; --surface: #12201E; --fg: #E1EBE9; --muted: #92AAA6; --line: #243634;
+  --accent: #43C2B6; --accent-soft: #163A36; --later: #E3B25A; --later-soft: #3A2E15;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 1rem; line-height: 1.6; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.page { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 4rem; }
+.wrap { max-width: 1180px; margin-inline: auto; }
+.prose { max-width: 70ch; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.25; margin: 0; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.3rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.6rem; font-weight: 600; }
+h3 { font-size: 1.2rem; font-weight: 600; }
+p { margin: 0; }
+code { font-family: var(--font-mono); font-size: 0.9em; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+header.top { padding-block: 2.5rem 1.5rem; display: grid; gap: 0.75rem; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.8125rem; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+.lede { color: var(--muted); font-size: 1.15rem; }
+
+nav.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav.bar .wrap { display: flex; gap: 0.5rem 1.25rem; flex-wrap: wrap; padding-block: 0.65rem; align-items: center; }
+nav.bar a { text-decoration: none; color: var(--fg); font-weight: 500; font-size: 0.95rem; }
+nav.bar a:hover { color: var(--accent); }
+nav.bar .count { color: var(--muted); font-family: var(--font-mono); font-size: 0.8125rem; }
+
+section.block { padding-block: 3rem 0; display: grid; gap: 1.25rem; }
+.section-head { display: grid; gap: 0.5rem; border-top: 1px solid var(--line); padding-top: 2rem; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chips a { text-decoration: none; font-size: 0.875rem; padding: 0.15rem 0.65rem; border: 1px solid var(--line); border-radius: 999px; color: var(--fg); background: var(--surface); }
+.chips a:hover { border-color: var(--accent); color: var(--accent); }
+
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.75rem; }
+.legend > div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; min-width: 0; }
+.legend dl { margin: 0; display: grid; gap: 0.3rem; }
+.legend dt { font-family: var(--font-mono); font-weight: 500; }
+.legend dd { margin: 0; color: var(--muted); font-size: 0.925rem; }
+
+figure.diagram { margin: 0; display: grid; gap: 0.6rem; scroll-margin-top: 4rem; }
+.fig-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.75rem; }
+.mod { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--muted); }
+.tag { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.03em; padding: 0.05rem 0.55rem; border-radius: 4px; }
+.tag.mvp { background: var(--accent-soft); color: var(--accent); }
+.tag.later { background: var(--later-soft); color: var(--later); }
+.frame { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; padding: 1rem; }
+.frame pre.mermaid { margin: 0; font-family: var(--font-mono); font-size: 12px; min-width: 0; }
+figcaption { color: var(--muted); font-size: 0.95rem; max-width: 75ch; }
+
+.notes { display: grid; gap: 0.4rem; padding: 0; margin: 0; list-style: none; }
+.notes li { padding-inline-start: 1rem; border-inline-start: 2px solid var(--line); }
+
+footer { padding-block: 3rem 0; color: var(--muted); font-size: 0.925rem; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="page">
+  <div class="wrap">
+    <header class="top">
+      <span class="eyebrow">TourPass · Modular Monolith · v1 design</span>
+      <h1>TourPass system diagrams</h1>
+      <p class="lede prose">The whole product: website, booking, customer app, partner portal and admin. The diagrams are built from the prototype code and demo data, and each part is tagged MVP or post-MVP.</p>
+    </header>
+  </div>
+
+  <nav class="bar" aria-label="Page sections">
+    <div class="wrap">
+      <a href="#context">Context diagram</a>
+      <a href="#erd">ERD <span class="count">9 diagrams</span></a>
+      <a href="#sequences">Sequence diagrams <span class="count">7 flows</span></a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+
+    <section class="block" id="context">
+      <div class="section-head">
+        <h2>Context diagram</h2>
+        <p class="prose">The whole system is one box. Around it are the people and external systems it deals with, and each arrow names the data that moves. This level (DFD level 0) draws the system boundary: what is inside and what is outside.</p>
+      </div>
+      <figure class="diagram">
+        <div class="frame">
+{{M0}}
+        </div>
+        <figcaption>Three kinds of people (traveller, agent, staff) and five external systems. The API is the only part that talks to Paymob, WhatsApp and Claude; the browser never does.</figcaption>
+      </figure>
+    </section>
+
+    <section class="block" id="erd">
+      <div class="section-head">
+        <h2>ERD: the database</h2>
+        <p class="prose">An overview of the core relations, then a detailed diagram for each group of modules. A box with no fields belongs to another module and is drawn only to show the boundary between modules.</p>
+      </div>
+
+      <div class="legend">
+        <div><dl><dt>|| ── ||</dt><dd>Exactly one to exactly one</dd></dl></div>
+        <div><dl><dt>|| ── o{</dt><dd>One to zero or more</dd></dl></div>
+        <div><dl><dt>|| ── |{</dt><dd>One to one or more</dd></dl></div>
+        <div><dl><dt>|o ── o{</dt><dd>Optional (zero or one) to many</dd></dl></div>
+        <div><dl><dt>PK · FK · UK</dt><dd>Primary key · foreign key · unique value</dd></dl></div>
+      </div>
+
+      <ul class="notes prose">
+        <li>Every id is a <code>uuid</code>, and every table has <code>createdAt</code> and <code>updatedAt</code> (left out of the diagrams to save space).</li>
+        <li>Amounts are integers in the currency's smallest unit (<code>…Minor</code>) with a <code>currency</code> column.</li>
+        <li>Translated text is a <code>jsonb</code> column shaped <code>{ en, ar, … }</code>.</li>
+        <li>A <code>version</code> column on tables that several staff edit, so nobody overwrites someone else's change.</li>
+      </ul>
+
+      <nav class="chips" aria-label="ERD diagrams">
+        <a href="#erd-overview">Overview</a>
+        <a href="#erd-catalog">Catalog</a>
+        <a href="#erd-availability">Availability and pricing</a>
+        <a href="#erd-booking">Booking and customers</a>
+        <a href="#erd-payments">Payments and finance</a>
+        <a href="#erd-agents">Agents</a>
+        <a href="#erd-engagement">Loyalty, messaging and AI</a>
+        <a href="#erd-marketing">Marketing and analytics</a>
+        <a href="#erd-system">Staff and system</a>
+      </nav>
+
+      <figure class="diagram" id="erd-overview">
+        <div class="fig-head"><h3>Overview: core relations</h3><span class="mod">all modules</span></div>
+        <div class="frame">
+{{M1}}
+        </div>
+        <figcaption>Everything revolves around <code>Programme → Departure → Booking</code>. A programme is booked on a departure, and payments, invoices, the review and the commission all hang off the booking.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="erd-catalog">
+        <div class="fig-head"><h3>Catalog: programmes, cities and add-ons</h3><span class="mod">catalog · media</span><span class="tag mvp">MVP</span></div>
+        <div class="frame">
+{{M2}}
+        </div>
+        <figcaption>In the prototype, programmes are spread across three places (<code>catalog.programs</code>, <code>meta</code> and <code>extra</code>); here there is one <code>Programme</code> table. Every publish stores a full copy in <code>ProgrammeRevision</code>, which powers the History tab and restoring an earlier version.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="erd-availability">
+        <div class="fig-head"><h3>Availability, pricing and promotions</h3><span class="mod">availability · pricing · promotions</span><span class="tag mvp">MVP</span></div>
+        <div class="frame">
+{{M3}}
+        </div>
+        <figcaption>In the prototype, departures are computed from the <code>Schedule</code> and never stored. Here a <code>Departure</code> row is created on the first booking for that date and locked with <code>SELECT … FOR UPDATE</code>, so the last seat is never sold twice.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="erd-booking">
+        <div class="fig-head"><h3>Booking, customers and reviews</h3><span class="mod">booking · customers · reviews</span><span class="tag mvp">MVP</span></div>
+        <div class="frame">
+{{M4}}
+        </div>
+        <figcaption>A booking stores a snapshot of the price and the cancellation policy (<code>priceSnapshot</code> and <code>policySnapshot</code>), so later programme changes never affect it. <code>BalanceReminder</code> is unique on (booking, kind), so the same reminder is never sent twice.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="erd-payments">
+        <div class="fig-head"><h3>Payments, invoicing and finance</h3><span class="mod">payments · invoicing · reporting</span><span class="tag mvp">MVP</span></div>
+        <div class="frame">
+{{M5}}
+        </div>
+        <figcaption>Every Paymob webhook is stored in <code>PaymentEvent</code> before it runs; if the same event arrives twice, <code>providerEventId</code> stops it from running again. A refund is a <code>Payment</code> of kind <code>refund</code> with a <code>credit_note</code> invoice. Expenses come after the MVP.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="erd-agents">
+        <div class="fig-head"><h3>Agents and commissions</h3><span class="mod">agents</span><span class="tag later">Post-MVP</span></div>
+        <div class="frame">
+{{M6}}
+        </div>
+        <figcaption>An <code>AgentApplication</code> becomes an <code>Agent</code> once staff approve it. Each agent booking earns one commission, checked against self-referral, then grouped into a <code>Payout</code> inside a <code>PayoutBatch</code> that is exported for the bank.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="erd-engagement">
+        <div class="fig-head"><h3>Loyalty, messaging, notifications and AI</h3><span class="mod">loyalty · messaging · notifications · ai</span><span class="tag later">Post-MVP</span></div>
+        <div class="frame">
+{{M7}}
+        </div>
+        <figcaption>Points and wallet are ledgers: every movement is a new row and no balance is updated in place, so the balance is the sum of movements and can be audited. <code>OutboxMessage</code> makes sure a message is sent only after the work is saved, and retries on failure.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="erd-marketing">
+        <div class="fig-head"><h3>Marketing, WhatsApp and analytics</h3><span class="mod">marketing · whatsapp · analytics</span><span class="tag later">Post-MVP</span></div>
+        <div class="frame">
+{{M8}}
+        </div>
+        <figcaption><code>CampaignRecipient</code> links each WhatsApp message to its id at Meta, so webhooks can update its status (delivered, read, failed). Campaigns go only to customers who opted in.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="erd-system">
+        <div class="fig-head"><h3>Staff, security, content and system</h3><span class="mod">iam · audit · settings · cms · media · platform</span><span class="tag mvp">MVP</span></div>
+        <div class="frame">
+{{M9}}
+        </div>
+        <figcaption>The five roles from the prototype (<code>perms</code>) become fine-grained permissions such as <code>bookings.refund</code>, checked by the API. <code>CmsText</code> replaces <code>content</code>, <code>appText</code>, <code>bookText</code> and <code>payText</code> from the prototype.</figcaption>
+      </figure>
+    </section>
+
+    <section class="block" id="sequences">
+      <div class="section-head">
+        <h2>Sequence diagrams</h2>
+        <p class="prose">Seven flows that cover the whole product. Names in brackets are the module inside the API. An event such as <code>PaymentSucceeded</code> is published on the event bus, and other modules handle it in the worker.</p>
+      </div>
+      <nav class="chips" aria-label="Flows">
+        <a href="#seq-booking">1. Booking and deposit</a>
+        <a href="#seq-balance">2. Balance reminder and payment</a>
+        <a href="#seq-cancel">3. Cancellation and waitlist</a>
+        <a href="#seq-agent">4. Agent, sign-up to commission</a>
+        <a href="#seq-ai">5. AI trip planner</a>
+        <a href="#seq-publish">6. Editing and publishing a programme</a>
+        <a href="#seq-whatsapp">7. WhatsApp campaign</a>
+      </nav>
+
+      <figure class="diagram" id="seq-booking">
+        <div class="fig-head"><h3>1. Booking and paying the deposit</h3><span class="mod">booking · availability · pricing · payments</span><span class="tag mvp">MVP</span></div>
+        <div class="frame">
+{{M10}}
+        </div>
+        <figcaption>The price is calculated in the API only (the prototype accepted it from the browser). Seats are held inside a transaction with a row lock, and the Idempotency-Key stops a double click from creating two bookings.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="seq-balance">
+        <div class="fig-head"><h3>2. Balance reminder and payment</h3><span class="mod">booking · notifications · payments · customers</span><span class="tag mvp">MVP</span></div>
+        <div class="frame">
+{{M11}}
+        </div>
+        <figcaption>The unique constraint on (booking, kind) makes the job safe to run more than once a day. Defaults from the prototype: the balance is due 2 days before the trip, and the reminder goes out 3 days before that.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="seq-cancel">
+        <div class="fig-head"><h3>3. Cancellation, refund and waitlist</h3><span class="mod">booking · payments · availability · agents</span><span class="tag mvp">MVP</span></div>
+        <div class="frame">
+{{M12}}
+        </div>
+        <figcaption>Cancellation uses the policy saved at booking time, not the programme's current policy. Freeing a seat triggers the waitlist automatically.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="seq-agent">
+        <div class="fig-head"><h3>4. Agent: from sign-up to commission</h3><span class="mod">agents · booking · payments</span><span class="tag later">Post-MVP</span></div>
+        <div class="frame">
+{{M13}}
+        </div>
+        <figcaption>The attribution order comes from the prototype: a code typed at checkout first, then the referral link, then the customer's account. A self-referral blocks the commission and records a <code>FraudFlag</code>.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="seq-ai">
+        <div class="fig-head"><h3>5. AI trip planner</h3><span class="mod">ai · catalog · pricing · booking</span><span class="tag later">Post-MVP</span></div>
+        <div class="frame">
+{{M14}}
+        </div>
+        <figcaption>The model suggests and the API prices: no price written by the model is ever shown to the customer. The Claude key stays on the server, and every chat is saved for the team under AI chats.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="seq-publish">
+        <div class="fig-head"><h3>6. Editing and publishing a programme</h3><span class="mod">catalog · audit · web cache</span><span class="tag mvp">MVP</span></div>
+        <div class="frame">
+{{M15}}
+        </div>
+        <figcaption>Versioning shows up twice here: the <code>version</code> column stops two staff from wiping out each other's edits, and <code>ProgrammeRevision</code> keeps every published version to restore.</figcaption>
+      </figure>
+
+      <figure class="diagram" id="seq-whatsapp">
+        <div class="fig-head"><h3>7. WhatsApp campaign</h3><span class="mod">whatsapp · customers · marketing</span><span class="tag later">Post-MVP</span></div>
+        <div class="frame">
+{{M16}}
+        </div>
+        <figcaption>Meta must approve marketing templates before use, and messages go only to customers who opted in. Replying STOP unsubscribes automatically.</figcaption>
+      </figure>
+    </section>
+
+    <footer class="prose">
+      The Mermaid source on this page is the same text that goes into <code>docs/diagrams/mermaid/</code>; the PlantUML and draw.io versions are copied from it.
+    </footer>
+  </div>
+</div>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div role="group" aria-label="{{ summary }}" style="display:grid;gap:8px;margin-top:10px">
+  <div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;font-weight:700;color:var(--muted)">
+    <span style="display:inline-flex;align-items:center;gap:7px"><span style="width:12px;height:12px;border-radius:3px;background:var(--brand)"></span>{{ aLabel }}</span>
+    <span style="display:inline-flex;align-items:center;gap:7px"><span style="min-width:18px;height:16px;padding:0 4px;border-radius:8px;background:var(--ok-soft);color:var(--ok-ink);font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">2</span>{{ bLabel }}</span>
+  </div>
+  <div class="tp-cols" style="display:flex;align-items:flex-end;gap:{{ gap }};height:180px;padding-top:34px;border-bottom:1px solid var(--line)">
+    <sc-for list="{{ cols }}" as="c" hint-placeholder-count="8">
+      <div class="tp-pt tp-col" style="flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center">
+        <span class="tp-bar" style="position:relative;width:100%;max-width:38px;height:{{ c.h }};border-radius:4px 4px 0 0;background:{{ c.bg }};transition:height .6s cubic-bezier(.4,0,.2,1),background .18s ease">
+          <span class="tp-tip" style="position:absolute;z-index:4;padding:7px 10px;border-radius:6px;background:var(--ink);box-shadow:var(--shadow);font-size:11px;font-weight:700;line-height:1.45;color:#fff;white-space:nowrap;bottom:calc(100% + 8px);left:{{ c.tipLeft }};transform:{{ c.tipX }}"><b style="display:block;font-size:12px">{{ c.tip1 }}</b>{{ c.tip2 }}<span style="display:block;color:rgba(255,255,255,.75)">{{ c.tip3 }}</span></span>
+        </span>
+      </div>
+    </sc-for>
+  </div>
+  <div style="display:flex;gap:{{ gap }}">
+    <sc-for list="{{ cols }}" as="c" hint-placeholder-count="8"><div style="flex:1;min-width:0;display:flex;justify-content:center"><span title="{{ c.tip2 }}" style="min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:{{ c.bBg }};color:{{ c.bFg }};font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center">{{ c.bTxt }}</span></div></sc-for>
+  </div>
+  <div style="display:flex;gap:{{ gap }}">
+    <sc-for list="{{ cols }}" as="c" hint-placeholder-count="8"><div style="flex:1;min-width:0;text-align:center;font-size:10.5px;font-weight:700;color:var(--muted2);white-space:nowrap;overflow:visible">{{ c.label }}</div></sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:720,&quot;height&quot;:260},&quot;bars&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;{label:string,a:number,b:number,tip1?:string,tip2?:string,tip3?:string}[]&quot;},&quot;aLabel&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Clicks&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;bLabel&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Bookings&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+// Clicks as bars, bookings as counts under each bar: two measures, never two scales.
+class Component extends DCLogic {
+  renderVals() {
+    const bars = this.props.bars || [];
+    const rtl = typeof document !== 'undefined' && document.documentElement.getAttribute('dir') === 'rtl';
+    const top = Math.max.apply(null, bars.map((x) => x.a || 0).concat([1]));
+    const n = bars.length, last = n - 1;
+    const sparse = n > 9;
+    const cols = bars.map((x, i) => {
+      const first = rtl ? i === last : i === 0, end = rtl ? i === 0 : i === last;
+      return {
+        h: Math.max(3, Math.round((x.a || 0) / top * 100)) + '%',
+        bg: i === last ? 'var(--brand)' : 'var(--seq2)',
+        label: !sparse || (last - i) % 2 === 0 ? x.label : '',
+        bTxt: x.b ? String(x.b) : '·',
+        bBg: x.b ? 'var(--ok-soft)' : 'transparent', bFg: x.b ? 'var(--ok-ink)' : 'var(--muted2)',
+        tip1: x.tip1 || x.label, tip2: x.tip2 || '', tip3: x.tip3 || '',
+        tipLeft: first ? '0' : (end ? '100%' : '50%'),
+        tipX: first ? 'none' : (end ? 'translateX(-100%)' : 'translateX(-50%)')
+      };
+    });
+    const sumA = bars.reduce((a, x) => a + (x.a || 0), 0), sumB = bars.reduce((a, x) => a + (x.b || 0), 0);
+    return {
+      cols: cols, gap: n > 10 ? 'clamp(2px,.6vw,8px)' : 'clamp(6px,1.4vw,16px)',
+      aLabel: this.props.aLabel || 'Clicks', bLabel: this.props.bLabel || 'Bookings',
+      summary: (this.props.aLabel || 'Clicks') + ' ' + sumA + ', ' + (this.props.bLabel || 'Bookings') + ' ' + sumB
+    };
+  }
+}
+</script>
+</body>
+</html>

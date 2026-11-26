@@ -1,0 +1,170 @@
+# How we work: SDLC, Jira and testing
+
+How TourPass is planned, built, tested and released. The rules are general enough to reuse in other projects; TourPass values are given as examples. The backlog itself is in [backlog/BACKLOG.md](backlog/BACKLOG.md) and in Jira project `TP`.
+
+---
+
+## 1. Method
+**Scrum in two-week sprints.** Each sprint ends with working software on staging, not with finished layers.
+
+| Event | When | Output |
+|---|---|---|
+| Backlog refinement | Mid-sprint, 1 hour | Next sprint's stories meet the Definition of Ready |
+| Sprint planning | Day 1 | Sprint goal and committed stories |
+| Daily stand-up | Every day, 15 minutes | Blockers raised |
+| Sprint review | Last day | Demo on staging to the product owner |
+| Retrospective | Last day | One or two changes to how we work |
+
+**Roles:** product owner (priorities and acceptance), developers (build, test, review), QA (staging checks; can be a developer who did not build the story).
+
+---
+
+## 2. Jira hierarchy
+
+| Level | Use it for | Rule | TourPass example |
+|---|---|---|---|
+| **Initiative** | A business goal across releases | Jira Free has no level above Epic, so use the label `initiative-<goal>` on the epics | `initiative-launch-egypt` |
+| **Version** (Release) | One release | Same name as the git tag (SemVer). Every story, task and bug has a fix version | `v1.0.0` MVP launch |
+| **Epic** | A vertical slice that ends in a working flow | Never a layer ("Backend", "Admin"). Done when every child is Done and the flow passes QA on staging | "Booking and deposit payment" |
+| **Story** | One use case, from the user's side | Summary `UC-<id> <use case>`; user-story sentence; 2–5 acceptance criteria; labels `mvp`, `uc-<id>`; components | `UC-B01 Book a trip` |
+| **Task** | Technical work no user sees | A "Done when" line instead of acceptance criteria; label `tech` | "Seat locking with a concurrency test" |
+| **Bug** | A defect | Linked to the story or task it breaks; fix version = the release it blocks; template in §6 | — |
+| **Sub-task** | One step of a story | Standard set below; only the steps that apply | `UC-B01 · QA on staging` |
+
+**Story format**
+```
+As a <actor>, I want to <goal>, so that <benefit>.
+
+Acceptance criteria
+- Given <context>, when <action>, then <result>.
+```
+
+**Standard sub-tasks** (a story gets only the ones that apply):
+
+| Order | Sub-task | Where the work lands |
+|---|---|---|
+| 1 | Domain rule and unit tests | `modules/<module>/domain/` |
+| 2 | Module command or query | `modules/<module>/application/` |
+| 3 | Portal endpoint, DTO and OpenAPI contract | `portals/<portal>/<feature>/` |
+| 4 | Frontend feature page and components | `frontend/apps/<portal>/src/features/<feature>/` |
+| 4b | Job handler and schedule (scheduled stories) | `modules/<module>/jobs/` |
+| 5 | Automated test (integration or e2e) named with the issue key | `test/` or `tests/e2e/` |
+| 6 | QA on staging | Staging, against the acceptance criteria |
+
+**Components** are the portals (`website`, `client-dashboard`, `agent-dashboard`, `admin-dashboard`, `webhooks`), the domain modules (`booking`, `payments` …) and `platform`, `infra`, `docs`. Filter a board by component to see one dashboard or one module.
+
+---
+
+## 3. Versions and releases
+| Version | Scope |
+|---|---|
+| `v1.0.0` | MVP: website booking with Paymob, client sign-in and trips, admin operations |
+| `v1.1.0` | Client dashboard |
+| `v1.2.0` | Agent dashboard |
+| `v1.3.0` | AI features |
+| `v1.4.0` | WhatsApp and marketing |
+| `v1.5.0` | Loyalty and insights |
+
+- Only the next version is broken down to stories and sub-tasks; later versions stay as epics until refinement reaches them.
+- A release is cut when every issue in its fix version is Done. release-please opens the release PR, the tag (`v1.0.0`) deploys to production, and the Jira version is marked Released on the same day.
+- A hotfix is a patch version (`v1.0.1`) with its own fix version.
+
+---
+
+## 4. Workflow
+```
+To Do → In Progress → In Review → QA → Done
+```
+
+| Status | Means | Who moves it |
+|---|---|---|
+| To Do | Ready and planned for the sprint | Product owner / team |
+| In Progress | Someone is building it; the branch exists | Developer |
+| In Review | Pull request open, CI green | Developer |
+| QA | Merged and deployed to staging; checked against the acceptance criteria | QA |
+| Done | Meets the Definition of Done | QA |
+
+Work-in-progress limit: one story per developer in progress at a time.
+
+---
+
+## 5. Definition of Ready and Definition of Done
+
+**Ready** (before a story enters a sprint):
+- [ ] User-story sentence and 2–5 acceptance criteria written and agreed.
+- [ ] Linked to its epic, fix version and components.
+- [ ] Sub-tasks created; dependencies on other stories noted.
+- [ ] Designs or prototype screens referenced (`design/`), and any open question answered.
+- [ ] Small enough to finish in one sprint.
+
+**Done** (before a story moves to Done):
+- [ ] Every acceptance criterion passes on staging.
+- [ ] Domain rules have unit tests; the flow has an integration or e2e test named with the issue key.
+- [ ] Code reviewed and merged; CI green, including module boundaries and contract check.
+- [ ] Works in English and Arabic, and at 390px with no horizontal scroll.
+- [ ] No new error in Sentry from the staging check.
+- [ ] Docs updated where behaviour changed (diagrams source, INFRASTRUCTURE.md, SRS).
+- [ ] QA sub-task closed by someone other than the author.
+
+---
+
+## 6. Testing
+
+| Level | What | Tool | Named with the key |
+|---|---|---|---|
+| Unit | Domain rules (pricing, cancellation, seats, permissions) | Vitest | `it('TP-123 refunds 100% more than 24h before start', …)` |
+| Golden | Prices must match the prototype | Vitest + `test/golden/prototype-quotes.json` | per rule |
+| Integration | API + real Postgres (seat lock, webhooks, refunds) | Vitest + Testcontainers | `booking-flow.int-spec.ts` → `describe('TP-130 …')` |
+| End-to-end | Real user flows, EN desktop and AR phone | Playwright | `test('TP-123 books a trip and pays the deposit', …)` |
+| QA | Acceptance criteria on staging | Manual, by the QA sub-task | the sub-task itself |
+| Load | Booking flow at peak-season load | k6 (release `v1.0.0`) | task in epic E14 |
+
+**Acceptance criteria become tests:** each "Given / when / then" line maps to at least one automated test, unless the QA sub-task notes why it is manual.
+
+**Bugs**
+```
+Summary:      <what is wrong>, in <where>
+Steps:        1. … 2. …
+Expected:     …
+Actual:       …
+Environment:  staging | production, browser, language
+Severity:     blocker | critical | major | minor
+Links:        is caused by / blocks <story key>
+```
+- A bug found while a story is in QA goes back to that story (status In Progress) instead of becoming a separate issue, unless it is outside the story's scope.
+- Every fixed bug gets an automated test with its key, so it cannot return.
+
+---
+
+## 7. Git and Jira
+
+| Item | Format | Example |
+|---|---|---|
+| Branch | `feat/<KEY>-<topic>`, `fix/<KEY>-<topic>`, `chore/<KEY>-<topic>` | `feat/TP-123-cancel-booking` |
+| Commit | Conventional Commits, scope = portal or module, key at the end | `feat(booking): cancel a booking by policy (TP-123)` |
+| Pull request title | Same as the main commit | `feat(booking): cancel a booking by policy (TP-123)` |
+| Release | Tag = Jira version | `v1.0.0` |
+
+With the **GitHub for Jira** app installed (free), branches, commits, pull requests and deployments appear on the issue automatically. Never merge to `main` without review and green CI.
+
+---
+
+## 8. Environments
+
+| Environment | Deployed from | Data | Payments |
+|---|---|---|---|
+| local | your branch | seed from `seed/*.json` | Paymob test mode or fake gateway |
+| staging | every merge to `main` | seed + test data, never real personal data | Paymob test mode |
+| production | release tag | real | Paymob live |
+
+---
+
+## 9. Estimation
+Story points on the Fibonacci scale (1, 2, 3, 5, 8). A story above 8 is split before it enters a sprint. Velocity is measured after three sprints; until then, plan by count of stories.
+
+---
+
+## 10. Keeping the backlog in sync
+- Jira is the source of truth once the backlog is created.
+- The initial backlog is generated from `docs/backlog/source.mjs` (which reuses the use cases in `docs/diagrams/tools/model.mjs`) by `node docs/backlog/build.mjs`. That command writes `backlog.json` (what is pushed to Jira) and `BACKLOG.md`.
+- When a later version is refined, add its stories to `source.mjs`, rebuild, and push only the new items.

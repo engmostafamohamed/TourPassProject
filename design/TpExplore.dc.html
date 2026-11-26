@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<section data-tp="ex" style="padding:clamp(40px,6vw,80px) 0 clamp(56px,8vw,110px);background:#F6F7F4">
+  <div style="width:100%;max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,28px);display:grid;gap:clamp(18px,2.4vw,26px)">
+    <div style="display:grid;gap:12px;max-width:720px">
+      <p style="margin:0;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#2A514C"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"></path><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></svg>{{ L.kicker }}</p>
+      <h2 data-tp="ex-head" style="margin:0;font-size:clamp(28px,3.4vw,42px);font-weight:800;line-height:1.1;letter-spacing:-.03em;color:#1C2436;text-wrap:balance">{{ head }}</h2>
+      <p style="margin:0;font-size:16.5px;line-height:1.6;color:#5D6473;text-wrap:pretty">{{ L.sub }}</p>
+    </div>
+
+    <div style="display:grid;gap:14px;padding:clamp(14px,2vw,20px);background:#fff;border:1px solid #E3E6EA">
+      <div role="radiogroup" aria-label="{{ L.city }}" style="display:flex;flex-wrap:wrap;gap:8px">
+        <sc-for list="{{ cities }}" as="c" hint-placeholder-count="8"><button type="button" role="radio" data-tp="ex-city" data-k="{{ c.id }}" aria-checked="{{ c.on }}" onClick="{{ c.pick }}" style="padding:9px 15px;border:1px solid {{ c.bd }};background:{{ c.bg }};font-family:inherit;font-size:14px;font-weight:800;color:{{ c.fg }};cursor:pointer" style-hover="border-color:#1C2436">{{ c.label }}</button></sc-for>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px">
+        <span style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8A9099">{{ L.interests }} <span style="font-weight:600;letter-spacing:0;text-transform:none">({{ L.optional }})</span></span>
+        <div role="group" aria-label="{{ L.interests }}" style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{ ints }}" as="t" hint-placeholder-count="6"><button type="button" data-tp="ex-int" data-k="{{ t.id }}" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="padding:6px 12px;border:1px solid {{ t.bd }};border-radius:16px;background:{{ t.bg }};font-family:inherit;font-size:13px;font-weight:700;color:{{ t.fg }};cursor:pointer">{{ t.label }}</button></sc-for>
+        </div>
+        <button type="button" data-tp="ex-run" onClick="{{ run }}" disabled="{{ busy }}" style="margin-inline-start:auto;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:0;background:{{ runBg }};font-family:inherit;font-size:14px;font-weight:800;color:#1C2436;cursor:pointer" style-hover="background:#DDF27A"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"></path></svg>{{ runLabel }}</button>
+      </div>
+    </div>
+
+    <sc-if value="{{ hasStatus }}" hint-placeholder-val="{{ false }}"><p data-tp="ex-status" role="status" style="margin:0;font-size:14px;line-height:1.5;color:#5D6473">{{ status }}</p></sc-if>
+
+    <sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}">
+      <div data-tp="ex-loading" style="display:grid;gap:clamp(14px,2vw,22px);grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))">
+        <sc-for list="{{ skel }}" as="k" hint-placeholder-count="6"><div style="height:340px;background:linear-gradient(90deg,#ECEEF1 0%,#F6F7F9 50%,#ECEEF1 100%);background-size:200% 100%;animation:exShim 1.3s ease-in-out infinite"></div></sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showList }}" hint-placeholder-val="{{ true }}">
+      <div data-tp="ex-list" style="display:grid;gap:clamp(14px,2vw,22px);grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));align-items:start">
+        <sc-for list="{{ cards }}" as="p" hint-placeholder-count="6">
+          <article data-tp="ex-card" data-k="{{ p.key }}" style="display:grid;background:#fff;border:1px solid {{ p.bd }};transition:border-color .2s ease">
+            <div style="position:relative;aspect-ratio:16/9;background:{{ p.tone }};overflow:hidden">
+              <sc-if value="{{ p.hasShot }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position:absolute;inset:0;background:url({{ p.shot }}) center/cover no-repeat"></span></sc-if>
+              <sc-if value="{{ p.noShot }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(28,36,54,.55)"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{ p.icon }}"></path></svg></span></sc-if>
+              <span data-tp="ex-badge" style="position:absolute;top:10px;inset-inline-start:10px;padding:4px 9px;background:{{ p.badgeBg }};font-size:11.5px;font-weight:800;letter-spacing:.04em;color:{{ p.badgeFg }}">{{ p.badge }}</span>
+            </div>
+            <div style="padding:16px 16px 14px;display:grid;gap:8px">
+              <div>
+                <h3 dir="auto" style="margin:0;font-size:18px;font-weight:800;line-height:1.25;letter-spacing:-.015em;color:#1C2436">{{ p.name }}</h3>
+                <sc-if value="{{ p.hasKicker }}" hint-placeholder-val="{{ true }}"><p dir="auto" style="margin:4px 0 0;font-size:13px;font-weight:700;color:#2A514C">{{ p.kicker }}</p></sc-if>
+              </div>
+              <sc-if value="{{ p.hasMeta }}" hint-placeholder-val="{{ true }}"><p style="margin:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;font-weight:600;color:#5D6473"><sc-for list="{{ p.meta }}" as="m" hint-placeholder-count="2"><span style="display:inline-flex;align-items:center;gap:5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ m.icon }}"></path></svg>{{ m.text }}</span></sc-for></p></sc-if>
+              <p dir="auto" style="margin:0;font-size:15px;line-height:1.6;color:#3F4756;text-wrap:pretty;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:{{ p.clamp }};overflow:hidden">{{ p.body }}</p>
+              <sc-if value="{{ p.open }}" hint-placeholder-val="{{ false }}">
+                <div data-tp="ex-more" style="display:grid;gap:8px">
+                  <sc-if value="{{ p.hasTip }}" hint-placeholder-val="{{ true }}"><p dir="auto" style="margin:0;padding:10px 12px;background:#F6F9E8;border-inline-start:3px solid #C7E86B;font-size:14px;line-height:1.55;color:#33422C"><b>{{ L.tip }}:</b> {{ p.tip }}</p></sc-if>
+                  <sc-for list="{{ p.facts }}" as="f" hint-placeholder-count="2"><p style="margin:0;display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #EEF0F3;font-size:13.5px"><span style="color:#8A9099;font-weight:600">{{ f.k }}</span><span dir="auto" style="font-weight:700;color:#1C2436;text-align:end">{{ f.v }}</span></p></sc-for>
+                  <sc-if value="{{ p.isAi }}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:12.5px;line-height:1.45;color:#8A6A00">{{ L.aiNote }}</p></sc-if>
+                </div>
+              </sc-if>
+              <sc-if value="{{ p.srcOpen }}" hint-placeholder-val="{{ false }}">
+                <div data-tp="ex-sources" style="display:grid;gap:6px;padding:10px 12px;background:#F6F7F9">
+                  <sc-for list="{{ p.links }}" as="lk" hint-placeholder-count="2"><a data-tp="ex-link" href="{{ lk.url }}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:#2A514C;text-decoration:none" style-hover="text-decoration:underline"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"></path></svg>{{ lk.label }}</a></sc-for>
+                </div>
+              </sc-if>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px">
+                <button type="button" data-tp="ex-read" onClick="{{ p.toggle }}" aria-expanded="{{ p.openStr }}" style="padding:7px 11px;border:1px solid #D9DEE5;background:#fff;font-family:inherit;font-size:12.8px;font-weight:800;color:#1C2436;cursor:pointer" style-hover="border-color:#1C2436">{{ p.readLabel }}</button>
+                <sc-if value="{{ canSay }}" hint-placeholder-val="{{ true }}"><button type="button" data-tp="ex-say" onClick="{{ p.say }}" aria-pressed="{{ p.sayingStr }}" style="display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border:1px solid {{ p.sayBd }};background:#fff;font-family:inherit;font-size:12.8px;font-weight:800;color:{{ p.sayFg }};cursor:pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"></path></svg>{{ p.sayLabel }}</button></sc-if>
+                <button type="button" data-tp="ex-src" onClick="{{ p.toggleSrc }}" aria-expanded="{{ p.srcStr }}" style="padding:7px 11px;border:1px solid #D9DEE5;background:#fff;font-family:inherit;font-size:12.8px;font-weight:800;color:#1C2436;cursor:pointer" style-hover="border-color:#1C2436">{{ L.sources }}</button>
+                <button type="button" data-tp="ex-ask" onClick="{{ p.ask }}" style="padding:7px 11px;border:1px solid #D9DEE5;background:#fff;font-family:inherit;font-size:12.8px;font-weight:800;color:#2A514C;cursor:pointer" style-hover="border-color:#2A514C">{{ L.ask }}</button>
+              </div>
+              <button type="button" data-tp="ex-add" onClick="{{ p.add }}" aria-pressed="{{ p.inStr }}" style="margin-top:4px;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border:1px solid {{ p.addBd }};background:{{ p.addBg }};font-family:inherit;font-size:14px;font-weight:800;color:{{ p.addFg }};cursor:pointer">{{ p.addLabel }}</button>
+            </div>
+          </article>
+        </sc-for>
+      </div>
+      <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:22px;background:#fff;border:1px solid #E3E6EA;font-size:15px;color:#5D6473;text-align:center">{{ L.none }}</p></sc-if>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{ hasTray }}" hint-placeholder-val="{{ false }}">
+    <div data-tp="ex-tray" role="region" aria-label="{{ L.sights }}" style="position:fixed;z-index:60;left:50%;bottom:{{ trayBottom }};transform:translateX(-50%);width:min(640px,calc(100% - {{ trayGap }}));display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;background:#1C2436;color:#fff;box-shadow:0 12px 32px rgba(28,36,54,.35);animation:exUp .3s ease both">
+      <div style="flex:1 1 140px;min-width:0">
+        <b data-tp="ex-tray-n" style="display:block;font-size:14.5px;color:#EBFA9E">{{ trayN }}</b>
+        <span dir="auto" style="display:block;margin-top:2px;font-size:12.8px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ trayNames }}</span>
+      </div>
+      <button type="button" data-tp="ex-clear" onClick="{{ clear }}" style="padding:9px 12px;border:1px solid rgba(255,255,255,.3);background:transparent;font-family:inherit;font-size:13px;font-weight:800;color:#fff;cursor:pointer">{{ L.clear }}</button>
+      <button type="button" data-tp="ex-build" onClick="{{ build }}" style="padding:10px 16px;border:0;background:#EBFA9E;font-family:inherit;font-size:14px;font-weight:800;color:#1C2436;cursor:pointer" style-hover="background:#DDF27A">{{ L.build }}</button>
+    </div>
+  </sc-if>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1200,&quot;height&quot;:900},&quot;lang&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;en&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;city&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+// The Website's city guide (Destinations → "What to see in …"): pick a city and what you
+// enjoy, see the places worth the time (our own guide first, then Claude's ideas), read
+// more, listen, open the sources, ask the AI chat about a place, and add places to a trip
+// the AI chat then builds (explore-kit.js keeps the picks for this visit and makes the plan;
+// TpAi listens for "tp-ai-open").
+const CSS_ID = 'tp-ex-css';
+const CSS = '@keyframes exShim{0%{background-position:100% 0}100%{background-position:-100% 0}}@keyframes exUp{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}' +
+  '@media (prefers-reduced-motion: reduce){[data-tp="ex"] *{animation:none!important}}';
+const CLOCK = 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2';
+const DOOR = 'M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M14 12h.01';
+const SUN = 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4';
+
+class Component extends DCLogic {
+  state = { X: null, P: null, VK: null, sample: null, city: '', ints: [], ranKey: '', busy: false, res: null, open: {}, src: {}, say: '', picks: [], w: 1280 };
+
+  componentDidMount() {
+    if (!document.getElementById(CSS_ID)) { const st = document.createElement('style'); st.id = CSS_ID; st.textContent = CSS; document.head.appendChild(st); }
+    this._onResize = () => this.setState({ w: window.innerWidth });
+    window.addEventListener('resize', this._onResize);
+    this.setState({ w: window.innerWidth });
+    Promise.all([import('./explore-kit.js'), import('./tour-photos.js')]).then(([X, P]) => {
+      const city = this.props.city || 'luxor';
+      this.setState({ X: X, P: P, city: city, picks: X.picks.get() });
+      this._offPick = X.picks.on((l) => this.setState({ picks: l }));
+      // the guide opens on our own places for the city; Claude is asked when the visitor asks
+      this.load(city, [], false);
+    }).catch(() => {});
+    import('./voice-kit.js').then((VK) => { this.setState({ VK: VK }); return VK.ai(); }).then((sm) => this.setState({ sample: sm || null })).catch(() => {});
+  }
+  componentWillUnmount() {
+    window.removeEventListener('resize', this._onResize);
+    if (this._offPick) this._offPick();
+    if (this._ctl) this._ctl.abort();
+    if (this.state.VK && this.state.say) this.state.VK.stopSpeaking();
+  }
+  lang() { const l = String(this.props.lang || 'en'); return l === 'ar' ? 'ar' : l; }
+  L() { return this.state.X ? this.state.X.S(this.lang()) : {}; }
+  // the places for a city; ai = ask Claude too (on the visitor's request)
+  load(city, ints, ai) {
+    const X = this.state.X;
+    if (!X) return;
+    if (this._ctl) this._ctl.abort();
+    this._ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const key = city + '|' + ints.slice().sort().join('+');
+    this.setState({ city: city, busy: !!ai, ranKey: key, open: {}, src: {} });
+    const me = (this._run = (this._run || 0) + 1);
+    X.explore({ city: city, lang: this.lang(), interests: ints, sample: ai ? this.state.sample : null, signal: this._ctl ? this._ctl.signal : undefined }).then((r) => {
+      if (me !== this._run) return;
+      this.setState({ busy: false, res: Object.assign({ asked: !!ai }, r) });
+      const TP = window.TPData;
+      if (ai && TP && TP.track) TP.track.event('explore', city);
+      if (ai && r.code && r.code !== 'unavailable' && TP && TP.logs) TP.logs.out({ ch: 'ai', what: 'City guide for ' + city + ' (our places only)', ok: false, why: r.code });
+    }, () => { if (me === this._run) this.setState({ busy: false }); });
+  }
+  speak(p) {
+    const VK = this.state.VK, X = this.state.X;
+    if (!VK || !X) return;
+    if (this.state.say === p.key) { VK.stopSpeaking(); this.setState({ say: '' }); return; }
+    this.setState({ say: p.key });
+    VK.speak(X.speech(p, this.lang()), { lang: this.lang() }).then(() => { if (this.state.say === p.key) this.setState({ say: '' }); }, () => { if (this.state.say === p.key) this.setState({ say: '' }); });
+  }
+  toAi(detail) { try { window.dispatchEvent(new CustomEvent('tp-ai-open', { detail: detail })); } catch (e) {} }
+
+  renderVals() {
+    const s = this.state, X = s.X, L = this.L(), lang = this.lang(), ar = lang === 'ar';
+    const base = { L: L, head: '', cities: [], ints: [], run: () => {}, runLabel: '', runBg: '#EBFA9E', busy: s.busy, hasStatus: false, status: '', skel: [1, 2, 3, 4, 5, 6], showList: false, cards: [], empty: false,
+      canSay: false, hasTray: false, trayN: '', trayNames: '', clear: () => {}, build: () => {}, trayBottom: '18px', trayGap: '32px' };
+    if (!X) return base;
+    const cityN = X.cityName(s.city, lang), key = s.city + '|' + s.ints.slice().sort().join('+');
+    base.head = L.head.replace('{c}', cityN);
+    base.cities = X.cityList().map((c) => {
+      const on = c.id === s.city;
+      return { id: c.id, label: ar ? c.ar : c.en, on: on ? 'true' : 'false', bd: on ? '#1C2436' : '#D9DEE5', bg: on ? '#1C2436' : '#fff', fg: on ? '#EBFA9E' : '#1C2436',
+        pick: () => this.load(c.id, s.ints, !!s.sample) };
+    });
+    base.ints = X.INTERESTS.map((id) => {
+      const on = s.ints.indexOf(id) > -1;
+      return { id: id, label: L['int_' + id], on: on ? 'true' : 'false', bd: on ? '#2A514C' : '#D9DEE5', bg: on ? '#E9F3EF' : '#fff', fg: on ? '#2A514C' : '#5D6473',
+        pick: () => this.setState({ ints: on ? s.ints.filter((x) => x !== id) : s.ints.concat([id]) }) };
+    });
+    const res = s.res, stale = !!res && key !== s.ranKey;
+    base.run = () => this.load(s.city, s.ints, true);
+    base.runLabel = stale || (res && res.asked) ? L.update : L.show;
+    base.runBg = stale || !res || !res.asked ? '#EBFA9E' : '#F1F3F6';
+    base.busy = s.busy;
+    if (s.busy) { base.hasStatus = true; base.status = L.loading.replace('{c}', cityN); }
+    else if (res) {
+      base.hasStatus = true;
+      base.status = res.src === 'both' ? (res.intro ? res.intro + ' ' : '') + (res.cached ? L.cached : L.both) : (res.asked ? L.libOnly : L.intro.replace('{c}', cityN));
+    }
+    const list = (res && res.list) || [];
+    const inTrip = {};
+    s.picks.forEach((x) => { inTrip[x.key] = 1; });
+    const P = s.P, VK = s.VK;
+    base.canSay = !!VK && VK.canSpeak();
+    base.showList = !s.busy;
+    base.empty = !s.busy && !!res && !list.length;
+    base.cards = list.map((p) => {
+      const lk = X.look(p), shot = p.lib && p.id && P ? P.placePhoto(p.id, 640) : '';
+      const open = !!s.open[p.key], src = !!s.src[p.key], inT = !!inTrip[p.key], saying = s.say === p.key;
+      const meta = [p.time ? { icon: CLOCK, text: X.hoursLabel(p.time, lang) } : null, p.hours ? { icon: DOOR, text: p.hours } : null].filter(Boolean);
+      const facts = [p.best ? { k: L.best, v: p.best } : null, p.hours ? { k: L.open, v: p.hours } : null, p.time ? { k: L.time, v: X.hoursLabel(p.time, lang) } : null].filter(Boolean);
+      return {
+        key: p.key, name: p.name, kicker: p.kicker, hasKicker: !!p.kicker, body: p.body, clamp: open ? 'unset' : '3',
+        tone: lk.tone, icon: lk.icon, shot: shot, hasShot: !!shot, noShot: !shot,
+        badge: p.lib ? L.ours : L.ai, badgeBg: p.lib ? '#1C2436' : '#FFF4D6', badgeFg: p.lib ? '#EBFA9E' : '#7A5600',
+        meta: meta, hasMeta: meta.length > 0, open: open, openStr: open ? 'true' : 'false', readLabel: open ? L.less : L.read,
+        tip: p.tip, hasTip: !!p.tip, facts: facts, isAi: !p.lib,
+        srcOpen: src, srcStr: src ? 'true' : 'false', links: X.links(p, lang),
+        toggle: () => this.setState({ open: Object.assign({}, this.state.open, { [p.key]: !open }) }),
+        toggleSrc: () => this.setState({ src: Object.assign({}, this.state.src, { [p.key]: !src }) }),
+        say: () => this.speak(p), sayingStr: saying ? 'true' : 'false', sayLabel: saying ? L.stop : L.listen, sayFg: saying ? '#D93025' : '#1C2436', sayBd: saying ? '#D93025' : '#D9DEE5',
+        ask: () => this.toAi({ ask: L.askAbout.replace('{p}', p.name).replace('{c}', X.cityName(p.city, lang)) }),
+        add: () => X.picks.toggle(p), inStr: inT ? 'true' : 'false', addLabel: inT ? '✓ ' + L.added : '+ ' + L.add,
+        addBd: inT ? '#2A514C' : '#1C2436', addBg: inT ? '#E9F3EF' : '#1C2436', addFg: inT ? '#2A514C' : '#fff', bd: inT ? '#2A514C' : '#E3E6EA'
+      };
+    });
+    // the trip so far, above the chat buttons at the bottom corners
+    const phone = s.w < 760;
+    base.hasTray = s.picks.length > 0;
+    base.trayN = L.trayN.replace('{n}', X.countPlaces(s.picks.length, lang));
+    base.trayNames = s.picks.map((x) => x.name).join(ar ? '، ' : ', ');
+    base.trayBottom = phone ? '96px' : '22px';
+    base.trayGap = phone ? '24px' : '220px';
+    base.clear = () => X.picks.clear();
+    base.build = () => this.toAi({ build: true });
+    return base;
+  }
+}
+</script>
+</body>
+</html>
