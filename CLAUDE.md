@@ -35,9 +35,10 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 101 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
 | `docs/structure/` | `structure.txt` (source of the file tree), `render.mjs`, and the searchable page. | Edit `structure.txt`, then run `render.mjs`. |
+| `docs/DECISIONS.md` | The decision register: `D1`–`D8` settled, `D9`–`D25` open. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
 | `docs/DATA-MODEL.md` | Every prototype collection with its fields. | Input; the ERDs in `docs/diagrams/` supersede it. |
 | `docs/SCREENS.md` | Every prototype screen and the file that holds it. | Map of the screens. |
-| `docs/PLAN.md` | The original handoff build plan. | **Outdated** where it disagrees with INFRASTRUCTURE.md, SDLC.md or the backlog (it still names `apps/web`, `apps/admin`, Stripe and Redis). The newer docs win. |
+| `docs/PLAN.md` | The build plan: two tracks (legal and technical), 5 phases over ~13 sprints, mapped onto the Jira epics, with the launch gate. | Rewritten 2026-11-27 as vertical slices. Start here to know what to build next. |
 
 Screenshots (`screens/`) and a single-file prototype were only in the zip handoff, not in this repo.
 
@@ -89,7 +90,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   - It auto-creates customer passwords (`tourpass` + phone digits).
   - It has static staff logins.
   - It computes departures without storing them; we store `Departure` rows and lock them.
-- **Money:** integer minor units with a currency. The prototype's prices are USD, with EGP shown via a rate (`design/tour-money.js`).
+- **Money:** integer minor units with a currency. **USD is the only currency enabled at launch** — customer prices and agent payouts alike (`DECISIONS.md` D26). **Build the multi-currency paths anyway:** EGP for Egyptian customers is an intended next step, so adding a currency must be a settings change, not a rewrite. Do not port the gated EGP domestic rate or the national ID gate that came with it (D9).
 - **Languages:** every text a traveller reads exists in English and Arabic. Arabic pages are `dir="rtl"`; numbers may use Arabic digits.
 - **Accessibility and phones:** no horizontal scroll at 390px, visible focus, and a label on every control.
 - **Privacy:** passports and payout details are encrypted. Staging never holds real personal data. Follow Egypt's Personal Data Protection Law (No. 151 of 2020).
@@ -144,16 +145,17 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   - `v1.5.0`: loyalty and insights.
 
   Later versions stay at epic level until refined.
-- **Status as of 2026-11-26:** the backlog is built (`docs/backlog/backlog.json`: 368 issues, made up of 6 versions, 32 epics, 49 stories, 28 tasks and 259 sub-tasks). It is **not yet created in Jira**.
-- **To import into Jira:**
-  1. The user connects the **Atlassian** connector in claude.ai.
-  2. Run read-only checks: the project exists, the issue types, and whether the connector can create versions and components. If it can't, give the user a UI checklist.
-  3. Show a dry run and get explicit confirmation.
-  4. Create versions → epics → stories and tasks → sub-tasks.
-  5. Save the created keys to `docs/backlog/jira-keys.json`, so a rerun never duplicates.
-  6. Verify with JQL counts.
+- **Status as of 2026-11-26:** the backlog is built (`docs/backlog/backlog.json`: 368 issues, made up of 6 versions, 32 epics, 49 stories, 28 tasks and 259 sub-tasks). The **import is part-way done**: the 6 versions and all 32 epics exist in Jira (`TP-1`–`TP-32`); the 49 stories, 28 tasks and 259 sub-tasks are not created yet.
+- **The Jira site:** `https://engmostafa155-1795701204047.atlassian.net`, cloudId `46846346-911b-40ad-b048-52ec34a8e549`, project `TP` (company-managed). Every created key, version id and issue-type id is in `docs/backlog/jira-keys.json` — **read it first; a rerun must never duplicate.**
+- **To continue the import:**
+  1. Read `docs/backlog/jira-keys.json` to see what already exists.
+  2. Show a dry run of what is still missing and get explicit confirmation.
+  3. Create stories and tasks (`parent` = the epic's key), then sub-tasks (`parent` = the story's key).
+  4. Save every new key back to `jira-keys.json` after each stage.
+  5. Verify with JQL counts.
+- **Connector limits found in practice:** there is no bulk-create and no component-create operation, so each issue is one `createJiraIssue` call and components are imported as `comp-*` labels (see `docs/DECISIONS.md` D8). Creating a version runs through `executeDestructive`.
 - **Each story:** one branch and one PR with the issue key. It is done only when it meets the Definition of Done in `docs/SDLC.md`.
-- **Decisions** that differ from the prototype are recorded in `docs/DECISIONS.md` (to be written; the list is in "Architecture" above).
+- **Decisions** that differ from the prototype are recorded in `docs/DECISIONS.md`. Add a new entry rather than editing a settled one, and apply each entry's **Follow-ups** in the same change.
 
 ---
 
@@ -186,14 +188,21 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - 30 diagrams and the use-case catalogue.
 - The backlog files.
 - The structure source and its tools.
+- `docs/DECISIONS.md` (D1–D29).
+- `docs/PLAN.md` rewritten as vertical slices over the Jira epics.
+- **`D29` names every library.** A library that is not listed there is not added without a new entry in `DECISIONS.md`.
+- Jira: project `TP` created; 6 versions, 32 epics, 49 stories and 28 tasks imported (`TP-1` … `TP-109`).
 
 **Not done yet:**
-- The Jira import.
-- `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/SRS.md` and `docs/CLEAN-CODE.md`.
-- A rewrite of `docs/PLAN.md` to match the new structure.
+- The rest of the Jira import: 259 sub-tasks.
+- **15 open decisions in `docs/DECISIONS.md`**, plus D26's open item 1.
+- **`D27` is a launch blocker and nothing in code can clear it:** as of 2026-11-26 there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It blocks the Paymob merchant account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` depends on D27.
+- `docs/ARCHITECTURE.md`, `docs/SRS.md` and `docs/CLEAN-CODE.md`.
 - A `.gitignore`. Nothing is committed beyond the first commit.
 - All application code.
 
 **Next:**
-1. Connect Jira and import the backlog.
-2. Sprint 1 = epic **E1 Foundations**: workspaces, CI, Docker Compose, staging and module rules, plus the E2 and E3 tasks.
+1. **Start the D27 legal track today** — it runs for months in parallel and gates the launch, not the build.
+2. Settle **D12** (daylight saving), **D13** (where the session is stored) and **D16** (when migrations run) — all three change code written in Sprint 1. D11, D18 and D26 open item 1 wait for D27.
+3. Finish the Jira import: the 259 sub-tasks.
+4. Sprint 1 = epic **E1 Foundations** (`TP-1`): workspaces, CI, Docker Compose, staging and module rules, plus the `TP-2` and `TP-3` tasks. D16 (migrations) and D17 (golden price file) belong to this sprint.

@@ -85,7 +85,8 @@ export const STORIES = {
     'Given launch, then privacy, terms, cancellation policy and cookie pages exist.'] },
   W07: { so: 'I read and pay in what I understand', modules: ['settings', 'pricing'], layers: 'pftq', ac: [
     'Given the language switch, when I pick Arabic, then every page is in Arabic, right-to-left, under /ar.',
-    'Given the currency switch, when I pick EGP, USD or EUR, then every price on the site uses that currency.',
+    'Given only one currency is enabled in settings (USD at launch, DECISIONS.md D26), then no currency switch is shown and every price reads in USD.',
+    'Given a second currency is enabled in settings, then the switch appears and every price uses the chosen currency at the stored rate, with no code change and no deploy.',
     'Given I come back later, then my language and currency are remembered.'] },
   W08: { so: 'I can ask before booking', modules: ['messaging', 'notifications'], layers: 'mpftq', ac: [
     'Given the contact form, when I send name, email, message and an optional programme, then I see a confirmation and the team receives it.',
@@ -227,7 +228,7 @@ export const STORIES = {
     'Given an invite, then the new staff member sets a password and 2FA before first access.',
     'Given a staff member leaves, then the owner disables them and all their sessions end.'] },
   S21: { so: 'the business runs on correct values', modules: ['settings', 'pricing'], layers: 'mpftq', ac: [
-    'Given settings, then the owner can edit company details, currencies, exchange rates, deposit percentage, balance days, resident price and payment methods.',
+    'Given settings, then the owner can edit company details, enabled currencies and their exchange rates, deposit percentage, balance days and payment methods. There is no resident or domestic price (DECISIONS.md D9, D26).',
     'Given two people edit settings, then the second gets a version conflict.',
     'Given payment or AI keys, then they are never shown or stored in settings.'] },
   S22: { so: 'the website stays current without a developer', modules: ['cms'], layers: 'mpftq', ac: [

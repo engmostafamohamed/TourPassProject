@@ -1,0 +1,664 @@
+# Decisions
+
+The decision register for TourPass. One entry per decision that is not obvious from the code.
+
+**How to use it**
+
+- Every entry has a stable id (`D1`, `D2`, …). Reference it from commits, Jira issues and other docs.
+- **Status** is one of:
+  - `Decided` — settled; build to it.
+  - `Open` — a recommendation is written, but nobody has accepted it yet. **Do not build the affected part until it is decided.**
+  - `Needs outside advice` — open, and the answer comes from an accountant, a lawyer or a provider, not from us.
+- Never delete an entry. When a decision changes, add a new entry and mark the old one `Superseded by Dn`.
+- **Follow-ups** lists what else must change when the entry is accepted. Apply them in the same change (see CLAUDE.md).
+
+**Index**
+
+| id | Decision | Status |
+|---|---|---|
+| | **Part A — settled** | |
+| D1 | Paymob instead of Stripe | Decided |
+| D2 | pg-boss instead of Redis + BullMQ | Decided |
+| D3 | Admin dashboard on Vite + Refine, not Next.js | Decided |
+| D4 | VPS + Docker Compose instead of Vercel | Decided |
+| D5 | Four frontend apps instead of one `apps/web` | Decided |
+| D6 | One OpenAPI contract per portal | Decided |
+| D7 | The server stores prices and departures; the browser never sends a total | Decided |
+| D8 | Components are imported into Jira as `comp-*` labels | Decided |
+| | **Part B — open** | |
+| D9 | National ID and the domestic rate | Narrowed by D26 — agent KYC only |
+| D10 | Pricing currency and the exchange rate | Deferred by D26 — applies when a 2nd currency is enabled |
+| D11 | Egyptian e-invoicing (ETA) | **Needs outside advice — highest risk** |
+| D12 | Time zone and daylight saving | **Open — highest risk** |
+| D13 | Where the session is stored | Open |
+| D14 | Server location and cross-border data transfer | Needs outside advice |
+| D15 | Transactional email provider | Open |
+| D16 | When database migrations run | Open |
+| D17 | The golden price file | Open |
+| D18 | Paymob integration scope and webhook verification | Open |
+| D19 | Rate limiting across instances | Open |
+| D20 | Arabic text search | Open |
+| D21 | Passport and KYC file handling | Open |
+| D22 | Admin dashboard network exposure | Open |
+| D23 | Backups and restore drills | Open |
+| D24 | WhatsApp Business onboarding lead time | Open |
+| D25 | Numbers still written as examples (SLO, RPO/RTO, AI budget) | Open |
+| D26 | USD is the only currency on the platform | **Decided — two items still open** |
+| D27 | Legal entity and tourism licence | **Open — launch blocker** |
+| D28 | Payment gateway during development | Decided |
+| D29 | Library choices | Decided |
+
+---
+
+# Part A — settled
+
+These were decided when the prototype was handed over. They are listed so nobody re-opens them by accident.
+
+## D1 — Paymob instead of Stripe
+
+**Status:** Decided
+
+Stripe does not onboard companies registered in Egypt. Paymob is the payment gateway.
+
+It sits behind a `PaymentGateway` port, so the booking rules never name a provider and a second gateway can be added without touching them.
+
+## D2 — pg-boss instead of Redis + BullMQ
+
+**Status:** Decided
+
+Background jobs run on pg-boss, a queue that lives inside the same PostgreSQL database.
+
+This is not only "one service less to run". Because the queue is in the same database, an event is published **in the same transaction** as the work that caused it. A booking cannot be saved while its confirmation event is lost, and no event is ever sent for work that was rolled back. Redis would need an outbox table to get the same guarantee.
+
+Redis is reconsidered at the Scale stage (see `INFRASTRUCTURE.md` §2), when several API instances need a shared cache and a cross-instance publish channel.
+
+## D3 — Admin dashboard on Vite + Refine, not Next.js
+
+**Status:** Decided
+
+The admin dashboard is signed-in only and needs no SEO or server rendering. Refine supplies tables, forms and permission handling, which is most of an admin screen.
+
+## D4 — VPS + Docker Compose instead of Vercel
+
+**Status:** Decided
+
+One VPS running Caddy, the website, the API, the worker and PostgreSQL, with Cloudflare in front and S3-compatible storage (R2) for files. Cheaper, and the growth path is written in `INFRASTRUCTURE.md` §2.
+
+## D5 — Four frontend apps instead of one `apps/web`
+
+**Status:** Decided
+
+`website` (Next.js), `client-dashboard` (Vite PWA), `agent-dashboard` (Vite), `admin-dashboard` (Vite + Refine). Each app is deployed and scaled on its own, and each one only ever sees its own portal's endpoints.
+
+## D6 — One OpenAPI contract per portal
+
+**Status:** Decided
+
+`backend/apps/api/openapi/<portal>.json`, one generated client per portal through orval. The frontend never imports backend code, and an app cannot call an endpoint belonging to another portal.
+
+## D7 — The server stores prices and departures; the browser never sends a total
+
+**Status:** Decided
+
+The prototype takes the total from the browser and computes departures on the fly without storing them. Neither is acceptable in production:
+
+- Every price is computed by the pricing module in the API. A total arriving from a client is ignored.
+- Departures are stored as `Departure` rows and locked with `SELECT … FOR UPDATE` when seats are held, so the last seat cannot be sold twice.
+
+The prototype's other demo shortcuts are rejected for the same reason: auto-created customer passwords (`tourpass` + phone digits) and static staff logins.
+
+## D8 — Components are imported into Jira as `comp-*` labels
+
+**Status:** Decided — 2026-11-26
+
+The backlog gives every issue a list of domain modules in its `components` field. The Atlassian connector has no operation that creates Jira components, only one that reads them, so components cannot be created automatically.
+
+Each component is imported as a label instead: `comp-booking`, `comp-payments`, and so on. `backlog.json` is unchanged — the mapping happens at import time — so the domain modules stay the single source of truth in the docs and the ERDs.
+
+**Follow-ups:** none. If Jira components are created by hand later, the same `components` field can be applied on top of the labels.
+
+---
+
+# Part B — open
+
+## D9 — National ID and the domestic rate
+
+**Status:** Narrowed by D26 — 2026-11-26. The customer-facing half is gone; what remains is agent KYC.
+**Decision owner:** the business, with legal advice
+
+> **Update (D26).** The platform sells in USD only, so there is no EGP and therefore no domestic rate and no ID gate anywhere in the booking flow. **No national ID is collected from customers at all.** The `nid` field on `Customer` and the `resident` flag are not built.
+>
+> Identity documents still appear in one other place, unrelated to pricing: **agent KYC** (`idType: 'nid'`, `idLast4`, and the `nid_front` / `nid_back` documents in `UC-P02`). A commercial partner proving who they are is a legitimate and necessary use, but it is still sensitive personal data, so the storage rules below and in D21 apply to it.
+>
+> The rest of this entry is kept for the record and for the day a domestic rate is reconsidered.
+
+**Context**
+
+`design/tour-money.js` holds a rule that is easy to miss: EGP is not offered to everybody. An Egyptian resident pays a **domestic rate** instead of the tourist price, and that rate is unlocked only once a **national ID** (14 digits) has been confirmed.
+
+Two problems come with it:
+
+1. **Privacy.** A national ID is sensitive personal data under Egypt's Personal Data Protection Law No. 151 of 2020. Storing it brings obligations: a lawful basis, explicit consent, encryption, a retention period, and a deletion path.
+2. **Fraud.** A national ID is not a secret. Anyone can find a valid-looking number and claim the resident price. Validating the number's checksum proves nothing about who is using it.
+
+**Options**
+
+| Option | What it means |
+|---|---|
+| A. Store a hash only | Keep `sha256(national_id + pepper)` and a `residency_verified` flag. Never store the number itself. Duplicate use is still detectable because the same number produces the same hash. |
+| B. Store the encrypted number | Full number, encrypted at the column level. Needed only if the number must be shown back to staff or to an auditor. |
+| C. Drop the ID gate for the MVP | Staff grant the domestic rate manually after checking a document on a call, and record who approved it. |
+| D. Drop the domestic rate from the MVP | One price for everyone at launch; add the domestic rate later. |
+
+**Recommendation: C for the MVP, moving to A.**
+
+The ID gate is self-service fraud protection that does not actually protect anything. Manual approval by staff is slower but honest, needs no sensitive data at launch, and removes a whole class of legal obligation from the first release. Move to A when the volume makes manual approval impractical.
+
+**Whatever is chosen, the number itself is never stored in plain text and never leaves the server.**
+
+**Follow-ups if the domestic rate changes:** the pricing module and its tests, the booking screens that show currency, `docs/DATA-MODEL.md`, the pricing ERD, and the stories under epic TP-5 (Pricing and quotes).
+
+## D10 — Pricing currency and the exchange rate
+
+**Status:** Deferred by D26 — 2026-11-26. Not cancelled: every rule below applies the moment a second currency is enabled.
+**Decision owner:** the business
+
+> **Update (D26).** USD is the only currency enabled at launch, so no customer sees a converted price today and there is no rate to approve or margin to set **right now**.
+>
+> The multi-currency capability is still being built, and enabling EGP for Egyptian customers is an expected future step. **Build the rate-freezing and margin behaviour into the pricing module now** — retrofitting it into a live booking flow later is far more expensive than carrying it from the start.
+>
+> Two places where an exchange rate exists even today: the accounts (an Egyptian company's invoices carry an EGP equivalent, see D11) and any future EGP payout (D26, open item 2).
+
+**Context**
+
+Prices are authored in **USD** (`design/tour-money.js`: "Prices are authored in USD; everything else is derived at display"). EUR and EGP are shown using a rate from settings — the prototype ships `usdEgp: 48.6`. Paymob settles in **EGP**.
+
+So a customer sees a number in EGP, pays in EGP, and our price list is in USD. Three questions have no answer yet:
+
+1. **Where does the rate come from?** A hand-edited setting, or a provider refreshed by the daily job (`UC-J09 Refresh exchange rates`)?
+2. **When is it frozen?** If the rate moves between the deposit and the balance payment, which rate applies to the balance?
+3. **Who carries the movement?** If EGP weakens 5% between booking and departure, the margin is gone.
+
+**Recommendation**
+
+- The rate used is **frozen into the booking** at the moment of booking, stored next to the amount and the currency, exactly as `INFRASTRUCTURE.md` §4.7 already requires. The balance is charged at the booking's frozen rate, not today's.
+- The daily job refreshes the rate from a provider, and a **staff member approves a move larger than a set threshold** before it takes effect, so a bad feed cannot reprice the catalogue.
+- The displayed EGP price carries a **margin of 2–3%** over the raw rate to absorb normal movement. The margin is a setting, not a constant in code.
+
+**Still needs a decision:** the rate provider, and the margin percentage.
+
+**Follow-ups:** the pricing module, `Booking` fields in `docs/DATA-MODEL.md`, the pricing ERD, and the story for UC-J09.
+
+## D11 — Egyptian e-invoicing (ETA)
+
+**Status:** Needs outside advice — **deferred by D27**. There is no registered company and no tax registration yet, so the question cannot be answered. Ask it as part of the D27 consultation, and re-open this entry the moment the tax card exists.
+**Decision owner:** the company accountant
+
+**Context**
+
+Egypt's Tax Authority runs a mandatory electronic invoicing system for registered businesses. The prototype issues its own invoices (`invoice-kit.js`, and the seed data carries a tax id: `512-334-118`), and the backlog has an `invoicing` module and `UC-S17 Issue invoices and credit notes` — **with no mention of ETA anywhere**.
+
+If TourPass is a registered company selling in Egypt and ETA submission applies to it, then issuing our own PDF is not enough: each invoice has to be signed and submitted to the ETA portal, and the returned UUID stored.
+
+**What to do**
+
+Ask the accountant one question this week: *does TourPass have to submit its sales invoices to the ETA e-invoicing system, and from which date?*
+
+- **If no:** record that here with the date and move on.
+- **If yes:** this is a new epic, not a task. It brings a signing certificate (and the hardware or service that holds it), a submission client with retries, storage of the returned UUID on every invoice, credit-note handling, and a reconciliation report. It is a launch blocker, because invoices start on the first real booking.
+
+**Follow-ups if required:** a new epic in `docs/backlog/source.mjs`, the invoicing ERD, `docs/DATA-MODEL.md`, and a `v1.0.0` scope review — the epic is not currently budgeted.
+
+## D12 — Time zone and daylight saving
+
+**Status:** Open — highest risk
+
+**Context**
+
+Egypt reintroduced daylight saving time in 2023: clocks move forward in late April and back in late October. Several TourPass rules are measured in hours:
+
+- The booking **cut-off** before a departure.
+- The **hold** on unpaid seats (`expire-holds.job.ts`).
+- **Balance reminders** a set number of days before departure.
+- The **free cancellation window** (`policy.freeH`, 24 hours by default).
+
+If any of these is computed in local time, then twice a year a "48 hours before" window is really 47 or 49 hours. A booking closes an hour early, or a reminder goes out at 3am.
+
+**Recommendation**
+
+- **Every calculation is in UTC.** `timestamptz` columns, UTC arithmetic, no exceptions.
+- **Cairo time is a display concern only** — applied when rendering, never when deciding.
+- Trip dates stay `date` with no time zone: a departure on 12 March is 12 March everywhere.
+- Add an automated test that runs the cut-off and reminder rules across both 2027 DST transition dates.
+
+**Follow-ups:** the availability and notifications modules and their tests, and `docs/INFRASTRUCTURE.md` §4.1 (already says UTC — this entry makes the testing requirement explicit).
+
+## D13 — Where the session is stored
+
+**Status:** Open
+
+**Context**
+
+`INFRASTRUCTURE.md` §3.1 records a project decision not to use a stateless-server design, and states the two consequences: the load balancer needs sticky sessions, and **users must sign in again whenever a release is deployed or an instance fails**.
+
+In the first months there will be frequent deploys. Every deploy signs out every customer who is signed in, including anyone part-way through a booking.
+
+**Options**
+
+| | Session in process memory (current) | Session row in PostgreSQL |
+|---|---|---|
+| Load balancer | Needs sticky sessions | Any instance serves any request |
+| On deploy | Everyone is signed out | Nobody notices |
+| Instance failure | Those users are signed out | Served by another instance |
+| Cost | None | One indexed read per request (sub-millisecond) |
+
+**Recommendation: store sessions in PostgreSQL.** It removes the sticky-session requirement and the sign-out-on-deploy problem at once, and the cost is a primary-key lookup. Sessions are then just another table the `iam` module owns, with a scheduled job deleting expired rows.
+
+**Follow-ups:** `INFRASTRUCTURE.md` §3.1 (remove the stateless note and the sticky-session requirement), the Caddy configuration, a `Session` table in the `iam` schema and in `docs/DATA-MODEL.md`.
+
+## D14 — Server location and cross-border data transfer
+
+**Status:** Needs outside advice
+
+**Context**
+
+The VPS provider and region are not named anywhere. Two forces pull in opposite directions:
+
+- **Latency.** Frankfurt or Amsterdam is roughly 60–80ms from Egypt and well supplied by cheap providers. A local Egyptian host is faster but the market is smaller.
+- **Law.** Egypt's PDPL No. 151/2020 restricts transferring personal data outside Egypt. Cloudflare R2 and a European VPS both mean customer data — names, passports, phone numbers — is stored abroad.
+
+**What to do**
+
+Ask the lawyer: *may TourPass store customer personal data on servers outside Egypt, and under what conditions (consent wording, a licence, a data transfer agreement)?*
+
+Most answers are workable with the right consent text and contracts; the point is to know the condition before signing a two-year hosting contract, not after.
+
+**Recommendation pending the answer:** a European region (Frankfurt or Amsterdam) with a written transfer basis, Cloudflare in front for latency, and the consent text reviewed by the lawyer.
+
+**Follow-ups:** `INFRASTRUCTURE.md` §2, the privacy policy content in the CMS, and the consent fields in the `customers` module.
+
+## D15 — Transactional email provider
+
+**Status:** Open
+
+`INFRASTRUCTURE.md` lists "Resend, Brevo or Amazon SES" without choosing.
+
+**Recommendation: Resend.** Simple API, good deliverability, and no approval queue. Amazon SES is cheaper at volume but new accounts start in a sandbox and leaving it needs a review that can take days — a poor thing to discover during launch week.
+
+Email goes behind a thin client (`platform/mail/mail.client.ts`) so the provider can be changed later without touching any module.
+
+**Also required, whichever provider is chosen:** SPF, DKIM and DMARC records on the sending domain before the first real email. Without them, booking confirmations land in spam.
+
+## D16 — When database migrations run
+
+**Status:** Open
+
+**Context**
+
+Nothing says who applies migrations. The tempting shortcut is to run them when the application starts. With more than one API instance that is a real hazard: two instances start at the same moment and both try to change the schema.
+
+**Recommendation:** migrations run as **a separate deploy step, before the new containers start**, from the CI job, using a database user that may change the schema. The application's own database user has no schema rights (`INFRASTRUCTURE.md` §4.6 already asks for this split).
+
+Combined with the expand → migrate → contract rule already in §4.5, this makes a rolling deploy safe: the old code keeps working against the new schema while it drains.
+
+**Follow-ups:** the deploy workflow in `.github/workflows/`, and the task under epic TP-1 (Foundations) that sets up CI/CD.
+
+## D17 — The golden price file
+
+**Status:** Open
+
+**Context**
+
+CLAUDE.md requires that our prices match `test/golden/prototype-quotes.json`. **That file does not exist yet.**
+
+Pricing is the part of the prototype most likely to be ported subtly wrong — child pricing, single supplements, seasons, tiers, vehicle costs, deposits. Without a reference the error is only found when a customer is charged.
+
+**Recommendation:** before any pricing code is written, generate the file from the prototype itself: run `progx.quote()` over a matrix of programmes × dates × traveller mixes × add-ons and write the results. The ported implementation must then reproduce every row exactly.
+
+This is a task under epic TP-5 and a prerequisite for its stories.
+
+**Follow-ups:** a new task in `docs/backlog/source.mjs` under E5, and the test path recorded in `docs/SDLC.md`.
+
+## D18 — Paymob integration scope and webhook verification
+
+**Status:** Open — **the account part is blocked by D27**; a merchant account needs a registered company. The integration itself is built against the sandbox and `FakeGateway` meanwhile (D28), and the webhook signature rule below applies from the first line of code, not from launch.
+
+**Context**
+
+"Paymob" is decided (D1); what we actually integrate is not. Paymob offers card payments, mobile wallets (Vodafone Cash and others) and instalments (ValU), and each is enabled separately on the merchant account.
+
+**Recommendation for the MVP:** cards plus mobile wallets. Wallets are how a large share of Egyptian customers pay, and leaving them out costs bookings. Instalments can wait until there is volume to negotiate with.
+
+**Non-negotiable, whatever the scope:** the webhook **must** verify Paymob's HMAC signature before the payload is trusted. Without it the endpoint is a public URL that accepts "payment succeeded" from anyone. This belongs in the webhook's acceptance criteria, not in a developer's memory.
+
+Also required: a test account and a live account kept strictly apart, a reconciliation job against Paymob's settlement reports (`UC-J05`), and a documented refund path (`UC-S15`).
+
+**Follow-ups:** the acceptance criteria of the stories under epic TP-6, and the payments sequence diagram.
+
+## D19 — Rate limiting across instances
+
+**Status:** Open
+
+**Context**
+
+`rate-limit.module.ts` counts in the process's own memory. That is correct while one API instance runs. With two instances each keeps its own counter and the effective limit doubles; with four it quadruples — silently, because nothing reports it.
+
+**Recommendation: Cloudflare Rate Limiting** for IP-based abuse (sign-in, OTP, booking attempts). Cloudflare is already in front of everything, the counting happens in one place by definition, and abusive traffic never reaches the server at all. In-process limits stay as a second layer for per-user rules.
+
+If finer control is needed later, a Redis counter at the Growth stage. A PostgreSQL counter table works but puts a write on the hot path of every request.
+
+**Nothing to change now** — one instance is correct today. This entry exists so the gap is closed deliberately when a second instance is added, not discovered after an incident.
+
+**Follow-ups when a second instance is added:** the Cloudflare configuration, and a note in `INFRASTRUCTURE.md` §3.5.
+
+## D20 — Arabic text search
+
+**Status:** Open
+
+**Context**
+
+`INFRASTRUCTURE.md` §4.3 specifies `tsvector` and `pg_trgm` for English and Arabic search. PostgreSQL ships no Arabic text-search configuration, so `to_tsvector` gives Arabic no stemming and no normalization. Practically:
+
+- `أحمد`, `احمد` and `إحمد` are three different words.
+- `القاهرة` and `قاهرة` do not match.
+- Text with diacritics does not match the same text without.
+
+A visitor searching `الاقصر` would not find `الأقصر`.
+
+**Recommendation:** normalize Arabic before indexing and before querying, in one shared function:
+
+- `أ إ آ ٱ` → `ا`
+- `ة` → `ه`
+- `ى` → `ي`
+- `ؤ ئ` → `و ي`
+- strip diacritics and the tatweel `ـ`
+- strip the leading `ال` for matching purposes
+
+Store the normalized form in its own column, index it with `pg_trgm`, and keep the original for display. This covers the catalogue and the city guide comfortably. Elasticsearch stays out of scope (`INFRASTRUCTURE.md` "Later, only when needed").
+
+**Follow-ups:** a normalization helper in the shared backend package with its own tests, a normalized column on searchable tables, and the story for UC-W12 (Site search, epic TP-32).
+
+## D21 — Passport and KYC file handling
+
+**Status:** Open
+
+**Context**
+
+Two flows upload identity documents: traveller passports (UC-B04, UC-A03) and agent KYC documents (UC-P02). These are the most sensitive files the platform will ever hold, and the only rule written so far is that passport numbers are encrypted.
+
+**Recommendation**
+
+- **Direct upload to R2 with a presigned URL.** The file never passes through the API, so a large upload cannot occupy a request worker.
+- **Server-side encryption at rest**, and the object key is a random id — never the customer's name or passport number.
+- **Virus scanning** before the file is accessible, through a job. Staff open these files on their own machines.
+- **Private by default.** Access only through a short-lived signed URL issued after a permission check.
+- **A retention period**, after which the file is deleted automatically — a passport scan has no reason to exist two years after the trip.
+- **Never on staging.** Staging uses anonymized data; a real passport must not leave production.
+
+**Follow-ups:** `docs/DATA-MODEL.md` (the media module), the storage platform service, and the acceptance criteria of the stories for UC-B04, UC-A03 and UC-P02.
+
+## D22 — Admin dashboard network exposure
+
+**Status:** Open
+
+**Context**
+
+`admin.tourpass.com` is a public hostname. Everything behind it is protected by sign-in and 2FA, which is correct, but the sign-in page itself is reachable by anyone on the internet — so it can be probed and attacked continuously.
+
+`INFRASTRUCTURE.md` §3.1 already anticipates this: "later, the admin API can run alone and be reachable only from the office or a VPN".
+
+**Recommendation:** put **Cloudflare Access** in front of the admin hostname from day one. It authenticates at the edge, so an attacker never reaches the application at all, and it costs nothing at this size. An IP allowlist is the simpler alternative if staff work from fixed locations.
+
+2FA stays regardless — this is a layer in front of it, not a replacement.
+
+**Follow-ups:** the Cloudflare configuration, and a task under epic TP-10 or TP-14.
+
+## D23 — Backups and restore drills
+
+**Status:** Open
+
+**Context**
+
+`INFRASTRUCTURE.md` §4.4 asks for daily backups with WAL archiving, off-site and encrypted, with monthly restore drills. Three things are unassigned: **where** off-site is, **who** runs the drill, and the real RPO and RTO numbers (the doc gives "e.g. 15 minutes" and "e.g. 1 hour" as examples).
+
+**Recommendation**
+
+- Backups go to **a different provider from the VPS**, not another folder on the same machine. A provider account problem must not take the backups with the server.
+- A **restore drill once a month** onto a scratch server, with the result and timing written down. A backup nobody has restored is not a backup.
+- Decide the real numbers. A reasonable starting pair for this business: **RPO 15 minutes** (at most 15 minutes of bookings lost) and **RTO 2 hours** (back up within two hours). Both must be achievable with the chosen setup — if the restore drill takes three hours, the RTO is wrong, not the drill.
+
+**Follow-ups:** a runbook in `docs/runbooks/`, and a task under epic TP-14 (Launch readiness).
+
+## D24 — WhatsApp Business onboarding lead time
+
+**Status:** Open
+
+**Context**
+
+WhatsApp is in `v1.4.0`, late in the plan. But WhatsApp Cloud API needs Meta Business verification and per-template approval, and both are external queues measured in days to weeks, not hours.
+
+**Recommendation:** start the Meta business verification **now**, during v1.0.0 development. It costs nothing to have it ready early, and the alternative is a finished feature waiting weeks on an approval nobody started.
+
+**Follow-ups:** none in code. A note on epic TP-27 that onboarding starts early.
+
+## D25 — Numbers still written as examples
+
+**Status:** Open
+
+Several numbers in `INFRASTRUCTURE.md` are written as illustrations and have never been decided:
+
+| Number | Written as | Needs |
+|---|---|---|
+| Availability SLO | "e.g. 99.9%" | A real target, with what happens when it is missed |
+| Booking API latency | "e.g. p95 under 500 ms" | A real target to alert on |
+| RPO / RTO | "e.g. 15 minutes / 1 hour" | See D23 |
+| AI budget | "daily limits per visitor and for the whole platform" | Actual figures, per visitor and per day, in settings |
+
+The AI one is the most urgent of these: the Claude API is a per-token cost reached through a public chat box on the website. Without a hard daily cap in settings — not in code — one bad day is an unbounded bill.
+
+**Follow-ups:** `INFRASTRUCTURE.md` §3.6, the settings module, and the AI stories under epic TP-24.
+
+## D26 — USD is the only currency on the platform
+
+**Status:** Decided — 2026-11-26. Two items below are still open.
+**Decision owner:** the business
+**Supersedes:** D10. **Narrows:** D9.
+
+**Decision**
+
+**USD is the only currency enabled at launch.** Prices are authored, displayed and charged in USD. EUR and EGP are not offered to customers.
+
+**The multi-currency capability is kept, not deleted.** Egyptian customers paying in EGP are a likely future step, so adding a currency must be **a settings change, not a rewrite**. Concretely:
+
+| Kept | Not enabled at launch |
+|---|---|
+| Money stored as minor units **plus a currency column**, everywhere | Any currency row other than USD |
+| The currency table, the stored rate, and `UC-J09 Refresh exchange rates` | The currency switcher in the UI (hidden while one currency is enabled) |
+| Conversion and rounding logic, with tests | — |
+| The rate frozen onto each booking (see D10) | — |
+
+So `UC-J09` and `UC-W07` both stay in the catalogue. `UC-W07`'s acceptance criteria say it plainly: with one currency enabled no switch is shown; enabling a second makes it appear **with no code change and no deploy**.
+
+**What is genuinely not built**
+
+- The `gated` mechanism that came with EGP in `design/tour-money.js`, and with it the **domestic rate** and the **national ID gate** (D9). No `nid` field and no `resident` flag on `Customer`.
+- **Important:** re-enabling EGP later does **not** bring the domestic rate or the ID gate back with it. A currency and a pricing policy are two different things. Reintroducing the domestic rate would be a new decision, and D9's analysis is the starting point for it.
+
+**Open item 1 — can Paymob charge in USD? (blocking; cannot be asked until D27)**
+
+Two different currencies appear in a card payment, and only one of them matters here:
+
+| | What it is | Consequence |
+|---|---|---|
+| **Processing currency** | The amount and currency actually charged to the cardholder | This is what the customer **agreed to**. It must match what the website showed. |
+| **Settlement currency** | What arrives in our bank account a few days later | Affects our margin, not the customer's experience. |
+
+| Processing | Settlement | Verdict |
+|---|---|---|
+| USD | USD | ✅ Ideal — no conversion anywhere |
+| USD | EGP | ✅ **Acceptable** — the customer is charged exactly $500; Paymob converts on the way to our account. A cost, not a defect. |
+| EGP | EGP | 🔴 **The failure case** — the customer sees `$500` and their statement says `24,500 EGP`. The number they agreed to is not the number charged, the price changes with the rate, and it produces disputes and chargebacks. |
+
+So the requirement is precise: **processing must be in USD.** Settlement in EGP is a business cost we can accept.
+
+If processing in USD turns out to be impossible, this decision has to be revisited — obtain a USD-enabled account, add a second gateway for foreign cards, or show both amounts prominently before the customer confirms.
+
+**This question cannot be asked yet:** it needs a merchant account, which needs a registered company (D27). Ask it during onboarding. Egyptian tourism companies commonly hold USD-enabled accounts, so the likely answer is yes — but it must be confirmed, not assumed.
+
+The five questions to put to Paymob at that point:
+
+1. Can our merchant account **process card payments in USD**, so the cardholder is charged the exact USD amount shown on our website?
+2. What **settlement currency** options exist — USD to a USD bank account, or EGP only? If EGP, what rate and conversion fee apply?
+3. Which payment methods support USD processing — cards only, or wallets too?
+4. What are the fees for USD transactions, and are international cards priced differently?
+5. What documents are needed to enable USD?
+
+**Open item 2 — agent payout currency — answered 2026-11-26**
+
+Agent commissions are earned in USD and **paid out in USD**, credited to the agent's account in USD.
+
+`design/tp-store.js` supports five payout currencies (`USD, EGP, EUR, SAR, AED`). As with customer pricing, the capability is kept and only USD is enabled at launch: a payout record still carries a currency and a frozen rate, so enabling EGP payouts later is a settings change.
+
+Known trade-off: an agent holding an EGP bank account receives USD, and their own bank converts it at that bank's rate, so the conversion cost sits with the agent. Revisit this entry if agent recruitment in Egypt proves difficult.
+
+The rate frozen onto each payout batch follows the same rule D10 describes for bookings.
+
+**Open item 3 — a note, not a decision: the accounts still see EGP**
+
+Selling in USD does not remove EGP from bookkeeping. An Egyptian company's invoices and tax filings carry an EGP equivalent at the official rate on the invoice date. This lives in the invoicing module, not in pricing, and is part of D11.
+
+**Who the customers are**
+
+At launch this targets foreign travellers. Egyptian-issued cards charged in USD can hit the cardholder's foreign-currency limit or be declined outright, so selling to Egyptian residents realistically needs EGP.
+
+That is a stated future intention, not a hypothetical — which is exactly why the capability above is kept rather than deleted. Enabling EGP should then cost a settings change and a Paymob configuration, not a rewrite of pricing.
+
+**Follow-ups**
+
+| What | Change |
+|---|---|
+| `docs/DATA-MODEL.md` | Drop `nid` and `resident` from `Customer`. **Keep** the currency table, the stored rate, and the currency column on every money field. |
+| `docs/backlog/source.mjs` | Done 2026-11-26: `UC-W07`'s criteria now state that one enabled currency hides the switch, and enabling a second reveals it with no deploy. `UC-J09` and `E30` unchanged. |
+| `docs/diagrams/tools/model.mjs` | No change. `UC-W07` and `UC-J09` keep their names and scope. |
+| Pricing module | Multi-currency code paths, with tests. One enabled currency in the settings seed. |
+| `CLAUDE.md` | Money rule updated to name USD as the only **enabled** currency. |
+
+Open item 1 can still change the launch currency. It cannot change the capability, which is built either way.
+
+## D27 — Legal entity and tourism licence
+
+**Status:** Open — launch blocker. Opened 2026-11-26.
+**Decision owner:** the founder, with a lawyer or a company-formation office
+**Blocks:** D11, D18, D26 open item 1, and epic TP-14.
+
+**Context**
+
+As of 2026-11-26 TourPass has no registered company; the founder operates as an individual. Software is not the constraint. Three things can only be obtained by a registered and licensed business:
+
+1. **A Paymob merchant account** — Egyptian payment gateways require commercial registration and a tax card.
+2. **A business bank account**, and a USD one for D26.
+3. **The right to sell tour packages at all.**
+
+**The licence question**
+
+Selling tour packages in Egypt is a regulated activity. Travel agencies are licensed by the Ministry of Tourism under Law 38 of 1977 in categories A, B and C, and the category that permits selling tours and transport carries requirements on capital, premises and a qualified manager.
+
+**This file is not legal advice.** The point it records is this: the licence is the **longest-lead item in the project and the only one that can make finished software unusable**. Everything else in this register is a choice between options. This one is a gate.
+
+**Questions for the lawyer, in this order**
+
+1. Which licence category covers selling multi-day tour packages online to foreign travellers, and what are its capital, premises and staffing requirements?
+2. How long do formation and licensing realistically take, end to end?
+3. Can we operate at first as a **sales channel for an already-licensed agency**, with bookings contracted in their name, while our own licence is in progress? What would that change in the contract, the invoice and the customer's terms?
+4. Which company form fits — LLC, one-person company or sole proprietorship — given that we will want a USD account and possibly investors later?
+5. What does the Personal Data Protection Law require of us as a data controller from the very first customer record? (links to D14)
+
+**Recommendation — two tracks, in parallel, starting now**
+
+| Legal track | Technical track |
+|---|---|
+| Consultation; choose the route | Sprint 1 Foundations (`TP-1`, `TP-2`, `TP-3`) |
+| Formation, commercial registration, tax card | Catalogue, pricing, booking |
+| Tourism licence | Full booking flow against a fake gateway (D28) |
+| Paymob merchant account and USD account | Swap in the real gateway |
+
+**Do not pause development, and do not launch before the legal track finishes.** Of the 32 epics only `TP-14` (Launch readiness) genuinely depends on this; the other 31 can be built, tested and demonstrated meanwhile.
+
+**Follow-ups:** a task under epic `TP-14` recording the legal prerequisites as a release gate; revisit D11, D18 and D26 once the entity exists.
+
+## D28 — Payment gateway during development
+
+**Status:** Decided — 2026-11-26
+**Depends on:** D27
+
+No Paymob merchant account can exist until D27 completes, and no booking story can be called done without a payment step. The port that D1 already requires resolves both.
+
+- `PaymentGateway` is the only thing the booking module ever talks to. No module imports a gateway implementation directly.
+- Two implementations exist during development:
+  - **`FakeGateway`** — deterministic, used by every automated test. It can be told to succeed, fail, time out, and send the same webhook twice, so the idempotency and timeout rules are tested properly rather than hoped for.
+  - **`PaymobGateway`** against Paymob's sandbox, once sandbox credentials are available.
+- The implementation is chosen by an environment variable.
+
+This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`, can be **built, tested and demonstrated in full before the company exists**. Only the switch to live credentials waits on D27.
+
+**A rule that comes with it:** `FakeGateway` must never be selectable in production. The env schema rejects it when the environment is production and the application **refuses to start**, rather than quietly accepting fake payments.
+
+**Follow-ups:** `backend/apps/api/src/modules/payments/`, `platform/config/env.schema.ts`, and the acceptance criteria of the stories under `TP-6`.
+
+## D29 — Library choices
+
+**Status:** Decided — 2026-11-27
+
+`INFRASTRUCTURE.md` names the framework-level stack (NestJS, Prisma, Next.js, Vite, Refine, Tailwind, orval, Vitest, Playwright, pg-boss, zod). `structure/structure.txt` then plans files that need a library nobody had named — `clicks-chart.tsx`, `route-map.tsx`, `rich-text-editor.tsx`, `invoice.template.tsx`, `image-processor.ts`, `totp.ts`, `egyptian-phone.ts`. Without this entry, two features pick two different chart libraries and both ship.
+
+**Rule:** a library not listed here is not added without a new entry in this file. "It was already in the lockfile" is not a decision.
+
+### Backend
+
+| Need | Library | Notes |
+|---|---|---|
+| Rate limiting | `@nestjs/throttler` | In-process; the edge layer is Cloudflare (D19) |
+| 2FA (`totp.ts`) | `otplib` | TOTP, works with any authenticator app |
+| Phone numbers (`egyptian-phone.ts`) | `libphonenumber-js` | Normalizes Egyptian mobile formats to E.164 |
+| Images (`image-processor.ts`) | `sharp` | Several sizes plus WebP |
+| Invoice PDF (`invoice.template.tsx`) | `@react-pdf/renderer` | The planned file is already `.tsx`. **Arabic needs an embedded Arabic font** (Noto Naskh Arabic or Cairo) or the text renders as boxes — this is a known failure, not a surprise to discover at launch |
+| Email templates | **React Email** | Already named in `structure.txt` |
+| Dates and time zones | `date-fns` + `date-fns-tz` | All arithmetic in UTC (D12); Cairo only for display |
+| CSV export | `papaparse` | Bookings, reports, bank payout file |
+| Virus scanning | **ClamAV** in its own container | For passport and KYC uploads (D21) |
+| Arabic search normalization | **Written by us**, in the shared package | No library normalizes Arabic the way D20 needs; it is ~30 lines with tests |
+
+### Frontend
+
+| Need | Library | Notes |
+|---|---|---|
+| Server state | **TanStack Query** | orval generates hooks for it directly from the OpenAPI file |
+| Forms | `react-hook-form` | With the zod schemas orval already generates per portal |
+| Charts | **Recharts** | React-native API, works right-to-left, enough for `clicks-chart` and `funnel-chart` |
+| Maps (`route-map.tsx`) | **MapLibre GL** + OpenStreetMap tiles | Free, no API key, no per-view billing. Not Google Maps |
+| Rich text (`rich-text-editor.tsx`) | **TipTap** | Good RTL support; stores structured JSON, not raw HTML |
+| Internationalization | `next-intl` (website), `react-i18next` (the three Vite apps) | The website's needs are routing-based (`/ar`), which `next-intl` handles natively |
+| Accessibility testing | `@axe-core/playwright` | Runs inside the e2e suite, so a11y is checked per story |
+
+### Deliberately not used
+
+| Not using | Why |
+|---|---|
+| A client state library (Zustand, Redux) | TanStack Query covers server state, which is almost all of it. Add one only when a real need appears, as its own decision |
+| Google Maps | Billed per view and needs a key in the browser. MapLibre costs nothing at this scale |
+| Moment.js | Unmaintained and large |
+| An ORM other than Prisma, or a query builder alongside it | One way to reach the database |
+| Elasticsearch | `INFRASTRUCTURE.md` is explicit: Postgres full-text first (D20) |
+
+**Follow-ups:** the dependency lists in `backend/package.json` and `frontend/packages/*`, and the task under epic `TP-1` that sets up the workspaces (`TP-82`).
+
+---
+
+## Changelog
+
+| Date | Change |
+|---|---|
+| 2026-11-26 | File created. D1–D8 recorded as already settled; D9–D25 opened from a review of the prototype, the docs and the planned structure. |
+| 2026-11-26 | D26 decided: USD only. Supersedes D10, narrows D9 to agent KYC. Two open items: USD support on the Paymob account (blocking), and whether agent payouts stay multi-currency. |
+| 2026-11-26 | D27 opened: there is no registered company yet, and a tourism licence is the project's longest-lead item. It blocks D11, D18 and D26 open item 1, which are marked accordingly. D28 decided so that none of this blocks development: every booking and payment story is built against `FakeGateway` and the Paymob sandbox. |
+| 2026-11-27 | D26 reframed after the founder's correction: the multi-currency **capability is kept**, only USD is enabled at launch, because EGP for Egyptian customers is an intended next step. D10 is therefore deferred, not superseded. Open item 2 answered: agent payouts in USD. D29 decided, naming every library the planned files need. |

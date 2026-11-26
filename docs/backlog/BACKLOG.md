@@ -136,7 +136,8 @@ As a visitor, I want to switch language and currency, so that I read and pay in 
 
 **Acceptance criteria**
 - Given the language switch, when I pick Arabic, then every page is in Arabic, right-to-left, under /ar.
-- Given the currency switch, when I pick EGP, USD or EUR, then every price on the site uses that currency.
+- Given only one currency is enabled in settings (USD at launch, DECISIONS.md D26), then no currency switch is shown and every price reads in USD.
+- Given a second currency is enabled in settings, then the switch appears and every price uses the chosen currency at the stored rate, with no code change and no deploy.
 - Given I come back later, then my language and currency are remembered.
 
 **Use case:** UC-W07 in docs/diagrams/USE-CASES.md
@@ -1015,7 +1016,7 @@ As a visitor, I want to contact the team, so that I can ask before booking.
 As an owner or manager, I want to edit company, payment and language settings, so that the business runs on correct values.
 
 **Acceptance criteria**
-- Given settings, then the owner can edit company details, currencies, exchange rates, deposit percentage, balance days, resident price and payment methods.
+- Given settings, then the owner can edit company details, enabled currencies and their exchange rates, deposit percentage, balance days and payment methods. There is no resident or domestic price (DECISIONS.md D9, D26).
 - Given two people edit settings, then the second gets a version conflict.
 - Given payment or AI keys, then they are never shown or stored in settings.
 
