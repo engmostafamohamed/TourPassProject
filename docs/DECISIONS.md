@@ -29,12 +29,12 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D9 | National ID and the domestic rate | Narrowed by D26 — agent KYC only |
 | D10 | Pricing currency and the exchange rate | Deferred by D26 — applies when a 2nd currency is enabled |
 | D11 | Egyptian e-invoicing (ETA) | **Needs outside advice — highest risk** |
-| D12 | Time zone and daylight saving | **Open — highest risk** |
-| D13 | Where the session is stored | Open |
+| D12 | Time zone and daylight saving | Decided |
+| D13 | Where the session is stored | Decided |
 | D14 | Server location and cross-border data transfer | Needs outside advice |
 | D15 | Transactional email provider | Open |
-| D16 | When database migrations run | Open |
-| D17 | The golden price file | Open |
+| D16 | When database migrations run | Decided |
+| D17 | The golden price file | Decided |
 | D18 | Paymob integration scope and webhook verification | Open |
 | D19 | Rate limiting across instances | Open |
 | D20 | Arabic text search | Open |
@@ -214,7 +214,7 @@ Ask the accountant one question this week: *does TourPass have to submit its sal
 
 ## D12 — Time zone and daylight saving
 
-**Status:** Open — highest risk
+**Status:** Decided — 2026-12-03, as recommended below.
 
 **Context**
 
@@ -234,11 +234,11 @@ If any of these is computed in local time, then twice a year a "48 hours before"
 - Trip dates stay `date` with no time zone: a departure on 12 March is 12 March everywhere.
 - Add an automated test that runs the cut-off and reminder rules across both 2027 DST transition dates.
 
-**Follow-ups:** the availability and notifications modules and their tests, and `docs/INFRASTRUCTURE.md` §4.1 (already says UTC — this entry makes the testing requirement explicit).
+**Follow-ups (applied 2026-12-03):** `docs/INFRASTRUCTURE.md` §4.1 now states the rule and names the DST test; `docs/SDLC.md` §6 lists the daylight-saving case in the testing ladder. The availability and notifications modules carry it when they are written (epics `TP-4`, `TP-8`, `TP-9`).
 
 ## D13 — Where the session is stored
 
-**Status:** Open
+**Status:** Decided — 2026-12-03. Sessions are rows in PostgreSQL.
 
 **Context**
 
@@ -257,7 +257,7 @@ In the first months there will be frequent deploys. Every deploy signs out every
 
 **Recommendation: store sessions in PostgreSQL.** It removes the sticky-session requirement and the sign-out-on-deploy problem at once, and the cost is a primary-key lookup. Sessions are then just another table the `iam` module owns, with a scheduled job deleting expired rows.
 
-**Follow-ups:** `INFRASTRUCTURE.md` §3.1 (remove the stateless note and the sticky-session requirement), the Caddy configuration, a `Session` table in the `iam` schema and in `docs/DATA-MODEL.md`.
+**Follow-ups (applied 2026-12-03):** `INFRASTRUCTURE.md` §3.1 — the stateless note and the sticky-session requirement are gone, and the growth diagram no longer carries them; `CLAUDE.md` says sessions are rows. The session tables were already in the ERDs (`CustomerSession`, `AgentSession`, `StaffSession` in `erd-agents`, `erd-system` and the customer ERD), so no model change was needed. The expiry-cleanup job and the Caddy configuration land with task `TP-95` (session cookies and portal guards) and the staging setup `TP-85`.
 
 ## D14 — Server location and cross-border data transfer
 
@@ -294,7 +294,7 @@ Email goes behind a thin client (`platform/mail/mail.client.ts`) so the provider
 
 ## D16 — When database migrations run
 
-**Status:** Open
+**Status:** Decided — 2026-12-03, as recommended below.
 
 **Context**
 
@@ -304,11 +304,11 @@ Nothing says who applies migrations. The tempting shortcut is to run them when t
 
 Combined with the expand → migrate → contract rule already in §4.5, this makes a rolling deploy safe: the old code keeps working against the new schema while it drains.
 
-**Follow-ups:** the deploy workflow in `.github/workflows/`, and the task under epic TP-1 (Foundations) that sets up CI/CD.
+**Follow-ups (applied 2026-12-03):** the "done when" of `TP-83` (CI) and `TP-85` (staging deploy) now names the migration step and the two database users, in `docs/backlog/source.mjs` and in Jira. The workflow files themselves are written inside those tasks.
 
 ## D17 — The golden price file
 
-**Status:** Open
+**Status:** Decided — 2026-12-03, as recommended below.
 
 **Context**
 
@@ -318,9 +318,9 @@ Pricing is the part of the prototype most likely to be ported subtly wrong — c
 
 **Recommendation:** before any pricing code is written, generate the file from the prototype itself: run `progx.quote()` over a matrix of programmes × dates × traveller mixes × add-ons and write the results. The ported implementation must then reproduce every row exactly.
 
-This is a task under epic TP-5 and a prerequisite for its stories.
+It is task `TP-90` under epic `TP-2` (Database and seed), in Sprint 1, and a prerequisite for every story of `TP-5` (Pricing and quotes) in sprint 2.
 
-**Follow-ups:** a new task in `docs/backlog/source.mjs` under E5, and the test path recorded in `docs/SDLC.md`.
+**Follow-ups (applied 2026-12-03):** `TP-90`'s "done when" now states the matrix it must cover and that no pricing code starts before it, in `docs/backlog/source.mjs` and in Jira. The test path was already recorded in `docs/SDLC.md` §6. The task sits in `TP-2` rather than `TP-5` because it is generated from the prototype, not from our pricing module, so it belongs with the seed work that runs first.
 
 ## D18 — Paymob integration scope and webhook verification
 
@@ -793,3 +793,4 @@ months out would mostly produce issues that are rewritten before anyone opens th
 | 2026-11-27 | D30 decided: the layer-first build sequence is replaced by the vertical slices already in `PLAN.md`; its first three steps are kept as Phase 0. The full Jira import finished (368 issues), Sprint 1 was created with the Phase 0 tasks, and the backlog was ranked in phase order. |
 | 2026-12-02 | D31 decided after a full-product review (`docs/ROADMAP.md`): the server-side quote store, the booking and payment state machines, and the invoice submission port. Three tasks added to the backlog and to Jira (`TP-369`–`TP-371`). |
 | 2026-12-03 | D32 decided: every use case becomes a story in its version now, with sub-tasks still deferred to refinement. 52 stories added to the backlog and to Jira (`TP-372`-`TP-423`); `build.mjs` now takes each story's version from its epic. |
+| 2026-12-03 | D12, D13, D16 and D17 decided as recommended, so Sprint 1 can start: UTC everywhere with a daylight-saving test, sessions as rows in PostgreSQL, migrations as a CI step before the new containers start, and the golden price file generated before any pricing code. |

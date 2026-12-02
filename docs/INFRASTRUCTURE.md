@@ -75,7 +75,7 @@ A reusable template for any medium or large web product with a public site, an a
                           │
              Cloudflare: CDN + WAF + DDoS
                           │
-      Load balancer (Caddy or cloud LB) + sticky sessions
+      Load balancer (Caddy or cloud LB), any instance serves any user
          ┌────────────────┼─────────────────────┐
     website ×2     dashboards (static)        api ×2 ───────┐
                   client · agent · admin        │           │
@@ -101,15 +101,15 @@ Users never see these as features, but they decide whether the system is fast, s
 | Property | What it is | Example (TourPass) |
 |---|---|---|
 | **Load balancing** | A balancer spreads requests across several instances and drops a failing one | Caddy spreads traffic over two or more `api` and `website` instances and checks `/health` every few seconds |
-| **Sticky sessions** | The balancer always sends a user to the same instance | A user's session stays on the server they signed in on |
+| **Sessions in the database** | Any instance can serve any request, because the session is a row, not process memory | A deploy or a failed instance never signs anyone out (D13) |
 | **Horizontal scaling** | Add instances instead of a bigger server | `api`, `worker` and `website` are separate containers, each scaled on its own |
 | **A portal as its own process** | Run one portal from the same codebase as a separate process | Later, the admin API can run alone and be reachable only from the office or a VPN, with no rewrite |
 | **Jobs that run once** | A job runs once no matter how many instances exist | All jobs go through pg-boss, never `setInterval` inside each instance, or payment reminders go out several times |
 | **Live messages across instances** | WebSockets on several instances need a shared publish channel | Postgres `LISTEN/NOTIFY` first, Redis later |
 
-> **Project decision:** we do not use a stateless-server design. Consequences to know:
-> - The load balancer needs **sticky sessions**.
-> - When a new release is deployed or an instance fails, **its users must sign in again**.
+> **Project decision (D13):** the server keeps no session state in memory. A session is a row in PostgreSQL, read by primary key on each request, and a scheduled job deletes expired rows. Consequences:
+> - The load balancer needs **no sticky sessions**: any instance serves any request.
+> - A deploy or a failed instance **signs nobody out**, including a traveller part-way through a booking.
 > - Uploaded files are stored in S3/R2 so every instance can serve them.
 
 ### 3.2 Availability and reliability
@@ -279,7 +279,7 @@ Users never see these as features, but they decide whether the system is fast, s
 | **Standard columns** | `id`, `created_at`, `updated_at` on every table; `version` where several people edit |
 | **Careful soft delete** | `deleted_at` for business records only, with a partial unique index `WHERE deleted_at IS NULL`; personal data is truly deleted on request |
 | **Ledger pattern** | Points, wallet and payments: every movement is a new row; balances are never updated in place |
-| **Time** | Store in UTC, display in Cairo time |
+| **Time** | Store and compute in UTC (`timestamptz`); Cairo time is applied only when rendering, never when deciding. Trip dates stay `date`, so a departure on 12 March is 12 March everywhere. Every rule measured in hours — cut-off, hold, reminder, free-cancellation window — carries a test across both Egyptian daylight-saving transitions (D12) |
 | **Money** | Amount + currency + the exchange rate used at the time |
 | **Translated text** | A `jsonb` column shaped `{ en, ar, … }` |
 | **Events with the data** | Events are published in the same transaction (pg-boss lives in Postgres), so no event is lost and none is sent for unsaved work |

@@ -18,9 +18,9 @@
     "sprint-1": {
       "id": 6,
       "name": "TP Sprint 1 — Foundations",
-      "state": "future",
-      "startDate": "2026-11-29",
-      "endDate": "2026-12-10",
+      "state": "active",
+      "startDate": "2026-12-03",
+      "endDate": "2026-12-17",
       "issues": [
         "TP-82",
         "TP-83",
@@ -37,7 +37,9 @@
         "TP-94",
         "TP-95",
         "TP-96"
-      ]
+      ],
+      "goal": "Foundations: pnpm dev starts everything, CI is green, staging answers /health with a version, and pnpm db:seed loads the prototype's counts exactly.",
+      "note": "Started 2026-12-03 after D12, D13, D16 and D17 were decided. The original 2026-11-29 window was never used."
     }
   },
   "backlogRankOrder": {

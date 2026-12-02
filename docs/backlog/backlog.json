@@ -3883,7 +3883,7 @@
       "components": [
         "infra"
       ],
-      "description": "**Done when**\nbackend-ci, frontend-ci and contract-check run on every pull request and block merging when they fail.\n\n**Definition of Done:** docs/SDLC.md"
+      "description": "**Done when**\nbackend-ci, frontend-ci and contract-check run on every pull request and block merging when they fail; the deploy job applies Prisma migrations as its own step before the new containers start, using a schema-owning database user, while the application user has no schema rights (D16).\n\n**Definition of Done:** docs/SDLC.md"
     },
     {
       "ref": "T03",
@@ -3913,7 +3913,7 @@
       "components": [
         "infra"
       ],
-      "description": "**Done when**\nVPS with Caddy, Cloudflare and the five domains; every merge to main deploys to staging.\n\n**Definition of Done:** docs/SDLC.md"
+      "description": "**Done when**\nVPS with Caddy, Cloudflare and the five domains; every merge to main deploys to staging, migrations first (D16), then a rolling restart with no sticky sessions, because sessions are rows in Postgres (D13).\n\n**Definition of Done:** docs/SDLC.md"
     },
     {
       "ref": "T05",
@@ -3989,7 +3989,7 @@
       "components": [
         "pricing"
       ],
-      "description": "**Done when**\ntest/golden/prototype-quotes.json holds expected quotes computed by running the prototype for every pricing rule.\n\n**Definition of Done:** docs/SDLC.md"
+      "description": "**Done when**\ntest/golden/prototype-quotes.json holds the quotes the prototype computes over a matrix of programmes, dates, traveller mixes (adults, children, infants, single rooms), add-ons and deals, covering season, group-tier, child, single-room, vehicle, deposit and balance rules. No pricing code is written before it exists (D17).\n\n**Definition of Done:** docs/SDLC.md"
     },
     {
       "ref": "T10",

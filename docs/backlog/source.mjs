@@ -486,14 +486,14 @@ export const STORIES = {
 // Technical tasks: [epic, summary, components, done when]
 export const TASKS = [
   ['E1', 'Create the backend and frontend workspaces with shared config', ['infra'], 'pnpm workspaces and Turborepo in backend/ and frontend/; TypeScript strict, ESLint and Prettier from each packages/config; `pnpm dev` starts every app.'],
-  ['E1', 'Set up CI for backend, frontend and the API contracts', ['infra'], 'backend-ci, frontend-ci and contract-check run on every pull request and block merging when they fail.'],
+  ['E1', 'Set up CI for backend, frontend and the API contracts', ['infra'], 'backend-ci, frontend-ci and contract-check run on every pull request and block merging when they fail; the deploy job applies Prisma migrations as its own step before the new containers start, using a schema-owning database user, while the application user has no schema rights (D16).'],
   ['E1', 'Docker Compose for local development', ['infra'], 'Postgres, MinIO and Mailpit start with one command; README explains it.'],
-  ['E1', 'Staging environment with automatic deploy', ['infra'], 'VPS with Caddy, Cloudflare and the five domains; every merge to main deploys to staging.'],
+  ['E1', 'Staging environment with automatic deploy', ['infra'], 'VPS with Caddy, Cloudflare and the five domains; every merge to main deploys to staging, migrations first (D16), then a rolling restart with no sticky sessions, because sessions are rows in Postgres (D13).'],
   ['E1', 'Module boundary rules', ['platform'], 'dependency-cruiser (backend) and ESLint (frontend) fail CI when code imports a module or feature other than through index.ts, or when a portal imports Prisma.'],
   ['E1', 'Git hooks, commit linting and release-please', ['infra'], 'Commits follow Conventional Commits with the issue key; release-please opens release PRs and tags versions.'],
   ['E2', 'Prisma schema for the MVP modules', ['platform'], 'One schema file per MVP module as in docs/diagrams (erd-*), with constraints and indexes; the first migration applies to an empty database.'],
   ['E2', 'Seed script from the prototype data', ['platform', 'catalog'], 'Catalogue, meta and extra merge into one programme table; `pnpm db:seed` loads the counts of the prototype (12 programmes, 73 bookings, 25 customers, 116 add-ons).'],
-  ['E2', 'Golden price file from the prototype', ['pricing'], 'test/golden/prototype-quotes.json holds expected quotes computed by running the prototype for every pricing rule.'],
+  ['E2', 'Golden price file from the prototype', ['pricing'], 'test/golden/prototype-quotes.json holds the quotes the prototype computes over a matrix of programmes, dates, traveller mixes (adults, children, infants, single rooms), add-ons and deals, covering season, group-tier, child, single-room, vehicle, deposit and balance rules. No pricing code is written before it exists (D17).'],
   ['E3', 'Config validation, error format and request ids', ['platform'], 'The app refuses to start with missing variables; every error returns the same shape with a stable code; every log line carries a request id.'],
   ['E3', 'Event bus and jobs on pg-boss', ['platform'], 'Events publish inside the same transaction; jobs retry with backoff; a failed job lands in the dead-letter queue.'],
   ['E3', 'Idempotency keys and rate limiting', ['platform'], 'A repeated request with the same key returns the first result; sign-in, OTP, booking and contact are rate-limited.'],

@@ -68,7 +68,9 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - **Payments:** Paymob only, behind a `PaymentGateway` port. Stripe does not onboard companies registered in Egypt.
 - **Messages:** email in the MVP; WhatsApp Cloud API later. **AI:** Claude API from the backend only.
 - **Hosting:** VPS + Docker Compose + Caddy + Cloudflare, with S3-compatible storage (R2). Staging deploys on merge to `main`; production deploys on a release tag.
-- **Sessions:** not stateless, so the load balancer uses sticky sessions. The customer cookie is on `.tourpass.com` (shared by the website and the client dashboard); agent and staff cookies stay host-only.
+- **Sessions:** a session is a row in PostgreSQL (D13), so any instance serves any request and a deploy signs nobody out; an expiry job deletes old rows. The customer cookie is on `.tourpass.com` (shared by the website and the client dashboard); agent and staff cookies stay host-only.
+- **Time:** store and compute in UTC; Cairo time only when rendering; trip dates are `date` (D12).
+- **Migrations:** a CI step before the new containers start, run by a schema-owning database user; the app's user has no schema rights (D16).
 - **Changed from the original handoff:** Stripe → Paymob; Redis/BullMQ → pg-boss; Next.js admin → Vite + Refine; Vercel → VPS; `apps/web` split into four apps; one OpenAPI file → one per portal.
 
 ---
@@ -148,7 +150,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   Every use case is a story in its version from the start; sub-tasks are written when that version is refined (D32).
 - **Status as of 2026-12-03: every version is in Jira.** All 423 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **101 stories** (one per use case: 49 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), 31 tasks (`TP-33`–`TP-109` and `TP-369`–`TP-371`) and 259 sub-tasks (`TP-110`–`TP-368`, MVP only). Verified by JQL: 423 issues, 52 stories outside v1.0.0.
 - **The Jira site:** `https://engmostafa155-1795701204047.atlassian.net`, cloudId `46846346-911b-40ad-b048-52ec34a8e549`, project `TP` (company-managed), board id `3`. Every created key, version id, issue-type id and the sprint are in `docs/backlog/jira-keys.json` — **read it first; a rerun must never duplicate.**
-- **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations", 2026-11-29 → 2026-12-10) holds the 15 Phase 0 tasks `TP-82`–`TP-96`. It is created but **not started**.
+- **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations") is **active since 2026-12-03 and ends 2026-12-17**, holding the 15 Phase 0 tasks `TP-82`–`TP-96`. Goal: `pnpm dev` starts everything, CI is green, staging answers `/health` with a version, and `pnpm db:seed` loads the prototype's counts exactly.
 - **Within an epic, the later-version stories are ranked by dependency** — the order is in `storyRankOrder` in `jira-keys.json`, verified in Jira. Re-rank with `editJiraIssue` + `rankAfterIssue` if it changes.
 - **Backlog rank = the phase order in `docs/PLAN.md`** (epics `TP-5`, `TP-4`, `TP-6`, `TP-9`, `TP-7`, `TP-8`, `TP-10`, `TP-11`, `TP-12`, `TP-13`, `TP-14`). The top of the backlog is always what to build next. If `PLAN.md` changes, re-rank with `editJiraIssue` + `rankAfterIssue` and update `backlogRankOrder` in `jira-keys.json`.
 - **If a new issue has to be added:** edit `docs/backlog/source.mjs`, run `node docs/backlog/build.mjs`, then create only the new issue and save its key to `jira-keys.json`. Never re-run a full import.
@@ -193,7 +195,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - **Jira is fully set up:** project `TP`, 423 issues (`TP-1` … `TP-423`), every use case a story in its version, Sprint 1 created with the 15 Phase 0 tasks, and the backlog ranked in the `PLAN.md` phase order.
 
 **Not done yet:**
-- **15 open decisions in `docs/DECISIONS.md`**, plus D26's open item 1.
+- **12 decisions still open in `docs/DECISIONS.md`** — D11, D14, D15, D18, D19, D20, D21, D22, D23, D24, D25 and D27 — plus D26's open item 1. D12, D13, D16 and D17 were decided on 2026-12-03, which is what unblocked Sprint 1. (D9 is narrowed and D10 deferred by D26; neither blocks anything.)
 - **`D27` is a launch blocker and nothing in code can clear it:** as of 2026-11-26 there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It blocks the Paymob merchant account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` depends on D27.
 - `docs/ARCHITECTURE.md`, `docs/SRS.md` and `docs/CLEAN-CODE.md`.
 - A `.gitignore`. Nothing is committed beyond the first commit.
@@ -201,6 +203,6 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 
 **Next:**
 1. **Start the D27 legal track today** — it runs for months in parallel and gates the launch, not the build.
-2. Settle **D12** (daylight saving), **D13** (where the session is stored) and **D16** (when migrations run) — all three change code written in Sprint 1. D11, D18 and D26 open item 1 wait for D27.
-3. Write a `.gitignore` before any code lands (`node_modules/`, `.env*`, `dist/`, `.claude/settings.local.json`).
-4. **Start Sprint 1** (`id 6`): the 15 tasks `TP-82`–`TP-96` — workspaces, CI, Docker Compose, staging, module rules, the Prisma schema, the seed, the golden price file and the platform layer. D16 (migrations) and D17 (golden price file) belong to this sprint.
+2. **Build Sprint 1** (`id 6`, active to 2026-12-17): the 15 tasks `TP-82`–`TP-96` — workspaces, CI, Docker Compose, staging, module rules, the Prisma schema, the seed, the golden price file and the platform layer. Take them in that order; `TP-82` (workspaces) blocks everything else.
+3. **`TP-90` (the golden price file) is the one not to postpone**: sprint 2 is pricing, and no pricing code is written before that file exists (D17).
+4. Decisions that come up next: **D15** (email provider) at `TP-9`, **D21** (passport and KYC files) at `TP-6`, **D22** (admin exposure) at `TP-10`, **D23** (backups) at `TP-14`. D11, D18 and D26 open item 1 wait for D27.
