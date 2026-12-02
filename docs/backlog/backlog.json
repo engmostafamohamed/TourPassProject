@@ -69,9 +69,9 @@
     "epicsMvp": 14,
     "epicsLater": 18,
     "stories": 49,
-    "tasks": 28,
+    "tasks": 31,
     "subtasks": 259,
-    "issues": 368
+    "issues": 371
   },
   "epics": [
     {
@@ -3156,6 +3156,53 @@
         "payments"
       ],
       "description": "**Done when**\nLive Paymob keys in production secrets, a real low-value payment and refund tested, production deployed from a release tag.\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T29",
+      "type": "Task",
+      "epic": "E5",
+      "version": "v1.0.0",
+      "summary": "Server-side quote store",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "pricing",
+        "platform"
+      ],
+      "description": "**Done when**\nA quote is stored with an id and a short expiry; booking sends the id, the server re-prices it and compares before charging, and a difference is shown to the customer instead of being charged silently (D31).\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T30",
+      "type": "Task",
+      "epic": "E6",
+      "version": "v1.0.0",
+      "summary": "Booking and payment state machines",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "booking",
+        "payments"
+      ],
+      "description": "**Done when**\nAllowed transitions for booking (draft, held, confirmed, completed, cancelled) and payment (initiated, pending, succeeded, failed, refunded) live in one table applied by one function; an illegal transition throws and is unit-tested (D31).\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T31",
+      "type": "Task",
+      "epic": "E12",
+      "version": "v1.0.0",
+      "summary": "Invoice submission port and sequence counter",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "invoicing"
+      ],
+      "description": "**Done when**\nInvoices are issued through an internal submission port with a no-op adapter, and the yearly sequence number comes from a counter row locked in the same transaction; adding ETA e-invoicing later (D11) is a new adapter, not a rewrite (D31).\n\n**Definition of Done:** docs/SDLC.md"
     }
   ]
 }

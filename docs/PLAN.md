@@ -6,6 +6,8 @@ Rewritten 2026-11-27. The previous version split the work into **layers** (datab
 
 **Read first:** `CLAUDE.md` (the rules), `DECISIONS.md` (what is settled and what is not), `INFRASTRUCTURE.md` §6 (where files go), `SDLC.md` (how a story moves).
 
+**This plan is live in Jira.** The backlog is ranked in the phase order below, so the top of the backlog is always the next thing to build, and `TP Sprint 1 — Foundations` (sprint id 6) already holds Phase 0. A change to the phase order here has to be re-ranked in Jira — see `CLAUDE.md` → Work process.
+
 ---
 
 ## Two tracks, running at the same time

@@ -290,6 +290,9 @@ export const TASKS = [
   ['E14', 'Backups, restore drill, monitoring and alerts', ['infra'], 'Daily backups with WAL archiving off site, one restore tested, uptime and error alerts reach the team.'],
   ['E14', 'Legal pages and privacy review', ['cms'], 'Privacy, terms, cancellation and cookie pages published; personal data handling checked against Egypt\'s Personal Data Protection Law (No. 151 of 2020).'],
   ['E14', 'Paymob live account and production deploy', ['infra', 'payments'], 'Live Paymob keys in production secrets, a real low-value payment and refund tested, production deployed from a release tag.'],
+  ['E5', 'Server-side quote store', ['pricing', 'platform'], 'A quote is stored with an id and a short expiry; booking sends the id, the server re-prices it and compares before charging, and a difference is shown to the customer instead of being charged silently (D31).'],
+  ['E6', 'Booking and payment state machines', ['booking', 'payments'], 'Allowed transitions for booking (draft, held, confirmed, completed, cancelled) and payment (initiated, pending, succeeded, failed, refunded) live in one table applied by one function; an illegal transition throws and is unit-tested (D31).'],
+  ['E12', 'Invoice submission port and sequence counter', ['invoicing'], 'Invoices are issued through an internal submission port with a no-op adapter, and the yearly sequence number comes from a counter row locked in the same transaction; adding ETA e-invoicing later (D11) is a new adapter, not a rewrite (D31).'],
 ];
 
 // Sub-task summaries by layer letter

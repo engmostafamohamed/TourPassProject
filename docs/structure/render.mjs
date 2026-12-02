@@ -74,11 +74,14 @@ nodes.forEach((n, i) => {
 });
 
 let doc = readFileSync(DOC, 'utf8');
+// The file is checked out with CRLF on Windows; work in LF and write back in the style it had.
+const crlf = doc.includes('\r\n');
+if (crlf) doc = doc.replace(/\r\n/g, '\n');
 const start = doc.indexOf('```text\ntourpass/');
 if (start < 0) { console.error('INFRASTRUCTURE.md has no appendix tree to replace'); process.exit(1); }
 const end = doc.indexOf('```\n', start + 10) + 4;
 doc = `${doc.slice(0, start)}\`\`\`text\n${out.join('\n')}\n\`\`\`\n${doc.slice(end)}`;
 doc = doc.replace(/\*\*[\d,]+ files\*\* in total/, `**${files.length.toLocaleString('en-US')} files** in total`);
-writeFileSync(DOC, doc);
+writeFileSync(DOC, crlf ? doc.replace(/\n/g, '\r\n') : doc);
 const folders = nodes.filter((n) => n.name.endsWith('/')).length;
 console.log(`structure.txt OK: ${files.length} files, ${folders} folders; appendix of docs/INFRASTRUCTURE.md updated.`);

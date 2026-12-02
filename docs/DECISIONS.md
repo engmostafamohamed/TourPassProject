@@ -47,6 +47,8 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D27 | Legal entity and tourism licence | **Open — launch blocker** |
 | D28 | Payment gateway during development | Decided |
 | D29 | Library choices | Decided |
+| D30 | Build sequence: vertical slices, not finished layers | Decided |
+| D31 | Three design rulings: quote store, state machines, invoice submission port | Decided |
 
 ---
 
@@ -654,6 +656,88 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 
 ---
 
+## D30 — Build sequence: vertical slices, not finished layers
+
+**Status:** Decided — 2026-11-27
+**Related:** `docs/PLAN.md`, `docs/SDLC.md` §1
+
+A layer-first sequence was proposed: draw the full database BRD, create the whole project structure, import every package, finish the API with all of its base concerns (logging, DTOs, migrations, resources, response shape), and only then start the frontend — website, then admin dashboard, then client dashboard, with the agent dashboard in a later version.
+
+**The first three steps are kept.** They are Phase 0 in `PLAN.md` and epics `TP-1`, `TP-2` and `TP-3` in Jira: the workspaces, the Prisma schema and seed, and the platform layer (config, error shape, events, jobs, idempotency, rate limiting, logging, sessions, OpenAPI). Nothing after them can be demonstrated without them.
+
+**"Finish the whole API, then the whole frontend" is not kept**, for three reasons:
+
+| Reason | Detail |
+|---|---|
+| Nothing is demonstrable for months | `SDLC.md` requires every sprint to end with working software on staging. A layer is not working software. |
+| Integration errors surface late | Roughly forty endpoints would be written before the first screen consumes one. Response-shape mistakes would be found in bulk, and reworking them costs far more than getting them right one story at a time. |
+| A complete upfront file tree is mostly empty | The structure in `INFRASTRUCTURE.md` is a target, not a scaffold to create on day one. It changes as the work proceeds, so creating it all at once produces files that are then deleted or moved. |
+
+**Backend-before-frontend is kept, at story level.** The sub-task order inside every story is already domain → module → portal → frontend → automated test → QA on staging. That gives the focus of building the server side first without the cost of integrating everything at the end.
+
+**Frontend order.** Website and the small client pieces (`TP-7`: sign in, see the trip, download the invoice) stay in the MVP, because without them a customer pays and then has nothing. The admin dashboard follows as three epics (`TP-10`, `TP-11`, `TP-12`), with `TP-10` first so permissions are not retrofitted onto finished screens. The agent dashboard stays in `v1.2.0`: it grows revenue rather than serving the customers already paying.
+
+**On the database BRD:** the data design is already done — ten domain ERDs plus `erd-full` with 87 entities, and `docs/DATA-MODEL.md` with every field. What is missing is the Prisma schema itself, which is task `TP-88` in Sprint 1. A separate formal SRS is deferred: the 49 stories already carry Given/When/Then acceptance criteria, so it would restate them in another form. Write it only if an outside party (a bank, an investor, a licensing authority) asks for one.
+
+**Follow-ups:** `docs/PLAN.md` (the phases), and the Jira backlog rank, which now follows that phase order.
+
+---
+
+## D31 — Three design rulings: quote store, state machines, invoice submission port
+
+**Status:** Decided — 2026-12-02
+**Related:** D7 (the browser never sends a total), D11 (ETA e-invoicing), `docs/ROADMAP.md` §9
+
+A review of the whole product before the first commit (`docs/ROADMAP.md`) found three places where
+the plan said *what* must be true but not *how*, and where the cheap moment to decide is now, before
+there is live data to migrate. Each one is a day or two of work today.
+
+### 1. The quote is stored on the server
+
+D7 says the browser never sends a total. That stops tampering, but on its own it does not stop the
+other failure: the price moving between the quote the customer read and the moment they pay. A deal
+ends, a season boundary is crossed, a departure's own price is edited, and the customer is charged a
+number they never agreed to.
+
+**Decision:** a quote is saved server-side with an id and a short expiry, and the booking request
+carries the id. The server re-prices and compares before charging. A difference is returned to the
+customer to accept, never charged silently.
+
+### 2. Booking and payment status live in a state machine
+
+**Decision:** the allowed transitions for booking (`draft`, `held`, `confirmed`, `completed`,
+`cancelled`) and payment (`initiated`, `pending`, `succeeded`, `failed`, `refunded`) are declared in
+one table and applied by one function, which throws on an illegal move. Status is never assigned by
+an arbitrary `if` in a command.
+
+The rules that depend on it are already written across `UC-B13`, `UC-J01`, `UC-J06`, `UC-S14` and
+`UC-S15`: a completed booking cannot be cancelled, a cancelled booking cannot be refunded twice, a
+held booking becomes confirmed only through a payment event. Scattered checks are how one of those
+is eventually missed.
+
+### 3. Invoices are issued through a submission port
+
+D11 cannot be answered until the company exists, and the answer may be that every sales invoice must
+be signed and submitted to the ETA portal. Writing the invoicing module without a seam for that means
+rewriting a live, legally sensitive module later.
+
+**Decision:** invoices are issued through an internal submission port with a no-op adapter at launch,
+and the yearly sequence number comes from a counter row locked in the same transaction (a sequence
+derived from a count of rows produces gaps and duplicates under concurrency). If ETA submission
+applies, it becomes an adapter plus the returned UUID stored on the invoice — not a rewrite. This
+does not make D11 any less of a launch blocker; it only limits what it costs.
+
+**Follow-ups (applied 2026-12-02)**
+
+| What | Change |
+|---|---|
+| `docs/backlog/source.mjs` | Three tasks appended: `T29` under E5, `T30` under E6, `T31` under E12. Appended rather than inserted, because `build.mjs` numbers task refs by position and `jira-keys.json` maps those refs to issue keys |
+| `docs/backlog/backlog.json`, `BACKLOG.md` | Rebuilt: 31 tasks, 371 issues |
+| Jira | `TP-369`, `TP-370`, `TP-371` created and ranked beside their epics' other issues; keys recorded in `jira-keys.json` |
+| `docs/ROADMAP.md` | §9 records the rulings with the rest of the system design |
+
+---
+
 ## Changelog
 
 | Date | Change |
@@ -662,3 +746,5 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 | 2026-11-26 | D26 decided: USD only. Supersedes D10, narrows D9 to agent KYC. Two open items: USD support on the Paymob account (blocking), and whether agent payouts stay multi-currency. |
 | 2026-11-26 | D27 opened: there is no registered company yet, and a tourism licence is the project's longest-lead item. It blocks D11, D18 and D26 open item 1, which are marked accordingly. D28 decided so that none of this blocks development: every booking and payment story is built against `FakeGateway` and the Paymob sandbox. |
 | 2026-11-27 | D26 reframed after the founder's correction: the multi-currency **capability is kept**, only USD is enabled at launch, because EGP for Egyptian customers is an intended next step. D10 is therefore deferred, not superseded. Open item 2 answered: agent payouts in USD. D29 decided, naming every library the planned files need. |
+| 2026-11-27 | D30 decided: the layer-first build sequence is replaced by the vertical slices already in `PLAN.md`; its first three steps are kept as Phase 0. The full Jira import finished (368 issues), Sprint 1 was created with the Phase 0 tasks, and the backlog was ranked in phase order. |
+| 2026-12-02 | D31 decided after a full-product review (`docs/ROADMAP.md`): the server-side quote store, the booking and payment state machines, and the invoice submission port. Three tasks added to the backlog and to Jira (`TP-369`–`TP-371`). |
