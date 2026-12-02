@@ -1,0 +1,51 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+out/
+.next/
+.turbo/
+*.tsbuildinfo
+
+# Environment and secrets — these never belong in git (CLAUDE.md: secrets live in
+# server environment variables only). .env.example holds variable names, no values.
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+
+# Tests, coverage and reports
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.nyc_output/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# Local databases, dumps and uploads
+*.sqlite
+*.sqlite3
+*.dump
+/uploads/
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Claude Code: settings.json is shared with the team, local overrides are not
+.claude/settings.local.json
