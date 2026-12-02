@@ -49,6 +49,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D29 | Library choices | Decided |
 | D30 | Build sequence: vertical slices, not finished layers | Decided |
 | D31 | Three design rulings: quote store, state machines, invoice submission port | Decided |
+| D32 | Every use case is a story from the start; sub-tasks wait for refinement | Decided |
 
 ---
 
@@ -738,6 +739,49 @@ does not make D11 any less of a launch blocker; it only limits what it costs.
 
 ---
 
+## D32 — Every use case is a story from the start; sub-tasks wait for refinement
+
+**Status:** Decided — 2026-12-03
+**Supersedes the rule in:** `docs/SDLC.md` §3 ("only the next version is broken down to stories")
+**Related:** D30 (vertical slices), `docs/ROADMAP.md`
+
+**Context**
+
+Until now only `v1.0.0` was broken down. The five later versions were 18 epics with a goal line each,
+so 52 of the 101 use cases existed in Jira only as a phrase inside an epic description. That was
+defensible while the next version was the only one being planned, and it stopped being defensible
+once the whole roadmap was written out (`docs/ROADMAP.md`): scope questions, duration estimates and
+"where does this use case live" all had to be answered from the docs rather than from the backlog.
+
+**Decision**
+
+Every use case is a story in Jira from the start, in its own version, carrying its user-story
+sentence and 2 to 5 acceptance criteria. **Sub-tasks stay deferred:** a later version's story has no
+sub-task layers until that version is refined.
+
+The split is deliberate. Acceptance criteria are what planning, estimating and scoping need, and they
+age slowly because they describe the business rule. Sub-tasks are an implementation plan — which
+module, which portal, which screen — and they age fast, so writing 270 of them for work 6 to 18
+months out would mostly produce issues that are rewritten before anyone opens them.
+
+**What this does not change**
+
+- Story points still wait for refinement (`SDLC.md` §9).
+- Sprints still hold only what is being built now.
+- The Definition of Ready is unchanged: a story enters a sprint only when its sub-tasks exist.
+
+**Follow-ups (applied 2026-12-03)**
+
+| What | Change |
+|---|---|
+| `docs/backlog/source.mjs` | 52 stories added for the later versions, each with `layers: ''` |
+| `docs/backlog/build.mjs` | A story takes its epic's version instead of a hard-coded `v1.0.0`; `layers` may be empty; only a `v1.0.0` story carries the `mvp` label; a post-MVP story with sub-task layers now fails the build |
+| `docs/backlog/backlog.json`, `BACKLOG.md` | Rebuilt: 101 stories, 423 issues |
+| Jira | `TP-372` - `TP-423` created under their epics with their fix versions; keys recorded in `jira-keys.json` |
+| `docs/SDLC.md` §3, §10 | The refinement rule rewritten |
+
+---
+
 ## Changelog
 
 | Date | Change |
@@ -748,3 +792,4 @@ does not make D11 any less of a launch blocker; it only limits what it costs.
 | 2026-11-27 | D26 reframed after the founder's correction: the multi-currency **capability is kept**, only USD is enabled at launch, because EGP for Egyptian customers is an intended next step. D10 is therefore deferred, not superseded. Open item 2 answered: agent payouts in USD. D29 decided, naming every library the planned files need. |
 | 2026-11-27 | D30 decided: the layer-first build sequence is replaced by the vertical slices already in `PLAN.md`; its first three steps are kept as Phase 0. The full Jira import finished (368 issues), Sprint 1 was created with the Phase 0 tasks, and the backlog was ranked in phase order. |
 | 2026-12-02 | D31 decided after a full-product review (`docs/ROADMAP.md`): the server-side quote store, the booking and payment state machines, and the invoice submission port. Three tasks added to the backlog and to Jira (`TP-369`–`TP-371`). |
+| 2026-12-03 | D32 decided: every use case becomes a story in its version now, with sub-tasks still deferred to refinement. 52 stories added to the backlog and to Jira (`TP-372`-`TP-423`); `build.mjs` now takes each story's version from its epic. |

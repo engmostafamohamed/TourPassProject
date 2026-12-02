@@ -145,10 +145,11 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   - `v1.4.0`: WhatsApp and marketing.
   - `v1.5.0`: loyalty and insights.
 
-  Later versions stay at epic level until refined.
-- **Status as of 2026-12-02: the import is complete.** All 371 issues of `docs/backlog/backlog.json` exist in Jira — 6 versions, 32 epics (`TP-1`–`TP-32`), 49 stories, 31 tasks (`TP-33`–`TP-109`, plus `TP-369`–`TP-371` added from D31) and 259 sub-tasks (`TP-110`–`TP-368`). The 2026-11-27 import of 368 issues was verified by JQL: 259 sub-tasks, 0 without a parent.
+  Every use case is a story in its version from the start; sub-tasks are written when that version is refined (D32).
+- **Status as of 2026-12-03: every version is in Jira.** All 423 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **101 stories** (one per use case: 49 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), 31 tasks (`TP-33`–`TP-109` and `TP-369`–`TP-371`) and 259 sub-tasks (`TP-110`–`TP-368`, MVP only). Verified by JQL: 423 issues, 52 stories outside v1.0.0.
 - **The Jira site:** `https://engmostafa155-1795701204047.atlassian.net`, cloudId `46846346-911b-40ad-b048-52ec34a8e549`, project `TP` (company-managed), board id `3`. Every created key, version id, issue-type id and the sprint are in `docs/backlog/jira-keys.json` — **read it first; a rerun must never duplicate.**
 - **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations", 2026-11-29 → 2026-12-10) holds the 15 Phase 0 tasks `TP-82`–`TP-96`. It is created but **not started**.
+- **Within an epic, the later-version stories are ranked by dependency** — the order is in `storyRankOrder` in `jira-keys.json`, verified in Jira. Re-rank with `editJiraIssue` + `rankAfterIssue` if it changes.
 - **Backlog rank = the phase order in `docs/PLAN.md`** (epics `TP-5`, `TP-4`, `TP-6`, `TP-9`, `TP-7`, `TP-8`, `TP-10`, `TP-11`, `TP-12`, `TP-13`, `TP-14`). The top of the backlog is always what to build next. If `PLAN.md` changes, re-rank with `editJiraIssue` + `rankAfterIssue` and update `backlogRankOrder` in `jira-keys.json`.
 - **If a new issue has to be added:** edit `docs/backlog/source.mjs`, run `node docs/backlog/build.mjs`, then create only the new issue and save its key to `jira-keys.json`. Never re-run a full import.
 - **Connector limits found in practice:** there is no bulk-create, no bulk-rank and no component-create operation, so each issue is one `createJiraIssue` call, each reorder is one `editJiraIssue` call, and components are imported as `comp-*` labels (see `docs/DECISIONS.md` D8). Creating a version and managing a sprint both run through `executeDestructive`.
@@ -186,10 +187,10 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - 30 diagrams and the use-case catalogue.
 - The backlog files.
 - The structure source and its tools.
-- `docs/DECISIONS.md` (D1–D31).
+- `docs/DECISIONS.md` (D1–D32).
 - `docs/PLAN.md` rewritten as vertical slices over the Jira epics, and `docs/ROADMAP.md` written: every feature of the six versions, the duration of each, its business flow, and the system-design rulings (D31).
 - **`D29` names every library.** A library that is not listed there is not added without a new entry in `DECISIONS.md`.
-- **Jira is fully set up:** project `TP`, 371 issues (`TP-1` … `TP-371`), Sprint 1 created with the 15 Phase 0 tasks, and the backlog ranked in the `PLAN.md` phase order.
+- **Jira is fully set up:** project `TP`, 423 issues (`TP-1` … `TP-423`), every use case a story in its version, Sprint 1 created with the 15 Phase 0 tasks, and the backlog ranked in the `PLAN.md` phase order.
 
 **Not done yet:**
 - **15 open decisions in `docs/DECISIONS.md`**, plus D26's open item 1.

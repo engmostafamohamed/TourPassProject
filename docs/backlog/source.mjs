@@ -50,7 +50,9 @@ export const EPICS = [
   ['E32', 'v1.5.0', 'Site search', 'Visitors search programmes, places and content.', ['W12'], ['website', 'catalog', 'cms']],
 ];
 
-// MVP stories: "so that" benefit, domain modules (components), sub-task layers, acceptance criteria.
+// Stories: "so that" benefit, domain modules (components), sub-task layers, acceptance criteria.
+// Every use case is a story. A v1.0.0 story carries its sub-task layers; a later version's
+// story has none until that version is refined (docs/SDLC.md §3), so its `layers` stays empty.
 // Layers: d domain rule + unit tests, m module command/query, p portal endpoint, f frontend,
 //         j job handler, t automated test, q QA on staging.
 export const STORIES = {
@@ -258,6 +260,227 @@ export const STORIES = {
   J06: { so: 'reviews and reports use the right status', modules: ['booking'], layers: 'dmjtq', ac: [
     'Given a confirmed booking whose end date has passed, then it becomes completed.',
     'Given a completed booking, then it can no longer be cancelled.'] },
+
+  // ---- v1.1.0 client dashboard --------------------------------------------
+  A01: { so: 'I always know where my trip stands', modules: ['booking'], layers: '', ac: [
+    'Given my trips, then upcoming, current and past trips are separated, each showing dates, programme, travellers and what is still owed.',
+    'Given a trip, then its stage comes from the booking status and dates, never from the browser.',
+    'Given a trip that needs something from me, then the next action shows first with its deadline.',
+    'Given a cancelled trip, then it shows its refund and cannot be acted on.'] },
+  A02: { so: 'I can see where each day takes me', modules: ['booking', 'catalog'], layers: '', ac: [
+    'Given a trip with a route, then the map shows its cities and legs in order with the day numbers.',
+    'Given a day, when I open it, then its stops, start time and length show.',
+    'Given the map in Arabic, then the labels and the day list are right-to-left.',
+    'Given a programme with no route, then the day list shows without a map.'] },
+  A03: { so: 'the team has my passport before the deadline', modules: ['media', 'customers'], layers: '', ac: [
+    'Given a required document, when I upload it, then it goes straight to storage with a presigned URL and shows its status.',
+    'Given an uploaded file, then it is scanned before anyone can open it, and only a short-lived signed link opens it.',
+    'Given a file that is too large or of the wrong type, then it is refused with a clear reason.',
+    'Given the retention period has passed, then the file is deleted automatically (DECISIONS.md D21).'] },
+  A04: { so: 'I can ask for a new date or another traveller without calling', modules: ['booking', 'messaging'], layers: '', ac: [
+    'Given my trip, when I request a change, then it is recorded as a request the team sees; the booking does not change by itself.',
+    'Given staff apply the change, then seats, price difference and amount owed follow the normal booking rules (UC-S13).',
+    'Given a trip that has already started, then the form explains that the change must go to the team.'] },
+  A05: { so: 'I get a trip shaped to my dates and interests with a real price', modules: ['pricing', 'catalog', 'booking'], layers: '', ac: [
+    'Given cities, nights, travellers and add-ons, when I change any of them, then the price comes from the pricing module and never from the browser.',
+    'Given a draft, then I can come back to it later and staff can see it.',
+    'Given I submit it, then staff confirm it can run before it becomes a booking.',
+    'Given a combination that cannot run, then the reason shows before I submit.'] },
+  A06: { so: 'other travellers know what the trip was like', modules: ['reviews'], layers: '', ac: [
+    'Given a completed booking, then I can write one review with a rating from 1 to 5 and text.',
+    'Given a booking that is not completed, or one I already reviewed, then the form is not offered.',
+    'Given I submit a review, then it waits for moderation before it shows.'] },
+  A10: { so: 'I can ask about my trip in one place', modules: ['messaging'], layers: '', ac: [
+    'Given my trip, when I send a message, then it joins one thread that the team sees in the inbox.',
+    'Given a reply, then I am notified and read it in the same thread.',
+    'Given an attachment, then it follows the same upload and scanning rules as travel documents.'] },
+  A11: { so: 'I do not miss anything about my trip', modules: ['notifications'], layers: '', ac: [
+    'Given notifications, then unread ones are marked and open the trip, payment or message they refer to.',
+    'Given anything involving money, then an email is sent as well, never only an in-app notification.',
+    'Given I read one, then its state is kept per customer across devices.'] },
+  A12: { so: 'my details and my choices are mine to change', modules: ['customers'], layers: '', ac: [
+    'Given my profile, then I can edit name, language, phone and address.',
+    'Given marketing consent, when I change it, then the choice is stored with its time and source and honoured on the next send.',
+    'Given an email change, then it is confirmed by a link before it replaces the old address.'] },
+  A13: { so: 'I control the personal data TourPass holds about me', modules: ['customers'], layers: '', ac: [
+    'Given a download request, then I receive every piece of personal data held about me in a machine-readable file.',
+    'Given a deletion request, then personal data is deleted, business records are kept anonymised, and my uploaded documents go with it (Egypt PDPL No. 151 of 2020).',
+    'Given an open booking, then the request explains what must be kept and for how long.'] },
+  A14: { so: 'a lost phone cannot stay signed in', modules: ['customers', 'iam'], layers: '', ac: [
+    'Given my sessions, then each shows its device, place and last use.',
+    'Given I end one session or all the others, then they stop working immediately.',
+    'Given a session is ended, then it is recorded in the sign-in log.'] },
+  W11: { so: 'I can ask a question before I book', modules: ['messaging'], layers: '', ac: [
+    'Given the website, when I open the chat, then I can write without signing in and read the reply in the same window.',
+    'Given I sign in or book later, then the conversation is attached to my customer record.',
+    'Given no staff member is available, then the chat says when to expect a reply and takes an email address.',
+    'Given more than one API instance, then a reply reaches the right browser through the shared channel.'] },
+  G04: { so: 'what shows on the website can be trusted', modules: ['reviews'], layers: '', ac: [
+    'Given a new review, then staff can publish, hide, feature or reply to it.',
+    'Given a hidden review, then it never shows anywhere, including in the average rating.',
+    'Given a reply, then it shows under the review in the company name.'] },
+  G05: { so: 'no customer or agent question is lost', modules: ['messaging'], layers: '', ac: [
+    'Given the inbox, then threads from the website chat, the client dashboard and agents appear together with their status.',
+    'Given a thread, then staff can assign it, reply and close it, and every action is audited.',
+    'Given a role that may not see contact details, then they are masked in the thread.'] },
+  J07: { so: 'completed trips turn into ratings', modules: ['reviews', 'notifications'], layers: '', ac: [
+    'Given a booking marked completed, then one review request is emailed with a direct link.',
+    'Given a review already exists, or the booking was cancelled, then nothing is sent.'] },
+
+  // ---- v1.2.0 agent dashboard ---------------------------------------------
+  P01: { so: 'I can sell TourPass trips to my clients', modules: ['agents'], layers: '', ac: [
+    'Given the application form, then business details, country, languages, programmes of interest and payout preference are collected, with the terms accepted.',
+    'Given applications are closed in settings, then the form says so and nothing is submitted.',
+    'Given I submit, then I receive a confirmation and the application appears for staff review.'] },
+  P02: { so: 'TourPass can verify who I am', modules: ['agents', 'media'], layers: '', ac: [
+    'Given the required documents, then each uploads straight to storage, is scanned before it can be opened, and shows its review state.',
+    'Given an identity document, then only the last four digits of the number are stored, never the number itself (DECISIONS.md D9).',
+    'Given the retention period, then the documents are deleted automatically (DECISIONS.md D21).'] },
+  P03: { so: 'I know where my application stands', modules: ['agents'], layers: '', ac: [
+    'Given my application, then its stage, anything missing and the decision show with their dates.',
+    'Given a rejection, then the reason shows and I am told whether I may apply again.'] },
+  P04: { so: 'only I reach my account and my earnings', modules: ['agents', 'iam'], layers: '', ac: [
+    'Given a correct email and password, then an authenticator code is required before access.',
+    'Given five wrong attempts, then the account locks and the agents manager is alerted.',
+    'Given my session, then its cookie stays on the agent host and is never shared with the customer session.'] },
+  P05: { so: 'the bookings I bring are attributed to me', modules: ['agents'], layers: '', ac: [
+    'Given a programme or a campaign, then I create a link carrying my code and can copy it or take it as a QR code.',
+    'Given a click on my link, then it is recorded with its source and campaign and attributed for the window in settings (prototype default 30 days, last link wins).',
+    'Given the same visitor clicks twice inside the deduplication window, then it counts once.'] },
+  P06: { so: 'my clients get a code they can type', modules: ['agents', 'promotions'], layers: '', ac: [
+    'Given a coupon, then I set its code, discount, limit and expiry within what the agents programme allows.',
+    'Given a coupon that is off, expired or over its limit, then checkout refuses it with a clear reason.',
+    'Given a booking made with my coupon, then it is attributed to me as a link click would be.'] },
+  P07: { so: 'I can see what my work produced', modules: ['agents', 'analytics'], layers: '', ac: [
+    'Given a date range, then clicks, bookings, conversion and earnings show as a chart and a table.',
+    'Given a booking, then its state and the commission on it show.',
+    'Given the dashboard in Arabic, then the charts and tables read right-to-left.'] },
+  B08: { so: 'I get my agent price and they get credit for the booking', modules: ['agents', 'pricing', 'booking'], layers: '', ac: [
+    'Given I arrive through an agent link, then the discount is applied by the pricing module and shown in the quote.',
+    'Given a coupon typed at checkout, then the same rules apply as for a link.',
+    'Given the booking is created, then the agent, source, campaign and commission terms are saved on it.',
+    'Given the attribution window has passed, then no agent is attached.'] },
+  G11: { so: 'only real partners are approved', modules: ['agents'], layers: '', ac: [
+    'Given an application, then staff see its details and documents and approve or reject it with a reason.',
+    'Given approval, then the agent account, code and commission terms are created and the agent is emailed.',
+    'Given any decision, then it is recorded in the application log and in the audit log.'] },
+  G12: { so: 'staff can run the partner programme', modules: ['agents'], layers: '', ac: [
+    'Given an agent, then staff can change status, commission rate, tier and payout details, and freeze the account.',
+    'Given a coupon created by staff, then it follows the same rules as an agent coupon.',
+    'Given a frozen agent, then their links stop earning and the reason is recorded.'] },
+  P08: { so: 'I receive what I earned', modules: ['agents', 'payments'], layers: '', ac: [
+    'Given released commissions above the minimum (prototype default 50 USD), then I request a payout to my saved method.',
+    'Given a request below the minimum, or payout details that are not verified, then it is refused with the reason.',
+    'Given the request, then its amount, currency and the exchange rate used are frozen on it (DECISIONS.md D26).'] },
+  G13: { so: 'a wrong commission can be corrected traceably', modules: ['agents'], layers: '', ac: [
+    'Given a commission, then Finance records an adjustment with an amount and a reason.',
+    'Given an adjustment, then it is a new row carrying who and when; the original is never edited.',
+    'Given an adjusted commission, then the agent sees the change and its reason.'] },
+  G14: { so: 'many payouts are paid in one run', modules: ['agents', 'payments'], layers: '', ac: [
+    'Given approved payout requests, then Finance groups them into a batch and exports a bank file.',
+    'Given a batch marked paid, then each payout shows its payment date and reference and the agent is notified.',
+    'Given a failed payout, then it returns to the queue with its reason and the batch records it.'] },
+  J08: { so: 'commissions become payable only when it is safe', modules: ['agents'], layers: '', ac: [
+    'Given the release rule in settings (default: the trip has ended and the traveller has paid in full, plus any extra hold days), when it is met, then the commission becomes releasable.',
+    'Given a cancellation or a refund, then the commission is voided instead.',
+    'Given the job runs again, then a commission is never released twice.'] },
+  P09: { so: 'I hear about new programmes and rule changes', modules: ['agents'], layers: '', ac: [
+    'Given notices for all agents or for my tier, then I see them newest first with their date.',
+    'Given a notice published before I was approved, then it is not shown to me.'] },
+  P10: { so: 'I can ask about a booking or a payout', modules: ['agents', 'messaging'], layers: '', ac: [
+    'Given my account, when I send a message, then it joins the same inbox staff use, marked as an agent thread.',
+    'Given a reply, then I am notified and read it in the thread.'] },
+  P11: { so: 'my money reaches the right account', modules: ['agents'], layers: '', ac: [
+    'Given my profile, then I can edit company details, languages, photo and bio.',
+    'Given payout details, then they are stored encrypted and a change asks me to sign in again.',
+    'Given a change of payout details, then payouts already created keep the details they were created with.'] },
+  G15: { so: 'self-referrals and click floods are not paid', modules: ['agents'], layers: '', ac: [
+    'Given the thresholds in settings (prototype: repeat clicks inside 24 hours count once, more than 30 an hour is a flood, a score above 80 freezes the account), then flags are raised automatically.',
+    'Given a flag, then staff can clear it, freeze the agent or void the commission, with a reason.',
+    'Given an agent booking their own trip, then no commission is earned.'] },
+  G16: { so: 'partners hear about changes from us', modules: ['agents'], layers: '', ac: [
+    'Given a notice, then staff write it in English and Arabic and choose all agents or one tier.',
+    'Given it is sent, then it appears in the agents dashboards and its reach is recorded.'] },
+
+  // ---- v1.3.0 AI -----------------------------------------------------------
+  W10: { so: 'I get a trip that fits me without reading every programme', modules: ['ai', 'pricing', 'catalog'], layers: '', ac: [
+    'Given what I describe, then the assistant proposes cities, nights and add-ons from our catalogue, and every price in the plan comes from the pricing module.',
+    'Given a plan, then I can book it through the normal four steps or send it to the team.',
+    'Given the daily budget for a visitor or for the platform is spent, then the chat says so instead of failing (DECISIONS.md D25).',
+    'Given the AI provider is unavailable, then the chat entry point is hidden and the rest of the website works.'] },
+  G06: { so: 'the team learns what visitors ask for and can follow up', modules: ['ai'], layers: '', ac: [
+    'Given AI conversations, then staff with the permission read them with their plans and outcomes.',
+    'Given a conversation with contact details, then it can become a booking or a thread in the inbox.',
+    'Given the retention period in settings, then conversations are deleted automatically.'] },
+  W09: { so: 'I know what a city offers before I choose a trip', modules: ['ai', 'catalog'], layers: '', ac: [
+    'Given a city, then our own places show first with their text, hours and photos, in English and Arabic.',
+    'Given an AI suggestion, then it is labelled as one and carries its sources.',
+    'Given a place, then I can add it to a trip idea that the planner then prices.'] },
+  S09: { so: 'a new programme starts from a draft instead of a blank page', modules: ['ai', 'catalog'], layers: '', ac: [
+    'Given a brief of cities, days and style, then the assistant drafts title, blurb, highlights and day-by-day text in English and Arabic into a draft programme.',
+    'Given the draft, then the assistant never publishes it: the ready-to-publish checklist and a human publish still apply.',
+    'Given any AI draft, then it is recorded in the audit log with the staff member who asked for it.'] },
+
+  // ---- v1.4.0 WhatsApp and marketing ---------------------------------------
+  G08: { so: 'offers reach customers where they read', modules: ['whatsapp', 'marketing'], layers: '', ac: [
+    'Given an approved template, then a campaign is sent to a chosen audience at a scheduled time.',
+    'Given sending, then the rate is limited and the queue slows instead of failing; a send that fails every attempt lands in the dead-letter queue.',
+    'Given delivery and read receipts, then they arrive by verified webhook and show per message.',
+    'Given a customer who opted out, then they are excluded from every send.'] },
+  G07: { so: 'news reaches the right customers', modules: ['marketing', 'notifications'], layers: '', ac: [
+    'Given an audience (all, a tier, a programme or a date range), then its size shows before sending.',
+    'Given a broadcast, then it is sent by email and in-app and its reach and opens are recorded.',
+    'Given an opt-out, then it is honoured across every channel.'] },
+  W13: { so: 'I hear about new trips and offers', modules: ['marketing'], layers: '', ac: [
+    'Given my email address, then I receive a confirmation link and am subscribed only after I open it.',
+    'Given any newsletter, then it carries a working unsubscribe link.',
+    'Given an address that is already subscribed, then nothing is duplicated.'] },
+  J10: { so: 'sends happen at the planned time without anyone watching', modules: ['marketing', 'whatsapp'], layers: '', ac: [
+    'Given a scheduled broadcast or campaign, when its time passes, then the job sends it once.',
+    'Given the job runs again, then nothing is sent twice.',
+    'Given a send fails, then it is retried with backoff and shown to staff after the last attempt.'] },
+
+  // ---- v1.5.0 loyalty and insights -----------------------------------------
+  A07: { so: 'I use what I already have before I pay', modules: ['promotions'], layers: '', ac: [
+    'Given active deals, then each shows its discount and when it ends.',
+    'Given my vouchers, then usable, used and expired ones are separated.',
+    'Given a usable voucher, when I book, then it can be applied in one step at checkout.'] },
+  A08: { so: 'my balance reduces what I have to pay', modules: ['loyalty', 'payments'], layers: '', ac: [
+    'Given a wallet or points balance, when I pay, then I can spend part or all of it and the card is charged the rest.',
+    'Given a payment made with points or wallet, then a ledger row records the movement and the invoice shows both parts.',
+    'Given a refund on such a booking, then points and wallet are returned as ledger rows, never by editing a balance.'] },
+  A09: { so: 'my points turn into something I can use', modules: ['loyalty'], layers: '', ac: [
+    'Given enough points, when I redeem a reward, then the points are deducted and the reward issued in one transaction.',
+    'Given too few points, then the reward shows what is missing and cannot be redeemed.',
+    'Given a reward with a validity window, then its expiry shows and is enforced.'] },
+  G09: { so: 'the loyalty programme can be run without a developer', modules: ['loyalty'], layers: '', ac: [
+    'Given tiers, then staff set their thresholds and earning rates in both languages.',
+    'Given rewards, then staff set their points, validity and whether they are active.',
+    'Given a change to a tier, then balances are recalculated from the ledger and never edited in place.'] },
+  G01: { so: 'staff see the state of the business in one screen', modules: ['reporting'], layers: '', ac: [
+    'Given today, then bookings, money in, occupancy and open tasks show for my role.',
+    'Given a figure on this screen, then it comes from the same query as the matching report.',
+    'Given a role with limited access, then the sections it may not see do not appear at all.'] },
+  G02: { so: 'the owner knows what each programme really earns', modules: ['reporting'], layers: '', ac: [
+    'Given a period, then revenue, cost, margin and occupancy show by programme, month and channel.',
+    'Given a report, then it reads from precomputed views refreshed by a job and never slows booking.',
+    'Given a role that may export, then the report downloads as CSV.'] },
+  G03: { so: 'margin includes what the business actually spends', modules: ['reporting'], layers: '', ac: [
+    'Given an expense, then its category, amount, date and optional programme are recorded.',
+    'Given a recurring expense, then it repeats each period until it is switched off.',
+    'Given the reports, then expenses are included in the margin figures.'] },
+  J09: { so: 'converted prices follow the market without hand edits', modules: ['pricing', 'settings'], layers: '', ac: [
+    'Given the daily job, then rates are fetched from the provider and stored with their time.',
+    'Given a move larger than the threshold in settings, then the new rate waits for staff approval before it takes effect.',
+    'Given a booking, then the rate frozen on it never changes (DECISIONS.md D10).'] },
+  G10: { so: 'marketing spends where the bookings come from', modules: ['analytics', 'marketing'], layers: '', ac: [
+    'Given a period, then visits, sources, devices and countries show with the booking funnel and its drop-off.',
+    'Given a campaign, then its clicks, bookings and revenue show against its spend.',
+    'Given analytics failing, then booking and payment are unaffected.'] },
+  W12: { so: 'I find a trip, a place or a page by typing', modules: ['catalog', 'cms'], layers: '', ac: [
+    'Given a search term, then matching programmes, places and content pages show grouped by kind.',
+    'Given Arabic text, then alef forms, ta marbuta, ya, diacritics, tatweel and the leading article are normalised before matching, so a search typed without hamza still finds the word written with it (DECISIONS.md D20).',
+    'Given no match, then suggestions and popular programmes show instead.'] },
 };
 
 // Technical tasks: [epic, summary, components, done when]

@@ -36,12 +36,14 @@ for (const [id, version, , , ucs] of EPICS) {
 for (const u of Object.keys(UC)) if (!seen.has(u)) fail(`use case ${u} is in no epic`);
 for (const [id, u] of Object.entries(UC)) {
   if (u.mvp && !STORIES[id]) fail(`MVP use case ${id} has no story details`);
-  if (!u.mvp && STORIES[id]) fail(`post-MVP use case ${id} has story details; it should stay at epic level`);
 }
 for (const [id, s] of Object.entries(STORIES)) {
+  if (!UC[id]) fail(`story ${id} is not a use case`);
   if (!s.ac?.length || s.ac.length < 2) fail(`${id} needs at least 2 acceptance criteria`);
-  if (!s.layers.includes('q')) fail(`${id} has no QA sub-task`);
-  for (const l of s.layers) if (!SUBTASKS[l]) fail(`${id} has unknown layer ${l}`);
+  const layers = s.layers ?? '';
+  if (UC[id].mvp && !layers.includes('q')) fail(`${id} has no QA sub-task`);
+  if (!UC[id].mvp && layers) fail(`${id} is post-MVP: its sub-tasks are written at refinement, so layers must be empty`);
+  for (const l of layers) if (!SUBTASKS[l]) fail(`${id} has unknown layer ${l}`);
 }
 for (const t of TASKS) if (!EPICS.find((e) => e[0] === t[0])) fail(`task "${t[1]}" points to unknown epic ${t[0]}`);
 
@@ -70,6 +72,7 @@ const epics = EPICS.map(([id, version, name, goal, ucs, components]) => ({
 const stories = Object.entries(STORIES).map(([id, s]) => {
   const u = UC[id];
   const epic = seen.get(id);
+  const version = EPICS.find((e) => e[0] === epic)[1];
   const portal = PORTAL_OF_GROUP[u.group];
   const rels = UC_RELATIONS.filter(([from, , to]) => from === id || to === id)
     .map(([from, kind, to, cond]) => (from === id ? `${kind}s UC-${to}${cond ? ` (if ${cond})` : ''}` : `${kind === 'include' ? 'included by' : 'extended by'} UC-${from}`));
@@ -84,13 +87,13 @@ const stories = Object.entries(STORIES).map(([id, s]) => {
     '**Definition of Done:** docs/SDLC.md',
   ].filter((x) => x !== null).join('\n');
   return {
-    ref: `UC-${id}`, type: 'Story', epic, version: 'v1.0.0',
+    ref: `UC-${id}`, type: 'Story', epic, version,
     summary: `UC-${id} ${u.name}`,
-    labels: ['mvp', `uc-${id.toLowerCase()}`],
+    labels: version === 'v1.0.0' ? ['mvp', `uc-${id.toLowerCase()}`] : [`uc-${id.toLowerCase()}`],
     components: [portal, ...s.modules].filter(Boolean),
     description,
     acceptanceCriteria: s.ac,
-    subtasks: [...s.layers].map((l) => ({ type: 'Sub-task', summary: `UC-${id} · ${SUBTASKS[l]}` })),
+    subtasks: [...(s.layers ?? '')].map((l) => ({ type: 'Sub-task', summary: `UC-${id} · ${SUBTASKS[l]}` })),
   };
 });
 
@@ -111,6 +114,7 @@ const counts = {
   tasks: tasks.length,
   subtasks: subtaskCount,
   issues: epics.length + stories.length + tasks.length + subtaskCount,
+  storiesByVersion: Object.fromEntries(VERSIONS.map((v) => [v.name, stories.filter((s) => s.version === v.name).length])),
 };
 const components = [...new Set([...epics, ...stories, ...tasks].flatMap((x) => x.components))].sort();
 const backlog = { note: NOTE, project: PROJECT, versions: VERSIONS, components, counts, epics, stories, tasks };
@@ -118,7 +122,7 @@ writeFileSync(join(HERE, 'backlog.json'), `${JSON.stringify(backlog, null, 2)}\n
 
 // ---- BACKLOG.md -----------------------------------------------------------
 const md = [`# TourPass backlog`, '', `<!-- ${NOTE} -->`, '',
-  `Jira project \`${PROJECT.key}\`. ${counts.versions} versions, ${counts.epics} epics (${counts.epicsMvp} in v1.0.0), ${counts.stories} stories, ${counts.tasks} tasks and ${counts.subtasks} sub-tasks: ${counts.issues} issues. Later versions stay at epic level until we reach them.`, '',
+  `Jira project \`${PROJECT.key}\`. ${counts.versions} versions, ${counts.epics} epics (${counts.epicsMvp} in v1.0.0), ${counts.stories} stories, ${counts.tasks} tasks and ${counts.subtasks} sub-tasks: ${counts.issues} issues. Every use case is a story; the sub-tasks of a later version are written when that version is refined.`, '',
   'How the levels are used, the Definition of Ready and Done, and the testing rules are in [docs/SDLC.md](../SDLC.md).', ''];
 for (const v of VERSIONS) {
   md.push(`## ${v.name}: ${v.description}`, '');
@@ -128,12 +132,12 @@ for (const v of VERSIONS) {
     const et = tasks.filter((t) => t.epic === e.ref);
     if (es.length || et.length) {
       md.push('| Ref | Type | Summary | Components | Sub-tasks |', '|---|---|---|---|---|');
-      for (const s of es) md.push(`| ${s.ref} | Story | ${s.summary.replace(/^UC-\w+ /, '')} | ${s.components.join(', ')} | ${s.subtasks.length} |`);
+      for (const s of es) md.push(`| ${s.ref} | Story | ${s.summary.replace(/^UC-\w+ /, '')} | ${s.components.join(', ')} | ${s.subtasks.length || '–'} |`);
       for (const t of et) md.push(`| ${t.ref} | Task | ${t.summary} | ${t.components.join(', ')} | – |`);
       md.push('');
     }
     for (const s of es) {
-      md.push(`<details><summary>${s.ref} ${s.summary.replace(/^UC-\w+ /, '')}</summary>`, '', s.description, '', '**Sub-tasks:** ' + s.subtasks.map((x) => x.summary.split(' · ')[1]).join(' → '), '', '</details>', '');
+      md.push(`<details><summary>${s.ref} ${s.summary.replace(/^UC-\w+ /, '')}</summary>`, '', s.description, '', (s.subtasks.length ? '**Sub-tasks:** ' + s.subtasks.map((x) => x.summary.split(' · ')[1]).join(' → ') : '**Sub-tasks:** written when this version is refined (docs/SDLC.md §3)'), '', '</details>', '');
     }
   }
 }

@@ -68,10 +68,18 @@
     "epics": 32,
     "epicsMvp": 14,
     "epicsLater": 18,
-    "stories": 49,
+    "stories": 101,
     "tasks": 31,
     "subtasks": 259,
-    "issues": 371
+    "issues": 423,
+    "storiesByVersion": {
+      "v1.0.0": 49,
+      "v1.1.0": 15,
+      "v1.2.0": 19,
+      "v1.3.0": 4,
+      "v1.4.0": 4,
+      "v1.5.0": 10
+    }
   },
   "epics": [
     {
@@ -2726,6 +2734,1124 @@
           "summary": "UC-J06 · QA on staging"
         }
       ]
+    },
+    {
+      "ref": "UC-A01",
+      "type": "Story",
+      "epic": "E15",
+      "version": "v1.1.0",
+      "summary": "UC-A01 View my trips and trip progress",
+      "labels": [
+        "uc-a01"
+      ],
+      "components": [
+        "client-dashboard",
+        "booking"
+      ],
+      "description": "**User story**\nAs a customer, I want to view my trips and trip progress, so that I always know where my trip stands.\n\n**Acceptance criteria**\n- Given my trips, then upcoming, current and past trips are separated, each showing dates, programme, travellers and what is still owed.\n- Given a trip, then its stage comes from the booking status and dates, never from the browser.\n- Given a trip that needs something from me, then the next action shows first with its deadline.\n- Given a cancelled trip, then it shows its refund and cannot be acted on.\n\n**Use case:** UC-A01 in docs/diagrams/USE-CASES.md (includes UC-A02)\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given my trips, then upcoming, current and past trips are separated, each showing dates, programme, travellers and what is still owed.",
+        "Given a trip, then its stage comes from the booking status and dates, never from the browser.",
+        "Given a trip that needs something from me, then the next action shows first with its deadline.",
+        "Given a cancelled trip, then it shows its refund and cannot be acted on."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-A02",
+      "type": "Story",
+      "epic": "E15",
+      "version": "v1.1.0",
+      "summary": "UC-A02 Follow the trip on the route map",
+      "labels": [
+        "uc-a02"
+      ],
+      "components": [
+        "client-dashboard",
+        "booking",
+        "catalog"
+      ],
+      "description": "**User story**\nAs a customer, I want to follow the trip on the route map, so that I can see where each day takes me.\n\n**Acceptance criteria**\n- Given a trip with a route, then the map shows its cities and legs in order with the day numbers.\n- Given a day, when I open it, then its stops, start time and length show.\n- Given the map in Arabic, then the labels and the day list are right-to-left.\n- Given a programme with no route, then the day list shows without a map.\n\n**Use case:** UC-A02 in docs/diagrams/USE-CASES.md (included by UC-A01)\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a trip with a route, then the map shows its cities and legs in order with the day numbers.",
+        "Given a day, when I open it, then its stops, start time and length show.",
+        "Given the map in Arabic, then the labels and the day list are right-to-left.",
+        "Given a programme with no route, then the day list shows without a map."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-A03",
+      "type": "Story",
+      "epic": "E15",
+      "version": "v1.1.0",
+      "summary": "UC-A03 Upload travel documents",
+      "labels": [
+        "uc-a03"
+      ],
+      "components": [
+        "client-dashboard",
+        "media",
+        "customers"
+      ],
+      "description": "**User story**\nAs a customer, I want to upload travel documents, so that the team has my passport before the deadline.\n\n**Acceptance criteria**\n- Given a required document, when I upload it, then it goes straight to storage with a presigned URL and shows its status.\n- Given an uploaded file, then it is scanned before anyone can open it, and only a short-lived signed link opens it.\n- Given a file that is too large or of the wrong type, then it is refused with a clear reason.\n- Given the retention period has passed, then the file is deleted automatically (DECISIONS.md D21).\n\n**Use case:** UC-A03 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a required document, when I upload it, then it goes straight to storage with a presigned URL and shows its status.",
+        "Given an uploaded file, then it is scanned before anyone can open it, and only a short-lived signed link opens it.",
+        "Given a file that is too large or of the wrong type, then it is refused with a clear reason.",
+        "Given the retention period has passed, then the file is deleted automatically (DECISIONS.md D21)."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-A04",
+      "type": "Story",
+      "epic": "E15",
+      "version": "v1.1.0",
+      "summary": "UC-A04 Request a change to a trip",
+      "labels": [
+        "uc-a04"
+      ],
+      "components": [
+        "client-dashboard",
+        "booking",
+        "messaging"
+      ],
+      "description": "**User story**\nAs a customer, I want to request a change to a trip, so that I can ask for a new date or another traveller without calling.\n\n**Acceptance criteria**\n- Given my trip, when I request a change, then it is recorded as a request the team sees; the booking does not change by itself.\n- Given staff apply the change, then seats, price difference and amount owed follow the normal booking rules (UC-S13).\n- Given a trip that has already started, then the form explains that the change must go to the team.\n\n**Use case:** UC-A04 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given my trip, when I request a change, then it is recorded as a request the team sees; the booking does not change by itself.",
+        "Given staff apply the change, then seats, price difference and amount owed follow the normal booking rules (UC-S13).",
+        "Given a trip that has already started, then the form explains that the change must go to the team."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-A05",
+      "type": "Story",
+      "epic": "E16",
+      "version": "v1.1.0",
+      "summary": "UC-A05 Build a custom trip",
+      "labels": [
+        "uc-a05"
+      ],
+      "components": [
+        "client-dashboard",
+        "pricing",
+        "catalog",
+        "booking"
+      ],
+      "description": "**User story**\nAs a customer, I want to build a custom trip, so that I get a trip shaped to my dates and interests with a real price.\n\n**Acceptance criteria**\n- Given cities, nights, travellers and add-ons, when I change any of them, then the price comes from the pricing module and never from the browser.\n- Given a draft, then I can come back to it later and staff can see it.\n- Given I submit it, then staff confirm it can run before it becomes a booking.\n- Given a combination that cannot run, then the reason shows before I submit.\n\n**Use case:** UC-A05 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given cities, nights, travellers and add-ons, when I change any of them, then the price comes from the pricing module and never from the browser.",
+        "Given a draft, then I can come back to it later and staff can see it.",
+        "Given I submit it, then staff confirm it can run before it becomes a booking.",
+        "Given a combination that cannot run, then the reason shows before I submit."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-A06",
+      "type": "Story",
+      "epic": "E19",
+      "version": "v1.1.0",
+      "summary": "UC-A06 Write a review",
+      "labels": [
+        "uc-a06"
+      ],
+      "components": [
+        "client-dashboard",
+        "reviews"
+      ],
+      "description": "**User story**\nAs a customer, I want to write a review, so that other travellers know what the trip was like.\n\n**Acceptance criteria**\n- Given a completed booking, then I can write one review with a rating from 1 to 5 and text.\n- Given a booking that is not completed, or one I already reviewed, then the form is not offered.\n- Given I submit a review, then it waits for moderation before it shows.\n\n**Use case:** UC-A06 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a completed booking, then I can write one review with a rating from 1 to 5 and text.",
+        "Given a booking that is not completed, or one I already reviewed, then the form is not offered.",
+        "Given I submit a review, then it waits for moderation before it shows."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-A10",
+      "type": "Story",
+      "epic": "E17",
+      "version": "v1.1.0",
+      "summary": "UC-A10 Message the team",
+      "labels": [
+        "uc-a10"
+      ],
+      "components": [
+        "client-dashboard",
+        "messaging"
+      ],
+      "description": "**User story**\nAs a customer, I want to message the team, so that I can ask about my trip in one place.\n\n**Acceptance criteria**\n- Given my trip, when I send a message, then it joins one thread that the team sees in the inbox.\n- Given a reply, then I am notified and read it in the same thread.\n- Given an attachment, then it follows the same upload and scanning rules as travel documents.\n\n**Use case:** UC-A10 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given my trip, when I send a message, then it joins one thread that the team sees in the inbox.",
+        "Given a reply, then I am notified and read it in the same thread.",
+        "Given an attachment, then it follows the same upload and scanning rules as travel documents."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-A11",
+      "type": "Story",
+      "epic": "E17",
+      "version": "v1.1.0",
+      "summary": "UC-A11 Read notifications",
+      "labels": [
+        "uc-a11"
+      ],
+      "components": [
+        "client-dashboard",
+        "notifications"
+      ],
+      "description": "**User story**\nAs a customer, I want to read notifications, so that I do not miss anything about my trip.\n\n**Acceptance criteria**\n- Given notifications, then unread ones are marked and open the trip, payment or message they refer to.\n- Given anything involving money, then an email is sent as well, never only an in-app notification.\n- Given I read one, then its state is kept per customer across devices.\n\n**Use case:** UC-A11 in docs/diagrams/USE-CASES.md\n**External systems:** WhatsApp Cloud API\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given notifications, then unread ones are marked and open the trip, payment or message they refer to.",
+        "Given anything involving money, then an email is sent as well, never only an in-app notification.",
+        "Given I read one, then its state is kept per customer across devices."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-A12",
+      "type": "Story",
+      "epic": "E18",
+      "version": "v1.1.0",
+      "summary": "UC-A12 Manage profile and consent",
+      "labels": [
+        "uc-a12"
+      ],
+      "components": [
+        "client-dashboard",
+        "customers"
+      ],
+      "description": "**User story**\nAs a customer, I want to manage profile and consent, so that my details and my choices are mine to change.\n\n**Acceptance criteria**\n- Given my profile, then I can edit name, language, phone and address.\n- Given marketing consent, when I change it, then the choice is stored with its time and source and honoured on the next send.\n- Given an email change, then it is confirmed by a link before it replaces the old address.\n\n**Use case:** UC-A12 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given my profile, then I can edit name, language, phone and address.",
+        "Given marketing consent, when I change it, then the choice is stored with its time and source and honoured on the next send.",
+        "Given an email change, then it is confirmed by a link before it replaces the old address."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-A13",
+      "type": "Story",
+      "epic": "E18",
+      "version": "v1.1.0",
+      "summary": "UC-A13 Download or delete my data",
+      "labels": [
+        "uc-a13"
+      ],
+      "components": [
+        "client-dashboard",
+        "customers"
+      ],
+      "description": "**User story**\nAs a customer, I want to download or delete my data, so that I control the personal data TourPass holds about me.\n\n**Acceptance criteria**\n- Given a download request, then I receive every piece of personal data held about me in a machine-readable file.\n- Given a deletion request, then personal data is deleted, business records are kept anonymised, and my uploaded documents go with it (Egypt PDPL No. 151 of 2020).\n- Given an open booking, then the request explains what must be kept and for how long.\n\n**Use case:** UC-A13 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a download request, then I receive every piece of personal data held about me in a machine-readable file.",
+        "Given a deletion request, then personal data is deleted, business records are kept anonymised, and my uploaded documents go with it (Egypt PDPL No. 151 of 2020).",
+        "Given an open booking, then the request explains what must be kept and for how long."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-A14",
+      "type": "Story",
+      "epic": "E18",
+      "version": "v1.1.0",
+      "summary": "UC-A14 Sign out of other devices",
+      "labels": [
+        "uc-a14"
+      ],
+      "components": [
+        "client-dashboard",
+        "customers",
+        "iam"
+      ],
+      "description": "**User story**\nAs a customer, I want to sign out of other devices, so that a lost phone cannot stay signed in.\n\n**Acceptance criteria**\n- Given my sessions, then each shows its device, place and last use.\n- Given I end one session or all the others, then they stop working immediately.\n- Given a session is ended, then it is recorded in the sign-in log.\n\n**Use case:** UC-A14 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given my sessions, then each shows its device, place and last use.",
+        "Given I end one session or all the others, then they stop working immediately.",
+        "Given a session is ended, then it is recorded in the sign-in log."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-W11",
+      "type": "Story",
+      "epic": "E17",
+      "version": "v1.1.0",
+      "summary": "UC-W11 Chat live with the team",
+      "labels": [
+        "uc-w11"
+      ],
+      "components": [
+        "website",
+        "messaging"
+      ],
+      "description": "**User story**\nAs a visitor, I want to chat live with the team, so that I can ask a question before I book.\n\n**Acceptance criteria**\n- Given the website, when I open the chat, then I can write without signing in and read the reply in the same window.\n- Given I sign in or book later, then the conversation is attached to my customer record.\n- Given no staff member is available, then the chat says when to expect a reply and takes an email address.\n- Given more than one API instance, then a reply reaches the right browser through the shared channel.\n\n**Use case:** UC-W11 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given the website, when I open the chat, then I can write without signing in and read the reply in the same window.",
+        "Given I sign in or book later, then the conversation is attached to my customer record.",
+        "Given no staff member is available, then the chat says when to expect a reply and takes an email address.",
+        "Given more than one API instance, then a reply reaches the right browser through the shared channel."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G04",
+      "type": "Story",
+      "epic": "E19",
+      "version": "v1.1.0",
+      "summary": "UC-G04 Moderate reviews",
+      "labels": [
+        "uc-g04"
+      ],
+      "components": [
+        "admin-dashboard",
+        "reviews"
+      ],
+      "description": "**User story**\nAs a manager or support, I want to moderate reviews, so that what shows on the website can be trusted.\n\n**Acceptance criteria**\n- Given a new review, then staff can publish, hide, feature or reply to it.\n- Given a hidden review, then it never shows anywhere, including in the average rating.\n- Given a reply, then it shows under the review in the company name.\n\n**Use case:** UC-G04 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a new review, then staff can publish, hide, feature or reply to it.",
+        "Given a hidden review, then it never shows anywhere, including in the average rating.",
+        "Given a reply, then it shows under the review in the company name."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G05",
+      "type": "Story",
+      "epic": "E17",
+      "version": "v1.1.0",
+      "summary": "UC-G05 Answer messages in the inbox",
+      "labels": [
+        "uc-g05"
+      ],
+      "components": [
+        "admin-dashboard",
+        "messaging"
+      ],
+      "description": "**User story**\nAs a support, planner or agents manager, I want to answer messages in the inbox, so that no customer or agent question is lost.\n\n**Acceptance criteria**\n- Given the inbox, then threads from the website chat, the client dashboard and agents appear together with their status.\n- Given a thread, then staff can assign it, reply and close it, and every action is audited.\n- Given a role that may not see contact details, then they are masked in the thread.\n\n**Use case:** UC-G05 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given the inbox, then threads from the website chat, the client dashboard and agents appear together with their status.",
+        "Given a thread, then staff can assign it, reply and close it, and every action is audited.",
+        "Given a role that may not see contact details, then they are masked in the thread."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-J07",
+      "type": "Story",
+      "epic": "E19",
+      "version": "v1.1.0",
+      "summary": "UC-J07 Ask for a review after the trip",
+      "labels": [
+        "uc-j07"
+      ],
+      "components": [
+        "reviews",
+        "notifications"
+      ],
+      "description": "**User story**\nAs the system (scheduled job), I want to ask for a review after the trip, so that completed trips turn into ratings.\n\n**Acceptance criteria**\n- Given a booking marked completed, then one review request is emailed with a direct link.\n- Given a review already exists, or the booking was cancelled, then nothing is sent.\n\n**Use case:** UC-J07 in docs/diagrams/USE-CASES.md\n**External systems:** Email provider\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a booking marked completed, then one review request is emailed with a direct link.",
+        "Given a review already exists, or the booking was cancelled, then nothing is sent."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-P01",
+      "type": "Story",
+      "epic": "E20",
+      "version": "v1.2.0",
+      "summary": "UC-P01 Apply to become a partner",
+      "labels": [
+        "uc-p01"
+      ],
+      "components": [
+        "agent-dashboard",
+        "agents"
+      ],
+      "description": "**User story**\nAs an agent, I want to apply to become a partner, so that I can sell TourPass trips to my clients.\n\n**Acceptance criteria**\n- Given the application form, then business details, country, languages, programmes of interest and payout preference are collected, with the terms accepted.\n- Given applications are closed in settings, then the form says so and nothing is submitted.\n- Given I submit, then I receive a confirmation and the application appears for staff review.\n\n**Use case:** UC-P01 in docs/diagrams/USE-CASES.md (includes UC-P02)\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given the application form, then business details, country, languages, programmes of interest and payout preference are collected, with the terms accepted.",
+        "Given applications are closed in settings, then the form says so and nothing is submitted.",
+        "Given I submit, then I receive a confirmation and the application appears for staff review."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-P02",
+      "type": "Story",
+      "epic": "E20",
+      "version": "v1.2.0",
+      "summary": "UC-P02 Upload KYC documents",
+      "labels": [
+        "uc-p02"
+      ],
+      "components": [
+        "agent-dashboard",
+        "agents",
+        "media"
+      ],
+      "description": "**User story**\nAs an agent, I want to upload KYC documents, so that TourPass can verify who I am.\n\n**Acceptance criteria**\n- Given the required documents, then each uploads straight to storage, is scanned before it can be opened, and shows its review state.\n- Given an identity document, then only the last four digits of the number are stored, never the number itself (DECISIONS.md D9).\n- Given the retention period, then the documents are deleted automatically (DECISIONS.md D21).\n\n**Use case:** UC-P02 in docs/diagrams/USE-CASES.md (included by UC-P01)\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given the required documents, then each uploads straight to storage, is scanned before it can be opened, and shows its review state.",
+        "Given an identity document, then only the last four digits of the number are stored, never the number itself (DECISIONS.md D9).",
+        "Given the retention period, then the documents are deleted automatically (DECISIONS.md D21)."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-P03",
+      "type": "Story",
+      "epic": "E20",
+      "version": "v1.2.0",
+      "summary": "UC-P03 Track the application",
+      "labels": [
+        "uc-p03"
+      ],
+      "components": [
+        "agent-dashboard",
+        "agents"
+      ],
+      "description": "**User story**\nAs an agent, I want to track the application, so that I know where my application stands.\n\n**Acceptance criteria**\n- Given my application, then its stage, anything missing and the decision show with their dates.\n- Given a rejection, then the reason shows and I am told whether I may apply again.\n\n**Use case:** UC-P03 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given my application, then its stage, anything missing and the decision show with their dates.",
+        "Given a rejection, then the reason shows and I am told whether I may apply again."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-P04",
+      "type": "Story",
+      "epic": "E20",
+      "version": "v1.2.0",
+      "summary": "UC-P04 Sign in with 2FA",
+      "labels": [
+        "uc-p04"
+      ],
+      "components": [
+        "agent-dashboard",
+        "agents",
+        "iam"
+      ],
+      "description": "**User story**\nAs an agent, I want to sign in with 2FA, so that only I reach my account and my earnings.\n\n**Acceptance criteria**\n- Given a correct email and password, then an authenticator code is required before access.\n- Given five wrong attempts, then the account locks and the agents manager is alerted.\n- Given my session, then its cookie stays on the agent host and is never shared with the customer session.\n\n**Use case:** UC-P04 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a correct email and password, then an authenticator code is required before access.",
+        "Given five wrong attempts, then the account locks and the agents manager is alerted.",
+        "Given my session, then its cookie stays on the agent host and is never shared with the customer session."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-P05",
+      "type": "Story",
+      "epic": "E21",
+      "version": "v1.2.0",
+      "summary": "UC-P05 Create referral links",
+      "labels": [
+        "uc-p05"
+      ],
+      "components": [
+        "agent-dashboard",
+        "agents"
+      ],
+      "description": "**User story**\nAs an agent, I want to create referral links, so that the bookings I bring are attributed to me.\n\n**Acceptance criteria**\n- Given a programme or a campaign, then I create a link carrying my code and can copy it or take it as a QR code.\n- Given a click on my link, then it is recorded with its source and campaign and attributed for the window in settings (prototype default 30 days, last link wins).\n- Given the same visitor clicks twice inside the deduplication window, then it counts once.\n\n**Use case:** UC-P05 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a programme or a campaign, then I create a link carrying my code and can copy it or take it as a QR code.",
+        "Given a click on my link, then it is recorded with its source and campaign and attributed for the window in settings (prototype default 30 days, last link wins).",
+        "Given the same visitor clicks twice inside the deduplication window, then it counts once."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-P06",
+      "type": "Story",
+      "epic": "E21",
+      "version": "v1.2.0",
+      "summary": "UC-P06 Manage coupons",
+      "labels": [
+        "uc-p06"
+      ],
+      "components": [
+        "agent-dashboard",
+        "agents",
+        "promotions"
+      ],
+      "description": "**User story**\nAs an agent, I want to manage coupons, so that my clients get a code they can type.\n\n**Acceptance criteria**\n- Given a coupon, then I set its code, discount, limit and expiry within what the agents programme allows.\n- Given a coupon that is off, expired or over its limit, then checkout refuses it with a clear reason.\n- Given a booking made with my coupon, then it is attributed to me as a link click would be.\n\n**Use case:** UC-P06 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a coupon, then I set its code, discount, limit and expiry within what the agents programme allows.",
+        "Given a coupon that is off, expired or over its limit, then checkout refuses it with a clear reason.",
+        "Given a booking made with my coupon, then it is attributed to me as a link click would be."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-P07",
+      "type": "Story",
+      "epic": "E21",
+      "version": "v1.2.0",
+      "summary": "UC-P07 View clicks, bookings and earnings",
+      "labels": [
+        "uc-p07"
+      ],
+      "components": [
+        "agent-dashboard",
+        "agents",
+        "analytics"
+      ],
+      "description": "**User story**\nAs an agent, I want to view clicks, bookings and earnings, so that I can see what my work produced.\n\n**Acceptance criteria**\n- Given a date range, then clicks, bookings, conversion and earnings show as a chart and a table.\n- Given a booking, then its state and the commission on it show.\n- Given the dashboard in Arabic, then the charts and tables read right-to-left.\n\n**Use case:** UC-P07 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a date range, then clicks, bookings, conversion and earnings show as a chart and a table.",
+        "Given a booking, then its state and the commission on it show.",
+        "Given the dashboard in Arabic, then the charts and tables read right-to-left."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-B08",
+      "type": "Story",
+      "epic": "E21",
+      "version": "v1.2.0",
+      "summary": "UC-B08 Book through an agent link or coupon",
+      "labels": [
+        "uc-b08"
+      ],
+      "components": [
+        "website",
+        "agents",
+        "pricing",
+        "booking"
+      ],
+      "description": "**User story**\nAs a visitor, I want to book through an agent link or coupon, so that I get my agent price and they get credit for the booking.\n\n**Acceptance criteria**\n- Given I arrive through an agent link, then the discount is applied by the pricing module and shown in the quote.\n- Given a coupon typed at checkout, then the same rules apply as for a link.\n- Given the booking is created, then the agent, source, campaign and commission terms are saved on it.\n- Given the attribution window has passed, then no agent is attached.\n\n**Use case:** UC-B08 in docs/diagrams/USE-CASES.md (extends UC-B01 (if the visitor came from an agent))\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given I arrive through an agent link, then the discount is applied by the pricing module and shown in the quote.",
+        "Given a coupon typed at checkout, then the same rules apply as for a link.",
+        "Given the booking is created, then the agent, source, campaign and commission terms are saved on it.",
+        "Given the attribution window has passed, then no agent is attached."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G11",
+      "type": "Story",
+      "epic": "E20",
+      "version": "v1.2.0",
+      "summary": "UC-G11 Review agent applications",
+      "labels": [
+        "uc-g11"
+      ],
+      "components": [
+        "admin-dashboard",
+        "agents"
+      ],
+      "description": "**User story**\nAs an agents manager, I want to review agent applications, so that only real partners are approved.\n\n**Acceptance criteria**\n- Given an application, then staff see its details and documents and approve or reject it with a reason.\n- Given approval, then the agent account, code and commission terms are created and the agent is emailed.\n- Given any decision, then it is recorded in the application log and in the audit log.\n\n**Use case:** UC-G11 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given an application, then staff see its details and documents and approve or reject it with a reason.",
+        "Given approval, then the agent account, code and commission terms are created and the agent is emailed.",
+        "Given any decision, then it is recorded in the application log and in the audit log."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G12",
+      "type": "Story",
+      "epic": "E21",
+      "version": "v1.2.0",
+      "summary": "UC-G12 Manage agents and coupons",
+      "labels": [
+        "uc-g12"
+      ],
+      "components": [
+        "admin-dashboard",
+        "agents"
+      ],
+      "description": "**User story**\nAs an agents manager, I want to manage agents and coupons, so that staff can run the partner programme.\n\n**Acceptance criteria**\n- Given an agent, then staff can change status, commission rate, tier and payout details, and freeze the account.\n- Given a coupon created by staff, then it follows the same rules as an agent coupon.\n- Given a frozen agent, then their links stop earning and the reason is recorded.\n\n**Use case:** UC-G12 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given an agent, then staff can change status, commission rate, tier and payout details, and freeze the account.",
+        "Given a coupon created by staff, then it follows the same rules as an agent coupon.",
+        "Given a frozen agent, then their links stop earning and the reason is recorded."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-P08",
+      "type": "Story",
+      "epic": "E22",
+      "version": "v1.2.0",
+      "summary": "UC-P08 Request a payout",
+      "labels": [
+        "uc-p08"
+      ],
+      "components": [
+        "agent-dashboard",
+        "agents",
+        "payments"
+      ],
+      "description": "**User story**\nAs an agent, I want to request a payout, so that I receive what I earned.\n\n**Acceptance criteria**\n- Given released commissions above the minimum (prototype default 50 USD), then I request a payout to my saved method.\n- Given a request below the minimum, or payout details that are not verified, then it is refused with the reason.\n- Given the request, then its amount, currency and the exchange rate used are frozen on it (DECISIONS.md D26).\n\n**Use case:** UC-P08 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given released commissions above the minimum (prototype default 50 USD), then I request a payout to my saved method.",
+        "Given a request below the minimum, or payout details that are not verified, then it is refused with the reason.",
+        "Given the request, then its amount, currency and the exchange rate used are frozen on it (DECISIONS.md D26)."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G13",
+      "type": "Story",
+      "epic": "E22",
+      "version": "v1.2.0",
+      "summary": "UC-G13 Adjust commissions",
+      "labels": [
+        "uc-g13"
+      ],
+      "components": [
+        "admin-dashboard",
+        "agents"
+      ],
+      "description": "**User story**\nAs a finance or agents manager, I want to adjust commissions, so that a wrong commission can be corrected traceably.\n\n**Acceptance criteria**\n- Given a commission, then Finance records an adjustment with an amount and a reason.\n- Given an adjustment, then it is a new row carrying who and when; the original is never edited.\n- Given an adjusted commission, then the agent sees the change and its reason.\n\n**Use case:** UC-G13 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a commission, then Finance records an adjustment with an amount and a reason.",
+        "Given an adjustment, then it is a new row carrying who and when; the original is never edited.",
+        "Given an adjusted commission, then the agent sees the change and its reason."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G14",
+      "type": "Story",
+      "epic": "E22",
+      "version": "v1.2.0",
+      "summary": "UC-G14 Pay agents in batches",
+      "labels": [
+        "uc-g14"
+      ],
+      "components": [
+        "admin-dashboard",
+        "agents",
+        "payments"
+      ],
+      "description": "**User story**\nAs a finance, I want to pay agents in batches, so that many payouts are paid in one run.\n\n**Acceptance criteria**\n- Given approved payout requests, then Finance groups them into a batch and exports a bank file.\n- Given a batch marked paid, then each payout shows its payment date and reference and the agent is notified.\n- Given a failed payout, then it returns to the queue with its reason and the batch records it.\n\n**Use case:** UC-G14 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given approved payout requests, then Finance groups them into a batch and exports a bank file.",
+        "Given a batch marked paid, then each payout shows its payment date and reference and the agent is notified.",
+        "Given a failed payout, then it returns to the queue with its reason and the batch records it."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-J08",
+      "type": "Story",
+      "epic": "E22",
+      "version": "v1.2.0",
+      "summary": "UC-J08 Release agent commissions",
+      "labels": [
+        "uc-j08"
+      ],
+      "components": [
+        "agents"
+      ],
+      "description": "**User story**\nAs the system (scheduled job), I want to release agent commissions, so that commissions become payable only when it is safe.\n\n**Acceptance criteria**\n- Given the release rule in settings (default: the trip has ended and the traveller has paid in full, plus any extra hold days), when it is met, then the commission becomes releasable.\n- Given a cancellation or a refund, then the commission is voided instead.\n- Given the job runs again, then a commission is never released twice.\n\n**Use case:** UC-J08 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given the release rule in settings (default: the trip has ended and the traveller has paid in full, plus any extra hold days), when it is met, then the commission becomes releasable.",
+        "Given a cancellation or a refund, then the commission is voided instead.",
+        "Given the job runs again, then a commission is never released twice."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-P09",
+      "type": "Story",
+      "epic": "E23",
+      "version": "v1.2.0",
+      "summary": "UC-P09 Read notices from TourPass",
+      "labels": [
+        "uc-p09"
+      ],
+      "components": [
+        "agent-dashboard",
+        "agents"
+      ],
+      "description": "**User story**\nAs an agent, I want to read notices from TourPass, so that I hear about new programmes and rule changes.\n\n**Acceptance criteria**\n- Given notices for all agents or for my tier, then I see them newest first with their date.\n- Given a notice published before I was approved, then it is not shown to me.\n\n**Use case:** UC-P09 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given notices for all agents or for my tier, then I see them newest first with their date.",
+        "Given a notice published before I was approved, then it is not shown to me."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-P10",
+      "type": "Story",
+      "epic": "E23",
+      "version": "v1.2.0",
+      "summary": "UC-P10 Message the team",
+      "labels": [
+        "uc-p10"
+      ],
+      "components": [
+        "agent-dashboard",
+        "agents",
+        "messaging"
+      ],
+      "description": "**User story**\nAs an agent, I want to message the team, so that I can ask about a booking or a payout.\n\n**Acceptance criteria**\n- Given my account, when I send a message, then it joins the same inbox staff use, marked as an agent thread.\n- Given a reply, then I am notified and read it in the thread.\n\n**Use case:** UC-P10 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given my account, when I send a message, then it joins the same inbox staff use, marked as an agent thread.",
+        "Given a reply, then I am notified and read it in the thread."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-P11",
+      "type": "Story",
+      "epic": "E23",
+      "version": "v1.2.0",
+      "summary": "UC-P11 Update profile and payout details",
+      "labels": [
+        "uc-p11"
+      ],
+      "components": [
+        "agent-dashboard",
+        "agents"
+      ],
+      "description": "**User story**\nAs an agent, I want to update profile and payout details, so that my money reaches the right account.\n\n**Acceptance criteria**\n- Given my profile, then I can edit company details, languages, photo and bio.\n- Given payout details, then they are stored encrypted and a change asks me to sign in again.\n- Given a change of payout details, then payouts already created keep the details they were created with.\n\n**Use case:** UC-P11 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given my profile, then I can edit company details, languages, photo and bio.",
+        "Given payout details, then they are stored encrypted and a change asks me to sign in again.",
+        "Given a change of payout details, then payouts already created keep the details they were created with."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G15",
+      "type": "Story",
+      "epic": "E23",
+      "version": "v1.2.0",
+      "summary": "UC-G15 Review fraud flags",
+      "labels": [
+        "uc-g15"
+      ],
+      "components": [
+        "admin-dashboard",
+        "agents"
+      ],
+      "description": "**User story**\nAs an agents manager, I want to review fraud flags, so that self-referrals and click floods are not paid.\n\n**Acceptance criteria**\n- Given the thresholds in settings (prototype: repeat clicks inside 24 hours count once, more than 30 an hour is a flood, a score above 80 freezes the account), then flags are raised automatically.\n- Given a flag, then staff can clear it, freeze the agent or void the commission, with a reason.\n- Given an agent booking their own trip, then no commission is earned.\n\n**Use case:** UC-G15 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given the thresholds in settings (prototype: repeat clicks inside 24 hours count once, more than 30 an hour is a flood, a score above 80 freezes the account), then flags are raised automatically.",
+        "Given a flag, then staff can clear it, freeze the agent or void the commission, with a reason.",
+        "Given an agent booking their own trip, then no commission is earned."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G16",
+      "type": "Story",
+      "epic": "E23",
+      "version": "v1.2.0",
+      "summary": "UC-G16 Send notices to agents",
+      "labels": [
+        "uc-g16"
+      ],
+      "components": [
+        "admin-dashboard",
+        "agents"
+      ],
+      "description": "**User story**\nAs an agents manager, I want to send notices to agents, so that partners hear about changes from us.\n\n**Acceptance criteria**\n- Given a notice, then staff write it in English and Arabic and choose all agents or one tier.\n- Given it is sent, then it appears in the agents dashboards and its reach is recorded.\n\n**Use case:** UC-G16 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a notice, then staff write it in English and Arabic and choose all agents or one tier.",
+        "Given it is sent, then it appears in the agents dashboards and its reach is recorded."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-W10",
+      "type": "Story",
+      "epic": "E24",
+      "version": "v1.3.0",
+      "summary": "UC-W10 Plan a trip with the AI chat",
+      "labels": [
+        "uc-w10"
+      ],
+      "components": [
+        "website",
+        "ai",
+        "pricing",
+        "catalog"
+      ],
+      "description": "**User story**\nAs a visitor, I want to plan a trip with the AI chat, so that I get a trip that fits me without reading every programme.\n\n**Acceptance criteria**\n- Given what I describe, then the assistant proposes cities, nights and add-ons from our catalogue, and every price in the plan comes from the pricing module.\n- Given a plan, then I can book it through the normal four steps or send it to the team.\n- Given the daily budget for a visitor or for the platform is spent, then the chat says so instead of failing (DECISIONS.md D25).\n- Given the AI provider is unavailable, then the chat entry point is hidden and the rest of the website works.\n\n**Use case:** UC-W10 in docs/diagrams/USE-CASES.md\n**External systems:** Claude API\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given what I describe, then the assistant proposes cities, nights and add-ons from our catalogue, and every price in the plan comes from the pricing module.",
+        "Given a plan, then I can book it through the normal four steps or send it to the team.",
+        "Given the daily budget for a visitor or for the platform is spent, then the chat says so instead of failing (DECISIONS.md D25).",
+        "Given the AI provider is unavailable, then the chat entry point is hidden and the rest of the website works."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G06",
+      "type": "Story",
+      "epic": "E24",
+      "version": "v1.3.0",
+      "summary": "UC-G06 Review AI chats",
+      "labels": [
+        "uc-g06"
+      ],
+      "components": [
+        "admin-dashboard",
+        "ai"
+      ],
+      "description": "**User story**\nAs a manager or support, I want to review AI chats, so that the team learns what visitors ask for and can follow up.\n\n**Acceptance criteria**\n- Given AI conversations, then staff with the permission read them with their plans and outcomes.\n- Given a conversation with contact details, then it can become a booking or a thread in the inbox.\n- Given the retention period in settings, then conversations are deleted automatically.\n\n**Use case:** UC-G06 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given AI conversations, then staff with the permission read them with their plans and outcomes.",
+        "Given a conversation with contact details, then it can become a booking or a thread in the inbox.",
+        "Given the retention period in settings, then conversations are deleted automatically."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-W09",
+      "type": "Story",
+      "epic": "E25",
+      "version": "v1.3.0",
+      "summary": "UC-W09 Explore a city guide",
+      "labels": [
+        "uc-w09"
+      ],
+      "components": [
+        "website",
+        "ai",
+        "catalog"
+      ],
+      "description": "**User story**\nAs a visitor, I want to explore a city guide, so that I know what a city offers before I choose a trip.\n\n**Acceptance criteria**\n- Given a city, then our own places show first with their text, hours and photos, in English and Arabic.\n- Given an AI suggestion, then it is labelled as one and carries its sources.\n- Given a place, then I can add it to a trip idea that the planner then prices.\n\n**Use case:** UC-W09 in docs/diagrams/USE-CASES.md\n**External systems:** Claude API\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a city, then our own places show first with their text, hours and photos, in English and Arabic.",
+        "Given an AI suggestion, then it is labelled as one and carries its sources.",
+        "Given a place, then I can add it to a trip idea that the planner then prices."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-S09",
+      "type": "Story",
+      "epic": "E26",
+      "version": "v1.3.0",
+      "summary": "UC-S09 Draft a programme with AI",
+      "labels": [
+        "uc-s09"
+      ],
+      "components": [
+        "admin-dashboard",
+        "ai",
+        "catalog"
+      ],
+      "description": "**User story**\nAs a planner or content editor, I want to draft a programme with AI, so that a new programme starts from a draft instead of a blank page.\n\n**Acceptance criteria**\n- Given a brief of cities, days and style, then the assistant drafts title, blurb, highlights and day-by-day text in English and Arabic into a draft programme.\n- Given the draft, then the assistant never publishes it: the ready-to-publish checklist and a human publish still apply.\n- Given any AI draft, then it is recorded in the audit log with the staff member who asked for it.\n\n**Use case:** UC-S09 in docs/diagrams/USE-CASES.md\n**External systems:** Claude API\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a brief of cities, days and style, then the assistant drafts title, blurb, highlights and day-by-day text in English and Arabic into a draft programme.",
+        "Given the draft, then the assistant never publishes it: the ready-to-publish checklist and a human publish still apply.",
+        "Given any AI draft, then it is recorded in the audit log with the staff member who asked for it."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G08",
+      "type": "Story",
+      "epic": "E27",
+      "version": "v1.4.0",
+      "summary": "UC-G08 Run a WhatsApp campaign",
+      "labels": [
+        "uc-g08"
+      ],
+      "components": [
+        "admin-dashboard",
+        "whatsapp",
+        "marketing"
+      ],
+      "description": "**User story**\nAs a marketing, I want to run a WhatsApp campaign, so that offers reach customers where they read.\n\n**Acceptance criteria**\n- Given an approved template, then a campaign is sent to a chosen audience at a scheduled time.\n- Given sending, then the rate is limited and the queue slows instead of failing; a send that fails every attempt lands in the dead-letter queue.\n- Given delivery and read receipts, then they arrive by verified webhook and show per message.\n- Given a customer who opted out, then they are excluded from every send.\n\n**Use case:** UC-G08 in docs/diagrams/USE-CASES.md\n**External systems:** WhatsApp Cloud API\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given an approved template, then a campaign is sent to a chosen audience at a scheduled time.",
+        "Given sending, then the rate is limited and the queue slows instead of failing; a send that fails every attempt lands in the dead-letter queue.",
+        "Given delivery and read receipts, then they arrive by verified webhook and show per message.",
+        "Given a customer who opted out, then they are excluded from every send."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G07",
+      "type": "Story",
+      "epic": "E28",
+      "version": "v1.4.0",
+      "summary": "UC-G07 Send a broadcast",
+      "labels": [
+        "uc-g07"
+      ],
+      "components": [
+        "admin-dashboard",
+        "marketing",
+        "notifications"
+      ],
+      "description": "**User story**\nAs a marketing or manager, I want to send a broadcast, so that news reaches the right customers.\n\n**Acceptance criteria**\n- Given an audience (all, a tier, a programme or a date range), then its size shows before sending.\n- Given a broadcast, then it is sent by email and in-app and its reach and opens are recorded.\n- Given an opt-out, then it is honoured across every channel.\n\n**Use case:** UC-G07 in docs/diagrams/USE-CASES.md\n**External systems:** Email provider, WhatsApp Cloud API\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given an audience (all, a tier, a programme or a date range), then its size shows before sending.",
+        "Given a broadcast, then it is sent by email and in-app and its reach and opens are recorded.",
+        "Given an opt-out, then it is honoured across every channel."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-W13",
+      "type": "Story",
+      "epic": "E28",
+      "version": "v1.4.0",
+      "summary": "UC-W13 Subscribe to the newsletter",
+      "labels": [
+        "uc-w13"
+      ],
+      "components": [
+        "website",
+        "marketing"
+      ],
+      "description": "**User story**\nAs a visitor, I want to subscribe to the newsletter, so that I hear about new trips and offers.\n\n**Acceptance criteria**\n- Given my email address, then I receive a confirmation link and am subscribed only after I open it.\n- Given any newsletter, then it carries a working unsubscribe link.\n- Given an address that is already subscribed, then nothing is duplicated.\n\n**Use case:** UC-W13 in docs/diagrams/USE-CASES.md\n**External systems:** Email provider\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given my email address, then I receive a confirmation link and am subscribed only after I open it.",
+        "Given any newsletter, then it carries a working unsubscribe link.",
+        "Given an address that is already subscribed, then nothing is duplicated."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-J10",
+      "type": "Story",
+      "epic": "E28",
+      "version": "v1.4.0",
+      "summary": "UC-J10 Send scheduled broadcasts and campaigns",
+      "labels": [
+        "uc-j10"
+      ],
+      "components": [
+        "marketing",
+        "whatsapp"
+      ],
+      "description": "**User story**\nAs the system (scheduled job), I want to send scheduled broadcasts and campaigns, so that sends happen at the planned time without anyone watching.\n\n**Acceptance criteria**\n- Given a scheduled broadcast or campaign, when its time passes, then the job sends it once.\n- Given the job runs again, then nothing is sent twice.\n- Given a send fails, then it is retried with backoff and shown to staff after the last attempt.\n\n**Use case:** UC-J10 in docs/diagrams/USE-CASES.md\n**External systems:** Email provider, WhatsApp Cloud API\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a scheduled broadcast or campaign, when its time passes, then the job sends it once.",
+        "Given the job runs again, then nothing is sent twice.",
+        "Given a send fails, then it is retried with backoff and shown to staff after the last attempt."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-A07",
+      "type": "Story",
+      "epic": "E29",
+      "version": "v1.5.0",
+      "summary": "UC-A07 View deals and my vouchers",
+      "labels": [
+        "uc-a07"
+      ],
+      "components": [
+        "client-dashboard",
+        "promotions"
+      ],
+      "description": "**User story**\nAs a customer, I want to view deals and my vouchers, so that I use what I already have before I pay.\n\n**Acceptance criteria**\n- Given active deals, then each shows its discount and when it ends.\n- Given my vouchers, then usable, used and expired ones are separated.\n- Given a usable voucher, when I book, then it can be applied in one step at checkout.\n\n**Use case:** UC-A07 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given active deals, then each shows its discount and when it ends.",
+        "Given my vouchers, then usable, used and expired ones are separated.",
+        "Given a usable voucher, when I book, then it can be applied in one step at checkout."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-A08",
+      "type": "Story",
+      "epic": "E29",
+      "version": "v1.5.0",
+      "summary": "UC-A08 Pay with points or wallet",
+      "labels": [
+        "uc-a08"
+      ],
+      "components": [
+        "client-dashboard",
+        "loyalty",
+        "payments"
+      ],
+      "description": "**User story**\nAs a customer, I want to pay with points or wallet, so that my balance reduces what I have to pay.\n\n**Acceptance criteria**\n- Given a wallet or points balance, when I pay, then I can spend part or all of it and the card is charged the rest.\n- Given a payment made with points or wallet, then a ledger row records the movement and the invoice shows both parts.\n- Given a refund on such a booking, then points and wallet are returned as ledger rows, never by editing a balance.\n\n**Use case:** UC-A08 in docs/diagrams/USE-CASES.md\n**External systems:** Paymob\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a wallet or points balance, when I pay, then I can spend part or all of it and the card is charged the rest.",
+        "Given a payment made with points or wallet, then a ledger row records the movement and the invoice shows both parts.",
+        "Given a refund on such a booking, then points and wallet are returned as ledger rows, never by editing a balance."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-A09",
+      "type": "Story",
+      "epic": "E29",
+      "version": "v1.5.0",
+      "summary": "UC-A09 Redeem a loyalty reward",
+      "labels": [
+        "uc-a09"
+      ],
+      "components": [
+        "client-dashboard",
+        "loyalty"
+      ],
+      "description": "**User story**\nAs a customer, I want to redeem a loyalty reward, so that my points turn into something I can use.\n\n**Acceptance criteria**\n- Given enough points, when I redeem a reward, then the points are deducted and the reward issued in one transaction.\n- Given too few points, then the reward shows what is missing and cannot be redeemed.\n- Given a reward with a validity window, then its expiry shows and is enforced.\n\n**Use case:** UC-A09 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given enough points, when I redeem a reward, then the points are deducted and the reward issued in one transaction.",
+        "Given too few points, then the reward shows what is missing and cannot be redeemed.",
+        "Given a reward with a validity window, then its expiry shows and is enforced."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G09",
+      "type": "Story",
+      "epic": "E29",
+      "version": "v1.5.0",
+      "summary": "UC-G09 Manage loyalty tiers and rewards",
+      "labels": [
+        "uc-g09"
+      ],
+      "components": [
+        "admin-dashboard",
+        "loyalty"
+      ],
+      "description": "**User story**\nAs a marketing or manager, I want to manage loyalty tiers and rewards, so that the loyalty programme can be run without a developer.\n\n**Acceptance criteria**\n- Given tiers, then staff set their thresholds and earning rates in both languages.\n- Given rewards, then staff set their points, validity and whether they are active.\n- Given a change to a tier, then balances are recalculated from the ledger and never edited in place.\n\n**Use case:** UC-G09 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given tiers, then staff set their thresholds and earning rates in both languages.",
+        "Given rewards, then staff set their points, validity and whether they are active.",
+        "Given a change to a tier, then balances are recalculated from the ledger and never edited in place."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G01",
+      "type": "Story",
+      "epic": "E30",
+      "version": "v1.5.0",
+      "summary": "UC-G01 View the overview dashboard",
+      "labels": [
+        "uc-g01"
+      ],
+      "components": [
+        "admin-dashboard",
+        "reporting"
+      ],
+      "description": "**User story**\nAs a staff member, I want to view the overview dashboard, so that staff see the state of the business in one screen.\n\n**Acceptance criteria**\n- Given today, then bookings, money in, occupancy and open tasks show for my role.\n- Given a figure on this screen, then it comes from the same query as the matching report.\n- Given a role with limited access, then the sections it may not see do not appear at all.\n\n**Use case:** UC-G01 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given today, then bookings, money in, occupancy and open tasks show for my role.",
+        "Given a figure on this screen, then it comes from the same query as the matching report.",
+        "Given a role with limited access, then the sections it may not see do not appear at all."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G02",
+      "type": "Story",
+      "epic": "E30",
+      "version": "v1.5.0",
+      "summary": "UC-G02 View sales and profitability reports",
+      "labels": [
+        "uc-g02"
+      ],
+      "components": [
+        "admin-dashboard",
+        "reporting"
+      ],
+      "description": "**User story**\nAs an owner, finance or manager, I want to view sales and profitability reports, so that the owner knows what each programme really earns.\n\n**Acceptance criteria**\n- Given a period, then revenue, cost, margin and occupancy show by programme, month and channel.\n- Given a report, then it reads from precomputed views refreshed by a job and never slows booking.\n- Given a role that may export, then the report downloads as CSV.\n\n**Use case:** UC-G02 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a period, then revenue, cost, margin and occupancy show by programme, month and channel.",
+        "Given a report, then it reads from precomputed views refreshed by a job and never slows booking.",
+        "Given a role that may export, then the report downloads as CSV."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G03",
+      "type": "Story",
+      "epic": "E30",
+      "version": "v1.5.0",
+      "summary": "UC-G03 Record expenses",
+      "labels": [
+        "uc-g03"
+      ],
+      "components": [
+        "admin-dashboard",
+        "reporting"
+      ],
+      "description": "**User story**\nAs an owner, I want to record expenses, so that margin includes what the business actually spends.\n\n**Acceptance criteria**\n- Given an expense, then its category, amount, date and optional programme are recorded.\n- Given a recurring expense, then it repeats each period until it is switched off.\n- Given the reports, then expenses are included in the margin figures.\n\n**Use case:** UC-G03 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given an expense, then its category, amount, date and optional programme are recorded.",
+        "Given a recurring expense, then it repeats each period until it is switched off.",
+        "Given the reports, then expenses are included in the margin figures."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-J09",
+      "type": "Story",
+      "epic": "E30",
+      "version": "v1.5.0",
+      "summary": "UC-J09 Refresh exchange rates",
+      "labels": [
+        "uc-j09"
+      ],
+      "components": [
+        "pricing",
+        "settings"
+      ],
+      "description": "**User story**\nAs the system (scheduled job), I want to refresh exchange rates, so that converted prices follow the market without hand edits.\n\n**Acceptance criteria**\n- Given the daily job, then rates are fetched from the provider and stored with their time.\n- Given a move larger than the threshold in settings, then the new rate waits for staff approval before it takes effect.\n- Given a booking, then the rate frozen on it never changes (DECISIONS.md D10).\n\n**Use case:** UC-J09 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given the daily job, then rates are fetched from the provider and stored with their time.",
+        "Given a move larger than the threshold in settings, then the new rate waits for staff approval before it takes effect.",
+        "Given a booking, then the rate frozen on it never changes (DECISIONS.md D10)."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-G10",
+      "type": "Story",
+      "epic": "E31",
+      "version": "v1.5.0",
+      "summary": "UC-G10 View visitors and campaign results",
+      "labels": [
+        "uc-g10"
+      ],
+      "components": [
+        "admin-dashboard",
+        "analytics",
+        "marketing"
+      ],
+      "description": "**User story**\nAs a marketing, I want to view visitors and campaign results, so that marketing spends where the bookings come from.\n\n**Acceptance criteria**\n- Given a period, then visits, sources, devices and countries show with the booking funnel and its drop-off.\n- Given a campaign, then its clicks, bookings and revenue show against its spend.\n- Given analytics failing, then booking and payment are unaffected.\n\n**Use case:** UC-G10 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a period, then visits, sources, devices and countries show with the booking funnel and its drop-off.",
+        "Given a campaign, then its clicks, bookings and revenue show against its spend.",
+        "Given analytics failing, then booking and payment are unaffected."
+      ],
+      "subtasks": []
+    },
+    {
+      "ref": "UC-W12",
+      "type": "Story",
+      "epic": "E32",
+      "version": "v1.5.0",
+      "summary": "UC-W12 Search the website",
+      "labels": [
+        "uc-w12"
+      ],
+      "components": [
+        "website",
+        "catalog",
+        "cms"
+      ],
+      "description": "**User story**\nAs a visitor, I want to search the website, so that I find a trip, a place or a page by typing.\n\n**Acceptance criteria**\n- Given a search term, then matching programmes, places and content pages show grouped by kind.\n- Given Arabic text, then alef forms, ta marbuta, ya, diacritics, tatweel and the leading article are normalised before matching, so a search typed without hamza still finds the word written with it (DECISIONS.md D20).\n- Given no match, then suggestions and popular programmes show instead.\n\n**Use case:** UC-W12 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given a search term, then matching programmes, places and content pages show grouped by kind.",
+        "Given Arabic text, then alef forms, ta marbuta, ya, diacritics, tatweel and the leading article are normalised before matching, so a search typed without hamza still finds the word written with it (DECISIONS.md D20).",
+        "Given no match, then suggestions and popular programmes show instead."
+      ],
+      "subtasks": []
     }
   ],
   "tasks": [

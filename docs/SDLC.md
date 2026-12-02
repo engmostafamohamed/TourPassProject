@@ -65,7 +65,7 @@ Acceptance criteria
 | `v1.4.0` | WhatsApp and marketing |
 | `v1.5.0` | Loyalty and insights |
 
-- Only the next version is broken down to stories and sub-tasks; later versions stay as epics until refinement reaches them.
+- Every use case is a story from the start, in its own version, with its user-story sentence and acceptance criteria. **Sub-tasks are written when that version is refined**, so a later version's stories carry none (`docs/DECISIONS.md` D32).
 - A release is cut when every issue in its fix version is Done. release-please opens the release PR, the tag (`v1.0.0`) deploys to production, and the Jira version is marked Released on the same day.
 - A hotfix is a patch version (`v1.0.1`) with its own fix version.
 
@@ -167,4 +167,4 @@ Story points on the Fibonacci scale (1, 2, 3, 5, 8). A story above 8 is split be
 ## 10. Keeping the backlog in sync
 - Jira is the source of truth once the backlog is created.
 - The initial backlog is generated from `docs/backlog/source.mjs` (which reuses the use cases in `docs/diagrams/tools/model.mjs`) by `node docs/backlog/build.mjs`. That command writes `backlog.json` (what is pushed to Jira) and `BACKLOG.md`.
-- When a later version is refined, add its stories to `source.mjs`, rebuild, and push only the new items.
+- When a later version is refined, add its stories' sub-task layers in `source.mjs`, rebuild, and push only the new items.
