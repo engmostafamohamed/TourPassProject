@@ -1,0 +1,24 @@
+{
+  "name": "@tourpass/backend",
+  "private": true,
+  "packageManager": "pnpm@11.18.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "format": "prettier --write \"**/*.{ts,mts,mjs,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,mts,mjs,json,md}\""
+  },
+  "devDependencies": {
+    "@tourpass/config": "workspace:*",
+    "prettier": "^3.6.2",
+    "turbo": "^2.5.8",
+    "typescript": "^5.9.3"
+  },
+  "prettier": "@tourpass/config/prettier"
+}

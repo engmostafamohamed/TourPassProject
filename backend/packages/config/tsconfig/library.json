@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./base.json",
+  "compilerOptions": {
+    "composite": true
+  },
+  "_note": "rootDir and outDir stay in each package's own tsconfig.json: a relative path in an extended config resolves against the file that declares it, not against the package that extends it."
+}
