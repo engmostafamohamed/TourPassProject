@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
 
+  // The production image copies .next/standalone and runs it with plain node,
+  // so the image carries the server and nothing else (infra/docker/website.Dockerfile).
+  output: 'standalone',
+
   // Next 16 writes an AGENTS.md next to the app on every dev run. This repository keeps its
   // agent instructions in CLAUDE.md and its file tree in docs/structure/structure.txt, so the
   // generated file is turned off rather than committed and forgotten.

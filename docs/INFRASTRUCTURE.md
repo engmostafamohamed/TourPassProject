@@ -469,7 +469,7 @@ frontend/apps/<portal>/src/features/<feature>/
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,761 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,763 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -2587,17 +2587,19 @@ tourpass/
 │        └─ prettier/
 │           └─ index.mjs
 ├─ infra/
+│  ├─ README.md                                                # How to run everything, what is mounted and what that costs
 │  ├─ docker/
 │  │  ├─ api.Dockerfile                                        # One image that runs as api or worker
 │  │  ├─ website.Dockerfile
 │  │  └─ dashboard.Dockerfile                                  # Builds one dashboard (client, agent or admin) as static files served by Caddy
 │  ├─ compose/
-│  │  ├─ compose.dev.yml                                       # Postgres, MinIO and Mailpit for development
+│  │  ├─ compose.dev.yml                                       # The whole stack for development: database, storage, mail, api, worker and the four apps
 │  │  ├─ compose.prod.yml                                      # caddy (serves the three dashboards), website, api, worker and postgres
 │  │  ├─ .env.staging.example
 │  │  └─ .env.production.example
 │  ├─ caddy/
-│  │  └─ Caddyfile                                             # HTTPS and the domains tourpass.com, app., partners., admin. and api.
+│  │  ├─ Caddyfile                                             # HTTPS and the domains tourpass.com, app., partners., admin. and api.
+│  │  └─ dashboard.Caddyfile                                   # Inside a dashboard image: static files with a single-page-app fallback
 │  ├─ backup/
 │  │  ├─ backup.sh                                             # Daily pg_dump to external storage
 │  │  ├─ restore.sh

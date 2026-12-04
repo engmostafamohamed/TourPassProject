@@ -1,0 +1,9 @@
+# The whole product, from the repository root:
+#
+#   docker compose up --build
+#
+# The services themselves are defined in infra/compose/compose.dev.yml, next to the
+# Dockerfiles and the Caddy configuration. This file exists only so the command is short.
+
+include:
+  - infra/compose/compose.dev.yml

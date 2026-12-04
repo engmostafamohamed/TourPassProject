@@ -50,6 +50,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D30 | Build sequence: vertical slices, not finished layers | Decided |
 | D31 | Three design rulings: quote store, state machines, invoice submission port | Decided |
 | D32 | Every use case is a story from the start; sub-tasks wait for refinement | Decided |
+| D33 | Docker is how TourPass runs, locally and in CI | Decided |
 
 ---
 
@@ -782,6 +783,65 @@ months out would mostly produce issues that are rewritten before anyone opens th
 
 ---
 
+## D33 — Docker is how TourPass runs, locally and in CI
+
+**Status:** Decided — 2026-12-05
+**Asked for by:** the founder, during `TP-84`
+**Related:** D4 (VPS + Docker Compose), D16 (migrations before the new containers start)
+
+**Context**
+
+`TP-84` was written as "Postgres, MinIO and Mailpit start with one command" — containers for the
+services a developer cannot install conveniently, with the apps themselves on the host. The founder
+asked for something wider: **the whole product running from one command on Docker, and CI building
+the images.**
+
+That is a better fit for this project. One developer on Windows, a VPS on Linux, and a staging
+server that has to behave like production: the closer those three are, the fewer problems appear
+only on one of them.
+
+**Decision**
+
+| | |
+|---|---|
+| Local | `docker compose up` at the repository root starts nine containers: Postgres, MinIO, Mailpit, API, worker, website and the three dashboards |
+| Images | Three Dockerfiles in `infra/docker/`, each with a `dev` stage for compose and a `runtime` stage for the registry |
+| API and worker | One image, two processes; the worker only overrides the command |
+| Dashboards | Built to static files and served by Caddy, so **no Node runs in production** for them. One Dockerfile builds any of the three through `--build-arg APP=` |
+| CI | `docker-build.yml` builds all five images on every pull request and pushes them to GHCR on merge to `main`, tagged with the commit |
+| Deployment | The server pulls the tag CI tested; it never builds its own copy |
+
+Measured on the first build: api 61 MB, website 69 MB, a dashboard 24 MB. The runtime images carry
+no build tools and run as a non-root user.
+
+**What is deliberately not one image**
+
+Putting the backend and the frontends in a single container was considered and rejected. They have
+different runtimes (a Node server, a Next server, static files), different release rhythms and
+different scaling needs — the API is what a booking rush loads, not the admin dashboard. One image
+would mean redeploying everything to change a button, and shipping a Node runtime to serve files
+that need none.
+
+**The cost, stated plainly**
+
+Only `src` folders are bind-mounted into the dev containers; `node_modules` stays inside, because
+the host's are Windows builds. So adding a dependency or changing a config file means
+`docker compose up --build` again. The alternative — mounting `node_modules` as volumes — was tried
+first and failed: two services seeding the same volume raced over pnpm's workspace symlinks.
+
+**Follow-ups (applied 2026-12-05)**
+
+| What | Change |
+|---|---|
+| `infra/docker/`, `infra/caddy/`, `infra/compose/` | Three Dockerfiles, the dashboard Caddyfile and `compose.dev.yml` |
+| `compose.yaml`, `.env.example`, `.dockerignore` | At the repository root, so the command is one line and host build state never enters an image |
+| `.github/workflows/docker-build.yml` | Five images per run; push on `main` only |
+| `docs/backlog/source.mjs` | `TP-84`'s "done when" rewritten to the whole stack, and the Jira issue with it |
+| `frontend/apps/website/next.config.ts` | `output: 'standalone'`, which the website image needs |
+| `backend/turbo.json` | `dev` and `dev:worker` now build their dependencies first — found because the API could not resolve `@tourpass/shared` in a clean container |
+
+---
+
 ## Changelog
 
 | Date | Change |
@@ -794,3 +854,4 @@ months out would mostly produce issues that are rewritten before anyone opens th
 | 2026-12-02 | D31 decided after a full-product review (`docs/ROADMAP.md`): the server-side quote store, the booking and payment state machines, and the invoice submission port. Three tasks added to the backlog and to Jira (`TP-369`–`TP-371`). |
 | 2026-12-03 | D32 decided: every use case becomes a story in its version now, with sub-tasks still deferred to refinement. 52 stories added to the backlog and to Jira (`TP-372`-`TP-423`); `build.mjs` now takes each story's version from its epic. |
 | 2026-12-03 | D12, D13, D16 and D17 decided as recommended, so Sprint 1 can start: UTC everywhere with a daylight-saving test, sessions as rows in PostgreSQL, migrations as a CI step before the new containers start, and the golden price file generated before any pricing code. |
+| 2026-12-05 | D33 decided: the whole product runs on Docker from one command, and CI builds and pushes the five images. `TP-84` widened from the three services to the whole stack. |

@@ -1,0 +1,146 @@
+# Everything the product needs to run locally, from one command:
+#
+#   docker compose up                              everything: database, API, worker, four apps
+#   docker compose up postgres minio mailpit       only the services, when the apps run on the host
+#
+# The values below are local-only. Real secrets live in server environment
+# variables and never in a compose file (CLAUDE.md).
+
+name: tourpass
+
+services:
+  # ---- data and local stand-ins for paid services ---------------------------
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tourpass
+      POSTGRES_PASSWORD: tourpass
+      POSTGRES_DB: tourpass
+    ports: ['${POSTGRES_PORT:-5432}:5432']
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      # The apps wait for this, so they never start against a database that is
+      # still booting and then crash on their first query.
+      test: ['CMD-SHELL', 'pg_isready -U tourpass -d tourpass']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: tourpass
+      MINIO_ROOT_PASSWORD: tourpass123
+    ports:
+      - '${MINIO_PORT:-9000}:9000'
+      - '${MINIO_CONSOLE_PORT:-9001}:9001'
+    volumes: [minio-data:/data]
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '${MAILPIT_SMTP_PORT:-1025}:1025'
+      - '${MAILPIT_UI_PORT:-8025}:8025'
+
+  # ---- backend --------------------------------------------------------------
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api.Dockerfile
+      target: dev
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      DATABASE_URL: postgresql://tourpass:tourpass@postgres:5432/tourpass
+      SESSION_SECRET: local-development-only
+    ports: ['${API_PORT:-4000}:4000']
+    depends_on:
+      postgres: { condition: service_healthy }
+    volumes:
+      # Only the source is mounted, never node_modules: the container keeps the Linux
+      # dependencies the image installed, and two services can no longer race to seed
+      # the same volume with pnpm's workspace symlinks. Changing a dependency or a
+      # config file means `docker compose up --build` again, which is the honest cost.
+      - ../../backend/apps/api/src:/app/apps/api/src
+      - ../../backend/packages/shared/src:/app/packages/shared/src
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api.Dockerfile
+      target: dev
+    command: ['pnpm', 'dev:worker']
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://tourpass:tourpass@postgres:5432/tourpass
+    depends_on:
+      postgres: { condition: service_healthy }
+    volumes:
+      - ../../backend/apps/api/src:/app/apps/api/src
+      - ../../backend/packages/shared/src:/app/packages/shared/src
+
+  # ---- frontend -------------------------------------------------------------
+  website:
+    build:
+      context: ../..
+      dockerfile: infra/docker/website.Dockerfile
+      target: dev
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-4000}/api/v1/website
+    ports: ['${WEBSITE_PORT:-3000}:3000']
+    volumes:
+      - ../../frontend/apps/website/src:/app/apps/website/src
+      - ../../frontend/packages/shared/src:/app/packages/shared/src
+      - ../../frontend/packages/ui/src:/app/packages/ui/src
+
+  client-dashboard:
+    build:
+      context: ../..
+      dockerfile: infra/docker/dashboard.Dockerfile
+      target: dev
+      args: { APP: client-dashboard }
+    environment:
+      VITE_API_URL: http://localhost:${API_PORT:-4000}/api/v1/client
+    ports: ['${CLIENT_PORT:-5173}:5173']
+    volumes:
+      - ../../frontend/apps/client-dashboard/src:/app/apps/client-dashboard/src
+      - ../../frontend/packages/shared/src:/app/packages/shared/src
+      - ../../frontend/packages/ui/src:/app/packages/ui/src
+
+  agent-dashboard:
+    build:
+      context: ../..
+      dockerfile: infra/docker/dashboard.Dockerfile
+      target: dev
+      args: { APP: agent-dashboard }
+    environment:
+      VITE_API_URL: http://localhost:${API_PORT:-4000}/api/v1/agent
+    ports: ['${AGENT_PORT:-5174}:5174']
+    volumes:
+      - ../../frontend/apps/agent-dashboard/src:/app/apps/agent-dashboard/src
+      - ../../frontend/packages/shared/src:/app/packages/shared/src
+      - ../../frontend/packages/ui/src:/app/packages/ui/src
+
+  admin-dashboard:
+    build:
+      context: ../..
+      dockerfile: infra/docker/dashboard.Dockerfile
+      target: dev
+      args: { APP: admin-dashboard }
+    environment:
+      VITE_API_URL: http://localhost:${API_PORT:-4000}/api/v1/admin
+    ports: ['${ADMIN_PORT:-5175}:5175']
+    volumes:
+      - ../../frontend/apps/admin-dashboard/src:/app/apps/admin-dashboard/src
+      - ../../frontend/packages/shared/src:/app/packages/shared/src
+      - ../../frontend/packages/ui/src:/app/packages/ui/src
+
+volumes:
+  postgres-data:
+  minio-data:
