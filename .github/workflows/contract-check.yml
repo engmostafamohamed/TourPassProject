@@ -1,0 +1,50 @@
+name: contract-check
+
+# The frontend only ever sees the API through one OpenAPI file per portal (D6).
+# This check regenerates those files and fails if the result differs from what is committed,
+# so an endpoint can never change shape without its contract changing in the same pull request.
+
+on:
+  pull_request:
+    paths:
+      - 'backend/apps/api/**'
+      - 'frontend/packages/api-client/**'
+      - '.github/workflows/contract-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'backend/apps/api/**'
+      - '.github/workflows/contract-check.yml'
+
+concurrency:
+  group: contract-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: backend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: backend
+
+      - name: Regenerate the contracts and compare them with what is committed
+        run: |
+          if [ ! -f backend/apps/api/scripts/generate-openapi.ts ]; then
+            echo "No contract generator yet — it and the contracts arrive with TP-96."
+            exit 0
+          fi
+          pnpm -C backend run openapi:generate
+          git diff --exit-code backend/apps/api/openapi
