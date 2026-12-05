@@ -1,6 +1,7 @@
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import base from './base.mjs';
+import boundaries from './boundaries.mjs';
 
 /**
  * Flat config for the Next.js website.
@@ -8,6 +9,7 @@ import base from './base.mjs';
  */
 export default [
   ...base,
+  ...boundaries,
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {

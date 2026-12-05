@@ -10,7 +10,8 @@
     "./tsconfig/base.json": "./tsconfig/base.json",
     "./tsconfig/vite.json": "./tsconfig/vite.json",
     "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",
-    "./prettier": "./prettier/index.mjs"
+    "./prettier": "./prettier/index.mjs",
+    "./eslint/boundaries": "./eslint/boundaries.mjs"
   },
   "dependencies": {
     "@eslint/js": "^9.39.1",
