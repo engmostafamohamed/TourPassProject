@@ -1,0 +1,11 @@
+# Line endings.
+#
+# Prettier is configured with endOfLine: 'lf' (packages/config/prettier), and CI
+# runs on ubuntu-latest, so every checked-out text file must use LF. Without this
+# file, git's core.autocrlf=true writes CRLF into a Windows working tree, and
+# `pnpm format:check` then fails on 16 files that are byte-perfect in the
+# repository. CI stayed green and the failure looked like a formatting problem.
+#
+# text=auto lets git detect text files and store them with LF; eol=lf makes the
+# checkout LF on every platform, so local checks and CI agree.
+* text=auto eol=lf
