@@ -1,0 +1,2 @@
+# One folder per feature, each with its own index.ts. The rules are in ../../../README.md
+# The first ones arrive with the screens that need them: TP-4 (catalogue), TP-6 (booking), TP-10 (staff and roles).

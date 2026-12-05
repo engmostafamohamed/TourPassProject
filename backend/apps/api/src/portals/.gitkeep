@@ -1,0 +1,2 @@
+# One folder per portal (website, client-dashboard, agent-dashboard, admin-dashboard, webhooks),
+# each holding HTTP only: controllers, DTOs and guards. No Prisma, no business rules.
