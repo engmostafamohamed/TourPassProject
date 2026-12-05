@@ -17,6 +17,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 - **Plan before building:** for anything beyond a small edit, use plan mode. Read the relevant docs and prototype files, ask the open decisions with AskUserQuestion (recommended option first), then build.
 - **Ask before outward actions:** never commit, push, open PRs, or create, change or delete Jira issues without the user's explicit OK. For bulk changes (e.g. creating the backlog in Jira), show a dry run with counts first.
 - **No secrets anywhere:** never ask the user to paste passwords or tokens; connect services with OAuth connectors (claude.ai → Settings → Connectors). Secrets live only in server environment variables.
+- **Write simple code that reads easily.** The person who maintains this is the one who has to understand it a year from now. Small files with one job, names that say what the thing is, the short obvious solution over the clever one, and a comment only where the code cannot explain *why*. No abstraction before its second use, no option nobody asked for. If a function needs a paragraph to explain it, split it.
 - **One source, generated outputs (DRY):** diagrams, backlog and the file tree are generated from one source each. Edit the source and rerun its tool; never hand-edit generated files (see Commands).
 - **Verify, then report honestly:** run the checks (tool runs, tests, parsers) before saying something is done. Say what could not be checked (e.g. PlantUML needs Java).
 - **Keep docs in sync:** a change to structure, rules or flows updates `docs/INFRASTRUCTURE.md`, the diagram model, the backlog source and this file in the same change.
@@ -168,6 +169,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 | `node docs/diagrams/tools/build-page.mjs <out.html>` | Builds the one-page view of all diagrams (for the artifact page) |
 | `node docs/backlog/build.mjs` | Rebuilds `backlog.json` and `BACKLOG.md`; fails if a use case is in no epic or in two |
 | `node docs/structure/render.mjs` | Checks `docs/structure/structure.txt` and rewrites the file tree and count in `docs/INFRASTRUCTURE.md` |
+| `docker compose up --build` | Runs the whole product: database, API, worker, website and the three dashboards (D33) |
 | `npx serve design` | Runs the prototype locally |
 
 **Checking Mermaid:** in a scratch folder, run `npm i mermaid jsdom`, then call `mermaid.parse()` on every block in `docs/diagrams/mermaid/*.md`. The last run had all 30 diagrams pass. PlantUML has not been checked (no Java on the first machine).
