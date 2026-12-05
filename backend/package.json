@@ -12,7 +12,8 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "format": "prettier --write \"**/*.{ts,mts,mjs,json,md}\"",
-    "format:check": "prettier --check \"**/*.{ts,mts,mjs,json,md}\""
+    "format:check": "prettier --check \"**/*.{ts,mts,mjs,json,md}\"",
+    "dev:worker": "turbo run dev:worker"
   },
   "devDependencies": {
     "@tourpass/config": "workspace:*",

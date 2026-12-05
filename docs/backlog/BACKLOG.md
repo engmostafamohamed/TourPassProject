@@ -16,7 +16,7 @@ Workspaces, CI/CD, local and staging environments and the module rules are in pl
 |---|---|---|---|---|
 | T01 | Task | Create the backend and frontend workspaces with shared config | infra | – |
 | T02 | Task | Set up CI for backend, frontend and the API contracts | infra | – |
-| T03 | Task | Docker Compose for local development | infra | – |
+| T03 | Task | Docker Compose for the whole stack | infra | – |
 | T04 | Task | Staging environment with automatic deploy | infra | – |
 | T05 | Task | Module boundary rules | platform | – |
 | T06 | Task | Git hooks, commit linting and release-please | infra | – |

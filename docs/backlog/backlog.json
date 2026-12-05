@@ -3890,7 +3890,7 @@
       "type": "Task",
       "epic": "E1",
       "version": "v1.0.0",
-      "summary": "Docker Compose for local development",
+      "summary": "Docker Compose for the whole stack",
       "labels": [
         "mvp",
         "tech"
@@ -3898,7 +3898,7 @@
       "components": [
         "infra"
       ],
-      "description": "**Done when**\nPostgres, MinIO and Mailpit start with one command; README explains it.\n\n**Definition of Done:** docs/SDLC.md"
+      "description": "**Done when**\nOne `docker compose up` at the repository root starts Postgres, MinIO, Mailpit, the API, the worker, the website and the three dashboards. Three Dockerfiles in infra/docker (api, website, dashboard), each with a dev stage for compose and a runtime stage that runs as a non-root user; the dashboards are static files behind Caddy with no Node in production. CI builds all five images on every pull request and pushes them to GHCR on main (D33).\n\n**Definition of Done:** docs/SDLC.md"
     },
     {
       "ref": "T04",
