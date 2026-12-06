@@ -18,7 +18,6 @@ entity "Customer" as Customer {
   firstName : string
   lastName : string
   country : string
-  resident : bool <color:#587370>Egyptian resident pricing</color>
   locale : string
   preferences : jsonb <color:#587370>currency, interests</color>
   status : enum <color:#587370>active, blocked</color>
@@ -71,7 +70,7 @@ entity "CustomerDocument" as CustomerDocument {
   * id : uuid <<PK>>
   --
   customerId : uuid <<FK>>
-  kind : enum <color:#587370>passport, national_id</color>
+  kind : enum <color:#587370>passport</color>
   numberEncrypted : string
   nationality : string
   expiresOn : date
