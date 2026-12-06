@@ -1,0 +1,27 @@
+// Reviews: one review per booking, written after the trip. A programme's
+// rating is the average of its visible reviews, as in design/tour-data.js.
+
+model Review {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  bookingId   String   @unique @map("booking_id") @db.Uuid
+  programmeId String   @map("programme_id") @db.Uuid
+  customerId  String   @map("customer_id") @db.Uuid
+  /// 1 to 5.
+  rating      Int
+  body        String?  @db.Text
+  /// The company's public answer.
+  reply       String?  @db.Text
+  hidden      Boolean  @default(false)
+  featured    Boolean  @default(false)
+  likes       Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking   Booking   @relation(fields: [bookingId], references: [id])
+  programme Programme @relation(fields: [programmeId], references: [id])
+  customer  Customer  @relation(fields: [customerId], references: [id])
+
+  @@index([programmeId, hidden])
+  @@index([customerId])
+  @@map("reviews")
+}

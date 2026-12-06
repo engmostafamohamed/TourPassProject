@@ -19,6 +19,9 @@ out/
 *.p12
 *.key
 
+# Generated code: the Prisma client is built from prisma/schema by `pnpm db:generate`
+backend/apps/api/src/generated/
+
 # Tests, coverage and reports
 coverage/
 test-results/

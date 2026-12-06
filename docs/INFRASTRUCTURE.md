@@ -531,7 +531,7 @@ tourpass/
 │  │     │  │  └─ platform.prisma                              # IdempotencyKey
 │  │     │  ├─ migrations/                                     # Database versioning
 │  │     │  │  ├─ migration_lock.toml
-│  │     │  │  └─ 20270101000000_init/
+│  │     │  │  └─ 20261206000401_init/                         # The 55 MVP tables; later versions add their own migrations
 │  │     │  │     └─ migration.sql
 │  │     │  └─ seed/
 │  │     │     ├─ seed.ts                                      # Reads seed/*.json from the repo root
@@ -539,6 +539,7 @@ tourpass/
 │  │     │     ├─ map-catalog.ts
 │  │     │     └─ map-demo-db.ts
 │  │     ├─ src/
+│  │     │  ├─ generated/                                      # `pnpm db:generate` writes the Prisma client here; never committed, never edited
 │  │     │  ├─ main.ts                                         # Starts the API on /api/v1
 │  │     │  ├─ worker.ts                                       # Starts the background jobs with the same modules
 │  │     │  ├─ app.module.ts

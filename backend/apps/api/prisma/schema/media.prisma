@@ -1,0 +1,35 @@
+// Media: every file we store — photos, passport scans and invoice PDFs.
+//
+// The bytes live in S3-compatible storage; this table holds the key and what
+// the file is. A private asset is served through a signed link, never directly.
+
+enum MediaVisibility {
+  public
+  private
+
+  @@map("media_visibility")
+}
+
+model MediaAsset {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  /// The object key in the bucket.
+  storageKey String          @unique @map("storage_key")
+  mime       String
+  bytes      Int
+  width      Int?
+  height     Int?
+  alt        Json?
+  visibility MediaVisibility @default(private)
+  uploadedBy String?         @map("uploaded_by") @db.Uuid
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  uploadedByStaff Staff?             @relation(fields: [uploadedBy], references: [id])
+  programmes      ProgrammeMedia[]
+  documents       CustomerDocument[]
+  invoices        Invoice[]
+  posts           Post[]
+
+  @@index([uploadedBy])
+  @@map("media_assets")
+}

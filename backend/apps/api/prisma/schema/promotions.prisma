@@ -1,0 +1,71 @@
+// Promotions: the discounts a traveller can get — a deal on a programme or a
+// voucher code. A redemption records what a voucher actually took off a booking.
+
+enum VoucherKind {
+  percent
+  fixed
+
+  @@map("voucher_kind")
+}
+
+enum VoucherScope {
+  all
+  programme
+  customer
+
+  @@map("voucher_scope")
+}
+
+model Deal {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  programmeId String    @map("programme_id") @db.Uuid
+  offPct      Decimal   @map("off_pct") @db.Decimal(5, 2)
+  endsAt      DateTime? @map("ends_at") @db.Timestamptz(3)
+  /// The countdown restarts when it reaches zero.
+  rolling     Boolean   @default(false)
+  seatLimit   Int?      @map("seat_limit")
+  seatsSold   Int       @default(0) @map("seats_sold")
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  programme Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+
+  @@index([programmeId, active])
+  @@map("deals")
+}
+
+model Voucher {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  code       String       @unique
+  kind       VoucherKind
+  /// A percentage for `percent`, minor units for `fixed`.
+  value      Int
+  scope      VoucherScope @default(all)
+  expiresOn  DateTime?    @map("expires_on") @db.Date
+  usageLimit Int?         @map("usage_limit")
+  usedCount  Int          @default(0) @map("used_count")
+  active     Boolean      @default(true)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  redemptions VoucherRedemption[]
+
+  @@map("vouchers")
+}
+
+model VoucherRedemption {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  voucherId     String   @map("voucher_id") @db.Uuid
+  bookingId     String   @map("booking_id") @db.Uuid
+  discountMinor Int      @map("discount_minor")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  voucher Voucher @relation(fields: [voucherId], references: [id])
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@unique([voucherId, bookingId])
+  @@index([bookingId])
+  @@map("voucher_redemptions")
+}

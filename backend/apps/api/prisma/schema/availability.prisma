@@ -1,0 +1,122 @@
+// Availability: when a programme runs and how many seats are left.
+//
+// A Departure row is created on the first booking for a date and locked with
+// SELECT … FOR UPDATE, so the last seat is never sold twice. Every hour-based
+// rule here is measured in UTC (D12): Cairo time is a display concern only.
+
+enum ScheduleMode {
+  dates
+  weekly
+  daily
+  request
+
+  @@map("schedule_mode")
+}
+
+enum DepartureStatus {
+  open
+  guaranteed
+  closed
+
+  @@map("departure_status")
+}
+
+enum WaitlistStatus {
+  waiting
+  offered
+  booked
+  expired
+  removed
+
+  @@map("waitlist_status")
+}
+
+model Schedule {
+  programmeId       String       @id @map("programme_id") @db.Uuid
+  mode              ScheduleMode @default(dates)
+  /// Weekdays the programme departs on, 0 = Sunday.
+  weekdays          Json         @default("[]")
+  seatsPerDeparture Int          @default(16) @map("seats_per_departure")
+  /// 12 for a day trip, 48 for a package.
+  cutoffHours       Int          @default(48) @map("cutoff_hours")
+  runsFrom          DateTime?    @map("runs_from") @db.Date
+  runsUntil         DateTime?    @map("runs_until") @db.Date
+  minPax            Int          @default(1) @map("min_pax")
+  maxPax            Int          @default(16) @map("max_pax")
+  /// How far ahead dates are offered: 60 or 180 days.
+  horizonDays       Int          @default(180) @map("horizon_days")
+  /// How long an unpaid hold lasts before expire-holds releases the seats.
+  holdHours         Int          @default(24) @map("hold_hours")
+  freeCancelHours   Int          @default(24) @map("free_cancel_hours")
+  paused            Boolean      @default(false)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  programme Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+
+  @@map("schedules")
+}
+
+model BlackoutPeriod {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  programmeId String   @map("programme_id") @db.Uuid
+  fromDate    DateTime @map("from_date") @db.Date
+  toDate      DateTime @map("to_date") @db.Date
+  reason      String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  programme Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+
+  @@index([programmeId, fromDate, toDate])
+  @@map("blackout_periods")
+}
+
+model Departure {
+  id                 String          @id @default(uuid(7)) @db.Uuid
+  programmeId        String          @map("programme_id") @db.Uuid
+  startDate          DateTime        @map("start_date") @db.Date
+  seats              Int
+  /// Changed only inside the booking transaction, with the row locked.
+  seatsSold          Int             @default(0) @map("seats_sold")
+  status             DepartureStatus @default(open)
+  priceOverrideMinor Int?            @map("price_override_minor")
+  guideId            String?         @map("guide_id") @db.Uuid
+  version            Int             @default(1)
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  programme Programme       @relation(fields: [programmeId], references: [id])
+  guide     Guide?          @relation(fields: [guideId], references: [id])
+  bookings  Booking[]
+  waitlist  WaitlistEntry[]
+
+  @@unique([programmeId, startDate])
+  @@index([startDate, status])
+  @@index([guideId])
+  @@map("departures")
+}
+
+model WaitlistEntry {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  departureId    String         @map("departure_id") @db.Uuid
+  /// Empty for a guest who left only a name and a way to reach them.
+  customerId     String?        @map("customer_id") @db.Uuid
+  name           String
+  email          String
+  phone          String?
+  pax            Int            @default(1)
+  locale         String         @default("en")
+  status         WaitlistStatus @default(waiting)
+  offeredAt      DateTime?      @map("offered_at") @db.Timestamptz(3)
+  offerExpiresAt DateTime?      @map("offer_expires_at") @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  departure Departure @relation(fields: [departureId], references: [id], onDelete: Cascade)
+  customer  Customer? @relation(fields: [customerId], references: [id])
+
+  @@index([departureId, status, createdAt])
+  @@index([customerId])
+  @@map("waitlist_entries")
+}

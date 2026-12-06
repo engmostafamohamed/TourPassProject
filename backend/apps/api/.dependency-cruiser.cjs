@@ -43,7 +43,7 @@ module.exports = {
         'Portals are the HTTP layer: controllers, DTOs and guards. Prisma belongs to the module ' +
         'that owns the table.',
       from: { path: '^src/portals/' },
-      to: { path: '(^|/)(@prisma/client|prisma)(/|$)' },
+      to: { path: '(^|/)(@prisma/client|prisma)(/|$)|^src/generated/prisma' },
     },
     {
       name: 'shared-package-stays-pure',
@@ -66,13 +66,19 @@ module.exports = {
       name: 'no-orphans',
       severity: 'warn',
       comment: 'A file nobody imports is either dead or wired up wrong.',
-      from: { orphan: true, pathNot: ['\\.d\\.ts$', '(^|/)(main|worker)\\.ts$'] },
+      from: {
+        orphan: true,
+        pathNot: ['\\.d\\.ts$', '(^|/)(main|worker)\\.ts$', '^src/generated/'],
+      },
       to: {},
     },
   ],
 
   options: {
-    doNotFollow: { path: 'node_modules' },
+    // The generated Prisma client is thousands of files nobody wrote. Reading
+    // what it imports would slow every lint run down for nothing; the rules
+    // above still see a file that imports it.
+    doNotFollow: { path: ['node_modules', '^src/generated/'] },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
     reporterOptions: {

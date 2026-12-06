@@ -1,0 +1,30 @@
+// Settings: values staff can change without a deploy, and the flags that turn
+// a feature on. No secret is ever stored here — secrets live only in server
+// environment variables (CLAUDE.md).
+
+model Setting {
+  /// e.g. deposit.pct
+  settingKey String   @id @map("setting_key")
+  value      Json
+  updatedBy  String?  @map("updated_by") @db.Uuid
+  version    Int      @default(1)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  updatedByStaff Staff? @relation(fields: [updatedBy], references: [id])
+
+  @@index([updatedBy])
+  @@map("settings")
+}
+
+model FeatureFlag {
+  /// e.g. site.aiChat
+  flagKey   String   @id @map("flag_key")
+  enabled   Boolean  @default(false)
+  /// Who it is on for, when it is not on for everyone.
+  rules     Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("feature_flags")
+}

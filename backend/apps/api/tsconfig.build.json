@@ -1,4 +1,10 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // nest-cli.json empties dist before every build, so TypeScript must not trust
+    // its own incremental record: it would see no source change, emit nothing, and
+    // leave dist empty. Typechecking stays incremental through tsconfig.json.
+    "incremental": false
+  },
   "exclude": ["node_modules", "dist", "test", "**/*.spec.ts", "**/*.int-spec.ts", "**/*.e2e-spec.ts"]
 }

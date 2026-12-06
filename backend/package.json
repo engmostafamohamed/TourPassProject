@@ -7,13 +7,18 @@
   },
   "scripts": {
     "dev": "turbo run dev",
+    "dev:worker": "turbo run dev:worker",
     "build": "turbo run build",
     "test": "turbo run test",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "format": "prettier --write \"**/*.{ts,mts,mjs,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,mts,mjs,json,md}\"",
-    "dev:worker": "turbo run dev:worker"
+    "db:generate": "pnpm --filter @tourpass/api db:generate",
+    "db:migrate": "pnpm --filter @tourpass/api db:migrate",
+    "db:deploy": "pnpm --filter @tourpass/api db:deploy",
+    "db:reset": "pnpm --filter @tourpass/api db:reset",
+    "db:studio": "pnpm --filter @tourpass/api db:studio"
   },
   "devDependencies": {
     "@tourpass/config": "workspace:*",

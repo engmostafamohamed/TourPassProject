@@ -1,0 +1,33 @@
+// Audit: who changed what and when.
+//
+// The table is append-only, so a row has created_at and no updated_at.
+// actorId is not a foreign key: the actor may be a staff member, a customer,
+// an agent or the system itself, and the log must survive their deletion.
+
+enum AuditActorType {
+  staff
+  customer
+  agent
+  system
+
+  @@map("audit_actor_type")
+}
+
+model AuditLog {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  actorType AuditActorType @map("actor_type")
+  actorId   String?        @map("actor_id") @db.Uuid
+  /// What happened, e.g. booking.cancel
+  action    String
+  entity    String
+  entityId  String?        @map("entity_id")
+  before    Json?
+  after     Json?
+  ip        String?
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entity, entityId])
+  @@index([actorType, actorId])
+  @@index([createdAt])
+  @@map("audit_log")
+}

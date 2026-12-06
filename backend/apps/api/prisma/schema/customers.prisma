@@ -1,0 +1,142 @@
+// Customers: the traveller's account, their passport, what they agreed to be
+// contacted about, and the sessions they are signed in on.
+//
+// A session is a row here, not a token the server cannot withdraw (D13).
+// Passport numbers are encrypted by the application before they are stored.
+
+enum CustomerStatus {
+  active
+  blocked
+
+  @@map("customer_status")
+}
+
+enum CustomerSource {
+  website
+  app
+  admin
+  agent
+  ai
+
+  @@map("customer_source")
+}
+
+enum CustomerDocumentKind {
+  passport
+
+  @@map("customer_document_kind")
+}
+
+enum LoginTokenChannel {
+  email_link
+  sms_otp
+  whatsapp_otp
+
+  @@map("login_token_channel")
+}
+
+model Customer {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  email             String         @unique
+  phone             String?        @unique
+  firstName         String         @map("first_name")
+  lastName          String         @map("last_name")
+  country           String?
+  locale            String         @default("en")
+  /// currency, interests
+  preferences       Json           @default("{}")
+  status            CustomerStatus @default(active)
+  source            CustomerSource @default(website)
+  /// The agent who brought them. Plain column until the agents module exists.
+  referredByAgentId String?        @map("referred_by_agent_id") @db.Uuid
+  lastSeenAt        DateTime?      @map("last_seen_at") @db.Timestamptz(3)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  documents   CustomerDocument[]
+  consent     ContactConsent?
+  loginTokens LoginToken[]
+  sessions    CustomerSession[]
+  bookings    Booking[]
+  waitlist    WaitlistEntry[]
+  reviews     Review[]
+  payments    Payment[]
+  savedCards  SavedCard[]
+  invoices    Invoice[]
+
+  @@index([referredByAgentId])
+  @@map("customers")
+}
+
+model CustomerDocument {
+  id              String               @id @default(uuid(7)) @db.Uuid
+  customerId      String               @map("customer_id") @db.Uuid
+  kind            CustomerDocumentKind @default(passport)
+  /// Encrypted by the application; the database never sees the number.
+  numberEncrypted String               @map("number_encrypted")
+  nationality     String?
+  expiresOn       DateTime?            @map("expires_on") @db.Date
+  fileId          String?              @map("file_id") @db.Uuid
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer   Customer           @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  file       MediaAsset?        @relation(fields: [fileId], references: [id])
+  travellers BookingTraveller[]
+
+  @@index([customerId])
+  @@index([fileId])
+  @@map("customer_documents")
+}
+
+model ContactConsent {
+  customerId    String    @id @map("customer_id") @db.Uuid
+  whatsappOptIn Boolean   @default(false) @map("whatsapp_opt_in")
+  optInAt       DateTime? @map("opt_in_at") @db.Timestamptz(3)
+  optInSource   String?   @map("opt_in_source")
+  optOutAt      DateTime? @map("opt_out_at") @db.Timestamptz(3)
+  newsletter    Boolean   @default(false)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@map("contact_consents")
+}
+
+model LoginToken {
+  id         String            @id @default(uuid(7)) @db.Uuid
+  customerId String            @map("customer_id") @db.Uuid
+  /// Only the hash is stored, so a leak of this table signs nobody in.
+  tokenHash  String            @unique @map("token_hash")
+  channel    LoginTokenChannel
+  expiresAt  DateTime          @map("expires_at") @db.Timestamptz(3)
+  usedAt     DateTime?         @map("used_at") @db.Timestamptz(3)
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([expiresAt])
+  @@map("login_tokens")
+}
+
+model CustomerSession {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  customerId String    @map("customer_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  device     String?
+  ip         String?
+  lastSeenAt DateTime? @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([expiresAt])
+  @@map("customer_sessions")
+}

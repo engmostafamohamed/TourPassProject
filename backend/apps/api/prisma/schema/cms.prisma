@@ -1,0 +1,66 @@
+// Content: the words and pages of the site.
+//
+// CmsText replaces the prototype's content, appText, bookText and payText.
+// One row per key and locale, so every text a traveller reads exists in
+// English and in Arabic.
+
+enum ContentSurface {
+  website
+  booking
+  payment
+  app
+
+  @@map("content_surface")
+}
+
+enum PublishStatus {
+  draft
+  published
+
+  @@map("publish_status")
+}
+
+model CmsText {
+  textKey   String         @map("text_key")
+  locale    String
+  surface   ContentSurface
+  value     String         @db.Text
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([textKey, locale])
+  @@index([surface])
+  @@map("cms_texts")
+}
+
+model Page {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  /// home, about, faq, careers
+  slug      String        @unique
+  /// The blocks the page is built from.
+  sections  Json          @default("[]")
+  seo       Json          @default("{}")
+  status    PublishStatus @default(draft)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("pages")
+}
+
+model Post {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  slug        String        @unique
+  title       Json
+  body        Json
+  coverId     String?       @map("cover_id") @db.Uuid
+  status      PublishStatus @default(draft)
+  publishedAt DateTime?     @map("published_at") @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  cover MediaAsset? @relation(fields: [coverId], references: [id])
+
+  @@index([status, publishedAt])
+  @@index([coverId])
+  @@map("posts")
+}
