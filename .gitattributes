@@ -1,0 +1,29 @@
+# Every text file is stored with LF and checked out with LF, on every machine.
+#
+# Without this, a Windows checkout rewrites files to CRLF and git then reports
+# them as modified when nobody touched them. The whole toolchain here is Node,
+# which does not care either way, so LF everywhere is the quiet choice.
+* text=auto eol=lf
+
+# Files Windows itself runs still need CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary: git must never look inside these or try to convert them.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.zip binary
+
+# Generated, and large: keep them out of pull-request diffs by default.
+pnpm-lock.yaml -diff linguist-generated
+backend/apps/api/prisma/migrations/** linguist-generated
