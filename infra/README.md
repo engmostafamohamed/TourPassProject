@@ -1,35 +1,75 @@
 # Running TourPass
 
-## One command
+## First time
 
 ```bash
-docker compose up --build        # from the repository root
+cp .env.example .env             # from the repository root
+docker compose up --build
 ```
 
-That starts nine containers: PostgreSQL, MinIO, Mailpit, the API, the worker, the website and the
-three dashboards. Stop them with `docker compose down`, or `down -v` to throw the database away too.
+`.env` is never committed, so your machine's ports and the amount of the stack you start stay
+yours. It is also what makes the bare command below start everything: it sets `COMPOSE_PROFILES=all`.
 
-| What | Where | Notes |
-|---|---|---|
-| API | http://localhost:4000/api/v1 | the worker runs beside it with no port of its own |
-| Website | http://localhost:3000 | Next.js |
-| Client dashboard | http://localhost:5173 | |
-| Agent dashboard | http://localhost:5174 | |
-| Admin dashboard | http://localhost:5175 | |
-| PostgreSQL | localhost:5432 | user, password and database are all `tourpass` |
-| MinIO | http://localhost:9001 | S3-compatible storage; stands in for Cloudflare R2 |
-| Mailpit | http://localhost:8025 | catches every outgoing email; nothing leaves your machine |
-
-**A port already taken?** Copy `.env.example` to `.env` and change only that one. `.env` is never
-committed, so your machine's ports stay yours.
-
-**Only the services, with the apps on the host:**
+## One command, or one tier
 
 ```bash
-docker compose up postgres minio mailpit
+docker compose up                      # everything: nine containers
+docker compose --profile backend up    # database, storage, mail, API and worker
+docker compose --profile frontend up   # the website and the three dashboards
+```
+
+A `--profile` on the command line always wins over `COMPOSE_PROFILES` in `.env`, so the three forms
+work whatever your file says. Stop with `docker compose down`, or `down -v` to throw the database
+away too.
+
+The frontend profile runs on its own: the four apps start and render, and the calls they make
+answer only when the backend profile is up as well.
+
+| What | Where | Profile |
+|---|---|---|
+| API | http://localhost:4000/api/v1 | `backend` — the worker runs beside it with no port of its own |
+| Website | http://localhost:3000 | `frontend` — Next.js |
+| Client dashboard | http://localhost:5173 | `frontend` |
+| Agent dashboard | http://localhost:5174 | `frontend` |
+| Admin dashboard | http://localhost:5175 | `frontend` |
+| PostgreSQL | localhost:5432 | `backend` — user, password and database are all `tourpass` |
+| MinIO | http://localhost:9001 | `backend` — S3-compatible storage; stands in for Cloudflare R2 |
+| Mailpit | http://localhost:8025 | `backend` — catches every outgoing email; nothing leaves your machine |
+
+**A port already taken?** Change only that one in `.env`.
+
+**The apps on the host instead of in containers:**
+
+```bash
+docker compose --profile backend up postgres minio mailpit
 pnpm -C backend dev
 pnpm -C frontend dev
 ```
+
+## Is it actually working?
+
+`postman/tourpass.postman_collection.json` asks every part of a running stack the one question that
+proves it is alive: the API answers with its name and version, each of the four apps serves its
+page, and Mailpit and MinIO are reachable. Import it into Postman with
+`postman/tourpass.postman_environment.json`, or run it from a terminal:
+
+```bash
+npx newman run infra/postman/tourpass.postman_collection.json \
+  -e infra/postman/tourpass.postman_environment.json
+```
+
+The environment carries the default ports. **If you overrode a port in `.env`, change the matching
+value in the environment**, or pass it on the command line:
+
+```bash
+npx newman run infra/postman/tourpass.postman_collection.json \
+  -e infra/postman/tourpass.postman_environment.json --env-var apiUrl=http://localhost:4100
+```
+
+The website check asserts that the constant exported by `frontend/packages/shared` reaches the
+rendered HTML, so a broken workspace link fails here rather than in a browser. The API has one
+endpoint today; the five portal prefixes get their requests when `TP-96` generates the OpenAPI
+contract per portal.
 
 ## What is mounted, and what that costs
 

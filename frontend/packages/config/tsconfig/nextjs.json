@@ -6,6 +6,18 @@
     "incremental": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "plugins": [{ "name": "next" }]
-  }
+    "plugins": [{ "name": "next" }],
+
+    // ${configDir} is the folder of the tsconfig that extends this one (TypeScript 5.5),
+    // so the app's own tsconfig.json needs nothing but the extends line.
+    "baseUrl": "${configDir}",
+    "paths": { "@/*": ["${configDir}/src/*"] }
+  },
+  "include": [
+    "${configDir}/next-env.d.ts",
+    "${configDir}/src/**/*.ts",
+    "${configDir}/src/**/*.tsx",
+    "${configDir}/.next/types/**/*.ts"
+  ],
+  "exclude": ["${configDir}/node_modules"]
 }

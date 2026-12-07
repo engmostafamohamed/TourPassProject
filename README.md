@@ -1,0 +1,100 @@
+# TourPass
+
+A tour-booking business in Egypt, built from a complete working prototype into a production
+product. The prototype lives in [`design/`](design/) and is reference only: every layout, rule and
+edge case is read from it, and none of its code ships.
+
+## Run it
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Nine containers: PostgreSQL, MinIO, Mailpit, the API, the worker, the website and three dashboards.
+You can also start one tier at a time:
+
+```bash
+docker compose --profile backend up     # database, storage, mail, API and worker
+docker compose --profile frontend up    # the website and the three dashboards
+```
+
+| | Where |
+|---|---|
+| Website | http://localhost:3000 |
+| Client dashboard | http://localhost:5173 |
+| Agent dashboard | http://localhost:5174 |
+| Admin dashboard | http://localhost:5175 |
+| API | http://localhost:4000/api/v1 |
+| Mailpit | http://localhost:8025 |
+| MinIO | http://localhost:9001 |
+
+To check a running stack in one go, run the Postman collection:
+
+```bash
+npx newman run infra/postman/tourpass.postman_collection.json \
+  -e infra/postman/tourpass.postman_environment.json
+```
+
+[`infra/README.md`](infra/README.md) covers the ports, the profiles, what is mounted and what that
+costs, and the three images.
+
+## Without Docker
+
+Two independent workspaces, each with its own `package.json` and lockfile. Node 22 and pnpm 11.
+
+```bash
+docker compose --profile backend up postgres minio mailpit
+
+pnpm -C backend install && pnpm -C backend dev
+pnpm -C frontend install && pnpm -C frontend dev
+```
+
+| Command | In |
+|---|---|
+| `pnpm lint` · `pnpm typecheck` · `pnpm build` · `pnpm test` | either workspace |
+| `pnpm db:generate` · `pnpm db:migrate` · `pnpm db:deploy` · `pnpm db:studio` | `backend` |
+
+## The layout
+
+```
+backend/     NestJS modular monolith: portals/ is HTTP only, modules/ own the tables,
+             platform/ is the plumbing. PostgreSQL through Prisma.
+frontend/    Two apps serving four portals: website (Next.js), and dashboards (Vite),
+             built once per portal. Over four shared packages: config, ui, shared
+             and api-client.
+infra/       Dockerfiles, compose, Caddy and the Postman collection.
+docs/        The architecture, the plan, the diagrams, the backlog and the decisions.
+design/      The prototype. Reference only. `npx serve design`
+seed/        The prototype's data, which the seed script loads.
+```
+
+Each portal is its own build on its own hostname, because the staff, agent and customer
+sessions must not share an origin. What they share is source, through `frontend/packages/`.
+
+## Where to read next
+
+| | |
+|---|---|
+| [`docs/PLAN.md`](docs/PLAN.md) | what to build next, in order |
+| [`docs/INFRASTRUCTURE.md`](docs/INFRASTRUCTURE.md) | the stack, the quality attributes, the naming conventions and the full file tree |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | every feature of the six versions and the rule it carries |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | the decision register — read it before building an affected part |
+| [`docs/SDLC.md`](docs/SDLC.md) | how we work: Scrum, Jira, testing, Git and the Definition of Done |
+| [`docs/diagrams/`](docs/diagrams/) | 30 diagrams and the 101 use cases |
+
+## The rules that do not bend
+
+- **Secrets live only in server environment variables.** Never in database rows a client reads, in
+  frontend code, or in anything named `NEXT_PUBLIC_*` or `VITE_*`.
+- **The frontend never decides money, permissions or status.** The API calculates every price and
+  checks every permission.
+- **Business rules come from the prototype, not from guesses**, and are ported as tested functions
+  before the screen that uses them. Prices must match `test/golden/prototype-quotes.json`.
+- **Portals hold HTTP only**; each domain module owns its tables and is reached through its
+  `index.ts`.
+- **Every text a traveller reads exists in English and Arabic.** Arabic pages are `dir="rtl"`.
+- **Passports and payout details are encrypted**, staging never holds real personal data, and we
+  follow Egypt's Personal Data Protection Law (No. 151 of 2020).
+
+Jira project `TP` is the record of what is done and what is next; git history is the evidence.

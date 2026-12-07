@@ -1,5 +1,8 @@
 # One image for any of the three dashboards; pick it with a build argument:
-#   docker build -f infra/docker/dashboard.Dockerfile --build-arg APP=client-dashboard .
+#   docker build -f infra/docker/dashboard.Dockerfile --build-arg PORTAL=client .
+#
+# The three live in one app, frontend/apps/dashboards, and are built one portal at a time
+# with --mode, so an image carries that portal's code and no other (D34).
 #
 # They are signed-in apps with no SEO needs, so the result is static files served by Caddy
 # (INFRASTRUCTURE.md §2): nothing runs on the server but a file server.
@@ -11,9 +14,7 @@ WORKDIR /app
 FROM base AS deps
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
 COPY frontend/apps/website/package.json ./apps/website/
-COPY frontend/apps/client-dashboard/package.json ./apps/client-dashboard/
-COPY frontend/apps/agent-dashboard/package.json ./apps/agent-dashboard/
-COPY frontend/apps/admin-dashboard/package.json ./apps/admin-dashboard/
+COPY frontend/apps/dashboards/package.json ./apps/dashboards/
 COPY frontend/packages/config/package.json ./packages/config/
 COPY frontend/packages/shared/package.json ./packages/shared/
 COPY frontend/packages/ui/package.json ./packages/ui/
@@ -22,20 +23,25 @@ RUN pnpm install --frozen-lockfile
 
 # ---- dev --------------------------------------------------------------------
 FROM deps AS dev
-ARG APP=client-dashboard
-# ARG is build-time only, so the chosen app is carried into the image as ENV
+ARG PORTAL=client
+# ARG is build-time only, so the chosen portal is carried into the image as ENV
 # for the command below to read when the container starts.
-ENV APP=${APP}
+ENV PORTAL=${PORTAL}
 ENV NODE_ENV=development
 COPY frontend/ ./
-# --host makes Vite listen on every interface, or the port would not reach the host.
-CMD pnpm --filter "@tourpass/${APP}" dev -- --host
+# --host makes Vite listen on every interface; without it Vite binds localhost inside the
+# container and the published port reaches nothing. No `--` before the flag: pnpm passes it
+# to the script on its own, and a `--` is handed to Vite as an argument, which swallows it.
+CMD pnpm --filter "@tourpass/dashboards" "dev:${PORTAL}" --host
 
 # ---- build ------------------------------------------------------------------
 FROM deps AS build
-ARG APP=client-dashboard
+ARG PORTAL=client
 COPY frontend/ ./
-RUN pnpm --filter "@tourpass/${APP}" build && cp -r "apps/${APP}/dist" /dist
+# One portal, not all three: the image must not carry the other two.
+RUN pnpm --filter "@tourpass/dashboards" exec tsc -p tsconfig.json --noEmit \
+ && pnpm --filter "@tourpass/dashboards" exec vite build --mode "${PORTAL}" \
+ && cp -r "apps/dashboards/dist/${PORTAL}" /dist
 
 # ---- runtime ----------------------------------------------------------------
 FROM caddy:2-alpine AS runtime

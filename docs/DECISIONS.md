@@ -51,6 +51,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D31 | Three design rulings: quote store, state machines, invoice submission port | Decided |
 | D32 | Every use case is a story from the start; sub-tasks wait for refinement | Decided |
 | D33 | Docker is how TourPass runs, locally and in CI | Decided |
+| D34 | The three dashboards are one app, built once per portal | Decided |
 
 ---
 
@@ -840,6 +841,85 @@ first and failed: two services seeding the same volume raced over pnpm's workspa
 | `frontend/apps/website/next.config.ts` | `output: 'standalone'`, which the website image needs |
 | `backend/turbo.json` | `dev` and `dev:worker` now build their dependencies first — found because the API could not resolve `@tourpass/shared` in a clean container |
 
+**Amendment — 2026-12-06: one tier at a time**
+
+The decision above is unchanged; the stack is only easier to start in parts. Every service now
+belongs to its tier's Compose profile and to `all`:
+
+```bash
+docker compose up                      # everything, as before
+docker compose --profile backend up    # database, storage, mail, API and worker
+docker compose --profile frontend up   # the website and the three dashboards
+```
+
+**The one cost:** the bare form now reads `COMPOSE_PROFILES=all` from `.env`, because Compose has no
+way to mark a profile as the default. So `cp .env.example .env` became the first step of setup
+rather than something you do only when a port clashes. A `--profile` on the command line overrides
+the file, so the three forms work whatever `.env` says.
+
+Asked for by the founder during the same sprint: working on one tier should not mean running the
+other. Frontend-only is genuinely useful — the four apps render without the API, which is what
+layout work needs — and backend-only is what the API and the worker need while the schema grows.
+
+---
+
+## D34 — The three dashboards are one app, built once per portal
+
+**Status:** Decided — 2026-12-06
+**Asked for by:** the founder, while reviewing the frontend tree
+**Related:** D5 (one app per audience), D6 (one client per portal), D33 (Docker)
+
+**Context**
+
+`client-dashboard`, `agent-dashboard` and `admin-dashboard` were three workspace packages. They
+were also, in every way that costs anything, the same application: the same React and Vite, the
+same TypeScript settings, the same ESLint, the same shell. Each one carried its own
+`package.json`, `tsconfig.json`, `vite.config.ts`, `eslint.config.mjs` and `.env.example`, and a
+change to any of those was a change made three times.
+
+The founder read that tree and asked the right question: if the backend is a modular monolith —
+one app, with `portals/`, `modules/` and `platform/` inside `src/` — why is the frontend five
+folders saying the same thing?
+
+**Decision**
+
+The three dashboards become **one app, `frontend/apps/dashboards`, built three times.**
+
+| | |
+|---|---|
+| Source | `src/platform/` (plumbing), `src/modules/` (what more than one portal shows), `src/portals/{client,agent,admin}/` — the shape `backend/apps/api/src` already uses |
+| Build | `vite build --mode client` writes `dist/client`, and the same for `agent` and `admin`. One `index.html` with `%PORTAL%` in it picks the entry module, so a build never pulls in another portal |
+| Deployment | **Unchanged.** Three images, three hostnames, three origins |
+| Website | Stays its own app. It is Next.js and runs a server; it has nothing to share with a static build |
+
+**What this does not give up**
+
+The reason there were three apps was never the tooling — it was that a session on
+`admin.tourpass.com` must be unreachable from `app.tourpass.com`. Three builds keep that exactly:
+each image carries one portal and is served from one hostname. Verified on the first build —
+`dist/client` contains no agent or admin code, and so on for the other two.
+
+A single bundle with three routes **was rejected** for that reason: it would put all three portals
+on one origin and hand any cross-site scripting bug on a customer page the staff dashboard.
+
+**What it costs**
+
+`--mode` now carries meaning, so `vite build` without one fails with a message saying so. The
+three portals share a `node_modules` and a lockfile entry, so a dependency only one of them needs
+is installed for all three — the price of one `package.json`, and a small one while the three are
+this close.
+
+**Follow-ups (applied 2026-12-06)**
+
+| What | Change |
+|---|---|
+| `frontend/apps/dashboards/` | Created; `client-dashboard/`, `agent-dashboard/` and `admin-dashboard/` deleted |
+| `packages/config/vite/dashboards.ts` | The three builds, the per-portal port, `publicDir` and the `%PORTAL%` shell plugin |
+| `packages/config/eslint/boundaries.mjs` | A new rule: a portal may not import another portal. Features are still reached only through `index.ts` |
+| `packages/config/eslint/frontend.mjs` | One flat config for the workspace; the nine per-package ESLint files are gone |
+| `infra/docker/dashboard.Dockerfile` | `--build-arg APP=client-dashboard` becomes `--build-arg PORTAL=client`; the build stage builds that portal alone |
+| `infra/compose/compose.dev.yml`, `.github/workflows/docker-build.yml` | The same rename; service names, ports and image names are unchanged |
+| `docs/structure/structure.txt`, `docs/INFRASTRUCTURE.md` §6.2–6.3, `CLAUDE.md`, the READMEs | The tree, the portal table and the feature-folder rule |
 ---
 
 ## Changelog
@@ -855,3 +935,5 @@ first and failed: two services seeding the same volume raced over pnpm's workspa
 | 2026-12-03 | D32 decided: every use case becomes a story in its version now, with sub-tasks still deferred to refinement. 52 stories added to the backlog and to Jira (`TP-372`-`TP-423`); `build.mjs` now takes each story's version from its epic. |
 | 2026-12-03 | D12, D13, D16 and D17 decided as recommended, so Sprint 1 can start: UTC everywhere with a daylight-saving test, sessions as rows in PostgreSQL, migrations as a CI step before the new containers start, and the golden price file generated before any pricing code. |
 | 2026-12-05 | D33 decided: the whole product runs on Docker from one command, and CI builds and pushes the five images. `TP-84` widened from the three services to the whole stack. |
+| 2026-12-06 | D33 amended: Compose profiles let the backend tier, the frontend tier or everything start on its own. `cp .env.example .env` is now the first step of setup, because the bare `docker compose up` reads `COMPOSE_PROFILES=all` from it. |
+| 2026-12-06 | D34 decided: the three dashboards become one app built once per portal, mirroring the backend's `portals/ modules/ platform/`. Three images, three hostnames and three origins are unchanged. |

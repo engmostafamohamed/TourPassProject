@@ -1,0 +1,232 @@
+{
+  "info": {
+    "_postman_id": "0f1d7c2a-6b4e-4a91-9c3e-2a5f8d1b7e40",
+    "name": "TourPass — local stack",
+    "description": "A smoke test of a running local stack: the API answers, each of the four frontend apps serves its page, and the local stand-ins for the paid services are alive.\n\nStart the stack first (repository root):\n\n    docker compose up\n\nThen run this collection against the `TourPass local` environment. From a terminal:\n\n    npx newman run infra/postman/tourpass.postman_collection.json -e infra/postman/tourpass.postman_environment.json\n\nThe environment carries the default ports. If your .env overrides any of them, change the matching value in the environment.\n\nThe API has one endpoint today. The five portal prefixes — /api/v1/website, /client, /agent, /admin and /webhooks — get their requests when TP-96 generates the OpenAPI contract per portal.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "apiUrl", "value": "http://localhost:4000" },
+    { "key": "websiteUrl", "value": "http://localhost:3000" },
+    { "key": "clientUrl", "value": "http://localhost:5173" },
+    { "key": "agentUrl", "value": "http://localhost:5174" },
+    { "key": "adminUrl", "value": "http://localhost:5175" },
+    { "key": "mailpitUrl", "value": "http://localhost:8025" },
+    { "key": "minioUrl", "value": "http://localhost:9000" }
+  ],
+  "item": [
+    {
+      "name": "Backend",
+      "description": "The API process. `docker compose --profile backend up` is enough for this folder.",
+      "item": [
+        {
+          "name": "Service identity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('is the TourPass API and reports a version', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.name).to.eql('tourpass-api');",
+                  "  pm.expect(body.version).to.be.a('string');",
+                  "  pm.collectionVariables.set('backendVersion', body.version);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1",
+              "host": ["{{apiUrl}}"],
+              "path": ["api", "v1"]
+            },
+            "description": "Proof that the process serves traffic. The real /health — database, storage and the deployed version — is TP-94."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Frontend",
+      "description": "The four apps. `docker compose --profile frontend up` is enough for this folder: the pages render without the API, only their calls stay unanswered.",
+      "item": [
+        {
+          "name": "Website",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('server-rendered, so the text arrives with the page', function () {",
+                  "  pm.expect(pm.response.text()).to.include('TourPass website');",
+                  "});",
+                  "",
+                  "pm.test('@tourpass/shared reached the rendered page', function () {",
+                  "  pm.expect(pm.response.text()).to.include('frontend-version');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{websiteUrl}}/", "host": ["{{websiteUrl}}"], "path": [""] },
+            "description": "Next.js renders on the server, so this response carries the real page — including the constant imported from the shared workspace package."
+          }
+        },
+        {
+          "name": "Client dashboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('serves the single-page shell', function () {",
+                  "  pm.expect(pm.response.text()).to.include('id=\"root\"');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{clientUrl}}/", "host": ["{{clientUrl}}"], "path": [""] },
+            "description": "A Vite app ships an empty shell and renders in the browser, so only the shell can be asserted here."
+          }
+        },
+        {
+          "name": "Agent dashboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('serves the single-page shell', function () {",
+                  "  pm.expect(pm.response.text()).to.include('id=\"root\"');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{agentUrl}}/", "host": ["{{agentUrl}}"], "path": [""] }
+          }
+        },
+        {
+          "name": "Admin dashboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('serves the single-page shell', function () {",
+                  "  pm.expect(pm.response.text()).to.include('id=\"root\"');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{adminUrl}}/", "host": ["{{adminUrl}}"], "path": [""] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dev services",
+      "description": "The local stand-ins for the paid services, so a failing email or upload is told apart from a failing app.",
+      "item": [
+        {
+          "name": "Mailpit inbox",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('returns an inbox', function () {",
+                  "  pm.expect(pm.response.json()).to.have.property('messages');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{mailpitUrl}}/api/v1/messages",
+              "host": ["{{mailpitUrl}}"],
+              "path": ["api", "v1", "messages"]
+            },
+            "description": "Every email the stack sends in development lands here instead of in a real inbox. The web interface is at the same host."
+          }
+        },
+        {
+          "name": "MinIO health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{minioUrl}}/minio/health/live",
+              "host": ["{{minioUrl}}"],
+              "path": ["minio", "health", "live"]
+            },
+            "description": "The S3-compatible storage that stands in for Cloudflare R2 in development."
+          }
+        }
+      ]
+    }
+  ]
+}

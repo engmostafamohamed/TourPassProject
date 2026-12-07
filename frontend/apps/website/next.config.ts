@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
 
+  // The workspace packages ship TypeScript source, not a build step, so Next has to compile
+  // them the way it compiles src/. Vite does this for linked packages on its own.
+  transpilePackages: ['@tourpass/shared', '@tourpass/ui'],
+
   // The production image copies .next/standalone and runs it with plain node,
   // so the image carries the server and nothing else (infra/docker/website.Dockerfile).
   output: 'standalone',

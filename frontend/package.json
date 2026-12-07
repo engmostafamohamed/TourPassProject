@@ -6,16 +6,17 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "turbo run dev dev:client dev:agent dev:admin",
     "build": "turbo run build",
     "test": "turbo run test",
-    "lint": "turbo run lint",
+    "lint": "eslint .",
     "typecheck": "turbo run typecheck",
     "format": "prettier --write \"**/*.{ts,tsx,mts,mjs,json,md,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,mts,mjs,json,md,css}\""
   },
   "devDependencies": {
     "@tourpass/config": "workspace:*",
+    "eslint": "^9.39.1",
     "prettier": "^3.6.2",
     "turbo": "^2.5.8",
     "typescript": "^5.9.3"

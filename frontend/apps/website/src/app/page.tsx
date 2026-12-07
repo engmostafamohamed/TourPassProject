@@ -1,3 +1,5 @@
+import { FRONTEND_VERSION } from '@tourpass/shared';
+
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1/website';
 
 export default function HomePage() {
@@ -10,6 +12,9 @@ export default function HomePage() {
       </p>
       <p>
         API base URL: <code>{apiUrl}</code>
+      </p>
+      <p>
+        Frontend workspace version: <code data-testid="frontend-version">{FRONTEND_VERSION}</code>
       </p>
     </main>
   );

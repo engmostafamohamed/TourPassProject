@@ -1,0 +1,36 @@
+{
+  // Generated output, hidden so the tree shows what we write and nothing else.
+  // Everything here is rebuilt by `pnpm build` or `pnpm db:generate` and is in .gitignore.
+  "files.exclude": {
+    "**/.next": true,
+    "**/.turbo": true,
+    "**/*.tsbuildinfo": true,
+    "**/dist": true,
+    "**/node_modules": true,
+    "backend/apps/api/src/generated": true
+  },
+  "search.exclude": {
+    "**/.next": true,
+    "**/.turbo": true,
+    "**/dist": true,
+    "**/node_modules": true,
+    "**/pnpm-lock.yaml": true,
+    "backend/apps/api/prisma/migrations": true,
+    "backend/apps/api/src/generated": true
+  },
+
+  // .gitattributes stores every text file with LF; this keeps new files the same
+  // so they are not committed with Windows endings and shown as changed.
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "[prisma]": { "editor.defaultFormatter": "Prisma.prisma" },
+
+  // The workspaces are separate projects with their own tsconfig; this points
+  // the editor at the TypeScript each one installed rather than the bundled copy.
+  "typescript.tsdk": "frontend/node_modules/typescript/lib",
+  "eslint.workingDirectories": [{ "mode": "auto" }]
+}

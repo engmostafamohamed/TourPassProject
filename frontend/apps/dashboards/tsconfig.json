@@ -1,0 +1,3 @@
+{
+  "extends": "@tourpass/config/tsconfig/vite.json"
+}

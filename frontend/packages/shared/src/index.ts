@@ -7,4 +7,5 @@
  *   hooks/   use-debounce, use-countdown, use-url-state, use-media-query     with the first screens
  */
 
-export {};
+/** Semantic version of the frontend workspace, shown by every app. Mirrors BACKEND_VERSION. */
+export const FRONTEND_VERSION = '0.0.0';
