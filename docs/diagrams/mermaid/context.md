@@ -15,7 +15,6 @@ flowchart LR
   PM["Paymob (payment gateway)"]:::system
   WA["WhatsApp Cloud API"]:::system
   EM["Email provider"]:::system
-  SMS["SMS gateway"]:::system
   AI["Claude API"]:::system
   FX["Exchange-rate feed"]:::system
   BK["Bank"]:::system
@@ -31,8 +30,6 @@ flowchart LR
   WA -->|"replies, delivery and read status, opt-outs, template approvals"| SYS
   SYS -->|"confirmations, invoices, reminders, sign-in links"| EM
   EM -->|"bounces and complaints"| SYS
-  SYS -->|"sign-in OTP codes"| SMS
-  SMS -->|"delivery status"| SYS
   SYS -->|"questions with catalogue context"| AI
   AI -->|"answers, trip plans, programme drafts"| SYS
   SYS -->|"rate request"| FX

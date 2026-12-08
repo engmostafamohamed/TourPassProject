@@ -1,10 +1,15 @@
-# Everything the product needs to run locally, from one command:
+# Everything the product needs to run locally. Pick how much of it you want with a profile:
 #
-#   docker compose up                              everything: database, API, worker, four apps
-#   docker compose up postgres minio mailpit       only the services, when the apps run on the host
+#   docker compose up                        everything (COMPOSE_PROFILES=all comes from .env)
+#   docker compose --profile backend up      database, storage, mail, API and worker
+#   docker compose --profile frontend up     the website and the three dashboards
+#   docker compose --profile all up          everything, without relying on .env
 #
-# The values below are local-only. Real secrets live in server environment
-# variables and never in a compose file (CLAUDE.md).
+# A --profile on the command line overrides COMPOSE_PROFILES, so the three modes work
+# whatever .env says. Every service belongs to its tier's profile and to `all`.
+#
+# The values below are local-only. Real secrets live in server environment variables
+# and never in a compose file (CLAUDE.md).
 
 name: tourpass
 
@@ -12,6 +17,7 @@ services:
   # ---- data and local stand-ins for paid services ---------------------------
   postgres:
     image: postgres:17-alpine
+    profiles: [backend, all]
     environment:
       POSTGRES_USER: tourpass
       POSTGRES_PASSWORD: tourpass
@@ -28,6 +34,7 @@ services:
 
   minio:
     image: minio/minio:latest
+    profiles: [backend, all]
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: tourpass
@@ -44,6 +51,7 @@ services:
 
   mailpit:
     image: axllent/mailpit:latest
+    profiles: [backend, all]
     ports:
       - '${MAILPIT_SMTP_PORT:-1025}:1025'
       - '${MAILPIT_UI_PORT:-8025}:8025'
@@ -54,6 +62,7 @@ services:
       context: ../..
       dockerfile: infra/docker/api.Dockerfile
       target: dev
+    profiles: [backend, all]
     environment:
       NODE_ENV: development
       PORT: 4000
@@ -78,6 +87,7 @@ services:
       context: ../..
       dockerfile: infra/docker/api.Dockerfile
       target: dev
+    profiles: [backend, all]
     command: ['pnpm', 'dev:worker']
     environment:
       NODE_ENV: development
@@ -90,11 +100,17 @@ services:
       - /app/apps/api/src/generated
 
   # ---- frontend -------------------------------------------------------------
+  # The three dashboards are one app, frontend/apps/dashboards, built once per portal (D34).
+  # Each service runs that app in its own portal mode, on its own port.
+  #
+  # The frontend profile runs without the backend profile: the apps start, render and
+  # are useful for layout work; the calls they make answer only when the API is up too.
   website:
     build:
       context: ../..
       dockerfile: infra/docker/website.Dockerfile
       target: dev
+    profiles: [frontend, all]
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-4000}/api/v1/website
     ports: ['${WEBSITE_PORT:-3000}:3000']
@@ -108,12 +124,13 @@ services:
       context: ../..
       dockerfile: infra/docker/dashboard.Dockerfile
       target: dev
-      args: { APP: client-dashboard }
+      args: { PORTAL: client }
+    profiles: [frontend, all]
     environment:
-      VITE_API_URL: http://localhost:${API_PORT:-4000}/api/v1/client
+      VITE_API_ORIGIN: http://localhost:${API_PORT:-4000}
     ports: ['${CLIENT_PORT:-5173}:5173']
     volumes:
-      - ../../frontend/apps/client-dashboard/src:/app/apps/client-dashboard/src
+      - ../../frontend/apps/dashboards/src:/app/apps/dashboards/src
       - ../../frontend/packages/shared/src:/app/packages/shared/src
       - ../../frontend/packages/ui/src:/app/packages/ui/src
 
@@ -122,12 +139,13 @@ services:
       context: ../..
       dockerfile: infra/docker/dashboard.Dockerfile
       target: dev
-      args: { APP: agent-dashboard }
+      args: { PORTAL: agent }
+    profiles: [frontend, all]
     environment:
-      VITE_API_URL: http://localhost:${API_PORT:-4000}/api/v1/agent
+      VITE_API_ORIGIN: http://localhost:${API_PORT:-4000}
     ports: ['${AGENT_PORT:-5174}:5174']
     volumes:
-      - ../../frontend/apps/agent-dashboard/src:/app/apps/agent-dashboard/src
+      - ../../frontend/apps/dashboards/src:/app/apps/dashboards/src
       - ../../frontend/packages/shared/src:/app/packages/shared/src
       - ../../frontend/packages/ui/src:/app/packages/ui/src
 
@@ -136,12 +154,13 @@ services:
       context: ../..
       dockerfile: infra/docker/dashboard.Dockerfile
       target: dev
-      args: { APP: admin-dashboard }
+      args: { PORTAL: admin }
+    profiles: [frontend, all]
     environment:
-      VITE_API_URL: http://localhost:${API_PORT:-4000}/api/v1/admin
+      VITE_API_ORIGIN: http://localhost:${API_PORT:-4000}
     ports: ['${ADMIN_PORT:-5175}:5175']
     volumes:
-      - ../../frontend/apps/admin-dashboard/src:/app/apps/admin-dashboard/src
+      - ../../frontend/apps/dashboards/src:/app/apps/dashboards/src
       - ../../frontend/packages/shared/src:/app/packages/shared/src
       - ../../frontend/packages/ui/src:/app/packages/ui/src
 

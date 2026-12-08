@@ -2,6 +2,13 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "./base.json",
   "compilerOptions": {
-    "types": ["vite/client"]
-  }
+    "types": ["vite/client"],
+
+    // ${configDir} is the folder of the tsconfig that extends this one, not this folder
+    // (TypeScript 5.5). That is what lets the three dashboards share one file: '@/...'
+    // points at each app's own src/, and each app's tsconfig is a single line.
+    "baseUrl": "${configDir}",
+    "paths": { "@/*": ["${configDir}/src/*"] }
+  },
+  "include": ["${configDir}/src/**/*.ts", "${configDir}/src/**/*.tsx"]
 }

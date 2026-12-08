@@ -33,19 +33,20 @@ jobs:
         include:
           - image: api
             dockerfile: infra/docker/api.Dockerfile
-            app: ''
+            portal: ''
           - image: website
             dockerfile: infra/docker/website.Dockerfile
-            app: ''
+            portal: ''
+          # One app, apps/dashboards, built once per portal so each image carries only its own.
           - image: client-dashboard
             dockerfile: infra/docker/dashboard.Dockerfile
-            app: client-dashboard
+            portal: client
           - image: agent-dashboard
             dockerfile: infra/docker/dashboard.Dockerfile
-            app: agent-dashboard
+            portal: agent
           - image: admin-dashboard
             dockerfile: infra/docker/dashboard.Dockerfile
-            app: admin-dashboard
+            portal: admin
 
     steps:
       - uses: actions/checkout@v4
@@ -68,7 +69,7 @@ jobs:
           context: .
           file: ${{ matrix.dockerfile }}
           target: runtime
-          build-args: ${{ matrix.app && format('APP={0}', matrix.app) || '' }}
+          build-args: ${{ matrix.portal && format('PORTAL={0}', matrix.portal) || '' }}
           push: ${{ github.event_name == 'push' }}
           tags: |
             ghcr.io/${{ github.repository }}/${{ matrix.image }}:${{ github.sha }}

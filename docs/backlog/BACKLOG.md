@@ -338,14 +338,14 @@ Customers sign in with an email link or OTP and see their trips and invoices.
 As a customer, I want to sign in with an email link or OTP, so that I reach my trips without a password.
 
 **Acceptance criteria**
-- Given my email or phone, when I ask to sign in, then I receive a link or a 6-digit code valid for 15 minutes.
+- Given my email, when I ask to sign in, then I receive a link or a 6-digit code valid for 15 minutes.
 - Given a valid, unused link or code, then I am signed in and returned to the page I wanted.
 - Given an expired, used or wrong code, then I see a clear error and can ask again.
 - Given an unknown address, then the reply is the same as for a known one, and requests are rate-limited.
 
 **Use case:** UC-B09 in docs/diagrams/USE-CASES.md
 **Sequence diagram:** docs/diagrams/mermaid/sequence-customer-sign-in.md
-**External systems:** Email provider, SMS gateway
+**External systems:** Email provider
 **Definition of Done:** docs/SDLC.md
 
 **Sub-tasks:** Domain rule and unit tests → Module command or query → Portal endpoint, DTO and OpenAPI contract → Frontend feature page and components → Automated test (integration or e2e) named with the issue key → QA on staging

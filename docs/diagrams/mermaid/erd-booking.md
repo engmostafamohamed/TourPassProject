@@ -63,7 +63,7 @@ erDiagram
     uuid id PK
     uuid customerId FK
     string tokenHash
-    enum channel "email_link, sms_otp, whatsapp_otp"
+    enum channel "email_link, whatsapp_otp"
     timestamptz expiresAt
     timestamptz usedAt
   }

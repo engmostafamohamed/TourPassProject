@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- %PORTAL% is replaced with client, agent or admin by @tourpass/config/vite/dashboards,
+         so one shell serves three builds that never share a line of code. -->
+    <title>TourPass — %PORTAL% dashboard</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/portals/%PORTAL%/main.tsx"></script>
+  </body>
+</html>

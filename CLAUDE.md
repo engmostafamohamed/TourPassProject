@@ -22,7 +22,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 - **One source, generated outputs (DRY):** diagrams, backlog and the file tree are generated from one source each. Edit the source and rerun its tool; never hand-edit generated files (see Commands).
 - **Verify, then report honestly:** run the checks (tool runs, tests, parsers) before saying something is done. Say what could not be checked (e.g. PlantUML needs Java).
 - **Keep docs in sync:** a change to structure, rules or flows updates `docs/INFRASTRUCTURE.md`, the diagram model, the backlog source and this file in the same change.
-- **Reuse in a new project:** copy `docs/INFRASTRUCTURE.md` (sections 1–6 are generic), `docs/SDLC.md`, `docs/diagrams/tools/` (generate.mjs + build-page.mjs, then write a new model.mjs), `docs/backlog/build.mjs` (write a new source.mjs), `docs/structure/render.mjs`, and this section.
+- **Reuse in a new project:** start from `tourpass-architecture-review.md` — the playbook that states each decision, its cost and the trap it avoids, with a checklist at the end. Then copy `docs/INFRASTRUCTURE.md` (sections 1–6 are generic), `docs/SDLC.md`, `docs/diagrams/tools/` (generate.mjs + build-page.mjs, then write a new model.mjs), `docs/backlog/build.mjs` (write a new source.mjs), `docs/structure/render.mjs`, `docs/structure/snapshot.mjs`, and this section.
 
 ---
 
@@ -64,7 +64,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   | `admin-dashboard` | `/api/v1/admin` | React + Vite + Refine | admin.tourpass.com |
   | `webhooks` | `/api/v1/webhooks` | – | api.tourpass.com |
 
-  Feature folder names are identical in `portals/<portal>/` and `frontend/apps/<portal>/src/features/`.
+  Feature folder names are identical on both sides. The website is its own app (`frontend/apps/website/src/features/`); the three signed-in portals share one app and keep their own tree inside it (`frontend/apps/dashboards/src/portals/<portal>/features/`), built once per portal so no portal ships another portal's code (D34).
 - **Data:** PostgreSQL + Prisma, one schema file per module. Money is an integer in minor units plus a currency; translated text is `jsonb` `{ en, ar }`; times are stored in UTC; trip dates are `date`.
 - **Jobs:** pg-boss inside Postgres. Events are published in the same transaction.
 - **Payments:** Paymob only, behind a `PaymentGateway` port. Stripe does not onboard companies registered in Egypt.
@@ -153,6 +153,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - **Status as of 2026-12-03: every version is in Jira.** All 423 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **101 stories** (one per use case: 49 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), 31 tasks (`TP-33`–`TP-109` and `TP-369`–`TP-371`) and 259 sub-tasks (`TP-110`–`TP-368`, MVP only). Verified by JQL: 423 issues, 52 stories outside v1.0.0.
 - **The Jira site:** `https://engmostafa155-1795701204047.atlassian.net`, cloudId `46846346-911b-40ad-b048-52ec34a8e549`, project `TP` (company-managed), board id `3`. Every created key, version id, issue-type id and the sprint are in `docs/backlog/jira-keys.json` — **read it first; a rerun must never duplicate.**
 - **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations") is **active since 2026-12-03 and ends 2026-12-17**, holding the 15 Phase 0 tasks `TP-82`–`TP-96`. Goal: `pnpm dev` starts everything, CI is green, staging answers `/health` with a version, and `pnpm db:seed` loads the prototype's counts exactly.
+- **Sprint 2** (`id 7`, "TP Sprint 2 — Full auth") is **planned for 2026-12-17 to 2026-12-31**, holding `TP-102`, `TP-103`, `TP-104`, `TP-48`, `TP-54` and `TP-72` with their 18 sub-tasks — 24 issues. Goal: a customer signs in with an email link or OTP, a staff member signs in with 2FA, and every admin route enforces its permission. It depends on `TP-91`, `TP-95` and `TP-96` finishing in Sprint 1, and its QA sub-tasks need `TP-85` (staging) and `D15` (the email provider), which is still open.
 - **Within an epic, the later-version stories are ranked by dependency** — the order is in `storyRankOrder` in `jira-keys.json`, verified in Jira. Re-rank with `editJiraIssue` + `rankAfterIssue` if it changes.
 - **Backlog rank = the phase order in `docs/PLAN.md`** (epics `TP-5`, `TP-4`, `TP-6`, `TP-9`, `TP-7`, `TP-8`, `TP-10`, `TP-11`, `TP-12`, `TP-13`, `TP-14`). The top of the backlog is always what to build next. If `PLAN.md` changes, re-rank with `editJiraIssue` + `rankAfterIssue` and update `backlogRankOrder` in `jira-keys.json`.
 - **If a new issue has to be added:** edit `docs/backlog/source.mjs`, run `node docs/backlog/build.mjs`, then create only the new issue and save its key to `jira-keys.json`. Never re-run a full import.
@@ -170,7 +171,11 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 | `node docs/diagrams/tools/build-page.mjs <out.html>` | Builds the one-page view of all diagrams (for the artifact page) |
 | `node docs/backlog/build.mjs` | Rebuilds `backlog.json` and `BACKLOG.md`; fails if a use case is in no epic or in two |
 | `node docs/structure/render.mjs` | Checks `docs/structure/structure.txt` and rewrites the file tree and count in `docs/INFRASTRUCTURE.md` |
-| `docker compose up --build` | Runs the whole product: database, API, worker, website and the three dashboards (D33) |
+| `node docs/structure/snapshot.mjs` | Rewrites `docs/structure/BUILT.md`: the tree of what the repository holds today, against the plan. Run `render.mjs` first |
+| `docker compose up --build` | Runs the whole product: database, API, worker, website and the three dashboards (D33). Needs `.env`, copied once from `.env.example` |
+| `docker compose --profile backend up` | Database, storage, mail, API and worker only |
+| `docker compose --profile frontend up` | The website and the three dashboards only; they render without the API |
+| `npx newman run infra/postman/tourpass.postman_collection.json -e infra/postman/tourpass.postman_environment.json` | Smoke-tests a running stack: the API answers, the four apps serve their pages, Mailpit and MinIO are alive |
 | `npx serve design` | Runs the prototype locally |
 
 **Checking Mermaid:** in a scratch folder, run `npm i mermaid jsdom`, then call `mermaid.parse()` on every block in `docs/diagrams/mermaid/*.md`. The last run had all 30 diagrams pass. PlantUML has not been checked (no Java on the first machine).
@@ -198,7 +203,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - **Jira is fully set up:** project `TP`, 423 issues (`TP-1` … `TP-423`), every use case a story in its version, Sprint 1 created with the 15 Phase 0 tasks, and the backlog ranked in the `PLAN.md` phase order.
 
 **Not done yet:**
-- **12 decisions still open in `docs/DECISIONS.md`** — D11, D14, D15, D18, D19, D20, D21, D22, D23, D24, D25 and D27 — plus D26's open item 1. D12, D13, D16 and D17 were decided on 2026-12-03, which is what unblocked Sprint 1. (D9 is narrowed and D10 deferred by D26; neither blocks anything.)
+- **13 decisions still open in `docs/DECISIONS.md`** — D11, D14, D15, D18, D19, D20, D21, D22, D23, D24, D25, D27 and D35 — plus D26's open item 1. D35 (can one person be a customer and an agent at once?) came from an outside architecture review on 2026-12-08 and must be answered before `customers.prisma` or the agent module grows. D12, D13, D16 and D17 were decided on 2026-12-03, which is what unblocked Sprint 1. (D9 is narrowed and D10 deferred by D26; neither blocks anything.)
 - **`D27` is a launch blocker and nothing in code can clear it:** as of 2026-11-26 there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It blocks the Paymob merchant account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` depends on D27.
 - `docs/ARCHITECTURE.md`, `docs/SRS.md` and `docs/CLEAN-CODE.md`.
 - A `.gitignore`. Nothing is committed beyond the first commit.

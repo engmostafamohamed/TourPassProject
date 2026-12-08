@@ -112,7 +112,7 @@ entity "Notification" as Notification {
 entity "OutboxMessage" as OutboxMessage {
   * id : uuid <<PK>>
   --
-  channel : enum <color:#587370>email, sms, whatsapp, in_app, push</color>
+  channel : enum <color:#587370>email, whatsapp, in_app, push</color>
   template : string
   recipient : string
   data : jsonb

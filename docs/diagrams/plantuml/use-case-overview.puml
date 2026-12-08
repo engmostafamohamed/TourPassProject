@@ -23,7 +23,6 @@ actor "Scheduler (time)" as SCH
 actor "Email provider" as EML <<system>>
 actor "Claude API" as LLM <<system>>
 actor "Paymob" as PAY <<system>>
-actor "SMS gateway" as SMS <<system>>
 actor "WhatsApp Cloud API" as WAP <<system>>
 rectangle "TourPass" {
   usecase "Website\n13 use cases, 8 in the MVP" as U_site
@@ -46,7 +45,6 @@ U_site -- EML
 U_site -- LLM
 U_booking -- PAY
 U_client -- EML
-U_client -- SMS
 U_client -- PAY
 U_client -- WAP
 U_ops -- LLM

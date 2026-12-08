@@ -40,6 +40,23 @@
       ],
       "goal": "Foundations: pnpm dev starts everything, CI is green, staging answers /health with a version, and pnpm db:seed loads the prototype's counts exactly.",
       "note": "Started 2026-12-03 after D12, D13, D16 and D17 were decided. The original 2026-11-29 window was never used."
+    },
+    "sprint-2": {
+      "id": 7,
+      "name": "TP Sprint 2 — Full auth",
+      "state": "future",
+      "startDate": "2026-12-17",
+      "endDate": "2026-12-31",
+      "goal": "A customer signs in with an email link or OTP, a staff member signs in with 2FA, and every admin route enforces its permission.",
+      "issues": [
+        "TP-102",
+        "TP-103",
+        "TP-104",
+        "TP-48",
+        "TP-54",
+        "TP-72"
+      ],
+      "note": "The 18 sub-tasks of TP-48, TP-54 and TP-72 follow their parents; Jira gives a sub-task no sprint of its own."
     }
   },
   "backlogRankOrder": {

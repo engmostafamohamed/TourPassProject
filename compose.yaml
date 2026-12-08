@@ -1,9 +1,12 @@
 # The whole product, from the repository root:
 #
-#   docker compose up --build
+#   docker compose up                        everything
+#   docker compose --profile backend up      database, storage, mail, API and worker
+#   docker compose --profile frontend up     the website and the three dashboards
 #
-# The services themselves are defined in infra/compose/compose.dev.yml, next to the
-# Dockerfiles and the Caddy configuration. This file exists only so the command is short.
+# The first form reads COMPOSE_PROFILES from .env, so copy .env.example to .env once
+# before using it. The services themselves are defined in infra/compose/compose.dev.yml,
+# next to the Dockerfiles and the Caddy configuration.
 
 include:
   - infra/compose/compose.dev.yml

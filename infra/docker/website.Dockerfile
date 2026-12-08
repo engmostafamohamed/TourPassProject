@@ -9,9 +9,7 @@ WORKDIR /app
 FROM base AS deps
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
 COPY frontend/apps/website/package.json ./apps/website/
-COPY frontend/apps/client-dashboard/package.json ./apps/client-dashboard/
-COPY frontend/apps/agent-dashboard/package.json ./apps/agent-dashboard/
-COPY frontend/apps/admin-dashboard/package.json ./apps/admin-dashboard/
+COPY frontend/apps/dashboards/package.json ./apps/dashboards/
 COPY frontend/packages/config/package.json ./packages/config/
 COPY frontend/packages/shared/package.json ./packages/shared/
 COPY frontend/packages/ui/package.json ./packages/ui/

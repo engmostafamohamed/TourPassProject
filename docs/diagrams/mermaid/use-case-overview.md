@@ -27,7 +27,6 @@ flowchart LR
   EML["Email provider"]:::system
   LLM["Claude API"]:::system
   PAY["Paymob"]:::system
-  SMS["SMS gateway"]:::system
   WAP["WhatsApp Cloud API"]:::system
   VIS --- U_site
   VIS --- U_booking
@@ -40,7 +39,6 @@ flowchart LR
   U_site --- LLM
   U_booking --- PAY
   U_client --- EML
-  U_client --- SMS
   U_client --- PAY
   U_client --- WAP
   U_ops --- LLM

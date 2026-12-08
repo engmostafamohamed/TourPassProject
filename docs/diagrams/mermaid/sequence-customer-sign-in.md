@@ -14,16 +14,16 @@ sequenceDiagram
   participant API as API (customers)
   participant DB as PostgreSQL
   participant N as notifications
-  participant EM as Email or SMS
-  C->>W: Enter email or phone
+  participant EM as Email provider
+  C->>W: Enter email
   W->>API: POST /api/v1/client/auth/link or /api/v1/client/auth/otp
   API->>API: Rate limit per address and per IP
-  API->>DB: Find the customer by email or phone
+  API->>DB: Find the customer by email
   Note over API,DB: Same reply whether or not the account exists
   API->>DB: INSERT LoginToken (hash only, expires in 15 minutes)
   API->>N: send sign_in_link or sign_in_otp
   N->>EM: Link or 6-digit code
-  EM-->>C: Email or SMS
+  EM-->>C: Email
   C->>W: Open the link or type the code
   W->>API: POST /api/v1/client/auth/verify
   API->>DB: Check hash, not expired, not used

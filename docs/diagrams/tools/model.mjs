@@ -32,9 +32,7 @@ export const CONTEXT = {
     { id: 'EM', label: 'Email provider',
       fromSystem: 'confirmations, invoices, reminders, sign-in links',
       toSystem: 'bounces and complaints' },
-    { id: 'SMS', label: 'SMS gateway',
-      fromSystem: 'sign-in OTP codes',
-      toSystem: 'delivery status' },
+
     { id: 'AI', label: 'Claude API',
       fromSystem: 'questions with catalogue context',
       toSystem: 'answers, trip plans, programme drafts' },
@@ -96,7 +94,6 @@ export const ACTORS = {
   PAY: { label: 'Paymob', system: true },
   WAP: { label: 'WhatsApp Cloud API', system: true },
   EML: { label: 'Email provider', system: true },
-  SMS: { label: 'SMS gateway', system: true },
   LLM: { label: 'Claude API', system: true },
 };
 
@@ -134,7 +131,7 @@ export const USE_CASES = [
   ['B06', 'Apply a voucher', 'booking', ['VIS'], [], true],
   ['B07', 'Join the waitlist', 'booking', ['VIS'], [], true],
   ['B08', 'Book through an agent link or coupon', 'booking', ['VIS'], [], false],
-  ['B09', 'Sign in with an email link or OTP', 'client', ['CUS'], ['EML', 'SMS'], true],
+  ['B09', 'Sign in with an email link or OTP', 'client', ['CUS'], ['EML'], true],
   ['B10', 'Open my trip from the email link', 'client', ['CUS'], [], true],
   ['B11', 'Pay the balance', 'client', ['CUS'], ['PAY'], true],
   ['B12', 'Download an invoice', 'client', ['CUS'], [], true],
@@ -609,7 +606,7 @@ export const ERDS = [
     uuid id PK
     uuid customerId FK
     string tokenHash
-    enum channel "email_link, sms_otp, whatsapp_otp"
+    enum channel "email_link, whatsapp_otp"
     timestamptz expiresAt
     timestamptz usedAt
   }
@@ -1013,7 +1010,7 @@ export const ERDS = [
   }
   OutboxMessage {
     uuid id PK
-    enum channel "email, sms, whatsapp, in_app, push"
+    enum channel "email, whatsapp, in_app, push"
     string template
     string recipient
     jsonb data
@@ -1504,16 +1501,16 @@ export const SEQUENCES = [
   participant API as API (customers)
   participant DB as PostgreSQL
   participant N as notifications
-  participant EM as Email or SMS
-  C->>W: Enter email or phone
+  participant EM as Email provider
+  C->>W: Enter email
   W->>API: POST /api/v1/client/auth/link or /api/v1/client/auth/otp
   API->>API: Rate limit per address and per IP
-  API->>DB: Find the customer by email or phone
+  API->>DB: Find the customer by email
   Note over API,DB: Same reply whether or not the account exists
   API->>DB: INSERT LoginToken (hash only, expires in 15 minutes)
   API->>N: send sign_in_link or sign_in_otp
   N->>EM: Link or 6-digit code
-  EM-->>C: Email or SMS
+  EM-->>C: Email
   C->>W: Open the link or type the code
   W->>API: POST /api/v1/client/auth/verify
   API->>DB: Check hash, not expired, not used

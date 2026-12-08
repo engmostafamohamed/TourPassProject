@@ -1,0 +1,30 @@
+{
+  "name": "@tourpass/dashboards",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:client": "vite --mode client --config ../../packages/config/vite/dashboards.ts",
+    "dev:agent": "vite --mode agent --config ../../packages/config/vite/dashboards.ts",
+    "dev:admin": "vite --mode admin --config ../../packages/config/vite/dashboards.ts",
+    "build": "tsc -p tsconfig.json --noEmit && vite build --mode client --config ../../packages/config/vite/dashboards.ts && vite build --mode agent --config ../../packages/config/vite/dashboards.ts && vite build --mode admin --config ../../packages/config/vite/dashboards.ts",
+    "preview:client": "vite preview --mode client --config ../../packages/config/vite/dashboards.ts",
+    "preview:agent": "vite preview --mode agent --config ../../packages/config/vite/dashboards.ts",
+    "preview:admin": "vite preview --mode admin --config ../../packages/config/vite/dashboards.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@tourpass/shared": "workspace:*",
+    "@tourpass/ui": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tourpass/config": "workspace:*",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1"
+  }
+}

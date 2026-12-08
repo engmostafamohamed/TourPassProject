@@ -5,21 +5,24 @@
   "type": "module",
   "exports": {
     "./eslint/base": "./eslint/base.mjs",
-    "./eslint/react": "./eslint/react.mjs",
-    "./eslint/next": "./eslint/next.mjs",
     "./tsconfig/base.json": "./tsconfig/base.json",
     "./tsconfig/vite.json": "./tsconfig/vite.json",
     "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",
     "./prettier": "./prettier/index.mjs",
-    "./eslint/boundaries": "./eslint/boundaries.mjs"
+    "./eslint/boundaries": "./eslint/boundaries.mjs",
+    "./eslint/frontend": "./eslint/frontend.mjs",
+    "./vite/dashboards": "./vite/dashboards.ts"
   },
   "dependencies": {
     "@eslint/js": "^9.39.1",
+    "@types/node": "^22.19.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^16.5.0",
-    "typescript-eslint": "^8.46.4"
+    "typescript-eslint": "^8.46.4",
+    "vite": "^8.4.1"
   }
 }
