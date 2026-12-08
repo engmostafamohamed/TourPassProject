@@ -1,0 +1,426 @@
+/**
+ * Loads the prototype's data into an empty database.
+ *
+ *   pnpm db:seed
+ *
+ * It reads seed/seed-catalog.json and seed/seed-db.json from the repository root, the same two
+ * files the prototype runs on, and writes them through Prisma so every constraint the schema
+ * declares is checked on the way in.
+ *
+ * It clears the tables it fills first, so running it twice leaves the same database.
+ * It is development and test data: `CLAUDE.md` forbids real personal data on staging.
+ *
+ * A standalone script, not part of the API: it is ES modules where the Nest app is CommonJS,
+ * so it has its own tsconfig beside it and is excluded from the app's build.
+ *
+ * The prototype's words are translated in mapping.ts, and every fold is written down there.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { PrismaPg } from '@prisma/adapter-pg';
+
+import { PrismaClient } from '../generated/prisma/client.ts';
+import {
+  addonKind,
+  addonUnit,
+  bookingChannel,
+  bookingPaymentStatus,
+  bookingStatus,
+  customerStatus,
+  guideStatus,
+  paymentMethod,
+  paymentStatus,
+  toDate,
+  toInstant,
+  toMinor,
+  translated,
+  voucherKind,
+  voucherScope,
+} from './mapping.mts';
+import type { Catalog, Db, ProtoProgramme } from './prototype.mts';
+
+// Node does not load .env on its own, and neither does Prisma 7. Same two files, same order
+// and same reason as prisma.config.ts: in Docker and in CI the variables are already set.
+for (const file of ['../../.env', '.env']) if (existsSync(file)) process.loadEnvFile(file);
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SEED_DIR = join(HERE, '..', '..', '..', '..', '..', 'seed');
+
+const read = <T,>(file: string): T => JSON.parse(readFileSync(join(SEED_DIR, file), 'utf8')) as T;
+
+const catalog = read<Catalog>('seed-catalog.json');
+const db = read<Db>('seed-db.json');
+
+/** Prisma 7 talks to the database through a driver adapter; there is no engine to fall back on. */
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error('DATABASE_URL is not set. Copy backend/.env.example to backend/.env.');
+
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+
+/** USD is the only currency enabled at launch (D26); the prototype priced in it too. */
+const CURRENCY = 'USD';
+
+/** The prototype stores no usable password; a seeded account signs in through the reset flow. */
+const NO_PASSWORD = 'seeded-no-password';
+
+async function clear(): Promise<void> {
+  // Children first, so no foreign key is ever left pointing at nothing.
+  await prisma.$transaction([
+    prisma.review.deleteMany(),
+    prisma.payment.deleteMany(),
+    prisma.bookingAddon.deleteMany(),
+    prisma.bookingTraveller.deleteMany(),
+    prisma.booking.deleteMany(),
+    prisma.customer.deleteMany(),
+    prisma.voucher.deleteMany(),
+    prisma.deal.deleteMany(),
+    prisma.programmeAddon.deleteMany(),
+    prisma.addon.deleteMany(),
+    prisma.programmeDay.deleteMany(),
+    prisma.programmeCity.deleteMany(),
+    prisma.programme.deleteMany(),
+    prisma.guide.deleteMany(),
+    prisma.place.deleteMany(),
+    prisma.city.deleteMany(),
+    prisma.programmeType.deleteMany(),
+    prisma.staff.deleteMany(),
+    prisma.role.deleteMany(),
+  ]);
+}
+
+async function main(): Promise<void> {
+  console.log('Seeding from', SEED_DIR);
+  await clear();
+
+  // ---- catalogue -------------------------------------------------------------
+  const typeIds = new Map<string, string>();
+  for (const type of catalog.types) {
+    const row = await prisma.programmeType.create({
+      data: { code: type.id, name: translated(type.en?.label, type.ar?.label) },
+    });
+    typeIds.set(type.id, row.id);
+  }
+
+  const cityIds = new Map<string, string>();
+  for (const city of catalog.cities) {
+    const row = await prisma.city.create({
+      data: { slug: city.id, name: translated(city.en?.name, city.ar?.name) },
+    });
+    cityIds.set(city.id, row.id);
+  }
+
+  for (const place of catalog.places) {
+    const cityId = cityIds.get(place.city);
+    if (!cityId) continue;
+    await prisma.place.create({
+      data: { cityId, slug: place.id, name: translated(place.en?.name, place.ar?.name) },
+    });
+  }
+
+  const guideIds: string[] = [];
+  for (const guide of db.guides ?? []) {
+    const row = await prisma.guide.create({
+      data: {
+        name: guide.name,
+        languages: guide.langs ?? [],
+        baseCityId: cityIds.get(guide.base ?? '') ?? null,
+        rating: guide.rating === undefined ? null : String(guide.rating),
+        status: guideStatus(guide.status),
+      },
+    });
+    guideIds.push(row.id);
+  }
+
+  /**
+   * One programme table, as the Done-when asks: the catalogue holds the content, `meta` holds
+   * the overrides an operator made, and `extra` holds programmes added after the catalogue
+   * shipped. The override is applied on top, so a later edit wins over the shipped entry.
+   */
+  const programmeSource: ProtoProgramme[] = [...catalog.programs, ...(db.extra ?? [])];
+  const programmeIds = new Map<string, string>();
+
+  for (const [index, source] of programmeSource.entries()) {
+    const programme = { ...source, ...(db.meta?.[source.id] ?? {}) };
+    const en = programme.en ?? {};
+    const ar = programme.ar ?? {};
+
+    const days = Number(/\d+/.exec(en.dur ?? '')?.[0] ?? 1);
+    const typeId = typeIds.get(programme.type);
+    if (!typeId) throw new Error(`Programme ${source.id} has an unknown type "${programme.type}"`);
+
+    const row = await prisma.programme.create({
+      data: {
+        slug: source.id,
+        typeId,
+        defaultGuideId: guideIds[index % Math.max(guideIds.length, 1)] ?? null,
+        status: 'published',
+        title: translated(en.title, ar.title),
+        blurb: translated(en.blurb, ar.blurb),
+        highlights: en.highlights ?? [],
+        includes: en.includes ?? [],
+        days,
+        nights: Math.max(days - 1, 0),
+        basePriceMinor: toMinor(programme.price),
+        currency: CURRENCY,
+        featured: Boolean(programme.featured),
+      },
+    });
+    programmeIds.set(source.id, row.id);
+
+    const cities = programme.cities ?? [];
+    const share = cities.length > 0 ? Math.floor(100 / cities.length) : 0;
+    for (const [position, citySlug] of cities.entries()) {
+      const cityId = cityIds.get(citySlug);
+      if (!cityId) continue;
+      await prisma.programmeCity.create({
+        data: {
+          programmeId: row.id,
+          cityId,
+          position,
+          // The remainder goes to the first city, so the shares always total 100.
+          timeSharePct: position === 0 ? 100 - share * (cities.length - 1) : share,
+        },
+      });
+    }
+
+    const plan = en.plan ?? [];
+    const planAr = ar.plan ?? [];
+    for (const [dayIndex, day] of plan.entries()) {
+      await prisma.programmeDay.create({
+        data: {
+          programmeId: row.id,
+          dayNo: dayIndex + 1,
+          title: translated(day.t, planAr[dayIndex]?.t),
+          body: translated(day.b, planAr[dayIndex]?.b),
+        },
+      });
+    }
+  }
+
+  // ---- add-ons ---------------------------------------------------------------
+  for (const addon of db.addons) {
+    const row = await prisma.addon.create({
+      data: {
+        code: addon.id,
+        kind: addonKind(addon.kind),
+        groupName: addon.group ?? null,
+        name: translated(addon.en, addon.ar),
+        description: translated(addon.dEn, addon.dAr),
+        unit: addonUnit(addon.unit),
+        priceMinor: toMinor(addon.price),
+        costMinor: toMinor(addon.cost),
+        allCities: Boolean(addon.all),
+        active: addon.active !== false,
+      },
+    });
+
+    for (const slug of addon.progs ?? []) {
+      const programmeId = programmeIds.get(slug);
+      if (programmeId) {
+        await prisma.programmeAddon.create({ data: { programmeId, addonId: row.id } });
+      }
+    }
+  }
+
+  // ---- staff -----------------------------------------------------------------
+  const roleIds = new Map<string, string>();
+  for (const role of db.roles) {
+    const row = await prisma.role.create({
+      data: {
+        code: role.id,
+        name: translated(role.id, role.id),
+        canExport: Boolean(role.export),
+        canSeeContacts: Boolean(role.contacts),
+        system: Boolean(role.lock),
+      },
+    });
+    roleIds.set(role.id, row.id);
+  }
+
+  for (const member of db.staff) {
+    const roleId = roleIds.get(member.role);
+    if (!roleId) throw new Error(`Staff ${member.email} has an unknown role "${member.role}"`);
+    await prisma.staff.create({
+      data: {
+        email: member.email,
+        name: member.name,
+        passwordHash: NO_PASSWORD,
+        roleId,
+        status: member.status === 'off' ? 'disabled' : 'active',
+        lastLoginAt: toInstant(member.lastAt),
+      },
+    });
+  }
+
+  // ---- customers --------------------------------------------------------------
+  const customerIds = new Map<string, string>();
+  for (const customer of db.customers) {
+    const row = await prisma.customer.create({
+      data: {
+        email: customer.email,
+        phone: customer.phone ?? null,
+        firstName: customer.first ?? customer.name ?? '',
+        lastName: customer.last ?? '',
+        locale: customer.lang ?? 'en',
+        status: customerStatus(customer.status ?? 'active'),
+        lastSeenAt: toInstant(customer.lastSeen),
+        createdAt: toInstant(customer.joined) ?? new Date(),
+      },
+    });
+    customerIds.set(customer.id, row.id);
+  }
+
+  // ---- bookings ----------------------------------------------------------------
+  const bookingIds = new Map<string, string>();
+  for (const booking of db.bookings) {
+    const customerId = customerIds.get(booking.customer);
+    const programmeId = programmeIds.get(booking.program);
+    if (!customerId || !programmeId) {
+      throw new Error(`Booking ${booking.ref} points at a customer or programme that is not here`);
+    }
+
+    const totalMinor = toMinor(booking.totalUsd);
+    const row = await prisma.booking.create({
+      data: {
+        ref: booking.ref,
+        customerId,
+        programmeId,
+        startDate: toDate(booking.start) ?? new Date(),
+        endDate: toDate(booking.end) ?? new Date(),
+        adults: booking.pax ?? 1,
+        status: bookingStatus(booking.status, Boolean(booking.held)),
+        paymentStatus: bookingPaymentStatus(booking.pay),
+        totalMinor,
+        paidMinor: toMinor(booking.paidUsd),
+        currency: CURRENCY,
+        // What the price was when the traveller agreed to it, and the rules that applied.
+        priceSnapshot: { totalMinor, currency: CURRENCY, dealOffPct: booking.dealOff ?? 0 },
+        policySnapshot: { source: 'prototype', seeded: true },
+        channel: bookingChannel(booking.source),
+        heldUntil: booking.held === true ? toInstant(booking.heldAt) : null,
+        createdAt: toInstant(booking.created) ?? new Date(),
+      },
+    });
+    bookingIds.set(booking.ref, row.id);
+
+    for (const traveller of booking.travellers ?? []) {
+      await prisma.bookingTraveller.create({
+        data: {
+          bookingId: row.id,
+          fullName: traveller.name ?? 'Traveller',
+          // The prototype records no age; every named traveller on it is an adult.
+          ageGroup: 'adult',
+        },
+      });
+    }
+  }
+
+  // ---- what hangs off a booking --------------------------------------------------
+  for (const review of db.reviews ?? []) {
+    const bookingId = bookingIds.get(review.booking);
+    const programmeId = programmeIds.get(review.program);
+    const customerId = customerIds.get(review.customer);
+    if (!bookingId || !programmeId || !customerId) continue;
+    await prisma.review.create({
+      data: {
+        bookingId,
+        programmeId,
+        customerId,
+        rating: review.rating ?? 5,
+        body: review.text ?? null,
+        reply: review.reply ?? null,
+        hidden: Boolean(review.hidden),
+        featured: Boolean(review.featured),
+        likes: review.likes ?? 0,
+        createdAt: toInstant(review.at) ?? new Date(),
+      },
+    });
+  }
+
+  for (const tx of db.txs ?? []) {
+    const bookingId = bookingIds.get(tx.booking ?? '');
+    const customerId = customerIds.get(tx.customer ?? '');
+    // A wallet top-up belongs to no booking, and a Payment row requires one.
+    if (!bookingId || !customerId || tx.kind === 'topup') continue;
+    await prisma.payment.create({
+      data: {
+        bookingId,
+        customerId,
+        kind: tx.kind === 'refund' ? 'refund' : 'full',
+        method: paymentMethod(tx.method),
+        status: paymentStatus(tx.status),
+        amountMinor: toMinor(tx.usd),
+        currency: CURRENCY,
+        createdAt: toInstant(tx.at) ?? new Date(),
+      },
+    });
+  }
+
+  // ---- promotions ------------------------------------------------------------------
+  for (const deal of db.deals ?? []) {
+    const programmeId = programmeIds.get(deal.id);
+    if (!programmeId) continue;
+    await prisma.deal.create({
+      data: {
+        programmeId,
+        offPct: String(deal.off ?? 0),
+        rolling: Boolean(deal.rolling),
+        seatLimit: deal.seats ?? null,
+        seatsSold: deal.sold ?? 0,
+        active: deal.active !== false,
+        endsAt: toInstant(deal.endsAt),
+      },
+    });
+  }
+
+  for (const voucher of db.vouchers ?? []) {
+    const kind = voucherKind(voucher.kind);
+    await prisma.voucher.create({
+      data: {
+        code: voucher.code,
+        kind,
+        scope: voucherScope(voucher.scope),
+        // A percentage stays a percentage; an amount off becomes minor units like all money.
+        value: kind === 'percent' ? (voucher.value ?? 0) : toMinor(voucher.value),
+        usageLimit: voucher.limit ?? null,
+        usedCount: voucher.used ?? 0,
+        active: voucher.active !== false,
+        // The prototype keeps an expiry instant; the schema keeps the day it stops working.
+        expiresOn: toDate(toInstant(voucher.expires)?.toISOString().slice(0, 10)),
+      },
+    });
+  }
+
+  // ---- the counts the Done-when asks for ---------------------------------------------
+  const counts = {
+    programmes: await prisma.programme.count(),
+    bookings: await prisma.booking.count(),
+    customers: await prisma.customer.count(),
+    addons: await prisma.addon.count(),
+  };
+  const expected = { programmes: 12, bookings: 73, customers: 25, addons: 116 };
+
+  console.table(counts);
+  const wrong = Object.entries(expected).filter(
+    ([name, want]) => counts[name as keyof typeof counts] !== want,
+  );
+  if (wrong.length > 0) {
+    throw new Error(
+      `The prototype's counts are not met: ${wrong
+        .map(([name, want]) => `${name} ${counts[name as keyof typeof counts]} of ${want}`)
+        .join(', ')}`,
+    );
+  }
+  console.log('Seeded. Every count matches the prototype.');
+}
+
+try {
+  await main();
+} catch (error: unknown) {
+  console.error(error);
+  process.exitCode = 1;
+} finally {
+  await prisma.$disconnect();
+}
