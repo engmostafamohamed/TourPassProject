@@ -25,6 +25,22 @@ jobs:
       run:
         working-directory: backend
 
+    # An empty database for the migration step below. The password is only ever
+    # known to this throwaway container.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: tourpass
+          POSTGRES_PASSWORD: tourpass
+          POSTGRES_DB: tourpass
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U tourpass -d tourpass"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@v4
 
@@ -46,3 +62,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm format:check
+
+      # Every migration applied to an empty database, the way a deploy applies
+      # them (INFRASTRUCTURE.md §4.5, D16). A migration that cannot run from
+      # zero fails here instead of on the staging server.
+      - name: Migrations apply to an empty database
+        run: pnpm db:deploy
+        env:
+          DATABASE_URL: postgresql://tourpass:tourpass@localhost:5432/tourpass

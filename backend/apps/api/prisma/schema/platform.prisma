@@ -1,0 +1,20 @@
+// Platform: the one table the technical layer owns.
+//
+// A request that carries an idempotency key is run once; a repeat returns the
+// stored response instead of booking or charging twice. An expiry job deletes
+// rows past expiresAt.
+
+model IdempotencyKey {
+  idemKey     String   @id @map("idem_key")
+  /// Which operation the key belongs to, so two features cannot collide.
+  scope       String
+  /// A hash of the request body: the same key with a different body is an error.
+  requestHash String   @map("request_hash")
+  response    Json?
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}

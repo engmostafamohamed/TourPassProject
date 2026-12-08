@@ -69,6 +69,9 @@ services:
       # config file means `docker compose up --build` again, which is the honest cost.
       - ../../backend/apps/api/src:/app/apps/api/src
       - ../../backend/packages/shared/src:/app/packages/shared/src
+      # The Prisma client is generated, not written. Each container keeps its own
+      # copy, so the API and the worker never generate into the same host folder.
+      - /app/apps/api/src/generated
 
   worker:
     build:
@@ -84,6 +87,7 @@ services:
     volumes:
       - ../../backend/apps/api/src:/app/apps/api/src
       - ../../backend/packages/shared/src:/app/packages/shared/src
+      - /app/apps/api/src/generated
 
   # ---- frontend -------------------------------------------------------------
   website:

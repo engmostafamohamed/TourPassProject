@@ -1,0 +1,39 @@
+// Pricing: the rules that turn a programme's base price into a quote.
+//
+// The rules themselves are ported from `progx` in design/tp-store.js and must
+// reproduce test/golden/prototype-quotes.json exactly (D17). This file only
+// stores them.
+
+enum PricingRuleKind {
+  season
+  group_tier
+  child
+  single_room
+  vehicle
+
+  @@map("pricing_rule_kind")
+}
+
+model PricingRule {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  programmeId     String          @map("programme_id") @db.Uuid
+  kind            PricingRuleKind
+  fromDate        DateTime?       @map("from_date") @db.Date
+  toDate          DateTime?       @map("to_date") @db.Date
+  /// Group tier: the rule applies from this many travellers up.
+  minPax          Int?            @map("min_pax")
+  childAgeFrom    Int?            @map("child_age_from")
+  childAgeTo      Int?            @map("child_age_to")
+  /// Plus for a season, minus for a group tier, share of the adult price for a child.
+  pct             Decimal?        @db.Decimal(6, 3)
+  /// A single-room supplement or a vehicle price, in minor units.
+  amountMinor     Int?            @map("amount_minor")
+  vehicleCapacity Int?            @map("vehicle_capacity")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  programme Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+
+  @@index([programmeId, kind])
+  @@map("pricing_rules")
+}

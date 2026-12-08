@@ -1,0 +1,48 @@
+// Reporting: the two tables a profit figure needs that no other module owns —
+// what the company spent, and the exchange rate on a given day.
+//
+// USD is the only currency enabled at launch (D26), but a rate per day is kept
+// from the start so adding a currency stays a settings change.
+
+enum ExpenseCategory {
+  office
+  salaries
+  marketing
+  other
+
+  @@map("expense_category")
+}
+
+enum ExpensePeriod {
+  once
+  monthly
+
+  @@map("expense_period")
+}
+
+model Expense {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  category    ExpenseCategory
+  amountMinor Int             @map("amount_minor")
+  currency    String          @db.Char(3)
+  period      ExpensePeriod   @default(once)
+  note        String?         @db.Text
+  spentOn     DateTime        @map("spent_on") @db.Date
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([spentOn])
+  @@map("expenses")
+}
+
+model ExchangeRate {
+  baseCurrency  String   @map("base_currency") @db.Char(3)
+  quoteCurrency String   @map("quote_currency") @db.Char(3)
+  validOn       DateTime @map("valid_on") @db.Date
+  rate          Decimal  @db.Decimal(18, 8)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([baseCurrency, quoteCurrency, validOn])
+  @@map("exchange_rates")
+}

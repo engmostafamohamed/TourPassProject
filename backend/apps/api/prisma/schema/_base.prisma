@@ -1,0 +1,17 @@
+// Generator and datasource for every module schema in this folder.
+//
+// Naming (INFRASTRUCTURE.md §6.5): models are PascalCase singular and map to
+// snake_case plural tables; fields are camelCase and map to snake_case columns.
+// Money is an integer in minor units beside its currency, translated text is
+// jsonb shaped { en, ar }, times are timestamptz in UTC and trip dates are date.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../../src/generated/prisma"
+  moduleFormat = "cjs"
+  runtime      = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}

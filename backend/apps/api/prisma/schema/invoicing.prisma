@@ -1,0 +1,56 @@
+// Invoicing: the document the traveller receives. A refund gets a credit note,
+// which is an Invoice of kind `credit_note` pointing at the one it corrects.
+
+enum InvoiceKind {
+  invoice
+  credit_note
+
+  @@map("invoice_kind")
+}
+
+model Invoice {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  number        String      @unique
+  bookingId     String      @map("booking_id") @db.Uuid
+  customerId    String      @map("customer_id") @db.Uuid
+  kind          InvoiceKind @default(invoice)
+  /// The invoice this credit note corrects.
+  creditForId   String?     @map("credit_for_id") @db.Uuid
+  subtotalMinor Int         @map("subtotal_minor")
+  vatMinor      Int         @default(0) @map("vat_minor")
+  totalMinor    Int         @map("total_minor")
+  currency      String      @db.Char(3)
+  issuedOn      DateTime    @map("issued_on") @db.Date
+  pdfId         String?     @map("pdf_id") @db.Uuid
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking    Booking       @relation(fields: [bookingId], references: [id])
+  customer   Customer      @relation(fields: [customerId], references: [id])
+  creditFor  Invoice?      @relation("InvoiceCreditNote", fields: [creditForId], references: [id])
+  creditedBy Invoice[]     @relation("InvoiceCreditNote")
+  pdf        MediaAsset?   @relation(fields: [pdfId], references: [id])
+  lines      InvoiceLine[]
+
+  @@index([bookingId])
+  @@index([customerId])
+  @@index([creditForId])
+  @@index([pdfId])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  invoiceId   String   @map("invoice_id") @db.Uuid
+  description Json
+  qty         Int      @default(1)
+  unitMinor   Int      @map("unit_minor")
+  totalMinor  Int      @map("total_minor")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_lines")
+}

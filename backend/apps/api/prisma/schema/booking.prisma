@@ -1,0 +1,197 @@
+// Booking: the order itself — who travels, on what, for how much.
+//
+// A booking keeps a snapshot of the price and of the cancellation policy, so a
+// later change to the programme never changes what the traveller agreed to.
+// The total is calculated by the API; the prototype's habit of trusting the
+// browser is not ported.
+
+enum BookingStatus {
+  held
+  pending_payment
+  confirmed
+  completed
+  cancelled
+
+  @@map("booking_status")
+}
+
+enum BookingPaymentStatus {
+  awaiting
+  deposit_paid
+  paid
+  refunded
+
+  @@map("booking_payment_status")
+}
+
+enum BookingChannel {
+  website
+  app
+  admin
+  agent
+  ai
+
+  @@map("booking_channel")
+}
+
+enum TravellerAgeGroup {
+  adult
+  child
+  infant
+
+  @@map("traveller_age_group")
+}
+
+enum BookingAddonSource {
+  addon
+  route
+
+  @@map("booking_addon_source")
+}
+
+enum BalanceReminderKind {
+  soon
+  due
+
+  @@map("balance_reminder_kind")
+}
+
+enum BalanceReminderChannel {
+  email
+  whatsapp
+  in_app
+
+  @@map("balance_reminder_channel")
+}
+
+model Booking {
+  id             String               @id @default(uuid(7)) @db.Uuid
+  /// Human reference, e.g. TP-EG11-3201.
+  ref            String               @unique
+  customerId     String               @map("customer_id") @db.Uuid
+  programmeId    String               @map("programme_id") @db.Uuid
+  departureId    String?              @map("departure_id") @db.Uuid
+  /// The agent who referred it. Plain column until the agents module exists.
+  agentId        String?              @map("agent_id") @db.Uuid
+  startDate      DateTime             @map("start_date") @db.Date
+  endDate        DateTime             @map("end_date") @db.Date
+  adults         Int                  @default(1)
+  children       Int                  @default(0)
+  infants        Int                  @default(0)
+  singleRooms    Int                  @default(0) @map("single_rooms")
+  status         BookingStatus        @default(held)
+  paymentStatus  BookingPaymentStatus @default(awaiting) @map("payment_status")
+  totalMinor     Int                  @map("total_minor")
+  paidMinor      Int                  @default(0) @map("paid_minor")
+  currency       String               @db.Char(3)
+  balanceDueOn   DateTime?            @map("balance_due_on") @db.Date
+  /// list, deal, voucher, points, wallet — the quote as it was agreed.
+  priceSnapshot  Json                 @map("price_snapshot")
+  /// The cancellation terms at booking time.
+  policySnapshot Json                 @map("policy_snapshot")
+  /// Changes the traveller made in the trip builder.
+  customRoute    Json?                @map("custom_route")
+  channel        BookingChannel       @default(website)
+  utm            Json?
+  /// When an unpaid hold expires and the seats go back.
+  heldUntil      DateTime?            @map("held_until") @db.Timestamptz(3)
+  version        Int                  @default(1)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer    Customer            @relation(fields: [customerId], references: [id])
+  programme   Programme           @relation(fields: [programmeId], references: [id])
+  departure   Departure?          @relation(fields: [departureId], references: [id])
+  travellers  BookingTraveller[]
+  addons      BookingAddon[]
+  notes       BookingNote[]
+  reminders   BalanceReminder[]
+  review      Review?
+  payments    Payment[]
+  invoices    Invoice[]
+  redemptions VoucherRedemption[]
+
+  @@index([customerId])
+  @@index([programmeId, startDate])
+  @@index([departureId])
+  @@index([agentId])
+  @@index([status, startDate])
+  @@index([heldUntil])
+  @@map("bookings")
+}
+
+model BookingTraveller {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  bookingId   String            @map("booking_id") @db.Uuid
+  fullName    String            @map("full_name")
+  ageGroup    TravellerAgeGroup @map("age_group")
+  birthDate   DateTime?         @map("birth_date") @db.Date
+  nationality String?
+  documentId  String?           @map("document_id") @db.Uuid
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking  Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  document CustomerDocument? @relation(fields: [documentId], references: [id])
+
+  @@index([bookingId])
+  @@index([documentId])
+  @@map("booking_travellers")
+}
+
+model BookingAddon {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  bookingId      String             @map("booking_id") @db.Uuid
+  addonId        String             @map("addon_id") @db.Uuid
+  /// Set only for an add-on sold by the night, such as a hotel.
+  addonEventId   String?            @map("addon_event_id") @db.Uuid
+  qty            Int                @default(1)
+  unitPriceMinor Int                @map("unit_price_minor")
+  totalMinor     Int                @map("total_minor")
+  costMinor      Int                @default(0) @map("cost_minor")
+  source         BookingAddonSource @default(addon)
+  onDate         DateTime?          @map("on_date") @db.Date
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking    Booking     @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  addon      Addon       @relation(fields: [addonId], references: [id])
+  addonEvent AddonEvent? @relation(fields: [addonEventId], references: [id])
+
+  @@index([bookingId])
+  @@index([addonId])
+  @@index([addonEventId])
+  @@map("booking_addons")
+}
+
+model BookingNote {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  bookingId String   @map("booking_id") @db.Uuid
+  staffId   String   @map("staff_id") @db.Uuid
+  body      String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  staff   Staff   @relation(fields: [staffId], references: [id])
+
+  @@index([bookingId, createdAt])
+  @@index([staffId])
+  @@map("booking_notes")
+}
+
+model BalanceReminder {
+  id          String                 @id @default(uuid(7)) @db.Uuid
+  bookingId   String                 @map("booking_id") @db.Uuid
+  kind        BalanceReminderKind
+  channel     BalanceReminderChannel @default(email)
+  amountMinor Int                    @map("amount_minor")
+  sentAt      DateTime?              @map("sent_at") @db.Timestamptz(3)
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([bookingId, kind])
+  @@map("balance_reminders")
+}

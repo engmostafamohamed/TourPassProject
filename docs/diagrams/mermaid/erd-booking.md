@@ -35,7 +35,6 @@ erDiagram
     string firstName
     string lastName
     string country
-    bool resident "Egyptian resident pricing"
     string locale
     jsonb preferences "currency, interests"
     enum status "active, blocked"
@@ -46,7 +45,7 @@ erDiagram
   CustomerDocument {
     uuid id PK
     uuid customerId FK
-    enum kind "passport, national_id"
+    enum kind "passport"
     string numberEncrypted
     string nationality
     date expiresOn

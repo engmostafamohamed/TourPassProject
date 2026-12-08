@@ -1,0 +1,381 @@
+// Catalog: what TourPass sells — programmes, the cities and places they visit,
+// the add-ons that can be bought with them, and the guides who lead them.
+//
+// One Programme row replaces the prototype's catalog.programs, meta and extra.
+// Every publish stores a full copy of the programme in ProgrammeRevision.
+
+enum ProgrammeStatus {
+  draft
+  scheduled
+  published
+  archived
+
+  @@map("programme_status")
+}
+
+enum ProgrammeCategory {
+  economy
+  standard
+  luxury
+
+  @@map("programme_category")
+}
+
+enum DayLengthUnit {
+  minutes
+  hours
+
+  @@map("day_length_unit")
+}
+
+enum AddonKind {
+  ticket
+  activity
+  hotel
+  transfer
+  flight
+  meal
+  guide
+  vehicle
+
+  @@map("addon_kind")
+}
+
+enum AddonUnit {
+  per_person
+  per_group
+  per_night
+  per_day
+
+  @@map("addon_unit")
+}
+
+enum GuideStatus {
+  active
+  off
+
+  @@map("guide_status")
+}
+
+model Programme {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  slug           String            @unique
+  typeId         String            @map("type_id") @db.Uuid
+  defaultGuideId String?           @map("default_guide_id") @db.Uuid
+  status         ProgrammeStatus   @default(draft)
+  category       ProgrammeCategory @default(standard)
+  title          Json
+  blurb          Json?
+  highlights     Json              @default("[]")
+  includes       Json              @default("[]")
+  excludes       Json              @default("[]")
+  days           Int
+  nights         Int
+  basePriceMinor Int               @map("base_price_minor")
+  currency       String            @db.Char(3)
+  depositPct     Int               @default(20) @map("deposit_pct")
+  balanceDueDays Int               @default(2) @map("balance_due_days")
+  reminderDays   Int               @default(3) @map("reminder_days")
+  /// meeting, pickups, bring, faq, cancellation
+  policy         Json              @default("{}")
+  seo            Json              @default("{}")
+  featured       Boolean           @default(false)
+  publishAt      DateTime?         @map("publish_at") @db.Timestamptz(3)
+  /// Optimistic lock: a save with a stale version is refused.
+  version        Int               @default(1)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  type         ProgrammeType       @relation(fields: [typeId], references: [id])
+  defaultGuide Guide?              @relation(fields: [defaultGuideId], references: [id])
+  cities       ProgrammeCity[]
+  itinerary    ProgrammeDay[]
+  revisions    ProgrammeRevision[]
+  media        ProgrammeMedia[]
+  addons       ProgrammeAddon[]
+  route        Route?
+  schedule     Schedule?
+  blackouts    BlackoutPeriod[]
+  departures   Departure[]
+  pricingRules PricingRule[]
+  deals        Deal[]
+  bookings     Booking[]
+  reviews      Review[]
+
+  @@index([status, featured])
+  @@index([typeId])
+  @@index([defaultGuideId])
+  @@map("programmes")
+}
+
+model ProgrammeType {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// classic, route, day
+  code      String   @unique
+  name      Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  programmes Programme[]
+
+  @@map("programme_types")
+}
+
+model City {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  slug      String   @unique
+  name      Json
+  lat       Decimal? @db.Decimal(9, 6)
+  lng       Decimal? @db.Decimal(9, 6)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  places     Place[]
+  programmes ProgrammeCity[]
+  addons     AddonCity[]
+  routeStops RouteStop[]
+  guides     Guide[]
+
+  @@map("cities")
+}
+
+model ProgrammeCity {
+  programmeId  String   @map("programme_id") @db.Uuid
+  cityId       String   @map("city_id") @db.Uuid
+  position     Int
+  timeSharePct Int      @map("time_share_pct")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  programme Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  city      City      @relation(fields: [cityId], references: [id])
+
+  @@id([programmeId, cityId])
+  @@index([cityId])
+  @@map("programme_cities")
+}
+
+model Place {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  cityId       String   @map("city_id") @db.Uuid
+  slug         String   @unique
+  name         Json
+  /// kicker, body, tip
+  body         Json     @default("{}")
+  openingHours String?  @map("opening_hours")
+  lat          Decimal? @db.Decimal(9, 6)
+  lng          Decimal? @db.Decimal(9, 6)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  city City           @relation(fields: [cityId], references: [id])
+  days ProgrammeDay[]
+
+  @@index([cityId])
+  @@map("places")
+}
+
+model ProgrammeDay {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  programmeId String         @map("programme_id") @db.Uuid
+  dayNo       Int            @map("day_no")
+  title       Json
+  body        Json?
+  placeId     String?        @map("place_id") @db.Uuid
+  startTime   String?        @map("start_time")
+  length      Int?
+  lengthUnit  DayLengthUnit? @map("length_unit")
+  whyWorthIt  Json?          @map("why_worth_it")
+  thingsToDo  Json?          @map("things_to_do")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  programme Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  place     Place?    @relation(fields: [placeId], references: [id])
+
+  @@unique([programmeId, dayNo])
+  @@index([placeId])
+  @@map("programme_days")
+}
+
+model ProgrammeRevision {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  programmeId String   @map("programme_id") @db.Uuid
+  version     Int
+  /// The full programme as it was published.
+  snapshot    Json
+  staffId     String   @map("staff_id") @db.Uuid
+  reason      String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  programme Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  staff     Staff     @relation(fields: [staffId], references: [id])
+
+  @@unique([programmeId, version])
+  @@index([staffId])
+  @@map("programme_revisions")
+}
+
+model ProgrammeMedia {
+  programmeId String   @map("programme_id") @db.Uuid
+  mediaId     String   @map("media_id") @db.Uuid
+  position    Int
+  caption     Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  programme Programme  @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  media     MediaAsset @relation(fields: [mediaId], references: [id])
+
+  @@id([programmeId, mediaId])
+  @@index([mediaId])
+  @@map("programme_media")
+}
+
+model Addon {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  code        String    @unique
+  kind        AddonKind
+  groupName   String?   @map("group_name")
+  name        Json
+  description Json?
+  unit        AddonUnit
+  priceMinor  Int       @map("price_minor")
+  costMinor   Int       @default(0) @map("cost_minor")
+  stars       Int?
+  /// True means the add-on is sold in every city, so AddonCity stays empty.
+  allCities   Boolean   @default(false) @map("all_cities")
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  cities        AddonCity[]
+  events        AddonEvent[]
+  programmes    ProgrammeAddon[]
+  routeItems    RouteStopItem[]
+  bookingAddons BookingAddon[]
+
+  @@index([kind, active])
+  @@map("addons")
+}
+
+model AddonCity {
+  addonId   String   @map("addon_id") @db.Uuid
+  cityId    String   @map("city_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  addon Addon @relation(fields: [addonId], references: [id], onDelete: Cascade)
+  city  City  @relation(fields: [cityId], references: [id])
+
+  @@id([addonId, cityId])
+  @@index([cityId])
+  @@map("addon_cities")
+}
+
+model AddonEvent {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  addonId   String   @map("addon_id") @db.Uuid
+  eventDate DateTime @map("event_date") @db.Date
+  seats     Int
+  /// Changed only inside the booking transaction, like Departure.seatsSold.
+  seatsSold Int      @default(0) @map("seats_sold")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  addon         Addon          @relation(fields: [addonId], references: [id], onDelete: Cascade)
+  bookingAddons BookingAddon[]
+
+  @@unique([addonId, eventDate])
+  @@map("addon_events")
+}
+
+model ProgrammeAddon {
+  programmeId       String   @map("programme_id") @db.Uuid
+  addonId           String   @map("addon_id") @db.Uuid
+  selectedByDefault Boolean  @default(false) @map("selected_by_default")
+  /// Locked means the traveller cannot remove it.
+  locked            Boolean  @default(false)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  programme Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  addon     Addon     @relation(fields: [addonId], references: [id])
+
+  @@id([programmeId, addonId])
+  @@index([addonId])
+  @@map("programme_addons")
+}
+
+model Route {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  programmeId String   @unique @map("programme_id") @db.Uuid
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  programme Programme   @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  stops     RouteStop[]
+
+  @@map("routes")
+}
+
+model RouteStop {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  routeId   String   @map("route_id") @db.Uuid
+  cityId    String   @map("city_id") @db.Uuid
+  position  Int
+  days      Int
+  nights    Int
+  text      Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  route Route           @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  city  City            @relation(fields: [cityId], references: [id])
+  items RouteStopItem[]
+
+  @@unique([routeId, position])
+  @@index([cityId])
+  @@map("route_stops")
+}
+
+model RouteStopItem {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  routeStopId String   @map("route_stop_id") @db.Uuid
+  addonId     String   @map("addon_id") @db.Uuid
+  /// False means the traveller may add it; true means it is part of the price.
+  included    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  routeStop RouteStop @relation(fields: [routeStopId], references: [id], onDelete: Cascade)
+  addon     Addon     @relation(fields: [addonId], references: [id])
+
+  @@unique([routeStopId, addonId])
+  @@index([addonId])
+  @@map("route_stop_items")
+}
+
+model Guide {
+  id                 String      @id @default(uuid(7)) @db.Uuid
+  name               String
+  languages          Json        @default("[]")
+  baseCityId         String?     @map("base_city_id") @db.Uuid
+  rating             Decimal?    @db.Decimal(3, 2)
+  status             GuideStatus @default(active)
+  /// Which weekdays the guide works, as the prototype stores them.
+  weeklyAvailability Json        @default("{}") @map("weekly_availability")
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  baseCity   City?       @relation(fields: [baseCityId], references: [id])
+  programmes Programme[]
+  departures Departure[]
+
+  @@index([baseCityId])
+  @@map("guides")
+}

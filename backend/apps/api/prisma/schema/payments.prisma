@@ -1,0 +1,102 @@
+// Payments: money in and money back, through Paymob (D28).
+//
+// Every webhook is stored in PaymentEvent before it runs, and providerEventId
+// is unique, so a repeated event is ignored instead of paying twice. A refund
+// is a Payment of kind `refund` with a credit note beside it.
+
+enum PaymentKind {
+  deposit
+  balance
+  full
+  refund
+
+  @@map("payment_kind")
+}
+
+enum PaymentMethod {
+  card
+  mobile_wallet
+  kiosk
+  bank_transfer
+  cash
+
+  @@map("payment_method")
+}
+
+enum PaymentStatus {
+  pending
+  succeeded
+  failed
+  refunded
+  expired
+
+  @@map("payment_status")
+}
+
+model Payment {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  bookingId      String        @map("booking_id") @db.Uuid
+  customerId     String        @map("customer_id") @db.Uuid
+  kind           PaymentKind
+  method         PaymentMethod
+  status         PaymentStatus @default(pending)
+  amountMinor    Int           @map("amount_minor")
+  currency       String        @db.Char(3)
+  /// The rate used at the time, kept so a report never recalculates history.
+  fxRateToUsd    Decimal?      @map("fx_rate_to_usd") @db.Decimal(18, 8)
+  provider       String        @default("paymob")
+  providerRef    String?       @unique @map("provider_ref")
+  idempotencyKey String?       @unique @map("idempotency_key")
+  /// Set only for a payment a staff member recorded by hand.
+  recordedBy     String?       @map("recorded_by") @db.Uuid
+  /// When a kiosk code stops being payable.
+  expiresAt      DateTime?     @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking         Booking        @relation(fields: [bookingId], references: [id])
+  customer        Customer       @relation(fields: [customerId], references: [id])
+  recordedByStaff Staff?         @relation(fields: [recordedBy], references: [id])
+  events          PaymentEvent[]
+
+  @@index([bookingId])
+  @@index([customerId])
+  @@index([status, createdAt])
+  @@index([recordedBy])
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  paymentId       String    @map("payment_id") @db.Uuid
+  /// Unique, so a webhook Paymob sends twice is only acted on once.
+  providerEventId String    @unique @map("provider_event_id")
+  signatureValid  Boolean   @default(false) @map("signature_valid")
+  payload         Json
+  receivedAt      DateTime  @default(now()) @map("received_at") @db.Timestamptz(3)
+  processedAt     DateTime? @map("processed_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@map("payment_events")
+}
+
+model SavedCard {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  customerId    String   @map("customer_id") @db.Uuid
+  /// Paymob's token. The card number itself never reaches us.
+  providerToken String   @map("provider_token")
+  brand         String?
+  last4         String?
+  expiry        String?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("saved_cards")
+}

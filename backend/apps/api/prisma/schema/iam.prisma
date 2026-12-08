@@ -1,0 +1,113 @@
+// Identity and access: who works here and what they are allowed to do.
+//
+// The prototype's nine roles with section levels become roles made of
+// permissions, and the API checks every one of them. The prototype's static
+// staff logins are not ported.
+
+enum StaffStatus {
+  active
+  locked
+  disabled
+
+  @@map("staff_status")
+}
+
+enum PermissionLevel {
+  view
+  edit
+  full
+
+  @@map("permission_level")
+}
+
+model Staff {
+  id                  String      @id @default(uuid(7)) @db.Uuid
+  email               String      @unique
+  name                String
+  /// argon2id. There is no default password anywhere.
+  passwordHash        String      @map("password_hash")
+  roleId              String      @map("role_id") @db.Uuid
+  twoFactorOn         Boolean     @default(false) @map("two_factor_on")
+  totpSecretEncrypted String?     @map("totp_secret_encrypted")
+  failedSignIns       Int         @default(0) @map("failed_sign_ins")
+  status              StaffStatus @default(active)
+  lastLoginAt         DateTime?   @map("last_login_at") @db.Timestamptz(3)
+  createdAt           DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  role               Role                @relation(fields: [roleId], references: [id])
+  sessions           StaffSession[]
+  programmeRevisions ProgrammeRevision[]
+  bookingNotes       BookingNote[]
+  recordedPayments   Payment[]
+  uploads            MediaAsset[]
+  settingChanges     Setting[]
+
+  @@index([roleId])
+  @@map("staff")
+}
+
+model Role {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  /// owner, manager, planner, finance, support, marketing, content, agentmgr, viewer
+  code           String   @unique
+  name           Json
+  canExport      Boolean  @default(false) @map("can_export")
+  canSeeContacts Boolean  @default(false) @map("can_see_contacts")
+  /// A system role cannot be deleted.
+  system         Boolean  @default(false)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  staff       Staff[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  /// <section>.<action>, e.g. bookings.refund
+  code        String   @id
+  module      String
+  description Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  roles RolePermission[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId         String          @map("role_id") @db.Uuid
+  permissionCode String          @map("permission_code")
+  level          PermissionLevel
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionCode], references: [code], onDelete: Cascade)
+
+  @@id([roleId, permissionCode])
+  @@index([permissionCode])
+  @@map("role_permissions")
+}
+
+model StaffSession {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  staffId   String    @map("staff_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  ip        String?
+  userAgent String?   @map("user_agent")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId])
+  @@index([expiresAt])
+  @@map("staff_sessions")
+}
