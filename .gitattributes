@@ -1,8 +1,13 @@
-# Every text file is stored with LF and checked out with LF, on every machine.
+# Line endings.
 #
-# Without this, a Windows checkout rewrites files to CRLF and git then reports
-# them as modified when nobody touched them. The whole toolchain here is Node,
-# which does not care either way, so LF everywhere is the quiet choice.
+# Prettier is configured with endOfLine: 'lf' (packages/config/prettier), and CI
+# runs on ubuntu-latest, so every checked-out text file must use LF. Without this
+# file, git's core.autocrlf=true writes CRLF into a Windows working tree, and
+# `pnpm format:check` then fails on 16 files that are byte-perfect in the
+# repository. CI stayed green and the failure looked like a formatting problem.
+#
+# text=auto lets git detect text files and store them with LF; eol=lf makes the
+# checkout LF on every platform, so local checks and CI agree.
 * text=auto eol=lf
 
 # Files Windows itself runs still need CRLF.
