@@ -9,7 +9,7 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 |---|---|
 | Files shown below | 146 |
 | Files in the repository | 294 |
-| Files in the plan | 1,752 |
+| Files in the plan | 1,757 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -149,8 +149,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │        └─ main.tsx
 │  │  │  ├─ index.html
 │  │  │  ├─ package.json
-│  │  │  ├─ tsconfig.json
-│  │  │  └─ vite.config.ts
+│  │  │  └─ tsconfig.json
 │  │  ├─ website/
 │  │  │  ├─ public/
 │  │  │  │  └─ .gitkeep
@@ -228,7 +227,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 ├─ .gitignore
 ├─ CLAUDE.md
 ├─ compose.yaml
-└─ README.md
+├─ README.md
+└─ tourpass-architecture-review.md
 ```
 
 A folder holding only `.gitkeep` is deliberate: the shape is agreed and the code arrives with

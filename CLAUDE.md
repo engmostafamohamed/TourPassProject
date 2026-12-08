@@ -22,7 +22,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 - **One source, generated outputs (DRY):** diagrams, backlog and the file tree are generated from one source each. Edit the source and rerun its tool; never hand-edit generated files (see Commands).
 - **Verify, then report honestly:** run the checks (tool runs, tests, parsers) before saying something is done. Say what could not be checked (e.g. PlantUML needs Java).
 - **Keep docs in sync:** a change to structure, rules or flows updates `docs/INFRASTRUCTURE.md`, the diagram model, the backlog source and this file in the same change.
-- **Reuse in a new project:** copy `docs/INFRASTRUCTURE.md` (sections 1–6 are generic), `docs/SDLC.md`, `docs/diagrams/tools/` (generate.mjs + build-page.mjs, then write a new model.mjs), `docs/backlog/build.mjs` (write a new source.mjs), `docs/structure/render.mjs`, and this section.
+- **Reuse in a new project:** start from `tourpass-architecture-review.md` — the playbook that states each decision, its cost and the trap it avoids, with a checklist at the end. Then copy `docs/INFRASTRUCTURE.md` (sections 1–6 are generic), `docs/SDLC.md`, `docs/diagrams/tools/` (generate.mjs + build-page.mjs, then write a new model.mjs), `docs/backlog/build.mjs` (write a new source.mjs), `docs/structure/render.mjs`, `docs/structure/snapshot.mjs`, and this section.
 
 ---
 
@@ -203,7 +203,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - **Jira is fully set up:** project `TP`, 423 issues (`TP-1` … `TP-423`), every use case a story in its version, Sprint 1 created with the 15 Phase 0 tasks, and the backlog ranked in the `PLAN.md` phase order.
 
 **Not done yet:**
-- **12 decisions still open in `docs/DECISIONS.md`** — D11, D14, D15, D18, D19, D20, D21, D22, D23, D24, D25 and D27 — plus D26's open item 1. D12, D13, D16 and D17 were decided on 2026-12-03, which is what unblocked Sprint 1. (D9 is narrowed and D10 deferred by D26; neither blocks anything.)
+- **13 decisions still open in `docs/DECISIONS.md`** — D11, D14, D15, D18, D19, D20, D21, D22, D23, D24, D25, D27 and D35 — plus D26's open item 1. D35 (can one person be a customer and an agent at once?) came from an outside architecture review on 2026-12-08 and must be answered before `customers.prisma` or the agent module grows. D12, D13, D16 and D17 were decided on 2026-12-03, which is what unblocked Sprint 1. (D9 is narrowed and D10 deferred by D26; neither blocks anything.)
 - **`D27` is a launch blocker and nothing in code can clear it:** as of 2026-11-26 there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It blocks the Paymob merchant account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` depends on D27.
 - `docs/ARCHITECTURE.md`, `docs/SRS.md` and `docs/CLEAN-CODE.md`.
 - A `.gitignore`. Nothing is committed beyond the first commit.

@@ -52,6 +52,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D32 | Every use case is a story from the start; sub-tasks wait for refinement | Decided |
 | D33 | Docker is how TourPass runs, locally and in CI | Decided |
 | D34 | The three dashboards are one app, built once per portal | Decided |
+| D35 | Can one person be a customer and an agent at once? | Open |
 
 ---
 
@@ -922,6 +923,44 @@ this close.
 | `docs/structure/structure.txt`, `docs/INFRASTRUCTURE.md` §6.2–6.3, `CLAUDE.md`, the READMEs | The tree, the portal table and the feature-folder rule |
 ---
 
+## D35 — Can one person be a customer and an agent at once?
+
+**Status:** Open
+**Raised by:** an outside architecture review of the repository, 2026-12-08
+**Blocks:** the shape of `customers.prisma` and the agent module, before either is built
+
+**The question**
+
+Today `Customer` and `Agent` are separate entities with separate sessions, separate portals and
+separate hostnames. Nothing links them. The review asked whether one person may hold more than
+one kind of account — a travel agent who also books a holiday for their own family with the same
+email address.
+
+**Why it has to be answered before the code**
+
+| If the answer is | Then |
+|---|---|
+| **No** | What exists is right. One email, one kind of account; an agent who wants to book personally uses another address |
+| **Yes** | A person is one row and the accounts hang off it, or the two stay separate and are linked. Either way it changes `customers.prisma`, the agent module and the sign-in flow |
+
+Changing it after bookings exist means migrating live customer records, which is the kind of
+migration that is cheap now and expensive later.
+
+**Recommendation: no, not at launch.** The prototype has no such case, the MVP has no agent
+portal (that is `v1.2.0`), and keeping the two apart is what keeps the sessions apart. If it is
+ever wanted, the clean route is a `Person` row that both point at — which is a migration, not a
+rewrite, as long as both tables keep their own id.
+
+**A second question from the same review, answered here**
+
+The review asked whether `v1`, `v2` and so on mean **product releases** or **subscription plans**
+sold to customers (Basic, Pro, Enterprise). For TourPass they are **product releases**:
+`v1.0.0` to `v1.5.0` are what ships when, they are git tags, and all 423 Jira issues are ranked
+against them. TourPass sells tours, not software, so there are no plans and no entitlements.
+This is written down only because the two are easy to confuse, and the answer changes the data
+model if it is ever the other one.
+---
+
 ## Changelog
 
 | Date | Change |
@@ -937,3 +976,4 @@ this close.
 | 2026-12-05 | D33 decided: the whole product runs on Docker from one command, and CI builds and pushes the five images. `TP-84` widened from the three services to the whole stack. |
 | 2026-12-06 | D33 amended: Compose profiles let the backend tier, the frontend tier or everything start on its own. `cp .env.example .env` is now the first step of setup, because the bare `docker compose up` reads `COMPOSE_PROFILES=all` from it. |
 | 2026-12-06 | D34 decided: the three dashboards become one app built once per portal, mirroring the backend's `portals/ modules/ platform/`. Three images, three hostnames and three origins are unchanged. |
+| 2026-12-08 | D35 opened after an outside architecture review: can one person be a customer and an agent at once? The same review confirmed that `v1`–`v1.5` are product releases, not subscription plans. Its two other findings were applied: `platform/auth/` and `platform/routing/` were missing from the frontend plan. |

@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev:client": "vite --mode client",
-    "dev:agent": "vite --mode agent",
-    "dev:admin": "vite --mode admin",
-    "build": "tsc -p tsconfig.json --noEmit && vite build --mode client && vite build --mode agent && vite build --mode admin",
-    "preview:client": "vite preview --mode client",
-    "preview:agent": "vite preview --mode agent",
-    "preview:admin": "vite preview --mode admin",
+    "dev:client": "vite --mode client --config ../../packages/config/vite/dashboards.ts",
+    "dev:agent": "vite --mode agent --config ../../packages/config/vite/dashboards.ts",
+    "dev:admin": "vite --mode admin --config ../../packages/config/vite/dashboards.ts",
+    "build": "tsc -p tsconfig.json --noEmit && vite build --mode client --config ../../packages/config/vite/dashboards.ts && vite build --mode agent --config ../../packages/config/vite/dashboards.ts && vite build --mode admin --config ../../packages/config/vite/dashboards.ts",
+    "preview:client": "vite preview --mode client --config ../../packages/config/vite/dashboards.ts",
+    "preview:agent": "vite preview --mode agent --config ../../packages/config/vite/dashboards.ts",
+    "preview:admin": "vite preview --mode admin --config ../../packages/config/vite/dashboards.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

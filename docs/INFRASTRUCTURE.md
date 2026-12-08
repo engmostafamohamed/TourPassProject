@@ -469,7 +469,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,752 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,757 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -1925,6 +1925,12 @@ tourpass/
 │  │     │  │  ├─ api-url.ts                                   # <origin>/api/v1/<portal>; only the origin comes from the environment
 │  │     │  │  ├─ api.ts                                       # fetch with the session cookie, errors turned into ApiError
 │  │     │  │  ├─ env.ts                                       # Reads and checks VITE_* once, at startup
+│  │     │  │  ├─ auth/                                        # Who is signed in. The cookie is httpOnly, so it is never read here
+│  │     │  │  │  ├─ session.ts                                # The current actor, from the portal's /me endpoint
+│  │     │  │  │  ├─ use-session.ts
+│  │     │  │  │  └─ sign-out.ts
+│  │     │  │  ├─ routing/
+│  │     │  │  │  └─ require-session.tsx                       # No session: send them to this portal's sign-in page
 │  │     │  │  ├─ providers/
 │  │     │  │  │  └─ app-providers.tsx                         # Query client, language and currency
 │  │     │  │  └─ i18n/
@@ -2727,6 +2733,7 @@ tourpass/
 ├─ release-please-config.json
 ├─ .release-please-manifest.json                               # The single platform version number
 ├─ CHANGELOG.md                                                # Generated from commit messages
+├─ tourpass-architecture-review.md                             # Reusable architecture playbook: the decisions, their cost, and the traps. Written to be copied into a new project
 ├─ CLAUDE.md                                                   # Exists
 └─ README.md                                                   # Exists
 ```
