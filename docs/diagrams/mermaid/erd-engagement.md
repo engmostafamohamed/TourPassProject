@@ -89,7 +89,7 @@ erDiagram
   }
   OutboxMessage {
     uuid id PK
-    enum channel "email, sms, whatsapp, in_app, push"
+    enum channel "email, whatsapp, in_app, push"
     string template
     string recipient
     jsonb data

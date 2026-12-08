@@ -25,7 +25,6 @@
 | Paymob | System or time |  |
 | WhatsApp Cloud API | System or time |  |
 | Email provider | System or time |  |
-| SMS gateway | System or time |  |
 | Claude API | System or time |  |
 
 ## Staff roles and access (from the prototype)
@@ -88,7 +87,7 @@ Levels: 0 Hidden, 1 View, 2 Edit, 3 Full. The API enforces these on every reques
 
 | ID | Use case | Primary actors | Secondary actors | Release | Relations |
 |---|---|---|---|---|---|
-| UC-B09 | Sign in with an email link or OTP | Customer | Email provider, SMS gateway | MVP | – |
+| UC-B09 | Sign in with an email link or OTP | Customer | Email provider | MVP | – |
 | UC-B10 | Open my trip from the email link | Customer | – | MVP | – |
 | UC-B11 | Pay the balance | Customer | Paymob | MVP | – |
 | UC-B12 | Download an invoice | Customer | – | MVP | – |

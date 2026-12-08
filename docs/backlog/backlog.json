@@ -1244,9 +1244,9 @@
         "customers",
         "notifications"
       ],
-      "description": "**User story**\nAs a customer, I want to sign in with an email link or OTP, so that I reach my trips without a password.\n\n**Acceptance criteria**\n- Given my email or phone, when I ask to sign in, then I receive a link or a 6-digit code valid for 15 minutes.\n- Given a valid, unused link or code, then I am signed in and returned to the page I wanted.\n- Given an expired, used or wrong code, then I see a clear error and can ask again.\n- Given an unknown address, then the reply is the same as for a known one, and requests are rate-limited.\n\n**Use case:** UC-B09 in docs/diagrams/USE-CASES.md\n**Sequence diagram:** docs/diagrams/mermaid/sequence-customer-sign-in.md\n**External systems:** Email provider, SMS gateway\n**Definition of Done:** docs/SDLC.md",
+      "description": "**User story**\nAs a customer, I want to sign in with an email link or OTP, so that I reach my trips without a password.\n\n**Acceptance criteria**\n- Given my email, when I ask to sign in, then I receive a link or a 6-digit code valid for 15 minutes.\n- Given a valid, unused link or code, then I am signed in and returned to the page I wanted.\n- Given an expired, used or wrong code, then I see a clear error and can ask again.\n- Given an unknown address, then the reply is the same as for a known one, and requests are rate-limited.\n\n**Use case:** UC-B09 in docs/diagrams/USE-CASES.md\n**Sequence diagram:** docs/diagrams/mermaid/sequence-customer-sign-in.md\n**External systems:** Email provider\n**Definition of Done:** docs/SDLC.md",
       "acceptanceCriteria": [
-        "Given my email or phone, when I ask to sign in, then I receive a link or a 6-digit code valid for 15 minutes.",
+        "Given my email, when I ask to sign in, then I receive a link or a 6-digit code valid for 15 minutes.",
         "Given a valid, unused link or code, then I am signed in and returned to the page I wanted.",
         "Given an expired, used or wrong code, then I see a clear error and can ask again.",
         "Given an unknown address, then the reply is the same as for a known one, and requests are rate-limited."

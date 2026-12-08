@@ -18,7 +18,6 @@ rectangle "TourPass platform" as SYS <<system>>
 rectangle "Paymob (payment gateway)" as PM <<external>>
 rectangle "WhatsApp Cloud API" as WA <<external>>
 rectangle "Email provider" as EM <<external>>
-rectangle "SMS gateway" as SMS <<external>>
 rectangle "Claude API" as AI <<external>>
 rectangle "Exchange-rate feed" as FX <<external>>
 rectangle "Bank" as BK <<external>>
@@ -34,8 +33,6 @@ SYS --> WA : template messages, campaigns, OTP codes
 WA --> SYS : replies, delivery and read status, opt-outs, template approvals
 SYS --> EM : confirmations, invoices, reminders, sign-in links
 EM --> SYS : bounces and complaints
-SYS --> SMS : sign-in OTP codes
-SMS --> SYS : delivery status
 SYS --> AI : questions with catalogue context
 AI --> SYS : answers, trip plans, programme drafts
 SYS --> FX : rate request

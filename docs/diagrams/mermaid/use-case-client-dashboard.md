@@ -33,7 +33,6 @@ flowchart LR
     A14(["UC-A14 Sign out of other devices"])
   end
   EML["Email provider"]:::system
-  SMS["SMS gateway"]:::system
   PAY["Paymob"]:::system
   WAP["WhatsApp Cloud API"]:::system
   CUS --- B09
@@ -58,7 +57,6 @@ flowchart LR
   CUS --- A14
   A01 -.->|"«include»"| A02
   B09 --- EML
-  B09 --- SMS
   B11 --- PAY
   B13 --- PAY
   B14 --- EML

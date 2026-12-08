@@ -53,6 +53,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D33 | Docker is how TourPass runs, locally and in CI | Decided |
 | D34 | The three dashboards are one app, built once per portal | Decided |
 | D35 | Can one person be a customer and an agent at once? | Open |
+| D36 | Customer sign-in is email only; no SMS | Decided |
 
 ---
 
@@ -961,6 +962,53 @@ This is written down only because the two are easy to confuse, and the answer ch
 model if it is ever the other one.
 ---
 
+## D36 — Customer sign-in is email only; no SMS
+
+**Status:** Decided — 2026-12-09
+**Asked for by:** the founder, answering a scope gap found while planning Sprint 2
+**Related:** D15 (email provider), `TP-48` (UC-B09), `TP-103` (email outbox)
+
+**Context**
+
+`TP-48` said a customer signs in "with my email **or phone**" and named an SMS gateway among its
+external systems. Nothing backed that up: no SMS task in any of the 423 issues, no provider
+decision, no cost line. `CLAUDE.md` had said the opposite all along — "email in the MVP;
+WhatsApp Cloud API later". A third of the story's first acceptance criterion pointed at a system
+nobody had agreed to build, and Sprint 2 was about to build the story.
+
+**Decision**
+
+| | |
+|---|---|
+| Sign-in channel | **Email only.** Both the magic link and the 6-digit code arrive by email |
+| SMS | **Not in the product.** Not in `v1.0.0`, and not planned for a later version |
+| Second channel | **WhatsApp, in `v1.4.0`.** `LoginTokenChannel` keeps `whatsapp_otp` ready for it |
+
+**Why not SMS**
+
+An Egyptian sender id has to be registered before a single message can be sent, which is lead
+time the MVP has no reason to spend. WhatsApp reaches this market better than SMS and is already
+on the roadmap, so the second channel was never going to be SMS even later. Carrying it would
+have meant a provider decision, a task, a cost line and a second delivery path to test — for a
+channel the product does not want.
+
+**What this does not change:** the one-time code itself. "Email only" is about delivery, not
+about dropping the OTP. A customer can still ask for a code instead of a link.
+
+**Follow-ups (applied 2026-12-09)**
+
+| What | Change |
+|---|---|
+| `docs/diagrams/tools/model.mjs` | SMS gateway dropped as an external system and as an actor; `UC-B09` external systems now `[EML]`; `LoginToken.channel` is `email_link, whatsapp_otp`; the notification channel enum drops `sms`; the customer sign-in sequence reads "Enter email" with an email provider |
+| 30 diagrams | Regenerated. No mention of SMS is left anywhere in `docs/` |
+| `docs/backlog/source.mjs` | `UC-B09`'s first criterion, so a rebuild cannot put the phone back |
+| Jira `TP-48` | Description edited to match, with a comment recording the decision — before any code |
+
+**Still open:** `backend/apps/api/prisma/schema/customers.prisma` has `sms_otp` in
+`LoginTokenChannel`. It belongs to `TP-88`, whose branch is unmerged, so it is removed there and
+the init migration regenerated — not patched from a branch stacked on top. Noted on `TP-88`.
+---
+
 ## Changelog
 
 | Date | Change |
@@ -977,3 +1025,4 @@ model if it is ever the other one.
 | 2026-12-06 | D33 amended: Compose profiles let the backend tier, the frontend tier or everything start on its own. `cp .env.example .env` is now the first step of setup, because the bare `docker compose up` reads `COMPOSE_PROFILES=all` from it. |
 | 2026-12-06 | D34 decided: the three dashboards become one app built once per portal, mirroring the backend's `portals/ modules/ platform/`. Three images, three hostnames and three origins are unchanged. |
 | 2026-12-08 | D35 opened after an outside architecture review: can one person be a customer and an agent at once? The same review confirmed that `v1`–`v1.5` are product releases, not subscription plans. Its two other findings were applied: `platform/auth/` and `platform/routing/` were missing from the frontend plan. |
+| 2026-12-09 | D36 decided: customer sign-in is email only. The SMS gateway is gone from the model, the diagrams, the backlog source and `TP-48`; WhatsApp in `v1.4.0` stays the second channel. One line waits on `TP-88`. |

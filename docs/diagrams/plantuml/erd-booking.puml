@@ -136,7 +136,7 @@ entity "LoginToken" as LoginToken {
   --
   customerId : uuid <<FK>>
   tokenHash : string
-  channel : enum <color:#587370>email_link, sms_otp, whatsapp_otp</color>
+  channel : enum <color:#587370>email_link, whatsapp_otp</color>
   expiresAt : timestamptz
   usedAt : timestamptz
 }

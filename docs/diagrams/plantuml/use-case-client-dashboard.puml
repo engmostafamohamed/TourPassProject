@@ -17,7 +17,6 @@ skinparam actor {
 }
 actor "Customer" as CUS
 actor "Email provider" as EML <<system>>
-actor "SMS gateway" as SMS <<system>>
 actor "Paymob" as PAY <<system>>
 actor "WhatsApp Cloud API" as WAP <<system>>
 rectangle "TourPass: Client dashboard" {
@@ -64,7 +63,6 @@ CUS -- A13
 CUS -- A14
 A01 ..> A02 : <<include>>
 B09 -- EML
-B09 -- SMS
 B11 -- PAY
 B13 -- PAY
 B14 -- EML
