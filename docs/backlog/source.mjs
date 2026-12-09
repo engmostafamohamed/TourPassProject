@@ -21,8 +21,8 @@ export const EPICS = [
   ['E3', 'v1.0.0', 'Platform services', 'Config, errors, events and jobs, idempotency, rate limiting, logging, health and sessions work the same way for every portal.', [], ['platform']],
   ['E4', 'v1.0.0', 'Programme catalogue on the website', 'Visitors can browse, filter and read programmes with live departures and ratings, in English and Arabic.', ['W01', 'W02', 'W03', 'W05', 'W07'], ['website', 'catalog', 'availability']],
   ['E5', 'v1.0.0', 'Pricing and quotes', 'Every price shown or charged comes from one pricing module that matches the prototype rules.', ['W04', 'B06'], ['website', 'pricing', 'promotions']],
-  ['E6', 'v1.0.0', 'Booking and deposit payment', 'A visitor can book a departure and pay the deposit or full amount through Paymob, without overselling seats.', ['B01', 'B02', 'B03', 'B04', 'B05', 'B07'], ['website', 'booking', 'availability', 'payments', 'webhooks']],
-  ['E7', 'v1.0.0', 'Client sign-in and trips', 'Customers sign in with an email link or OTP and see their trips and invoices.', ['B09', 'B10', 'B12'], ['client-dashboard', 'customers', 'invoicing']],
+  ['E6', 'v1.0.0', 'Booking and deposit payment', 'A visitor can book a departure and pay the deposit or full amount through Paymob, without overselling seats.', ['B01', 'B02', 'B03', 'B04', 'B05', 'B07', 'B15'], ['website', 'booking', 'availability', 'payments', 'webhooks']],
+  ['E7', 'v1.0.0', 'Client sign-in and trips', 'Customers sign in with the email and password they set when booking, and see their trips and invoices.', ['B09', 'B10', 'B12', 'B16'], ['client-dashboard', 'customers', 'invoicing']],
   ['E8', 'v1.0.0', 'Balance, cancellation and holds', 'Balances are reminded and paid, cancellations follow the saved policy, and unpaid holds release their seats.', ['B11', 'B13', 'J01', 'J02', 'J03', 'J05'], ['client-dashboard', 'booking', 'payments', 'availability']],
   ['E9', 'v1.0.0', 'Email notifications', 'Every booking event sends the right email in the customer\'s language, with retries.', ['B14'], ['notifications']],
   ['E10', 'v1.0.0', 'Admin sign-in, staff and roles', 'Staff sign in with 2FA and see only what their role allows; every change is audited.', ['S01', 'S20', 'S23'], ['admin-dashboard', 'iam', 'audit']],
@@ -125,15 +125,25 @@ export const STORIES = {
     'Given a full departure, when I leave name, email, phone and number of travellers, then I join its waitlist.',
     'Given seats free up, then the first entries that fit are offered them by email (UC-J03).',
     'Given I am already waiting for that date, then I am not added twice.'] },
-  B09: { so: 'I reach my trips without a password', modules: ['customers', 'notifications'], layers: 'dmpftq', ac: [
-    'Given my email, when I ask to sign in, then I receive a link or a 6-digit code valid for 15 minutes.',
-    'Given a valid, unused link or code, then I am signed in and returned to the page I wanted.',
-    'Given an expired, used or wrong code, then I see a clear error and can ask again.',
-    'Given an unknown address, then the reply is the same as for a known one, and requests are rate-limited.'] },
+  B09: { so: 'I reach my trips whenever I want', modules: ['customers'], layers: 'dmpftq', ac: [
+    'Given the email and password I set when I booked, when I sign in, then I am returned to the page I wanted.',
+    'Given a wrong password, then the error is the same as for an unknown address, and takes the same time to answer.',
+    'Given five wrong attempts, then further attempts are rate-limited per address and per IP.',
+    'Given I sign in, then the session is a row in the database and can be revoked.'] },
   B10: { so: 'I see my booking without searching for it', modules: ['booking', 'customers'], layers: 'mpftq', ac: [
-    'Given the confirmation email, when I open its link, then I am signed in and see that trip in the client dashboard.',
+    'Given the confirmation email, when I open its link, then I reach that trip, signing in first if I am not already.',
     'Given the trip page, then it shows dates, travellers, add-ons, amount paid, amount owed and the due date.',
     'Given another customer\'s reference, then access is refused.'] },
+  B15: { so: 'I can come back to my booking later', modules: ['customers'], layers: 'dmpftq', ac: [
+    'Given I have confirmed a trip, when I am asked for an email, a password and a WhatsApp number, then the account is created and I am signed in.',
+    'Given a password under eight characters, then it is refused before anything is saved.',
+    'Given an email that already has an account, then I am asked to sign in instead, and the booking is kept.',
+    'Given the WhatsApp consent box, then it starts unticked and records when and where it was given (Law 151 of 2020).'] },
+  B16: { so: 'a forgotten password does not lock me out', modules: ['customers', 'notifications'], layers: 'dmpftq', ac: [
+    'Given my email, when I ask to reset, then a 6-digit code valid for 15 minutes is sent to it, and only its hash is stored.',
+    'Given an unknown address, then the reply is the same as for a known one, and requests are rate-limited.',
+    'Given a valid code and a new password, then it is changed and every existing session is revoked.',
+    'Given an expired or used code, then I see a clear error and can ask again.'] },
   B11: { so: 'my trip is fully paid before the due date', modules: ['payments', 'booking'], layers: 'dmpftq', ac: [
     'Given an amount is owed, when I choose "Pay the balance", then I pay exactly that amount through Paymob.',
     'Given the webhook confirms, then the booking shows paid in full and a receipt and final invoice are sent.',

@@ -131,12 +131,14 @@ export const USE_CASES = [
   ['B06', 'Apply a voucher', 'booking', ['VIS'], [], true],
   ['B07', 'Join the waitlist', 'booking', ['VIS'], [], true],
   ['B08', 'Book through an agent link or coupon', 'booking', ['VIS'], [], false],
-  ['B09', 'Sign in with an email link or OTP', 'client', ['CUS'], ['EML'], true],
-  ['B10', 'Open my trip from the email link', 'client', ['CUS'], [], true],
+  ['B09', 'Sign in with email and password', 'client', ['CUS'], [], true],
+  ['B10', 'Open my trip from the confirmation email', 'client', ['CUS'], [], true],
   ['B11', 'Pay the balance', 'client', ['CUS'], ['PAY'], true],
   ['B12', 'Download an invoice', 'client', ['CUS'], [], true],
   ['B13', 'Cancel a booking', 'client', ['CUS'], ['PAY'], true],
   ['B14', 'Receive confirmations and reminders', 'client', ['CUS'], ['EML'], true],
+  ['B15', 'Create an account while confirming the booking', 'booking', ['VIS'], [], true],
+  ['B16', 'Reset a forgotten password', 'client', ['CUS'], ['EML'], true],
 
   ['A01', 'View my trips and trip progress', 'client', ['CUS'], [], false],
   ['A02', 'Follow the trip on the route map', 'client', ['CUS'], [], false],
@@ -227,6 +229,7 @@ export const UC_RELATIONS = [
   ['B01', 'include', 'B03'],
   ['B01', 'include', 'B04'],
   ['B01', 'include', 'B05'],
+  ['B01', 'include', 'B15'],
   ['B06', 'extend', 'B01', 'a code is typed'],
   ['B07', 'extend', 'B01', 'the departure is full'],
   ['B08', 'extend', 'B01', 'the visitor came from an agent'],
@@ -575,6 +578,7 @@ export const ERDS = [
     uuid id PK
     string email UK
     string phone UK
+    string passwordHash
     string firstName
     string lastName
     string country
@@ -606,7 +610,7 @@ export const ERDS = [
     uuid id PK
     uuid customerId FK
     string tokenHash
-    enum channel "email_link, whatsapp_otp"
+    enum channel "email_code, whatsapp_otp"
     timestamptz expiresAt
     timestamptz usedAt
   }
@@ -1491,9 +1495,9 @@ export const SEQUENCES = [
   API->>DB: Opt-out saved, excluded from future sends`,
   },
   {
-    name: 'sequence-customer-sign-in', title: 'Sequence 8: customer sign-in with an email link or OTP', mvp: true,
+    name: 'sequence-customer-sign-in', title: 'Sequence 8: a customer signs in, and resets a forgotten password', mvp: true,
     modules: 'customers · notifications',
-    summary: 'No passwords for customers. The reply is the same whether or not the account exists, and only a hash of the token is stored.',
+    summary: 'The account is made at the end of booking (D38), so signing in is email and password. A wrong password and an unknown address answer the same way, and the reset code is stored as a hash.',
     mermaid: `
   autonumber
   actor C as Customer
@@ -1502,29 +1506,32 @@ export const SEQUENCES = [
   participant DB as PostgreSQL
   participant N as notifications
   participant EM as Email provider
-  C->>W: Enter email
-  W->>API: POST /api/v1/client/auth/link or /api/v1/client/auth/otp
+  C->>W: Enter email and password
+  W->>API: POST /api/v1/client/auth/sign-in
   API->>API: Rate limit per address and per IP
   API->>DB: Find the customer by email
-  Note over API,DB: Same reply whether or not the account exists
-  API->>DB: INSERT LoginToken (hash only, expires in 15 minutes)
-  API->>N: send sign_in_link or sign_in_otp
-  N->>EM: Link or 6-digit code
-  EM-->>C: Email
-  C->>W: Open the link or type the code
-  W->>API: POST /api/v1/client/auth/verify
-  API->>DB: Check hash, not expired, not used
-  alt Valid
-    API->>DB: Mark token used, INSERT CustomerSession
+  API->>API: Verify the password against its hash
+  Note over API,DB: Wrong password and unknown address answer the same, in the same time
+  alt Correct
+    API->>DB: INSERT CustomerSession
     API-->>W: Session cookie (httpOnly, secure)
     W-->>C: Signed in, back to the page
-  else Expired or wrong
+  else Wrong
     API-->>W: 401 SIGN_IN_INVALID
-    W-->>C: Ask for a new link or code
-  end`,
+  end
+  C->>W: Forgot my password
+  W->>API: POST /api/v1/client/auth/reset
+  API->>DB: INSERT LoginToken (hash only, expires in 15 minutes)
+  API->>N: send password_reset
+  N->>EM: 6-digit code, by email only (D36)
+  EM-->>C: Email
+  C->>W: Type the code and a new password
+  W->>API: POST /api/v1/client/auth/reset/confirm
+  API->>DB: Check hash, not expired, not used
+  API->>DB: Mark token used, store the new hash, revoke every session
+  API-->>W: Signed out everywhere; sign in again`,
   },
-  {
-    name: 'sequence-staff-sign-in', title: 'Sequence 9: staff sign-in with 2FA and a permission check', mvp: true,
+  {    name: 'sequence-staff-sign-in', title: 'Sequence 9: staff sign-in with 2FA and a permission check', mvp: true,
     modules: 'iam · audit',
     summary: 'The admin builds its menu from the role permissions, but the API checks the permission again on every request.',
     mermaid: `

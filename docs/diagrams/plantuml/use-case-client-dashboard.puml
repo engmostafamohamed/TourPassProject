@@ -16,16 +16,17 @@ skinparam actor {
   BorderColor<<system>> #6B4FA8
 }
 actor "Customer" as CUS
-actor "Email provider" as EML <<system>>
 actor "Paymob" as PAY <<system>>
+actor "Email provider" as EML <<system>>
 actor "WhatsApp Cloud API" as WAP <<system>>
 rectangle "TourPass: Client dashboard" {
-  usecase "Sign in with an email link or OTP\n(UC-B09)" as B09 <<MVP>>
-  usecase "Open my trip from the email link\n(UC-B10)" as B10 <<MVP>>
+  usecase "Sign in with email and password\n(UC-B09)" as B09 <<MVP>>
+  usecase "Open my trip from the confirmation email\n(UC-B10)" as B10 <<MVP>>
   usecase "Pay the balance\n(UC-B11)" as B11 <<MVP>>
   usecase "Download an invoice\n(UC-B12)" as B12 <<MVP>>
   usecase "Cancel a booking\n(UC-B13)" as B13 <<MVP>>
   usecase "Receive confirmations and reminders\n(UC-B14)" as B14 <<MVP>>
+  usecase "Reset a forgotten password\n(UC-B16)" as B16 <<MVP>>
   usecase "View my trips and trip progress\n(UC-A01)" as A01 <<later>>
   usecase "Follow the trip on the route map\n(UC-A02)" as A02 <<later>>
   usecase "Upload travel documents\n(UC-A03)" as A03 <<later>>
@@ -47,6 +48,7 @@ CUS -- B11
 CUS -- B12
 CUS -- B13
 CUS -- B14
+CUS -- B16
 CUS -- A01
 CUS -- A02
 CUS -- A03
@@ -62,10 +64,10 @@ CUS -- A12
 CUS -- A13
 CUS -- A14
 A01 ..> A02 : <<include>>
-B09 -- EML
 B11 -- PAY
 B13 -- PAY
 B14 -- EML
+B16 -- EML
 A08 -- PAY
 A11 -- WAP
 legend right

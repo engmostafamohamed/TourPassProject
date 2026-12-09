@@ -27,9 +27,10 @@ enum CustomerDocumentKind {
   @@map("customer_document_kind")
 }
 
+/// How a password-reset code reaches the customer. There is no sign-in token: signing in is
+/// email and password (D38). SMS is not in the product (D36).
 enum LoginTokenChannel {
-  email_link
-  sms_otp
+  email_code
   whatsapp_otp
 
   @@map("login_token_channel")
@@ -39,6 +40,9 @@ model Customer {
   id                String         @id @default(uuid(7)) @db.Uuid
   email             String         @unique
   phone             String?        @unique
+  /// Set when the account is created at the end of booking (D38). Customers have a password;
+  /// the magic link the prototype also carried is not ported.
+  passwordHash      String         @map("password_hash")
   firstName         String         @map("first_name")
   lastName          String         @map("last_name")
   country           String?
