@@ -13,5 +13,21 @@
 /** Semantic version of the backend workspace, surfaced by the API. */
 export const BACKEND_VERSION = '0.0.0';
 
+export { MODULE_OF, PERMISSION_CATALOG, requirePermission } from './access/catalog.js';
+export {
+  allows,
+  isSection,
+  LEVEL_NAMES,
+  LEVELS,
+  levelName,
+  SECTIONS,
+  sectionOf,
+  toPermissions,
+  type Level,
+  type LevelName,
+  type Permission,
+  type PermissionDeclaration,
+  type Section,
+} from './access/levels.js';
 export { DomainError, isDomainError } from './errors/domain-error.js';
 export { ERROR_CODES, statusFor, type ErrorCode } from './errors/error-codes.js';

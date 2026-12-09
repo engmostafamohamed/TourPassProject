@@ -20,6 +20,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PrismaPg } from '@prisma/adapter-pg';
+import { allows, levelName, MODULE_OF, PERMISSION_CATALOG, type Level, type Section } from '@tourpass/shared';
 
 import { PrismaClient } from '../generated/prisma/client.ts';
 import {
@@ -90,7 +91,9 @@ async function clear(): Promise<void> {
     prisma.city.deleteMany(),
     prisma.programmeType.deleteMany(),
     prisma.staff.deleteMany(),
+    prisma.rolePermission.deleteMany(),
     prisma.role.deleteMany(),
+    prisma.permission.deleteMany(),
   ]);
 }
 
@@ -228,7 +231,18 @@ async function main(): Promise<void> {
     }
   }
 
-  // ---- staff -----------------------------------------------------------------
+  // ---- staff, their roles, and what each role may do --------------------------
+
+  /**
+   * The catalogue first: every permission the product has, collected from the modules that
+   * own them. The matrix below grants them by level, so they have to exist before it runs.
+   */
+  for (const permission of PERMISSION_CATALOG) {
+    await prisma.permission.create({
+      data: { code: permission.code, module: MODULE_OF.get(permission.code) ?? permission.section },
+    });
+  }
+
   const roleIds = new Map<string, string>();
   for (const role of db.roles) {
     const row = await prisma.role.create({
@@ -241,6 +255,19 @@ async function main(): Promise<void> {
       },
     });
     roleIds.set(role.id, row.id);
+
+    /**
+     * The prototype grants a level per section; the API checks a named action (D37). So a
+     * role is granted every permission whose section it reaches at or above the needed level.
+     * `support` holds `bookings: 1`, so it gets `bookings.view` and not `bookings.edit`.
+     */
+    const levels = (role.perms ?? {}) as Partial<Record<Section, Level>>;
+    for (const permission of PERMISSION_CATALOG) {
+      if (!allows(levels, permission)) continue;
+      await prisma.rolePermission.create({
+        data: { roleId: row.id, permissionCode: permission.code, level: levelName(permission.level) },
+      });
+    }
   }
 
   for (const member of db.staff) {

@@ -76,6 +76,8 @@ export interface ProtoRole {
   export?: boolean;
   contacts?: boolean;
   lock?: boolean;
+  /** A level per section: the grid an owner edits. Sections the role cannot see are absent. */
+  perms?: Record<string, number>;
 }
 
 export interface ProtoStaff {

@@ -469,7 +469,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,762 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,767 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -577,6 +577,9 @@ tourpass/
 │  │     │  │  │  ├─ cors.ts                                   # Accepts the frontend domains only
 │  │     │  │  │  └─ openapi.setup.ts                          # Swagger: one document per portal
 │  │     │  │  ├─ auth/
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ current-actor.ts                          # Who is making the request: staff with their section levels, customer, agent, or anonymous
+│  │     │  │  │  ├─ require-permission.guard.ts               # @RequirePermission(code); refuses on level, never on a role name (D37)
 │  │     │  │  │  ├─ auth.module.ts
 │  │     │  │  │  ├─ session-cookie.ts
 │  │     │  │  │  ├─ current-actor.decorator.ts
@@ -1612,6 +1615,9 @@ tourpass/
 │     │     │  ├─ fixed-clock.ts                               # Fixed clock for tests
 │     │     │  ├─ cairo-time.ts +spec
 │     │     │  └─ date-only.ts +spec                           # Trip dates without a time
+│     │     ├─ access/                                         # Permission codes and the levels that rank them (D37)
+│     │     │  ├─ levels.ts                                    # The four levels, the sixteen sections, and whether a level reaches a permission
+│     │     │  └─ catalog.ts                                   # Every permission the product has, beside the error codes because both are contract
 │     │     ├─ errors/
 │     │     │  ├─ domain-error.ts
 │     │     │  └─ error-codes.ts                               # DEPARTURE_FULL, VERSION_CONFLICT ...
