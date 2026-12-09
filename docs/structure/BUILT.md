@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 150 |
-| Files in the repository | 298 |
-| Files in the plan | 1,760 |
+| Files shown below | 159 |
+| Files in the repository | 307 |
+| Files in the plan | 1,762 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -62,7 +62,16 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ modules/
 │  │     │  │  └─ .gitkeep
 │  │     │  ├─ platform/
-│  │     │  │  └─ .gitkeep
+│  │     │  │  ├─ config/
+│  │     │  │  │  ├─ config.module.ts
+│  │     │  │  │  ├─ config.service.ts
+│  │     │  │  │  ├─ env.schema.ts
+│  │     │  │  │  └─ index.ts
+│  │     │  │  └─ http/
+│  │     │  │     ├─ index.ts
+│  │     │  │     ├─ problem-details.filter.ts
+│  │     │  │     ├─ request-id.middleware.ts
+│  │     │  │     └─ zod-validation.pipe.ts
 │  │     │  ├─ portals/
 │  │     │  │  └─ .gitkeep
 │  │     │  ├─ seed/
@@ -96,6 +105,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  └─ package.json
 │  │  └─ shared/
 │  │     ├─ src/
+│  │     │  ├─ errors/
+│  │     │  │  ├─ domain-error.ts
+│  │     │  │  └─ error-codes.ts
 │  │     │  └─ index.ts
 │  │     ├─ eslint.config.mjs
 │  │     ├─ package.json

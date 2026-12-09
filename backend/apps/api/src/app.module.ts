@@ -1,5 +1,8 @@
-import { Module } from '@nestjs/common';
-import { ServiceController } from './service.controller';
+import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
+
+import { ConfigModule } from './platform/config/index.js';
+import { RequestIdMiddleware } from './platform/http/index.js';
+import { ServiceController } from './service.controller.js';
 
 /**
  * The API module graph.
@@ -9,6 +12,12 @@ import { ServiceController } from './service.controller';
  * are reached through each module's index.ts (INFRASTRUCTURE.md §6.4).
  */
 @Module({
+  imports: [ConfigModule],
   controllers: [ServiceController],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    // First, and on everything: an error in any other middleware should already have an id.
+    consumer.apply(RequestIdMiddleware).forRoutes('{*path}');
+  }
+}

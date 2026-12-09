@@ -469,7 +469,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,760 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,762 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -549,9 +549,10 @@ tourpass/
 │  │     │  ├─ worker.module.ts
 │  │     │  ├─ platform/                                       # NestJS technical plumbing, no business logic
 │  │     │  │  ├─ config/
+│  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ config.module.ts
-│  │     │  │  │  ├─ env.schema.ts                             # Validates environment variables at startup
-│  │     │  │  │  └─ config.service.ts
+│  │     │  │  │  ├─ env.schema.ts                             # Validates environment variables at startup; the process stops if one is missing
+│  │     │  │  │  └─ config.service.ts                         # The only reader of process.env in the codebase
 │  │     │  │  ├─ database/
 │  │     │  │  │  ├─ database.module.ts
 │  │     │  │  │  ├─ prisma.service.ts
@@ -572,6 +573,7 @@ tourpass/
 │  │     │  │  │  ├─ idempotency.interceptor.ts                # Stops the same request from running twice
 │  │     │  │  │  ├─ rate-limit.module.ts
 │  │     │  │  │  ├─ request-id.middleware.ts
+│  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ cors.ts                                   # Accepts the frontend domains only
 │  │     │  │  │  └─ openapi.setup.ts                          # Swagger: one document per portal
 │  │     │  │  ├─ auth/

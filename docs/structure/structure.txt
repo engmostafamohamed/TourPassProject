@@ -71,9 +71,10 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
         worker.module.ts
         platform/ # NestJS technical plumbing, no business logic
           config/
+            index.ts
             config.module.ts
-            env.schema.ts # Validates environment variables at startup
-            config.service.ts
+            env.schema.ts # Validates environment variables at startup; the process stops if one is missing
+            config.service.ts # The only reader of process.env in the codebase
           database/
             database.module.ts
             prisma.service.ts
@@ -94,6 +95,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
             idempotency.interceptor.ts # Stops the same request from running twice
             rate-limit.module.ts
             request-id.middleware.ts
+            index.ts
             cors.ts # Accepts the frontend domains only
             openapi.setup.ts # Swagger: one document per portal
           auth/
