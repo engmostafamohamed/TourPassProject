@@ -19,5 +19,11 @@ export default defineConfig({
   },
   datasource: {
     url: process.env.DATABASE_URL,
+
+    // A throwaway database Prisma creates, replays the migrations into and drops again, to work
+    // out what a new migration must contain. It is never the development database.
+    shadowDatabaseUrl:
+      process.env.SHADOW_DATABASE_URL ??
+      process.env.DATABASE_URL?.replace(/\/[^/?]+(\?|$)/, '/tourpass_shadow$1'),
   },
 });

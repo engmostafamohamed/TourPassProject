@@ -26,6 +26,7 @@ rectangle "TourPass: Website: booking" {
   usecase "Apply a voucher\n(UC-B06)" as B06 <<MVP>>
   usecase "Join the waitlist\n(UC-B07)" as B07 <<MVP>>
   usecase "Book through an agent link or coupon\n(UC-B08)" as B08 <<later>>
+  usecase "Create an account while confirming the booking\n(UC-B15)" as B15 <<MVP>>
 }
 VIS -- B01
 VIS -- B02
@@ -35,10 +36,12 @@ VIS -- B05
 VIS -- B06
 VIS -- B07
 VIS -- B08
+VIS -- B15
 B01 ..> B02 : <<include>>
 B01 ..> B03 : <<include>>
 B01 ..> B04 : <<include>>
 B01 ..> B05 : <<include>>
+B01 ..> B15 : <<include>>
 B06 ..> B01 : <<extend>>\nif a code is typed
 B07 ..> B01 : <<extend>>\nif the departure is full
 B08 ..> B01 : <<extend>>\nif the visitor came from an agent
