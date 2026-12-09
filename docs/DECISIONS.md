@@ -54,7 +54,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D34 | The three dashboards are one app, built once per portal | Decided |
 | D35 | Can one person be a customer and an agent at once? | Open |
 | D36 | Customer sign-in is email only; no SMS | Decided |
-| D37 | How a role's section level becomes a permission the API checks | **Open — blocks TP-95, TP-96, TP-104** |
+| D37 | A permission is a code; a level ranks it | Decided |
 
 ---
 
@@ -1014,8 +1014,9 @@ the init migration regenerated — not patched from a branch stacked on top. Not
 
 ## D37 — How a role's section level becomes a permission the API checks
 
-**Status:** Open — **blocks `TP-95`, `TP-96` and `TP-104`**
+**Status:** Decided — 2026-12-09
 **Raised by:** the founder, asking why the plumbing was being built before the authorization model
+**Decided by:** the founder
 **Related:** D13 (sessions as rows), `TP-104` (permission matrix), `TP-95` (portal guards)
 
 **The two models do not match**
@@ -1047,17 +1048,56 @@ every endpoint has to declare something, and `TP-104` has to seed something.
 | **B. Codes only** | Every action is its own permission; the nine roles become nine sets of codes | The prototype's matrix has to be expanded by hand into codes, and the admin's role editor stops being a grid |
 | **C. Codes, ordered by level** | A code carries the level it needs — `bookings.view` 1, `bookings.edit` 2, `bookings.refund` 3 — so the grid still edits levels and the API still checks a code | One mapping table to keep honest: `permission-catalog.ts` collecting each module's `permissions.ts` |
 
-**Recommendation: C.** The schema already has `level` on `RolePermission`, which only makes
-sense if a level ranks codes. It keeps the admin's screen the grid the prototype has — which is
-what the nine roles were designed around — while the API checks a named action, so
-`bookings.refund` can be raised above `bookings.edit` later without touching the grid.
+**Decision: C — a permission is a code, and a level ranks it.**
 
-**Until this is answered**
+The schema already carries `level` on `RolePermission`, which only makes sense if a level ranks
+codes. This keeps the admin's screen the grid the prototype has — what the nine roles were
+designed around — while the API checks a named action, so `bookings.refund` can be raised above
+`bookings.edit` later without touching the grid.
 
-* `TP-89` seeds the nine roles but **leaves `permissions` and `role_permissions` empty**. The
-  matrix is in the prototype data and is not loaded, because there is nothing yet to load it as.
-* `TP-104` is in Sprint 2, **after** `TP-95` and `TP-96`, which both depend on it. It should move
-  ahead of them.
+**How it works**
+
+Each module declares its own permissions with the level each one needs:
+
+```ts
+// modules/bookings/permissions.ts
+export const permissions = {
+  'bookings.view':   1,  // view
+  'bookings.edit':   2,  // edit
+  'bookings.refund': 3,  // full
+} as const;
+```
+
+`modules/iam/permission-catalog.ts` collects every module's file into one catalogue, which is
+what seeds the `permissions` table. A role holds a level per section; the guard resolves a code
+to its section and required level and compares.
+
+```ts
+@RequirePermission('bookings.refund')   // a named action, not a role name
+```
+
+**The rules that come with it**
+
+1. **Never branch on a role name.** `if (user.role === 'owner')` scatters policy; a route declares
+   the permission it needs and one place decides.
+2. **A permission is not a scope.** `bookings.refund` does not mean *any* booking. Ownership and
+   data scope are a second check, and the one people forget.
+3. **The grid stays the editable surface.** Staff see sections and levels, because that is what
+   the business thinks in. Codes are how the API enforces it.
+4. **The frontend's `can()` is interface only** — it hides a button. The API checks again.
+
+**Cost, stated plainly:** one mapping table to keep honest. A new action means a line in its
+module's `permissions.ts`; forget it and the route has no permission to require. The catalogue
+test should fail when a route declares a code the catalogue does not hold.
+
+**Follow-ups**
+
+| What | Change |
+|---|---|
+| `TP-104` | Moves to **Sprint 1, before `TP-95`**. It defines the catalogue, so the guard and the contract can be written against something |
+| `TP-89` | Loads the 9 × 16 matrix through the catalogue, so `permissions` and `role_permissions` stop being empty |
+| `TP-95` | The guard resolves a code to its section and required level |
+| `TP-96` | Every admin endpoint declares its permission in the contract |
 ---
 
 ## Changelog
@@ -1078,3 +1118,4 @@ what the nine roles were designed around — while the API checks a named action
 | 2026-12-08 | D35 opened after an outside architecture review: can one person be a customer and an agent at once? The same review confirmed that `v1`–`v1.5` are product releases, not subscription plans. Its two other findings were applied: `platform/auth/` and `platform/routing/` were missing from the frontend plan. |
 | 2026-12-09 | D36 decided: customer sign-in is email only. The SMS gateway is gone from the model, the diagrams, the backlog source and `TP-48`; WhatsApp in `v1.4.0` stays the second channel. One line waits on `TP-88`. |
 | 2026-12-09 | D37 opened: the prototype grants access by section and level, the schema by permission code. Three tasks are blocked until the two are reconciled, and `TP-89` leaves the permission tables empty because of it. Recommendation written: codes ordered by level. |
+| 2026-12-09 | D37 decided the same day: a permission is a code and a level ranks it. The admin keeps its grid, the API checks a named action. `TP-104` moves to Sprint 1 ahead of `TP-95` and `TP-96`, which were scheduled before the task they depend on. |

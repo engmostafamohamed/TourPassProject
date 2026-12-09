@@ -160,8 +160,8 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   Every use case is a story in its version from the start; sub-tasks are written when that version is refined (D32).
 - **Status as of 2026-12-03: every version is in Jira.** All 423 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **101 stories** (one per use case: 49 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), 31 tasks (`TP-33`–`TP-109` and `TP-369`–`TP-371`) and 259 sub-tasks (`TP-110`–`TP-368`, MVP only). Verified by JQL: 423 issues, 52 stories outside v1.0.0.
 - **The Jira site:** `https://engmostafa155-1795701204047.atlassian.net`, cloudId `46846346-911b-40ad-b048-52ec34a8e549`, project `TP` (company-managed), board id `3`. Every created key, version id, issue-type id and the sprint are in `docs/backlog/jira-keys.json` — **read it first; a rerun must never duplicate.**
-- **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations") is **active since 2026-12-03 and ends 2026-12-17**, holding the 15 Phase 0 tasks `TP-82`–`TP-96`. Goal: `pnpm dev` starts everything, CI is green, staging answers `/health` with a version, and `pnpm db:seed` loads the prototype's counts exactly.
-- **Sprint 2** (`id 7`, "TP Sprint 2 — Full auth") is **planned for 2026-12-17 to 2026-12-31**, holding `TP-102`, `TP-103`, `TP-104`, `TP-48`, `TP-54` and `TP-72` with their 18 sub-tasks — 24 issues. Goal: a customer signs in with an email link or OTP, a staff member signs in with 2FA, and every admin route enforces its permission. It depends on `TP-91`, `TP-95` and `TP-96` finishing in Sprint 1, and its QA sub-tasks need `TP-85` (staging) and `D15` (the email provider), which is still open.
+- **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations") is **active since 2026-12-03 and ends 2026-12-17**, holding the 15 Phase 0 tasks `TP-82`–`TP-96`, plus `TP-104` since 2026-12-09. Goal: `pnpm dev` starts everything, CI is green, staging answers `/health` with a version, and `pnpm db:seed` loads the prototype's counts exactly.
+- **Sprint 2** (`id 7`, "TP Sprint 2 — Full auth") is **planned for 2026-12-17 to 2026-12-31**, holding `TP-102`, `TP-103`, `TP-48`, `TP-54` and `TP-72` with their 18 sub-tasks — 23 issues. (`TP-104` moved to Sprint 1 on 2026-12-09: `D37` made it the task `TP-95` and `TP-96` depend on.) Goal: a customer signs in with an email link or OTP, a staff member signs in with 2FA, and every admin route enforces its permission. It depends on `TP-91`, `TP-95` and `TP-96` finishing in Sprint 1, and its QA sub-tasks need `TP-85` (staging) and `D15` (the email provider), which is still open.
 - **Within an epic, the later-version stories are ranked by dependency** — the order is in `storyRankOrder` in `jira-keys.json`, verified in Jira. Re-rank with `editJiraIssue` + `rankAfterIssue` if it changes.
 - **Backlog rank = the phase order in `docs/PLAN.md`** (epics `TP-5`, `TP-4`, `TP-6`, `TP-9`, `TP-7`, `TP-8`, `TP-10`, `TP-11`, `TP-12`, `TP-13`, `TP-14`). The top of the backlog is always what to build next. If `PLAN.md` changes, re-rank with `editJiraIssue` + `rankAfterIssue` and update `backlogRankOrder` in `jira-keys.json`.
 - **If a new issue has to be added:** edit `docs/backlog/source.mjs`, run `node docs/backlog/build.mjs`, then create only the new issue and save its key to `jira-keys.json`. Never re-run a full import.
@@ -215,18 +215,18 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Built — on a branch, not merged**
 - `TP-88` the 55-table schema and the first migration. One line still to remove before it merges: `sms_otp` in `LoginTokenChannel` (`D36`).
 - `TP-89` the seed. `pnpm db:seed` loads 12 programmes, 73 bookings, 25 customers, 116 add-ons — 18 tables, 694 rows. Branch `feat/TP-89-seed-from-prototype`.
-  **Gap:** it seeds the nine roles but leaves `permissions` and `role_permissions` empty, because `D37` is open.
+  **Gap:** it seeds the nine roles but leaves `permissions` and `role_permissions` empty. `D37` is now decided, so `TP-104` writes the catalogue and this loads the matrix through it.
 
 **Not built**
 - Every screen and every endpoint. `docs/structure/BUILT.md` has the count: **150 files of a planned 1,760**.
 - Sprint 1 still open: `TP-85` staging · `TP-87` hooks and release-please · `TP-90` the golden price file · `TP-91` config and errors · `TP-92` events and jobs · `TP-93` idempotency and rate limiting · `TP-94` logging and health · `TP-95` sessions and guards · `TP-96` OpenAPI contracts.
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
-**Open decisions — 14, and three of them block work now**
+**Open decisions — 13, and two of them block work now**
 
 | | Blocks |
 |---|---|
-| **D37** how a section level becomes a permission | **`TP-95`, `TP-96`, `TP-104`** — the guard cannot be written until it knows what it checks. Also why the seed leaves the permission tables empty |
+
 | **D15** email provider | `TP-103`, and the three "QA on staging" sub-tasks in Sprint 2. Domain verification takes days, so a late answer costs days |
 | **D35** can one person be a customer and an agent | `customers.prisma` and the agent module. After real bookings exist it becomes a live-data migration |
 
@@ -235,8 +235,8 @@ The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 ope
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order**
-1. **Answer `D37`.** Three tasks wait on it and one of them is already mis-ordered: `TP-104` sits in Sprint 2, after the two tasks that depend on it.
-2. **Finish `TP-89`:** load the 9 × 16 matrix once `D37` says what to load it as.
+1. **`TP-104`** — now in Sprint 1 ahead of `TP-95`. It writes each module's `permissions.ts` and the catalogue that collects them (`D37`).
+2. **Finish `TP-89`:** load the 9 × 16 matrix through that catalogue.
 3. **`TP-104` → `TP-91` → `TP-95` → `TP-96`.** Sprint 2 cannot start without the last three.
 4. **Design tokens from the prototype** — `#1C2436` text, `#EBFA9E` accent, `#2A514C` section backgrounds, Figtree + Cairo, `clamp()` spacing. **No issue exists for this**; one has to be added before the first screen, or thirteen pages get hand-written colours.
 5. **`TP-90` the golden price file**, then `TP-5` pricing. `D17` allows no pricing code before the file exists. Read `design/tour-money.js` first.
