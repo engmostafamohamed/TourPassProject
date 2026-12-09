@@ -7,37 +7,80 @@ edge case is read from it, and none of its code ships.
 ## Run it
 
 ```bash
-cp .env.example .env
-docker compose up --build
+cp .env.example .env        # once. The bare `up` below reads COMPOSE_PROFILES from it
+docker compose up -d --build
 ```
 
-Nine containers: PostgreSQL, MinIO, Mailpit, the API, the worker, the website and three dashboards.
-You can also start one tier at a time:
+Nine containers: PostgreSQL, MinIO, Mailpit, the API, the worker, the website and three
+dashboards. The first build takes a few minutes; afterwards `docker compose up -d` is seconds.
+
+### Open it
+
+| | Default | What you should see today |
+|---|---|---|
+| **Website** | http://localhost:3000 | A heading and the API URL |
+| **Client dashboard** | http://localhost:5173 | A heading and the API URL |
+| **Agent dashboard** | http://localhost:5174 | A heading and the API URL |
+| **Admin dashboard** | http://localhost:5175 | A heading and the API URL |
+| API | http://localhost:4000/api/v1 | `{"name":"tourpass-api","version":"0.0.0"}` |
+| Mailpit — every email the stack sends | http://localhost:8025 | An empty inbox |
+| MinIO — file storage | http://localhost:9001 | Sign in with `tourpass` / `tourpass123` |
+
+> **The four apps are near-empty on purpose.** The foundations are built — workspaces, CI,
+> Docker, module boundaries, the 55-table schema, the seed — and no screen or endpoint exists
+> yet. [`docs/structure/BUILT.md`](docs/structure/BUILT.md) has the honest count.
+>
+> To see the product as it is meant to look, run the prototype: `npx serve design`.
+
+### If a port is already taken
+
+Change only that one in `.env`, and the address above changes with it:
 
 ```bash
-docker compose --profile backend up     # database, storage, mail, API and worker
-docker compose --profile frontend up    # the website and the three dashboards
+API_PORT=4100        # then the API is at http://localhost:4100/api/v1
+WEBSITE_PORT=3100    # then the website is at http://localhost:3100
+POSTGRES_PORT=5433   # a Windows PostgreSQL service often already owns 5432
 ```
 
-| | Where |
-|---|---|
-| Website | http://localhost:3000 |
-| Client dashboard | http://localhost:5173 |
-| Agent dashboard | http://localhost:5174 |
-| Admin dashboard | http://localhost:5175 |
-| API | http://localhost:4000/api/v1 |
-| Mailpit | http://localhost:8025 |
-| MinIO | http://localhost:9001 |
+`.env` is never committed, so your machine's ports stay yours.
 
-To check a running stack in one go, run the Postman collection:
+### One tier at a time
+
+```bash
+docker compose --profile backend up -d     # database, storage, mail, API and worker
+docker compose --profile frontend up -d    # the website and the three dashboards
+```
+
+The frontend profile runs on its own: the apps start and render, and the calls they make answer
+only when the backend profile is up as well.
+
+### Everyday commands
+
+| | |
+|---|---|
+| `docker compose ps` | What is running |
+| `docker compose logs -f api` | Follow one service |
+| `docker compose down` | Stop. `down -v` also throws the database away |
+| `docker compose up -d --build` | After changing a dependency or a config file |
+
+### Check a running stack
 
 ```bash
 npx newman run infra/postman/tourpass.postman_collection.json \
   -e infra/postman/tourpass.postman_environment.json
 ```
 
-[`infra/README.md`](infra/README.md) covers the ports, the profiles, what is mounted and what that
-costs, and the three images.
+Fourteen assertions: the API answers with its name and version, each of the four apps serves its
+page, Mailpit and MinIO are reachable. **If you changed a port**, pass it:
+
+```bash
+npx newman run infra/postman/tourpass.postman_collection.json \
+  -e infra/postman/tourpass.postman_environment.json \
+  --env-var apiUrl=http://localhost:4100 --env-var websiteUrl=http://localhost:3100
+```
+
+[`infra/README.md`](infra/README.md) covers the profiles, what is mounted and what that costs,
+and the three images.
 
 ## Without Docker
 
