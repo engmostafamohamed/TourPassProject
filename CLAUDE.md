@@ -4,10 +4,11 @@ At the start of every task: re-read it, update design/, docs/ and seed/ from it,
 and tell me what changed since the last copy before writing any code.
 - Scope of that update: only the files that come from the artifact (`design/`, `seed/seed-db.json`, `seed/seed-catalog.json`, `docs/PLAN.md`, `docs/DATA-MODEL.md`, `docs/SCREENS.md`). Never overwrite the docs we wrote ourselves (`docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/diagrams/`, `docs/backlog/`, `docs/structure/`).
 - If the artifact changes a business rule, a screen or the data model, list what in our docs and diagrams must follow, and ask before changing them.
+- **Checked 2026-12-09:** all 50 text files of `design/` match the artifact byte for byte, and so do `seed/*.json`, `docs/DATA-MODEL.md` and `docs/SCREENS.md`. `docs/PLAN.md` differs on purpose — it was rewritten as vertical slices on 2026-11-27. Compare by hashing with `tr -d '\r'` first: the working tree is CRLF on Windows and the artifact is LF.
 
 # TourPass: build the real product from the prototype
 
-TourPass is a tour-booking business in Egypt that will launch with real customers and real payments. This repository turns a complete, working **prototype** (`design/`) into a production product. Right now the repo holds the design work only (docs, diagrams, backlog); no application code exists yet.
+TourPass is a tour-booking business in Egypt that will launch with real customers and real payments. This repository turns a complete, working **prototype** (`design/`) into a production product. The foundations are built — workspaces, CI, Docker, module boundaries, the 55-table schema and the seed — and no screen or endpoint exists yet. `docs/structure/BUILT.md` is the honest count, generated from git.
 
 ---
 
@@ -36,8 +37,8 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `docs/SDLC.md` | Scrum, Jira hierarchy, Definition of Ready and Done, testing, Git and Jira, environments. | How we work. |
 | `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 101 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
-| `docs/structure/` | `structure.txt` (source of the file tree), `render.mjs`, and the searchable page. | Edit `structure.txt`, then run `render.mjs`. |
-| `docs/DECISIONS.md` | The decision register: `D1`–`D8` settled, `D9`–`D25` open. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
+| `docs/structure/` | `structure.txt` (source of the planned file tree), `render.mjs`, `snapshot.mjs`, `BUILT.md` (what exists today, generated from git) and the searchable page. | Edit `structure.txt`, then run `render.mjs`, then `snapshot.mjs`. |
+| `docs/DECISIONS.md` | The decision register, `D1`–`D37`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
 | `docs/DATA-MODEL.md` | Every prototype collection with its fields. | Input; the ERDs in `docs/diagrams/` supersede it. |
 | `docs/SCREENS.md` | Every prototype screen and the file that holds it. | Map of the screens. |
 | `docs/PLAN.md` | The build plan: two tracks (legal and technical), 5 phases over ~13 sprints, mapped onto the Jira epics, with the launch gate. | Rewritten 2026-11-27 as vertical slices. Start here to know what to build next. |
@@ -125,6 +126,13 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - **Data and rules:**
   - `tp-store.js`: store, booking, `progx`, agents, AI chats.
   - `tour-data.js`, `trip-ai.js`, `explore-kit.js`, `pay-kit.js`, `invoice-kit.js`, `aff-kit.js`.
+  - **Named here 2026-12-09, after a check against the artifact found them unlisted:**
+    `tour-money.js` (how the prototype holds and rounds money — **read it before `TP-90`**),
+    `tour-deals.js`, `tour-i18n.js`, `tour-route.js`, `tour-stops.js`, `tour-places.js`,
+    `tour-photos.js`, `site-layout.js`, `route-view.js`, `world-map.js`, `docs-kit.js`,
+    `cms-groups.js`, `image-slot.js`, `voice-kit.js`, `qr-lib.js`, `visit-sample.js`.
+  - **`index.html` (217 KB) is a fifth page in the artifact and in `design/`, and nothing says
+    what it is.** Find out before building against it.
 - **Strings:** `tour-strings.js`, `admin-strings.js`, `app-strings.js`, `booking-strings.js`, `pay-strings.js`.
 - **Staff roles:** 9 roles with section levels 0 Hidden, 1 View, 2 Edit, 3 Full. They are in `seed/seed-db.json` → `roles`, and summarized in `docs/diagrams/USE-CASES.md`.
 - **Large files:** the admin file is huge. Search it (`grep -n "peSave\|peXClean" design/tourpass-admin.html`) instead of reading it whole.
@@ -192,25 +200,50 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 
 ## Status and next steps
 
-**Done:**
-- `docs/INFRASTRUCTURE.md` and `docs/SDLC.md`.
-- 30 diagrams and the use-case catalogue.
-- The backlog files.
-- The structure source and its tools.
-- `docs/DECISIONS.md` (D1–D32).
-- `docs/PLAN.md` rewritten as vertical slices over the Jira epics, and `docs/ROADMAP.md` written: every feature of the six versions, the duration of each, its business flow, and the system-design rulings (D31).
-- **`D29` names every library.** A library that is not listed there is not added without a new entry in `DECISIONS.md`.
-- **Jira is fully set up:** project `TP`, 423 issues (`TP-1` … `TP-423`), every use case a story in its version, Sprint 1 created with the 15 Phase 0 tasks, and the backlog ranked in the `PLAN.md` phase order.
+*Last checked against Jira and the working tree on 2026-12-09.*
 
-**Not done yet:**
-- **13 decisions still open in `docs/DECISIONS.md`** — D11, D14, D15, D18, D19, D20, D21, D22, D23, D24, D25, D27 and D35 — plus D26's open item 1. D35 (can one person be a customer and an agent at once?) came from an outside architecture review on 2026-12-08 and must be answered before `customers.prisma` or the agent module grows. D12, D13, D16 and D17 were decided on 2026-12-03, which is what unblocked Sprint 1. (D9 is narrowed and D10 deferred by D26; neither blocks anything.)
-- **`D27` is a launch blocker and nothing in code can clear it:** as of 2026-11-26 there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It blocks the Paymob merchant account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` depends on D27.
-- `docs/ARCHITECTURE.md`, `docs/SRS.md` and `docs/CLEAN-CODE.md`.
-- A `.gitignore`. Nothing is committed beyond the first commit.
-- All application code.
+**Design and planning — done**
+- `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
+- 30 diagrams, 101 use cases, the backlog source and its tools, the structure source and its two tools.
+- `docs/DECISIONS.md` **D1–D37**. **`D29` names every library** — one that is not listed there is not added without a new entry.
+- **Jira:** 423 issues, Sprint 1 (`id 6`) and Sprint 2 (`id 7`).
 
-**Next:**
-1. **Start the D27 legal track today** — it runs for months in parallel and gates the launch, not the build.
-2. **Build Sprint 1** (`id 6`, active to 2026-12-17): the 15 tasks `TP-82`–`TP-96` — workspaces, CI, Docker Compose, staging, module rules, the Prisma schema, the seed, the golden price file and the platform layer. Take them in that order; `TP-82` (workspaces) blocks everything else.
-3. **`TP-90` (the golden price file) is the one not to postpone**: sprint 2 is pricing, and no pricing code is written before that file exists (D17).
-4. Decisions that come up next: **D15** (email provider) at `TP-9`, **D21** (passport and KYC files) at `TP-6`, **D22** (admin exposure) at `TP-10`, **D23** (backups) at `TP-14`. D11, D18 and D26 open item 1 wait for D27.
+**Built — merged into `main`**
+- `TP-82` workspaces · `TP-83` CI · `TP-84` Docker with profiles and a Postman smoke test · `TP-86` module boundaries.
+- `D34`: the three dashboards are one app built once per portal. Configuration lives in `packages/config`, not in each app.
+
+**Built — on a branch, not merged**
+- `TP-88` the 55-table schema and the first migration. One line still to remove before it merges: `sms_otp` in `LoginTokenChannel` (`D36`).
+- `TP-89` the seed. `pnpm db:seed` loads 12 programmes, 73 bookings, 25 customers, 116 add-ons — 18 tables, 694 rows. Branch `feat/TP-89-seed-from-prototype`.
+  **Gap:** it seeds the nine roles but leaves `permissions` and `role_permissions` empty, because `D37` is open.
+
+**Not built**
+- Every screen and every endpoint. `docs/structure/BUILT.md` has the count: **150 files of a planned 1,760**.
+- Sprint 1 still open: `TP-85` staging · `TP-87` hooks and release-please · `TP-90` the golden price file · `TP-91` config and errors · `TP-92` events and jobs · `TP-93` idempotency and rate limiting · `TP-94` logging and health · `TP-95` sessions and guards · `TP-96` OpenAPI contracts.
+- `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
+
+**Open decisions — 14, and three of them block work now**
+
+| | Blocks |
+|---|---|
+| **D37** how a section level becomes a permission | **`TP-95`, `TP-96`, `TP-104`** — the guard cannot be written until it knows what it checks. Also why the seed leaves the permission tables empty |
+| **D15** email provider | `TP-103`, and the three "QA on staging" sub-tasks in Sprint 2. Domain verification takes days, so a late answer costs days |
+| **D35** can one person be a customer and an agent | `customers.prisma` and the agent module. After real bookings exist it becomes a live-data migration |
+
+The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 open item 1 — block nothing today.
+
+**`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
+
+**Next, in this order**
+1. **Answer `D37`.** Three tasks wait on it and one of them is already mis-ordered: `TP-104` sits in Sprint 2, after the two tasks that depend on it.
+2. **Finish `TP-89`:** load the 9 × 16 matrix once `D37` says what to load it as.
+3. **`TP-104` → `TP-91` → `TP-95` → `TP-96`.** Sprint 2 cannot start without the last three.
+4. **Design tokens from the prototype** — `#1C2436` text, `#EBFA9E` accent, `#2A514C` section backgrounds, Figtree + Cairo, `clamp()` spacing. **No issue exists for this**; one has to be added before the first screen, or thirteen pages get hand-written colours.
+5. **`TP-90` the golden price file**, then `TP-5` pricing. `D17` allows no pricing code before the file exists. Read `design/tour-money.js` first.
+6. **`TP-4` the programme catalogue** — the first vertical slice with a screen.
+7. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close without it.
+8. **Start the D27 legal track**, which runs for months in parallel.
+
+**Two things to find out, not decide**
+- **What `index.html` is.** 217 KB, a fifth page in the artifact and in `design/`, named nowhere.
+- **Whether `v1.0.0` matches what you expect**: it already holds a simple customer account (`TP-7`, 3 stories — sign in, see the booking, see the invoice) and a full admin (`TP-10`, `TP-11`, `TP-12` — 22 stories). The fuller client dashboard is `v1.1.0` (15 stories) and the agent portal is `v1.2.0` (19).
