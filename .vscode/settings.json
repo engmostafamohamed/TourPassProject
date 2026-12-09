@@ -31,5 +31,10 @@
   // The workspaces are separate projects with their own tsconfig; this points
   // the editor at the TypeScript each one installed rather than the bundled copy.
   "typescript.tsdk": "frontend/node_modules/typescript/lib",
-  "eslint.workingDirectories": [{ "mode": "auto" }]
+  "eslint.workingDirectories": [{ "mode": "auto" }],
+
+  // The database is PostgreSQL. The SQL Server extension claims every .sql file and checks it
+  // as T-SQL, which has no CREATE TYPE ... AS ENUM, so every Prisma migration shows errors that
+  // PostgreSQL itself does not have. Nothing but the editor was ever reading them.
+  "mssql.intelliSense.enableErrorChecking": false
 }
