@@ -5,11 +5,15 @@
 // Money is an integer in minor units beside its currency, translated text is
 // jsonb shaped { en, ar }, times are timestamptz in UTC and trip dates are date.
 
+// The client is generated as TypeScript, not compiled JavaScript. Node runs it directly:
+// `importFileExtension` makes the generated imports name the .ts they load, which Node needs,
+// and `.mts` makes it ES modules so Node does not have to guess the module system.
 generator client {
-  provider     = "prisma-client"
-  output       = "../../src/generated/prisma"
-  moduleFormat = "cjs"
-  runtime      = "nodejs"
+  provider            = "prisma-client"
+  output              = "../../src/generated/prisma"
+  moduleFormat        = "cjs"
+  runtime             = "nodejs"
+  importFileExtension = "ts"
 }
 
 datasource db {

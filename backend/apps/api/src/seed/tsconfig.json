@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "@tourpass/config/tsconfig/base.json",
+  "compilerOptions": {
+    // The seed is a standalone script that Node runs straight from TypeScript, not part of the
+    // Nest app: ES modules where the app is CommonJS, so it cannot share the app's tsconfig.
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+
+    // Node resolves the real file at runtime, so the import has to name the .ts it loads.
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+
+    "types": ["node"]
+  },
+  "include": ["**/*.mts", "../generated/prisma/**/*.ts"]
+}

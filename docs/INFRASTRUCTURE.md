@@ -469,7 +469,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,757 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,760 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -533,8 +533,11 @@ tourpass/
 │  │     │  │  ├─ migration_lock.toml
 │  │     │  │  └─ 20261206000401_init/                         # The 55 MVP tables; later versions add their own migrations
 │  │     │  │     └─ migration.sql
-│  │     │  └─ seed/
-│  │     │     ├─ seed.ts                                      # Reads seed/*.json from the repo root
+│  │     │  └─ seed/                                           # A command, not part of the API: ES modules where the app is CommonJS
+│  │     │     ├─ seed.mts                                     # Reads seed/*.json from the repo root and writes them through Prisma
+│  │     │     ├─ mapping.mts                                  # The prototype vocabulary translated to the schema enums, one fold per comment
+│  │     │     ├─ prototype.mts                                # The shape of the two JSON files, as they actually are
+│  │     │     ├─ tsconfig.json                                # The script is ESM and imports .ts by name; the app cannot share this
 │  │     │     ├─ merge-programmes.ts                          # Merges catalog, meta and extra into one programme
 │  │     │     ├─ map-catalog.ts
 │  │     │     └─ map-demo-db.ts

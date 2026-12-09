@@ -8,19 +8,21 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "start:worker": "node dist/worker.js",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p src/seed/tsconfig.json",
     "lint": "eslint src && depcruise src --config .dependency-cruiser.cjs",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:reset": "prisma migrate reset --force",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/seed/seed.mts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.6",
     "@nestjs/core": "^11.1.6",
     "@nestjs/platform-express": "^11.1.6",
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "7.10.1",
     "@tourpass/shared": "workspace:*",
     "reflect-metadata": "^0.2.2",

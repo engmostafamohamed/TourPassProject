@@ -54,6 +54,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D34 | The three dashboards are one app, built once per portal | Decided |
 | D35 | Can one person be a customer and an agent at once? | Open |
 | D36 | Customer sign-in is email only; no SMS | Decided |
+| D37 | How a role's section level becomes a permission the API checks | **Open — blocks TP-95, TP-96, TP-104** |
 
 ---
 
@@ -624,6 +625,7 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 
 | Need | Library | Notes |
 |---|---|---|
+| Database driver | `@prisma/adapter-pg` | **Not a choice: Prisma 7 refuses to connect without a driver adapter.** Added 2026-12-09 when `TP-89` became the first code to instantiate a client. It is part of Prisma, which this table already names |
 | Rate limiting | `@nestjs/throttler` | In-process; the edge layer is Cloudflare (D19) |
 | 2FA (`totp.ts`) | `otplib` | TOTP, works with any authenticator app |
 | Phone numbers (`egyptian-phone.ts`) | `libphonenumber-js` | Normalizes Egyptian mobile formats to E.164 |
@@ -634,6 +636,7 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 | CSV export | `papaparse` | Bookings, reports, bank payout file |
 | Virus scanning | **ClamAV** in its own container | For passport and KYC uploads (D21) |
 | Arabic search normalization | **Written by us**, in the shared package | No library normalizes Arabic the way D20 needs; it is ~30 lines with tests |
+| Running a TypeScript script | **None.** Node 22 and 24 strip types natively | `pnpm db:seed` runs `src/seed/seed.mts` straight from source. No `tsx` or `ts-node`, so there is one less thing to keep current |
 
 ### Frontend
 
@@ -1009,6 +1012,54 @@ about dropping the OTP. A customer can still ask for a code instead of a link.
 the init migration regenerated — not patched from a branch stacked on top. Noted on `TP-88`.
 ---
 
+## D37 — How a role's section level becomes a permission the API checks
+
+**Status:** Open — **blocks `TP-95`, `TP-96` and `TP-104`**
+**Raised by:** the founder, asking why the plumbing was being built before the authorization model
+**Related:** D13 (sessions as rows), `TP-104` (permission matrix), `TP-95` (portal guards)
+
+**The two models do not match**
+
+The prototype says **section × level**. Nine roles, sixteen sections, four levels
+(0 hidden, 1 view, 2 edit, 3 full), in `seed/seed-db.json` → `roles[].perms`:
+
+```
+owner    agents 3 · bookings 3 · broadcasts 3 · content 3 · customers 3 · deals 3
+         invoices 3 · marketing 3 · messages 3 · overview 3 · payments 3
+         programmes 3 · reports 3 · reviews 3 · settings 3 · team 3
+
+support  bookings 1 · broadcasts 1 · customers 1 · messages 3 · overview 1 · reviews 2
+```
+
+The schema says **a permission per action**: `Permission(code, module)` and
+`RolePermission(roleId, permissionCode, level)`, and `CLAUDE.md` names them
+`<section>.<action>` — `bookings.refund`, `payouts.approve`.
+
+A level is a rank; a code is a named action. Nothing yet says how one becomes the other, and
+three tasks need the answer before they can be written: the guard has to know what it checks,
+every endpoint has to declare something, and `TP-104` has to seed something.
+
+**The options**
+
+| | What it means | Cost |
+|---|---|---|
+| **A. Levels only** | The guard takes a section and a minimum level: `@RequireLevel('bookings', 2)`. Sixteen sections, four levels, nothing else to maintain | A refund and an edit are the same level. Anything needing finer control has nowhere to go |
+| **B. Codes only** | Every action is its own permission; the nine roles become nine sets of codes | The prototype's matrix has to be expanded by hand into codes, and the admin's role editor stops being a grid |
+| **C. Codes, ordered by level** | A code carries the level it needs — `bookings.view` 1, `bookings.edit` 2, `bookings.refund` 3 — so the grid still edits levels and the API still checks a code | One mapping table to keep honest: `permission-catalog.ts` collecting each module's `permissions.ts` |
+
+**Recommendation: C.** The schema already has `level` on `RolePermission`, which only makes
+sense if a level ranks codes. It keeps the admin's screen the grid the prototype has — which is
+what the nine roles were designed around — while the API checks a named action, so
+`bookings.refund` can be raised above `bookings.edit` later without touching the grid.
+
+**Until this is answered**
+
+* `TP-89` seeds the nine roles but **leaves `permissions` and `role_permissions` empty**. The
+  matrix is in the prototype data and is not loaded, because there is nothing yet to load it as.
+* `TP-104` is in Sprint 2, **after** `TP-95` and `TP-96`, which both depend on it. It should move
+  ahead of them.
+---
+
 ## Changelog
 
 | Date | Change |
@@ -1026,3 +1077,4 @@ the init migration regenerated — not patched from a branch stacked on top. Not
 | 2026-12-06 | D34 decided: the three dashboards become one app built once per portal, mirroring the backend's `portals/ modules/ platform/`. Three images, three hostnames and three origins are unchanged. |
 | 2026-12-08 | D35 opened after an outside architecture review: can one person be a customer and an agent at once? The same review confirmed that `v1`–`v1.5` are product releases, not subscription plans. Its two other findings were applied: `platform/auth/` and `platform/routing/` were missing from the frontend plan. |
 | 2026-12-09 | D36 decided: customer sign-in is email only. The SMS gateway is gone from the model, the diagrams, the backlog source and `TP-48`; WhatsApp in `v1.4.0` stays the second channel. One line waits on `TP-88`. |
+| 2026-12-09 | D37 opened: the prototype grants access by section and level, the schema by permission code. Three tasks are blocked until the two are reconciled, and `TP-89` leaves the permission tables empty because of it. Recommendation written: codes ordered by level. |
