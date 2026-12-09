@@ -17,8 +17,8 @@ flowchart LR
   subgraph TP["TourPass"]
     direction TB
     U_site["Website: 13 use cases (8 in the MVP)"]:::group
-    U_booking["Website: booking: 8 use cases (7 in the MVP)"]:::group
-    U_client["Client dashboard: 20 use cases (6 in the MVP)"]:::group
+    U_booking["Website: booking: 9 use cases (8 in the MVP)"]:::group
+    U_client["Client dashboard: 21 use cases (7 in the MVP)"]:::group
     U_agent["Agent dashboard: 11 use cases (0 in the MVP)"]:::group
     U_ops["Admin dashboard: operations: 23 use cases (22 in the MVP)"]:::group
     U_growth["Admin dashboard: engagement and growth: 16 use cases (0 in the MVP)"]:::group
@@ -38,8 +38,8 @@ flowchart LR
   U_site --- EML
   U_site --- LLM
   U_booking --- PAY
-  U_client --- EML
   U_client --- PAY
+  U_client --- EML
   U_client --- WAP
   U_ops --- LLM
   U_ops --- PAY

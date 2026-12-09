@@ -26,8 +26,8 @@ actor "Paymob" as PAY <<system>>
 actor "WhatsApp Cloud API" as WAP <<system>>
 rectangle "TourPass" {
   usecase "Website\n13 use cases, 8 in the MVP" as U_site
-  usecase "Website: booking\n8 use cases, 7 in the MVP" as U_booking
-  usecase "Client dashboard\n20 use cases, 6 in the MVP" as U_client
+  usecase "Website: booking\n9 use cases, 8 in the MVP" as U_booking
+  usecase "Client dashboard\n21 use cases, 7 in the MVP" as U_client
   usecase "Agent dashboard\n11 use cases, 0 in the MVP" as U_agent
   usecase "Admin dashboard: operations\n23 use cases, 22 in the MVP" as U_ops
   usecase "Admin dashboard: engagement and growth\n16 use cases, 0 in the MVP" as U_growth
@@ -44,8 +44,8 @@ SCH -- U_jobs
 U_site -- EML
 U_site -- LLM
 U_booking -- PAY
-U_client -- EML
 U_client -- PAY
+U_client -- EML
 U_client -- WAP
 U_ops -- LLM
 U_ops -- PAY

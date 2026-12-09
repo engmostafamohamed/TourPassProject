@@ -62,8 +62,12 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url 
 /** USD is the only currency enabled at launch (D26); the prototype priced in it too. */
 const CURRENCY = 'USD';
 
-/** The prototype stores no usable password; a seeded account signs in through the reset flow. */
-const NO_PASSWORD = 'seeded-no-password';
+/**
+ * No hash can ever match this, so a seeded account exists but cannot be signed into until its
+ * owner sets a password through the reset flow. The prototype's own passwords are demo values
+ * (`tourpass` + phone digits) and CLAUDE.md forbids porting them.
+ */
+const NO_PASSWORD = '!';
 
 async function clear(): Promise<void> {
   // Children first, so no foreign key is ever left pointing at nothing.
@@ -261,6 +265,7 @@ async function main(): Promise<void> {
       data: {
         email: customer.email,
         phone: customer.phone ?? null,
+        passwordHash: NO_PASSWORD,
         firstName: customer.first ?? customer.name ?? '',
         lastName: customer.last ?? '',
         locale: customer.lang ?? 'en',

@@ -68,12 +68,12 @@
     "epics": 32,
     "epicsMvp": 14,
     "epicsLater": 18,
-    "stories": 101,
+    "stories": 103,
     "tasks": 31,
-    "subtasks": 259,
-    "issues": 423,
+    "subtasks": 271,
+    "issues": 437,
     "storiesByVersion": {
-      "v1.0.0": 49,
+      "v1.0.0": 51,
       "v1.1.0": 15,
       "v1.2.0": 19,
       "v1.3.0": 4,
@@ -173,7 +173,7 @@
         "payments",
         "webhooks"
       ],
-      "description": "**Goal**\nA visitor can book a departure and pay the deposit or full amount through Paymob, without overselling seats.\n\n**Use cases:** UC-B01 Book a trip; UC-B02 Choose date and travellers; UC-B03 Choose add-ons; UC-B04 Enter traveller details; UC-B05 Pay the deposit or the full amount; UC-B07 Join the waitlist\n\n**Done when:** every story and task is Done and the flow passes QA on staging.\n\nSources: docs/diagrams/USE-CASES.md, docs/INFRASTRUCTURE.md, docs/SDLC.md"
+      "description": "**Goal**\nA visitor can book a departure and pay the deposit or full amount through Paymob, without overselling seats.\n\n**Use cases:** UC-B01 Book a trip; UC-B02 Choose date and travellers; UC-B03 Choose add-ons; UC-B04 Enter traveller details; UC-B05 Pay the deposit or the full amount; UC-B07 Join the waitlist; UC-B15 Create an account while confirming the booking\n\n**Done when:** every story and task is Done and the flow passes QA on staging.\n\nSources: docs/diagrams/USE-CASES.md, docs/INFRASTRUCTURE.md, docs/SDLC.md"
     },
     {
       "ref": "E7",
@@ -189,7 +189,7 @@
         "customers",
         "invoicing"
       ],
-      "description": "**Goal**\nCustomers sign in with an email link or OTP and see their trips and invoices.\n\n**Use cases:** UC-B09 Sign in with an email link or OTP; UC-B10 Open my trip from the email link; UC-B12 Download an invoice\n\n**Done when:** every story and task is Done and the flow passes QA on staging.\n\nSources: docs/diagrams/USE-CASES.md, docs/INFRASTRUCTURE.md, docs/SDLC.md"
+      "description": "**Goal**\nCustomers sign in with the email and password they set when booking, and see their trips and invoices.\n\n**Use cases:** UC-B09 Sign in with email and password; UC-B10 Open my trip from the confirmation email; UC-B12 Download an invoice; UC-B16 Reset a forgotten password\n\n**Done when:** every story and task is Done and the flow passes QA on staging.\n\nSources: docs/diagrams/USE-CASES.md, docs/INFRASTRUCTURE.md, docs/SDLC.md"
     },
     {
       "ref": "E8",
@@ -914,7 +914,7 @@
         "website",
         "booking"
       ],
-      "description": "**User story**\nAs a visitor, I want to book a trip, so that my seats are reserved and confirmed.\n\n**Acceptance criteria**\n- Given I complete the four steps and pay, then a booking with a reference such as TP-EG11-3201 is created and confirmed after the payment webhook.\n- Given I press \"Pay\" twice, then only one booking is created (Idempotency-Key).\n- Given the booking is created, then its price and cancellation policy are saved with it and do not change when the programme changes.\n- Given I leave before paying, then the seats stay held until heldUntil and are then released (UC-J01).\n\n**Use case:** UC-B01 in docs/diagrams/USE-CASES.md (includes UC-B02; includes UC-B03; includes UC-B04; includes UC-B05; extended by UC-B06; extended by UC-B07; extended by UC-B08)\n**Sequence diagram:** docs/diagrams/mermaid/sequence-booking-deposit.md\n**Definition of Done:** docs/SDLC.md",
+      "description": "**User story**\nAs a visitor, I want to book a trip, so that my seats are reserved and confirmed.\n\n**Acceptance criteria**\n- Given I complete the four steps and pay, then a booking with a reference such as TP-EG11-3201 is created and confirmed after the payment webhook.\n- Given I press \"Pay\" twice, then only one booking is created (Idempotency-Key).\n- Given the booking is created, then its price and cancellation policy are saved with it and do not change when the programme changes.\n- Given I leave before paying, then the seats stay held until heldUntil and are then released (UC-J01).\n\n**Use case:** UC-B01 in docs/diagrams/USE-CASES.md (includes UC-B02; includes UC-B03; includes UC-B04; includes UC-B05; includes UC-B15; extended by UC-B06; extended by UC-B07; extended by UC-B08)\n**Sequence diagram:** docs/diagrams/mermaid/sequence-booking-deposit.md\n**Definition of Done:** docs/SDLC.md",
       "acceptanceCriteria": [
         "Given I complete the four steps and pay, then a booking with a reference such as TP-EG11-3201 is created and confirmed after the payment webhook.",
         "Given I press \"Pay\" twice, then only one booking is created (Idempotency-Key).",
@@ -1234,22 +1234,21 @@
       "type": "Story",
       "epic": "E7",
       "version": "v1.0.0",
-      "summary": "UC-B09 Sign in with an email link or OTP",
+      "summary": "UC-B09 Sign in with email and password",
       "labels": [
         "mvp",
         "uc-b09"
       ],
       "components": [
         "client-dashboard",
-        "customers",
-        "notifications"
+        "customers"
       ],
-      "description": "**User story**\nAs a customer, I want to sign in with an email link or OTP, so that I reach my trips without a password.\n\n**Acceptance criteria**\n- Given my email, when I ask to sign in, then I receive a link or a 6-digit code valid for 15 minutes.\n- Given a valid, unused link or code, then I am signed in and returned to the page I wanted.\n- Given an expired, used or wrong code, then I see a clear error and can ask again.\n- Given an unknown address, then the reply is the same as for a known one, and requests are rate-limited.\n\n**Use case:** UC-B09 in docs/diagrams/USE-CASES.md\n**Sequence diagram:** docs/diagrams/mermaid/sequence-customer-sign-in.md\n**External systems:** Email provider\n**Definition of Done:** docs/SDLC.md",
+      "description": "**User story**\nAs a customer, I want to sign in with email and password, so that I reach my trips whenever I want.\n\n**Acceptance criteria**\n- Given the email and password I set when I booked, when I sign in, then I am returned to the page I wanted.\n- Given a wrong password, then the error is the same as for an unknown address, and takes the same time to answer.\n- Given five wrong attempts, then further attempts are rate-limited per address and per IP.\n- Given I sign in, then the session is a row in the database and can be revoked.\n\n**Use case:** UC-B09 in docs/diagrams/USE-CASES.md\n**Sequence diagram:** docs/diagrams/mermaid/sequence-customer-sign-in.md\n**Definition of Done:** docs/SDLC.md",
       "acceptanceCriteria": [
-        "Given my email, when I ask to sign in, then I receive a link or a 6-digit code valid for 15 minutes.",
-        "Given a valid, unused link or code, then I am signed in and returned to the page I wanted.",
-        "Given an expired, used or wrong code, then I see a clear error and can ask again.",
-        "Given an unknown address, then the reply is the same as for a known one, and requests are rate-limited."
+        "Given the email and password I set when I booked, when I sign in, then I am returned to the page I wanted.",
+        "Given a wrong password, then the error is the same as for an unknown address, and takes the same time to answer.",
+        "Given five wrong attempts, then further attempts are rate-limited per address and per IP.",
+        "Given I sign in, then the session is a row in the database and can be revoked."
       ],
       "subtasks": [
         {
@@ -1283,7 +1282,7 @@
       "type": "Story",
       "epic": "E7",
       "version": "v1.0.0",
-      "summary": "UC-B10 Open my trip from the email link",
+      "summary": "UC-B10 Open my trip from the confirmation email",
       "labels": [
         "mvp",
         "uc-b10"
@@ -1293,9 +1292,9 @@
         "booking",
         "customers"
       ],
-      "description": "**User story**\nAs a customer, I want to open my trip from the email link, so that I see my booking without searching for it.\n\n**Acceptance criteria**\n- Given the confirmation email, when I open its link, then I am signed in and see that trip in the client dashboard.\n- Given the trip page, then it shows dates, travellers, add-ons, amount paid, amount owed and the due date.\n- Given another customer's reference, then access is refused.\n\n**Use case:** UC-B10 in docs/diagrams/USE-CASES.md\n**Sequence diagram:** docs/diagrams/mermaid/sequence-customer-sign-in.md\n**Definition of Done:** docs/SDLC.md",
+      "description": "**User story**\nAs a customer, I want to open my trip from the confirmation email, so that I see my booking without searching for it.\n\n**Acceptance criteria**\n- Given the confirmation email, when I open its link, then I reach that trip, signing in first if I am not already.\n- Given the trip page, then it shows dates, travellers, add-ons, amount paid, amount owed and the due date.\n- Given another customer's reference, then access is refused.\n\n**Use case:** UC-B10 in docs/diagrams/USE-CASES.md\n**Sequence diagram:** docs/diagrams/mermaid/sequence-customer-sign-in.md\n**Definition of Done:** docs/SDLC.md",
       "acceptanceCriteria": [
-        "Given the confirmation email, when I open its link, then I am signed in and see that trip in the client dashboard.",
+        "Given the confirmation email, when I open its link, then I reach that trip, signing in first if I am not already.",
         "Given the trip page, then it shows dates, travellers, add-ons, amount paid, amount owed and the due date.",
         "Given another customer's reference, then access is refused."
       ],
@@ -1319,6 +1318,103 @@
         {
           "type": "Sub-task",
           "summary": "UC-B10 · QA on staging"
+        }
+      ]
+    },
+    {
+      "ref": "UC-B15",
+      "type": "Story",
+      "epic": "E6",
+      "version": "v1.0.0",
+      "summary": "UC-B15 Create an account while confirming the booking",
+      "labels": [
+        "mvp",
+        "uc-b15"
+      ],
+      "components": [
+        "website",
+        "customers"
+      ],
+      "description": "**User story**\nAs a visitor, I want to create an account while confirming the booking, so that I can come back to my booking later.\n\n**Acceptance criteria**\n- Given I have confirmed a trip, when I am asked for an email, a password and a WhatsApp number, then the account is created and I am signed in.\n- Given a password under eight characters, then it is refused before anything is saved.\n- Given an email that already has an account, then I am asked to sign in instead, and the booking is kept.\n- Given the WhatsApp consent box, then it starts unticked and records when and where it was given (Law 151 of 2020).\n\n**Use case:** UC-B15 in docs/diagrams/USE-CASES.md (included by UC-B01)\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given I have confirmed a trip, when I am asked for an email, a password and a WhatsApp number, then the account is created and I am signed in.",
+        "Given a password under eight characters, then it is refused before anything is saved.",
+        "Given an email that already has an account, then I am asked to sign in instead, and the booking is kept.",
+        "Given the WhatsApp consent box, then it starts unticked and records when and where it was given (Law 151 of 2020)."
+      ],
+      "subtasks": [
+        {
+          "type": "Sub-task",
+          "summary": "UC-B15 · Domain rule and unit tests"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-B15 · Module command or query"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-B15 · Portal endpoint, DTO and OpenAPI contract"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-B15 · Frontend feature page and components"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-B15 · Automated test (integration or e2e) named with the issue key"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-B15 · QA on staging"
+        }
+      ]
+    },
+    {
+      "ref": "UC-B16",
+      "type": "Story",
+      "epic": "E7",
+      "version": "v1.0.0",
+      "summary": "UC-B16 Reset a forgotten password",
+      "labels": [
+        "mvp",
+        "uc-b16"
+      ],
+      "components": [
+        "client-dashboard",
+        "customers",
+        "notifications"
+      ],
+      "description": "**User story**\nAs a customer, I want to reset a forgotten password, so that a forgotten password does not lock me out.\n\n**Acceptance criteria**\n- Given my email, when I ask to reset, then a 6-digit code valid for 15 minutes is sent to it, and only its hash is stored.\n- Given an unknown address, then the reply is the same as for a known one, and requests are rate-limited.\n- Given a valid code and a new password, then it is changed and every existing session is revoked.\n- Given an expired or used code, then I see a clear error and can ask again.\n\n**Use case:** UC-B16 in docs/diagrams/USE-CASES.md\n**External systems:** Email provider\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given my email, when I ask to reset, then a 6-digit code valid for 15 minutes is sent to it, and only its hash is stored.",
+        "Given an unknown address, then the reply is the same as for a known one, and requests are rate-limited.",
+        "Given a valid code and a new password, then it is changed and every existing session is revoked.",
+        "Given an expired or used code, then I see a clear error and can ask again."
+      ],
+      "subtasks": [
+        {
+          "type": "Sub-task",
+          "summary": "UC-B16 · Domain rule and unit tests"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-B16 · Module command or query"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-B16 · Portal endpoint, DTO and OpenAPI contract"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-B16 · Frontend feature page and components"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-B16 · Automated test (integration or e2e) named with the issue key"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-B16 · QA on staging"
         }
       ]
     },

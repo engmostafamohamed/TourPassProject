@@ -7,8 +7,8 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 150 |
-| Files in the repository | 298 |
+| Files shown below | 151 |
+| Files in the repository | 299 |
 | Files in the plan | 1,760 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
@@ -38,6 +38,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     ├─ prisma/
 │  │     │  ├─ migrations/
 │  │     │  │  ├─ 20261206000401_init/
+│  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261209210000_customer_password/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/

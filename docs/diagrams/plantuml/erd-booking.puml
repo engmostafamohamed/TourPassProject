@@ -15,6 +15,7 @@ entity "Customer" as Customer {
   --
   email : string <<UK>>
   phone : string <<UK>>
+  passwordHash : string
   firstName : string
   lastName : string
   country : string
@@ -136,7 +137,7 @@ entity "LoginToken" as LoginToken {
   --
   customerId : uuid <<FK>>
   tokenHash : string
-  channel : enum <color:#587370>email_link, whatsapp_otp</color>
+  channel : enum <color:#587370>email_code, whatsapp_otp</color>
   expiresAt : timestamptz
   usedAt : timestamptz
 }
