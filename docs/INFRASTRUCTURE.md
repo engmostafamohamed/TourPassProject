@@ -554,6 +554,7 @@ tourpass/
 │  │     │  │  │  ├─ env.schema.ts                             # Validates environment variables at startup; the process stops if one is missing
 │  │     │  │  │  └─ config.service.ts                         # The only reader of process.env in the codebase
 │  │     │  │  ├─ database/
+│  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ database.module.ts
 │  │     │  │  │  ├─ prisma.service.ts
 │  │     │  │  │  └─ transaction.ts                            # One transaction across several modules
@@ -580,8 +581,12 @@ tourpass/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ current-actor.ts                          # Who is making the request: staff with their section levels, customer, agent, or anonymous
 │  │     │  │  │  ├─ require-permission.guard.ts               # @RequirePermission(code); refuses on level, never on a role name (D37)
+│  │     │  │  │  ├─ require-actor.guard.ts                    # @RequireActor('customer'): the whole check on portals with no permission grid
 │  │     │  │  │  ├─ auth.module.ts
 │  │     │  │  │  ├─ session-cookie.ts
+│  │     │  │  │  ├─ session.service.ts                        # Starts, reads, revokes and expires the rows behind the cookies (D13)
+│  │     │  │  │  ├─ session.middleware.ts                     # Puts the actor on every request before any guard asks
+│  │     │  │  │  ├─ portal-audience.ts                        # Which cookie a path's portal uses; read from the route, never declared per controller
 │  │     │  │  │  ├─ current-actor.decorator.ts
 │  │     │  │  │  └─ csrf.middleware.ts
 │  │     │  │  ├─ storage/
@@ -667,7 +672,6 @@ tourpass/
 │  │     │  │  │        └─ collect.dto.ts
 │  │     │  │  ├─ client-dashboard/                            # /api/v1/client/...: signed-in customers
 │  │     │  │  │  ├─ client-dashboard.module.ts
-│  │     │  │  │  ├─ client-session.guard.ts                   # Customer session cookie (shared with the website on .tourpass.com)
 │  │     │  │  │  ├─ auth/
 │  │     │  │  │  │  ├─ auth.controller.ts                     # POST /auth/link, /auth/otp, /auth/verify, /auth/sign-out
 │  │     │  │  │  │  └─ dto/
@@ -722,7 +726,6 @@ tourpass/
 │  │     │  │  │        └─ document.dto.ts
 │  │     │  │  ├─ agent-dashboard/                             # /api/v1/agent/...: travel agents and affiliates
 │  │     │  │  │  ├─ agent-dashboard.module.ts
-│  │     │  │  │  ├─ agent-session.guard.ts                    # Agent session and 2FA
 │  │     │  │  │  ├─ auth/
 │  │     │  │  │  │  ├─ auth.controller.ts                     # Sign-in, 2FA, forgot and reset password
 │  │     │  │  │  │  └─ dto/
@@ -758,9 +761,6 @@ tourpass/
 │  │     │  │  │        └─ profile.dto.ts
 │  │     │  │  ├─ admin-dashboard/                             # /api/v1/admin/...: staff; every route checks a permission
 │  │     │  │  │  ├─ admin-dashboard.module.ts
-│  │     │  │  │  ├─ staff-session.guard.ts                    # Staff session and 2FA
-│  │     │  │  │  ├─ permissions.guard.ts                      # Checks the role level for the section
-│  │     │  │  │  ├─ require-permission.decorator.ts           # @RequirePermission('bookings.refund')
 │  │     │  │  │  ├─ auth/
 │  │     │  │  │  │  ├─ auth.controller.ts                     # Sign-in, 2FA, invite, reset password
 │  │     │  │  │  │  └─ dto/

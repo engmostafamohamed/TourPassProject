@@ -3,7 +3,15 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
-    "baseUrl": "."
+    "baseUrl": ".",
+
+    // The Prisma client is generated with `.ts` in its own imports, because `pnpm db:seed`
+    // runs from source on Node's type stripping, which resolves the file it is told to.
+    // These two make `tsc` turn those specifiers into `.js` on the way into dist, so the
+    // same generated tree serves both. Without them the build succeeds and the process
+    // then dies on `Cannot find module './internal/class.ts'`.
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
   },
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist", "test", "src/seed"]

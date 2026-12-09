@@ -7,8 +7,8 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 165 |
-| Files in the repository | 313 |
+| Files shown below | 179 |
+| Files in the repository | 327 |
 | Files in the plan | 1,767 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
@@ -65,14 +65,28 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  └─ .gitkeep
 │  │     │  ├─ platform/
 │  │     │  │  ├─ auth/
+│  │     │  │  │  ├─ auth.module.ts
 │  │     │  │  │  ├─ current-actor.ts
 │  │     │  │  │  ├─ index.ts
-│  │     │  │  │  └─ require-permission.guard.ts
+│  │     │  │  │  ├─ portal-audience.spec.ts
+│  │     │  │  │  ├─ portal-audience.ts
+│  │     │  │  │  ├─ portal-guards.spec.ts
+│  │     │  │  │  ├─ require-actor.guard.ts
+│  │     │  │  │  ├─ require-permission.guard.ts
+│  │     │  │  │  ├─ session-cookie.spec.ts
+│  │     │  │  │  ├─ session-cookie.ts
+│  │     │  │  │  ├─ session.middleware.ts
+│  │     │  │  │  ├─ session.service.spec.ts
+│  │     │  │  │  └─ session.service.ts
 │  │     │  │  ├─ config/
 │  │     │  │  │  ├─ config.module.ts
 │  │     │  │  │  ├─ config.service.ts
 │  │     │  │  │  ├─ env.schema.ts
 │  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ database/
+│  │     │  │  │  ├─ database.module.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ prisma.service.ts
 │  │     │  │  └─ http/
 │  │     │  │     ├─ index.ts
 │  │     │  │     ├─ problem-details.filter.ts
@@ -96,7 +110,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     ├─ package.json
 │  │     ├─ prisma.config.ts
 │  │     ├─ tsconfig.build.json
-│  │     └─ tsconfig.json
+│  │     ├─ tsconfig.json
+│  │     └─ vitest.config.mts
 │  ├─ packages/
 │  │  ├─ config/
 │  │  │  ├─ eslint/

@@ -5,10 +5,6 @@ import {
   SetMetadata,
   applyDecorators,
 } from '@nestjs/common';
-// Not `import type`: emitDecoratorMetadata writes this class into the constructor metadata,
-// and Nest resolves the dependency from it at runtime. A type-only import erases it and the
-// guard cannot be built.
-// eslint-disable-next-line @typescript-eslint/consistent-type-imports
 import { Reflector } from '@nestjs/core';
 import { allows, DomainError, requirePermission } from '@tourpass/shared';
 import type { Request } from 'express';

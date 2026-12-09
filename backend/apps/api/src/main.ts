@@ -48,6 +48,10 @@ async function bootstrap(): Promise<void> {
 
 void bootstrap().catch((error: unknown) => {
   // The environment being wrong is the common case, and its message says which variable.
-  Logger.error(error instanceof Error ? error.message : String(error), 'Bootstrap');
+  Logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error), 'Bootstrap');
+  // `bufferLogs` holds every line until the application is ready. A failure before that point
+  // is exactly when the lines are needed, so they are flushed by hand here — without this the
+  // process exits 1 and prints nothing at all, which is the worst possible startup failure.
+  Logger.flush();
   process.exitCode = 1;
 });

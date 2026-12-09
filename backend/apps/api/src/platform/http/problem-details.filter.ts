@@ -55,6 +55,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     }
 
     res.setHeader(REQUEST_ID_HEADER, requestId);
+    // RFC 9457's own media type. A client that reads the header can tell an error body from a
+    // successful one without looking inside it, and the OpenAPI file can name it.
+    res.type('application/problem+json');
     res.status(problem.status).json(problem);
   }
 
