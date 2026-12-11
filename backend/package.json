@@ -20,7 +20,8 @@
     "db:reset": "pnpm --filter @tourpass/api db:reset",
     "db:studio": "pnpm --filter @tourpass/api db:studio",
     "db:seed": "pnpm --filter @tourpass/api db:seed",
-    "openapi:generate": "turbo run openapi:generate"
+    "openapi:generate": "turbo run openapi:generate",
+    "golden:generate": "pnpm --filter @tourpass/api golden:generate"
   },
   "devDependencies": {
     "@tourpass/config": "workspace:*",

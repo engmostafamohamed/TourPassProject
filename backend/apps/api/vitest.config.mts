@@ -9,7 +9,9 @@ import { defineConfig } from 'vitest/config';
  */
 export default defineConfig({
   test: {
-    include: ['src/**/*.spec.ts'],
+    // Also `test/**`, for the specs that guard a fixture rather than a function —
+    // `test/golden/` holds the prototype's prices and has no code of its own yet.
+    include: ['src/**/*.spec.ts', 'test/**/*.spec.ts'],
     environment: 'node',
     restoreMocks: true,
   },
