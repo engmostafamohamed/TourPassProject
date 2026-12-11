@@ -1,3 +1,6 @@
+// The tokens and the page defaults, before React renders anything (TP-426).
+import '@tourpass/ui/base.css';
+
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app';

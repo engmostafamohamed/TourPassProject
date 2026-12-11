@@ -1,0 +1,127 @@
+/**
+ * The design tokens, measured out of the prototype.
+ *
+ * Every value here was counted in `design/`, not chosen: `#1C2436` appears 881 times,
+ * `#2A514C` 227, `#EBFA9E` 213. The prototype has no token layer — it has those 881 literals
+ * and a handful of page-local CSS variables that disagree with each other — which is the whole
+ * reason this file exists. Thirteen screens are planned; without it each one gets its colours
+ * written by hand and the first restyle has to find them all.
+ *
+ * Plain CSS custom properties, so the Next.js website and the three Vite dashboards use the
+ * same ones without a build step either of them has to agree to (D34).
+ *
+ * **Add nothing here that the prototype does not use.** A token nobody asked for is a decision
+ * nobody made, and it will be used by accident.
+ */
+
+:root {
+  /* ---- brand ------------------------------------------------------------------------- */
+
+  /* Text, and almost every dark surface. The most used value in the prototype by four times. */
+  --tp-ink: #1c2436;
+  /* The deep green behind a section. Headings on it are --tp-surface, not --tp-ink. */
+  --tp-section: #2a514c;
+  /* The lime. Buttons, highlights, the active item in a navigation bar. */
+  --tp-accent: #ebfa9e;
+  /* The accent, one and two steps down: borders and hover states against a light surface. */
+  --tp-accent-strong: #e0f583;
+  --tp-accent-deep: #c7e86b;
+
+  /* ---- text -------------------------------------------------------------------------- */
+
+  --tp-text: var(--tp-ink);
+  /* Secondary text: a label above a field, a date under a title. */
+  --tp-text-muted: #5d6473;
+  /* Third level: a hint, a disabled control, a count beside a filter. */
+  --tp-text-subtle: #8a9099;
+  /* Text on --tp-ink and --tp-section. */
+  --tp-text-inverse: #ffffff;
+
+  /* ---- surfaces ---------------------------------------------------------------------- */
+
+  --tp-surface: #ffffff;
+  /* The page behind the cards. Warm, not grey — the prototype's --tp-surface-sunken is green-tinted. */
+  --tp-surface-sunken: #f7f8f5;
+  /* A panel inside a card, and a table's header row. */
+  --tp-surface-raised: #f2f4f6;
+
+  /* ---- lines ------------------------------------------------------------------------- */
+
+  --tp-border: #e6e8ec;
+  /* A divider inside a card, where --tp-border would be too heavy. */
+  --tp-border-subtle: #dde1e6;
+
+  /* ---- states ------------------------------------------------------------------------ */
+
+  /* A failed payment, a cancelled booking, the text of a validation error. */
+  --tp-danger: #c0392b;
+  /* A balance due soon, a departure close to its cut-off. */
+  --tp-warning: #ffab00;
+  /* Confirmed, paid, published. */
+  --tp-success: #3f8f1a;
+
+  /* ---- radius ------------------------------------------------------------------------ */
+
+  /* 8px is used 740 times, 20px 438, 10px 307. Three sizes, not a scale nobody follows. */
+  --tp-radius-sm: 8px;
+  --tp-radius-md: 10px;
+  --tp-radius-lg: 20px;
+  --tp-radius-full: 999px;
+
+  /* ---- spacing ------------------------------------------------------------------------ */
+
+  /* A fixed step for what sits inside a component. */
+  --tp-space-1: 4px;
+  --tp-space-2: 8px;
+  --tp-space-3: 12px;
+  --tp-space-4: 16px;
+  --tp-space-5: 24px;
+  --tp-space-6: 32px;
+  --tp-space-7: 48px;
+
+  /*
+   * And fluid steps for what separates one block from the next, which is where the prototype
+   * uses clamp(): the gap closes on a phone instead of wrapping. `clamp(16px, 2.2vw, 24px)`
+   * alone appears 168 times.
+   */
+  --tp-gap-inline: clamp(16px, 2.2vw, 24px);
+  --tp-gap-block: clamp(24px, 3vw, 34px);
+  --tp-gap-section: clamp(48px, 6vw, 84px);
+
+  /* ---- type ---------------------------------------------------------------------------- */
+
+  /*
+   * Figtree for Latin, Cairo for Arabic, in that order: a browser rendering Arabic skips
+   * Figtree, which has no Arabic glyphs, and reaches Cairo. One stack, both languages, no
+   * switch on `dir`.
+   */
+  --tp-font-sans: 'Figtree', 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* The sizes the prototype actually uses: 13, 14, 15 and 16 are 93% of its body text. */
+  --tp-text-xs: 12px;
+  --tp-text-sm: 13px;
+  --tp-text-base: 14px;
+  --tp-text-md: 15px;
+  --tp-text-lg: 16px;
+  --tp-text-xl: 20px;
+
+  /* Headings grow with the viewport, as they do in the prototype. */
+  --tp-heading-sm: clamp(18px, 2.4vw, 26px);
+  --tp-heading-md: clamp(24px, 3vw, 34px);
+  --tp-heading-lg: clamp(26px, 3.2vw, 44px);
+  --tp-heading-hero: clamp(56px, 8vw, 110px);
+
+  /* 700 is used 213 times, 800 119, 600 99. There is no 400 heading in the prototype. */
+  --tp-weight-medium: 500;
+  --tp-weight-semibold: 600;
+  --tp-weight-bold: 700;
+  --tp-weight-heavy: 800;
+
+  --tp-leading-tight: 1.15;
+  --tp-leading-normal: 1.5;
+
+  /* ---- elevation ------------------------------------------------------------------------ */
+
+  --tp-shadow-sm: 0 2px 8px rgb(67 89 113 / 0.1);
+  --tp-shadow-md: 0 8px 26px rgb(67 89 113 / 0.18);
+}

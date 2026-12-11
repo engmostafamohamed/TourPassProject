@@ -469,7 +469,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,781 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,785 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -2566,12 +2566,16 @@ tourpass/
 │     │     └─ common.ar.json
 │     ├─ ui/
 │     │  ├─ package.json
+│     │  ├─ vitest.config.mts
+│     │  ├─ tsconfig.spec.json                                 # Node types for the specs only, so a component cannot reach process
 │     │  └─ src/
 │     │     ├─ index.ts
 │     │     ├─ lib/
 │     │     │  └─ cn.ts
 │     │     ├─ styles/
-│     │     │  └─ tokens.css
+│     │     │  ├─ tokens.css                                   # Colour, type, spacing and radius, measured out of design/ (TP-426)
+│     │     │  ├─ base.css                                     # The page defaults on top of them: focus, no sideways scroll, RTL
+│     │     │  └─ tokens.spec.ts                               # Keeps the CSS names and the TypeScript names from drifting apart
 │     │     └─ components/
 │     │        ├─ button.tsx
 │     │        ├─ input.tsx

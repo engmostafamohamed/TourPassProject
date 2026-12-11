@@ -1,0 +1,114 @@
+/**
+ * What every TourPass page starts from, on top of the tokens.
+ *
+ * Deliberately small. This is not a reset that renames every element — it sets the handful of
+ * defaults that would otherwise be repeated in four apps and forgotten in one of them.
+ *
+ * **No font files are fetched here.** The prototype loads Figtree and Cairo from Google Fonts,
+ * which sends every visitor's IP address to Google on first paint. That is a decision with a
+ * privacy answer attached (Law 151 of 2020), not a line to copy across, so the stack falls back
+ * to the system font until the files are self-hosted. Nothing is silently sent anywhere.
+ */
+
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* The prototype's body text is 14px, and 93% of its text is 13–16px. */
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--tp-font-sans);
+  font-size: var(--tp-text-base);
+  line-height: var(--tp-leading-normal);
+  color: var(--tp-text);
+  background: var(--tp-surface-sunken);
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * No horizontal scroll at 390px (CLAUDE.md). A long word, a wide table or an unbroken URL is
+ * what usually breaks it, and the person who notices is holding a phone.
+ */
+body {
+  overflow-x: hidden;
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* A table or a code block that cannot shrink scrolls inside its own box, not the page. */
+pre,
+table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: var(--tp-weight-bold);
+  line-height: var(--tp-leading-tight);
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+/* A control inherits the page's font; browsers otherwise give it their own. */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/*
+ * Focus has to be visible (CLAUDE.md). `:focus-visible` rather than `:focus`, so a mouse click
+ * does not draw a ring but a Tab key does — removing the ring outright is the mistake this
+ * replaces.
+ */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--tp-ink);
+  outline-offset: 2px;
+  border-radius: var(--tp-radius-sm);
+}
+
+/*
+ * Arabic reads right to left, and the logical properties above (`margin-inline`, `text-align:
+ * start`) flip on their own. What does not flip is anything written with `left` or `right`, so
+ * those are not used.
+ */
+[dir='rtl'] {
+  text-align: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

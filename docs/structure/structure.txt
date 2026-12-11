@@ -2088,12 +2088,16 @@ frontend/ # Standalone project: a workspace with its own package.json and lockfi
         common.ar.json
     ui/
       package.json
+      vitest.config.mts
+      tsconfig.spec.json # Node types for the specs only, so a component cannot reach process
       src/
         index.ts
         lib/
           cn.ts
         styles/
-          tokens.css
+          tokens.css # Colour, type, spacing and radius, measured out of design/ (TP-426)
+          base.css # The page defaults on top of them: focus, no sideways scroll, RTL
+          tokens.spec.ts # Keeps the CSS names and the TypeScript names from drifting apart
         components/
           button.tsx
           input.tsx
