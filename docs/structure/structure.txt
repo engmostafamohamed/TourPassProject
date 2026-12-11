@@ -2256,6 +2256,8 @@ seed/
     contract-check.yml # Regenerates every portal client from openapi/*.json and fails if a frontend app is out of date
     deploy-staging.yml # Auto-deploys to staging on merge to main
     release.yml # On a tag such as v1.4.0: builds images and deploys production
+    release-please.yml # Keeps the release pull request open; merging it writes the changelog and the tag
+    commit-lint.yml # Checks every commit message on a pull request, where --no-verify cannot reach
   CODEOWNERS # Who reviews backend/ and who reviews frontend/
   pull_request_template.md
   dependabot.yml

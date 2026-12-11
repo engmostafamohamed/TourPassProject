@@ -1,0 +1,39 @@
+name: commit-lint
+
+# The commit-msg hook catches a bad message on the machine that wrote it. This catches the ones
+# the hook never saw: a commit made with --no-verify, one written in the GitHub web editor, or
+# one from a clone where nobody ran `pnpm install` at the repository root.
+#
+# It matters because release-please reads these messages to decide the next version number and
+# to write the changelog. A message that does not parse is a release numbered wrong.
+
+on:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Every commit of the branch, not just the tip: the whole range is checked below.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Only this branch's own commits. The base branch has already been through here.
+      - name: Check every commit message on this branch
+        run: >
+          pnpm exec commitlint
+          --from ${{ github.event.pull_request.base.sha }}
+          --to ${{ github.event.pull_request.head.sha }}
+          --verbose

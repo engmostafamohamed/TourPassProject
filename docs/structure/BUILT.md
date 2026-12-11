@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 225 |
-| Files in the repository | 373 |
-| Files in the plan | 1,772 |
+| Files shown below | 235 |
+| Files in the repository | 383 |
+| Files in the plan | 1,774 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -25,10 +25,15 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 ├─ .github/
 │  └─ workflows/
 │     ├─ backend-ci.yml
+│     ├─ commit-lint.yml
 │     ├─ contract-check.yml
 │     ├─ docker-build.yml
 │     ├─ frontend-ci.yml
-│     └─ README.md
+│     ├─ README.md
+│     └─ release-please.yml
+├─ .husky/
+│  ├─ commit-msg
+│  └─ pre-commit
 ├─ .vscode/
 │  ├─ extensions.json
 │  └─ settings.json
@@ -327,9 +332,15 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 ├─ .env.example
 ├─ .gitattributes
 ├─ .gitignore
+├─ .nvmrc
+├─ .release-please-manifest.json
 ├─ CLAUDE.md
+├─ commitlint.config.cjs
 ├─ compose.yaml
+├─ package.json
+├─ pnpm-lock.yaml
 ├─ README.md
+├─ release-please-config.json
 └─ tourpass-architecture-review.md
 ```
 

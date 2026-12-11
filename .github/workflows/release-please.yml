@@ -1,0 +1,28 @@
+name: release-please
+
+# Keeps a release pull request open and up to date with everything merged since the last tag.
+# Merging it writes CHANGELOG.md, bumps the one version number this repository has, tags it,
+# and so triggers release.yml, which deploys production (docs/SDLC.md §7).
+#
+# Nothing is released by merging a feature branch. A release is a deliberate second merge.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

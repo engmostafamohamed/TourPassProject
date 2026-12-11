@@ -1,0 +1,4 @@
+# Formats what is staged, nothing else: a hook that lints the whole repository on
+# every commit is a hook people disable. Type checking and linting belong in CI,
+# where they run on the merged result rather than on one person's machine.
+pnpm exec lint-staged

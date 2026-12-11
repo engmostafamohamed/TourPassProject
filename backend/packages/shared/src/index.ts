@@ -10,8 +10,14 @@
  *   i18n/    locales and { en, ar } text                            TP-88
  */
 
-/** Semantic version of the backend workspace, surfaced by the API. */
-export const BACKEND_VERSION = '0.0.0';
+/**
+ * The deployed version, reported by `/health` and by `GET /api/v1`.
+ *
+ * Written by release-please when it cuts a release, which is why the annotation is there:
+ * `x-release-please-version` is how it finds the line. Editing this by hand puts the number
+ * the API reports out of step with the tag it was built from (TP-87).
+ */
+export const BACKEND_VERSION = '0.0.0'; // x-release-please-version
 
 export { MODULE_OF, PERMISSION_CATALOG, requirePermission } from './access/catalog.js';
 export {

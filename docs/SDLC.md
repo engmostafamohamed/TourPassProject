@@ -142,11 +142,21 @@ Links:        is caused by / blocks <story key>
 | Item | Format | Example |
 |---|---|---|
 | Branch | `feat/<KEY>-<topic>`, `fix/<KEY>-<topic>`, `chore/<KEY>-<topic>` | `feat/TP-123-cancel-booking` |
-| Commit | Conventional Commits, scope = portal or module, key at the end | `feat(booking): cancel a booking by policy (TP-123)` |
+| Commit | Conventional Commits, scope = portal or module. **`feat` and `fix` end with the issue key**; `docs`, `chore`, `ci`, `test` and the rest do not need one | `feat(booking): cancel a booking by policy (TP-123)` |
 | Pull request title | Same as the main commit | `feat(booking): cancel a booking by policy (TP-123)` |
 | Release | Tag = Jira version | `v1.0.0` |
 
 With the **GitHub for Jira** app installed (free), branches, commits, pull requests and deployments appear on the issue automatically. Never merge to `main` without review and green CI.
+
+**Enforced, not just written down (`TP-87`, `D42`).** The `commit-msg` hook checks the message as
+it is written, and `commit-lint.yml` checks every commit on a pull request — the hook runs only
+where somebody ran `pnpm install` at the repository root, and `--no-verify` skips it.
+
+Why only `feat` and `fix` need the key: they are the types that come from a Jira issue, and the
+types release-please reads to choose the next version. Requiring one everywhere would have
+rejected thirteen of this repository's first thirty commits, all of them housekeeping with no
+issue behind them. `(D38)` is accepted alongside `(TP-123)`, because a decision can produce code
+before anyone writes the issue for it.
 
 ---
 
