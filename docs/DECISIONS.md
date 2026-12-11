@@ -1285,6 +1285,44 @@ same work falls due at TypeScript 7.0 — on top of whatever has been built agai
 workspace; six test files; the contracts regenerate with no drift. Checked with `TP-96`'s tree on
 top as well, since `@nestjs/swagger` only arrives with it.
 
+## D41 — What writes the logs, what reports the errors, and what answers `/health`
+
+**Status:** Decided — 2026-12-12
+**Raised by:** building `TP-94`
+**Related:** D29 (library choices), D19 (Cloudflare at the edge), D28 (build against a fake until the real account exists)
+
+**Why an entry at all.** `INFRASTRUCTURE.md` §3.6 names Sentry, and `structure.txt` plans a file
+called `pino.config.ts`. Neither is a library decision: a filename is not a choice anyone made,
+and D29's rule is that a library not listed there is not added without a new entry.
+
+| Need | Chosen | Why |
+|---|---|---|
+| Log writer | `pino` | JSON by default, fast enough not to think about, and `redact` is a first-class option rather than a wrapper we write |
+| Readable logs while developing | `pino-pretty`, a dev dependency | Production writes JSON to stdout, which the host collects. A developer reads it as lines |
+| Errors | `@sentry/node` | Already decided in `INFRASTRUCTURE.md` §3.6; this names the package |
+
+**Not `nestjs-pino`.** It exists to do two things: put a logger on the request and carry an id
+through async calls. `RequestIdMiddleware` already makes the id, so what is left is an
+`AsyncLocalStorage` holding one string — about ten lines, in the middleware that already owns the
+id. Taking the package would mean two things deciding what a request id is.
+
+**Not `@nestjs/terminus`.** It earns its place when there are many checks of many kinds, with
+timeouts and a schema to keep. `/health` has two: can the database answer, and what version is
+this. That is a controller with a `try`, and a reader can see all of it at once.
+
+**Sentry is built now and silent until it is paid for.** There is no Sentry account — the company
+does not exist yet (D27). `SENTRY_DSN` is optional; unset, `initSentry` returns without doing
+anything and says so once at startup, and every call site stays unchanged. This is D28's pattern:
+the path is built and tested, and switching it on is one environment variable, not a change.
+
+**What `/health` does not check yet.** `INFRASTRUCTURE.md` says it reports the database, storage
+and the version. `platform/storage/` is not built, so storage is reported as `not configured`
+rather than as passing. A health check that reports a component it never contacted is worse than
+one that admits the gap: the first makes a deploy look safe.
+
+**Follow-ups:** `/health` gains its storage check with `platform/storage/`; `TP-85` points Caddy at
+it and sets `SENTRY_DSN` on the server if an account exists by then.
+
 ## Changelog
 
 | Date | Change |
@@ -1308,3 +1346,4 @@ top as well, since `@nestjs/swagger` only arrives with it.
 | 2026-12-10 | D39 decided while building `TP-95`: the session check is one middleware plus two guards registered globally, instead of a session guard inside each portal — a controller can no longer be unprotected by forgetting a decorator. D29 gained two rows: the `Cookie` header is parsed in `session-cookie.ts` rather than with `cookie-parser`, and `vitest` is in, as the first testable code arrived. |
 | 2026-12-11 | `TP-96` built: one OpenAPI file per portal, generated from the running application and split on the route prefix, with each portal's schemas pruned to what it reaches. D29 gained `@nestjs/swagger` and the frontend's `zod`, and records that `@scarf/scarf`'s install script is blocked rather than approved. |
 | 2026-12-11 | D40 decided: the backend compiles with `NodeNext` resolution and `@tourpass/shared` becomes CommonJS. Two TypeScript 7.0 deprecations removed, and with them an unspoken reliance on Node 22.12's `require()` of ESM. |
+| 2026-12-12 | D41 decided while building `TP-94`: `pino` writes the logs, `@sentry/node` reports the errors, and `/health` is a hand-written controller. `nestjs-pino` and `@nestjs/terminus` were both declined, each because the thing it wraps is already here or is ten lines. Sentry is built and inert until a DSN exists (D28's pattern), and `/health` reports storage as not configured rather than pretending to check it. |

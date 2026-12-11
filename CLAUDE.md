@@ -208,7 +208,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 101 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D39**. **`D29` names every library** — one that is not listed there is not added without a new entry.
+- `docs/DECISIONS.md` **D1–D41**. **`D29` names every library** — one that is not listed there is not added without a new entry.
 - **Jira:** 438 issues, Sprint 1 (`id 6`) and Sprint 2 (`id 7`).
 
 **Built — merged into `main`**
@@ -245,7 +245,7 @@ each serving only its own portal's bundle.
 
 **Not built**
 - Every screen and every endpoint. `docs/structure/BUILT.md` has the count: **366 files in the repository of a planned 1,767**. The four contracts exist and hold no paths, which is correct: an endpoint puts itself in its portal's file.
-- Sprint 1 still open: `TP-85` staging · `TP-87` hooks and release-please · `TP-90` the golden price file · `TP-92` events and jobs · `TP-93` idempotency and rate limiting · `TP-94` logging and health.
+- Sprint 1 still open: `TP-85` staging · `TP-87` hooks and release-please · `TP-92` events and jobs · `TP-93` idempotency and rate limiting. (`TP-90` and `TP-94` are built and in review.)
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
 **Open decisions — 13, and two of them block work now**

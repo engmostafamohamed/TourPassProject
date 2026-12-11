@@ -469,7 +469,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,767 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,774 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -596,11 +596,18 @@ tourpass/
 │  │     │  │  │  ├─ mail.module.ts
 │  │     │  │  │  └─ mail.client.ts
 │  │     │  │  ├─ logger/
+│  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ logger.module.ts
-│  │     │  │  │  └─ pino.config.ts                            # Keeps passwords and card data out of the logs
+│  │     │  │  │  ├─ pino.config.ts                            # Keeps passwords and card data out of the logs
+│  │     │  │  │  ├─ pino.config.spec.ts
+│  │     │  │  │  ├─ pino.logger.ts                            # Nest's LoggerService, writing through pino, so the framework's own lines are redacted too
+│  │     │  │  │  └─ request-context.ts                        # AsyncLocalStorage carrying the request id to every log line, across awaits
 │  │     │  │  ├─ health/
-│  │     │  │  │  └─ health.controller.ts                      # /health: database, storage and version number
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ health.controller.ts                      # /health: database, storage and version number
+│  │     │  │  │  └─ health.controller.spec.ts
 │  │     │  │  └─ observability/
+│  │     │  │     ├─ index.ts
 │  │     │  │     └─ sentry.ts
 │  │     │  ├─ portals/                                        # One module per dashboard: HTTP only (controllers, DTOs, guards). Calls domain modules through index.ts; no Prisma, no business rules
 │  │     │  │  ├─ website/                                     # /api/v1/website/...: public pages and booking, no sign-in, rate-limited
