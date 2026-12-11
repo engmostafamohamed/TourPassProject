@@ -4,7 +4,7 @@ At the start of every task: re-read it, update design/, docs/ and seed/ from it,
 and tell me what changed since the last copy before writing any code.
 - Scope of that update: only the files that come from the artifact (`design/`, `seed/seed-db.json`, `seed/seed-catalog.json`, `docs/PLAN.md`, `docs/DATA-MODEL.md`, `docs/SCREENS.md`). Never overwrite the docs we wrote ourselves (`docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/diagrams/`, `docs/backlog/`, `docs/structure/`).
 - If the artifact changes a business rule, a screen or the data model, list what in our docs and diagrams must follow, and ask before changing them.
-- **Checked 2026-12-09:** all 50 text files of `design/` match the artifact byte for byte, and so do `seed/*.json`, `docs/DATA-MODEL.md` and `docs/SCREENS.md`. `docs/PLAN.md` differs on purpose — it was rewritten as vertical slices on 2026-11-27. Compare by hashing with `tr -d '\r'` first: the working tree is CRLF on Windows and the artifact is LF.
+- **Checked 2026-12-11:** all 81 files of `design/` match the artifact byte for byte — the 50 text files, the 30 photos and `handoff/README.md` — and so do `seed/*.json`, `docs/DATA-MODEL.md` and `docs/SCREENS.md`. The artifact's own `handoff/CLAUDE.md` is deliberately not copied; this file replaces it. `docs/PLAN.md` differs on purpose — it was rewritten as vertical slices on 2026-11-27. Compare by hashing with `tr -d '\r'` first: the working tree is CRLF on Windows and the artifact is LF.
 
 # TourPass: build the real product from the prototype
 
@@ -212,8 +212,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - `TP-82` workspaces · `TP-83` CI · `TP-84` Docker with profiles and a Postman smoke test · `TP-86` module boundaries.
 - `D34`: the three dashboards are one app built once per portal. Configuration lives in `packages/config`, not in each app.
 - `D38`: a customer gets a password at the end of booking (`45ee063`).
-- `TP-88` the 55-table schema and its migrations · `TP-89` the seed: `pnpm db:seed` loads 12 programmes, 73 bookings, 25 customers, 116 add-ons — 18 tables, 694 rows.
-  **Gap in the seed:** it loads the nine roles, and the permissions a module declares, but only `iam` and `settings` declare any — 6 permissions and 10 grants. The other fourteen sections have no `permissions.ts` yet, so a role holds no level in them. The full 9 × 16 matrix lands as each module is built.
+- `TP-88` the 55-table schema and its migrations · `TP-89` the seed: `pnpm db:seed` loads 12 programmes, 73 bookings, 25 customers, 116 add-ons — 18 tables, 694 rows. **Both Done in Jira on 2026-12-11.**
 
 **Built — on a branch, not merged**
 
@@ -245,14 +244,17 @@ The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 ope
 
 **Next, in this order**
 1. **`TP-96` OpenAPI contracts** — the last of the three Sprint 2 depends on.
-2. **Finish `TP-89`:** load the whole 9 × 16 matrix through the catalogue. Today only `iam` and
-   `settings` declare permissions, so the database holds 6 of them and 10 grants; every other
-   section is still empty, which means a role reads back with no level there.
-3. **Design tokens from the prototype** — `#1C2436` text, `#EBFA9E` accent, `#2A514C` section backgrounds, Figtree + Cairo, `clamp()` spacing. **No issue exists for this**; one has to be added before the first screen, or thirteen pages get hand-written colours.
-4. **`TP-90` the golden price file**, then `TP-5` pricing. `D17` allows no pricing code before the file exists. Read `design/tour-money.js` first.
-5. **`TP-4` the programme catalogue** — the first vertical slice with a screen.
-6. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close without it.
-7. **Start the D27 legal track**, which runs for months in parallel.
+2. **Design tokens from the prototype** — `#1C2436` text, `#EBFA9E` accent, `#2A514C` section backgrounds, Figtree + Cairo, `clamp()` spacing. **No issue exists for this**; one has to be added before the first screen, or thirteen pages get hand-written colours.
+3. **`TP-90` the golden price file**, then `TP-5` pricing. `D17` allows no pricing code before the file exists. Read `design/tour-money.js` first.
+4. **`TP-4` the programme catalogue** — the first vertical slice with a screen.
+5. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close without it.
+6. **Start the D27 legal track**, which runs for months in parallel.
+
+**On permissions, settled 2026-12-11:** a section's permissions arrive with the module that
+owns it, version by version — not all sixteen at once. Only the features `v1.0.0` builds get
+codes, because a permission no route can ask for is a permission nobody can test. `seed-db.json`
+keeps the full nine-by-sixteen grid, and `pnpm db:seed` projects it onto whatever permissions
+exist through `allows()`, so each module's codes are granted the moment it lands.
 
 **Two things to find out, not decide**
 - **What `index.html` is.** 217 KB, a fifth page in the artifact and in `design/`, named nowhere.
