@@ -225,10 +225,14 @@ carry the earlier ones' commits.
   in the repository — `vitest` came in with them, and CI now runs `pnpm test`. Verified against a real
   database: an owner's session reads back as `{ team: 3, settings: 3 }` from real grant rows.
   Branch `feat/TP-95-sessions-and-guards`, based on `TP-104`.
+- `TP-96` one OpenAPI contract per portal and a generated client for each. The document is split
+  on the route prefix and each portal's schemas pruned to what it reaches, so no portal's client
+  carries another's types. `contract-check` had a condition that would have made it pass silently
+  forever; it now checks both halves. Branch `feat/TP-96-openapi-contracts`, based on `TP-95`.
 
 **Not built**
-- Every screen and every endpoint. `docs/structure/BUILT.md` has the count: **327 files in the repository of a planned 1,767**.
-- Sprint 1 still open: `TP-85` staging · `TP-87` hooks and release-please · `TP-90` the golden price file · `TP-92` events and jobs · `TP-93` idempotency and rate limiting · `TP-94` logging and health · `TP-96` OpenAPI contracts.
+- Every screen and every endpoint. `docs/structure/BUILT.md` has the count: **364 files in the repository of a planned 1,767**. The four contracts exist and hold no paths, which is correct: an endpoint puts itself in its portal's file.
+- Sprint 1 still open: `TP-85` staging · `TP-87` hooks and release-please · `TP-90` the golden price file · `TP-92` events and jobs · `TP-93` idempotency and rate limiting · `TP-94` logging and health.
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
 **Open decisions — 13, and two of them block work now**
@@ -243,7 +247,7 @@ The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 ope
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order**
-1. **`TP-96` OpenAPI contracts** — the last of the three Sprint 2 depends on.
+1. **Merge the four branches, in order** — `TP-91` → `TP-104` → `TP-95` → `TP-96`. Each is based on the one before it. Sprint 2 cannot start until the last three are on `main`.
 2. **Design tokens from the prototype** — `#1C2436` text, `#EBFA9E` accent, `#2A514C` section backgrounds, Figtree + Cairo, `clamp()` spacing. **No issue exists for this**; one has to be added before the first screen, or thirteen pages get hand-written colours.
 3. **`TP-90` the golden price file**, then `TP-5` pricing. `D17` allows no pricing code before the file exists. Read `design/tour-money.js` first.
 4. **`TP-4` the programme catalogue** — the first vertical slice with a screen.
