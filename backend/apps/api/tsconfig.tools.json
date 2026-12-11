@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "@tourpass/config/tsconfig/base.json",
+  "compilerOptions": {
+    // Everything the app ships is in src/ and is checked by tsconfig.json. This covers the two
+    // things that are not shipped and were, until TP-90, not checked at all: the scripts Node
+    // runs straight from TypeScript, and the specs that guard a fixture rather than a function.
+    //
+    // Separate from the app's config because these are ES modules where the app is CommonJS,
+    // and because an import here names the .ts file Node will actually open.
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["scripts/**/*.mts", "test/**/*.ts"]
+}

@@ -469,7 +469,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,767 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,772 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -489,6 +489,7 @@ tourpass/
 │  │     ├─ nest-cli.json
 │  │     ├─ tsconfig.json
 │  │     ├─ tsconfig.build.json
+│  │     ├─ tsconfig.tools.json                                # Typechecks what src/ does not ship: scripts/ and test/
 │  │     ├─ prisma.config.ts
 │  │     ├─ eslint.config.mjs
 │  │     ├─ .dependency-cruiser.cjs                            # Portals and modules import modules only through index.ts; portals never import Prisma
@@ -501,6 +502,10 @@ tourpass/
 │  │     │  └─ admin.json                                      # Contract for the admin dashboard
 │  │     ├─ scripts/
 │  │     │  ├─ generate-openapi.mts                            # Writes one contract per portal into openapi/; .mts so Node runs it from source (D29)
+│  │     │  ├─ generate-golden-quotes.mts                      # Asks the prototype for every price in test/golden/ (D17); never calculates one itself
+│  │     │  ├─ golden/
+│  │     │  │  ├─ prototype.mts                                # Loads design/tp-store.js in Node behind a small fake browser, so its own pxQuote answers
+│  │     │  │  └─ cases.mts                                    # The programmes and traveller mixes to ask about; the seed configures no pricing rule, so these do
 │  │     │  └─ create-owner.ts                                 # First owner account, no default passwords
 │  │     ├─ prisma/
 │  │     │  ├─ schema/                                         # One schema file per module
@@ -1600,7 +1605,8 @@ tourpass/
 │  │        │  └─ whatsapp/
 │  │        │     └─ webhook-status.json
 │  │        └─ golden/
-│  │           └─ prototype-quotes.json                        # Expected prices computed from the prototype
+│  │           ├─ prototype-quotes.json                        # Expected prices computed from the prototype
+│  │           └─ prototype-quotes.spec.ts                     # Guards the file itself: whole dollars, parts that sum, deposit + balance = total
 │  └─ packages/                                                # Backend packages only
 │     ├─ shared/                                               # Code shared by backend modules: no NestJS and no database
 │     │  ├─ package.json
