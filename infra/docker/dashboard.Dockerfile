@@ -39,8 +39,10 @@ FROM deps AS build
 ARG PORTAL=client
 COPY frontend/ ./
 # One portal, not all three: the image must not carry the other two.
-RUN pnpm --filter "@tourpass/dashboards" exec tsc -p tsconfig.json --noEmit \
- && pnpm --filter "@tourpass/dashboards" exec vite build --mode "${PORTAL}" \
+# Through the package's own scripts, never `exec vite` — a direct vite call misses
+# apps/dashboards/vite.config.ts, and builds a shell with its %PORTAL% unreplaced.
+RUN pnpm --filter "@tourpass/dashboards" typecheck \
+ && pnpm --filter "@tourpass/dashboards" "build:${PORTAL}" \
  && cp -r "apps/dashboards/dist/${PORTAL}" /dist
 
 # ---- runtime ----------------------------------------------------------------
