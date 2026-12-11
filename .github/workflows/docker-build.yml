@@ -63,6 +63,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # A Docker tag may not hold a capital letter, and the repository is "TourPassProject",
+      # so ${{ github.repository }} cannot be used verbatim. ${VAR,,} is bash's lowercase
+      # expansion. Every build failed on this, from the first one, until 2026-12-11.
+      - name: Work out the image path
+        run: echo "image_path=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.image }}" >> "$GITHUB_ENV"
+
       - name: Build${{ github.event_name == 'push' && ' and push' || '' }} ${{ matrix.image }}
         uses: docker/build-push-action@v6
         with:
@@ -72,8 +78,8 @@ jobs:
           build-args: ${{ matrix.portal && format('PORTAL={0}', matrix.portal) || '' }}
           push: ${{ github.event_name == 'push' }}
           tags: |
-            ghcr.io/${{ github.repository }}/${{ matrix.image }}:${{ github.sha }}
-            ghcr.io/${{ github.repository }}/${{ matrix.image }}:latest
+            ${{ env.image_path }}:${{ github.sha }}
+            ${{ env.image_path }}:latest
           # The layer cache lives in the registry's own cache scope, so a rebuild
           # reuses the dependency layers instead of installing from scratch.
           cache-from: type=gha,scope=${{ matrix.image }}
