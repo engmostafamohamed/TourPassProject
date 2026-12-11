@@ -158,10 +158,13 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   - `v1.5.0`: loyalty and insights.
 
   Every use case is a story in its version from the start; sub-tasks are written when that version is refined (D32).
-- **Status as of 2026-12-03: every version is in Jira.** All 423 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **101 stories** (one per use case: 49 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), 31 tasks (`TP-33`–`TP-109` and `TP-369`–`TP-371`) and 259 sub-tasks (`TP-110`–`TP-368`, MVP only). Verified by JQL: 423 issues, 52 stories outside v1.0.0.
+
+  **A sub-task carries a summary and no description, and that is on purpose (confirmed 2026-12-11).** All 271 have an empty description, while every epic, story and task has a full one. The six layers are defined in `docs/SDLC.md` and the acceptance criteria live on the parent story; the detail of a sub-task is written when its version is refined, as `D32` says. Do not raise this as a gap again.
+- **Status as of 2026-12-11: every version is in Jira.** All 438 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **103 stories** (one per use case: 51 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), 32 tasks (`TP-33`–`TP-109`, `TP-369`–`TP-371` and `TP-426`) and 271 sub-tasks (`TP-110`–`TP-368` and `TP-427`–`TP-438`, MVP only). Verified by JQL: 438 issues.
+  `TP-424`–`TP-438` were added on 2026-12-11: `UC-B15` and `UC-B16` with their 12 sub-tasks, which `D38` created and the import predates, and `TP-426` the design tokens task, which had no issue at all.
 - **The Jira site:** `https://engmostafa155-1795701204047.atlassian.net`, cloudId `46846346-911b-40ad-b048-52ec34a8e549`, project `TP` (company-managed), board id `3`. Every created key, version id, issue-type id and the sprint are in `docs/backlog/jira-keys.json` — **read it first; a rerun must never duplicate.**
 - **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations") is **active since 2026-12-03 and ends 2026-12-17**, holding the 15 Phase 0 tasks `TP-82`–`TP-96`, plus `TP-104` since 2026-12-09. Goal: `pnpm dev` starts everything, CI is green, staging answers `/health` with a version, and `pnpm db:seed` loads the prototype's counts exactly.
-- **Sprint 2** (`id 7`, "TP Sprint 2 — Full auth") is **planned for 2026-12-17 to 2026-12-31**, holding `TP-102`, `TP-103`, `TP-48`, `TP-54` and `TP-72` with their 18 sub-tasks — 23 issues. (`TP-104` moved to Sprint 1 on 2026-12-09: `D37` made it the task `TP-95` and `TP-96` depend on.) Goal: a customer signs in with an email link or OTP, a staff member signs in with 2FA, and every admin route enforces its permission. It depends on `TP-91`, `TP-95` and `TP-96` finishing in Sprint 1, and its QA sub-tasks need `TP-85` (staging) and `D15` (the email provider), which is still open.
+- **Sprint 2** (`id 7`, "TP Sprint 2 — Full auth") is **planned for 2026-12-17 to 2026-12-31**, holding `TP-102`, `TP-103`, `TP-48`, `TP-54`, `TP-72` and `TP-426` with their 18 sub-tasks — 24 issues. (`TP-426`, the design tokens, joined on 2026-12-11: this is the first sprint with screens, so its frontend sub-tasks need them. Not Sprint 1, which had six days and six open items left and a goal that says nothing about the interface.) (`TP-104` moved to Sprint 1 on 2026-12-09: `D37` made it the task `TP-95` and `TP-96` depend on.) Goal: a customer signs in with an email link or OTP, a staff member signs in with 2FA, and every admin route enforces its permission. It depends on `TP-91`, `TP-95` and `TP-96` finishing in Sprint 1, and its QA sub-tasks need `TP-85` (staging) and `D15` (the email provider), which is still open.
 - **Within an epic, the later-version stories are ranked by dependency** — the order is in `storyRankOrder` in `jira-keys.json`, verified in Jira. Re-rank with `editJiraIssue` + `rankAfterIssue` if it changes.
 - **Backlog rank = the phase order in `docs/PLAN.md`** (epics `TP-5`, `TP-4`, `TP-6`, `TP-9`, `TP-7`, `TP-8`, `TP-10`, `TP-11`, `TP-12`, `TP-13`, `TP-14`). The top of the backlog is always what to build next. If `PLAN.md` changes, re-rank with `editJiraIssue` + `rankAfterIssue` and update `backlogRankOrder` in `jira-keys.json`.
 - **If a new issue has to be added:** edit `docs/backlog/source.mjs`, run `node docs/backlog/build.mjs`, then create only the new issue and save its key to `jira-keys.json`. Never re-run a full import.
@@ -206,7 +209,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 101 use cases, the backlog source and its tools, the structure source and its two tools.
 - `docs/DECISIONS.md` **D1–D39**. **`D29` names every library** — one that is not listed there is not added without a new entry.
-- **Jira:** 423 issues, Sprint 1 (`id 6`) and Sprint 2 (`id 7`).
+- **Jira:** 438 issues, Sprint 1 (`id 6`) and Sprint 2 (`id 7`).
 
 **Built — merged into `main`**
 - `TP-82` workspaces · `TP-83` CI · `TP-84` Docker with profiles and a Postman smoke test · `TP-86` module boundaries.
@@ -258,7 +261,7 @@ The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 ope
 
 **Next, in this order**
 1. **Merge `TP-96`**, and the `docker-build` fix with it or before it. Sprint 2 can start: `TP-91`, `TP-104` and `TP-95` are on `main`.
-2. **Design tokens from the prototype** — `#1C2436` text, `#EBFA9E` accent, `#2A514C` section backgrounds, Figtree + Cairo, `clamp()` spacing. **No issue exists for this**; one has to be added before the first screen, or thirteen pages get hand-written colours.
+2. **`TP-426` design tokens from the prototype** — `#1C2436` text (881 uses in `design/`), `#EBFA9E` accent (213), `#2A514C` section backgrounds (227), Figtree + Cairo, `clamp()` spacing. Blocks every story with a screen; **in Sprint 2**, ranked after `TP-87`.
 3. **`TP-90` the golden price file**, then `TP-5` pricing. `D17` allows no pricing code before the file exists. Read `design/tour-money.js` first.
 4. **`TP-4` the programme catalogue** — the first vertical slice with a screen.
 5. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close without it.

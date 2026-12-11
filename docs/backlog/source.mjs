@@ -526,6 +526,7 @@ export const TASKS = [
   ['E5', 'Server-side quote store', ['pricing', 'platform'], 'A quote is stored with an id and a short expiry; booking sends the id, the server re-prices it and compares before charging, and a difference is shown to the customer instead of being charged silently (D31).'],
   ['E6', 'Booking and payment state machines', ['booking', 'payments'], 'Allowed transitions for booking (draft, held, confirmed, completed, cancelled) and payment (initiated, pending, succeeded, failed, refunded) live in one table applied by one function; an illegal transition throws and is unit-tested (D31).'],
   ['E12', 'Invoice submission port and sequence counter', ['invoicing'], 'Invoices are issued through an internal submission port with a no-op adapter, and the yearly sequence number comes from a counter row locked in the same transaction; adding ETA e-invoicing later (D11) is a new adapter, not a rewrite (D31).'],
+  ['E1', 'Design tokens from the prototype', ['website', 'client-dashboard', 'agent-dashboard', 'admin-dashboard'], 'The prototype\'s colours, type and spacing become tokens in frontend/packages/ui, used by the website and by the three dashboards: #1C2436 for text, #EBFA9E for the accent, #2A514C for section backgrounds, Figtree with Cairo for Arabic, and clamp() spacing. Counted in design/: 881 uses of the text colour, 227 of the section background, 213 of the accent. No screen is built before the tokens exist, or thirteen pages end up with hand-written colours.'],
 ];
 
 // Sub-task summaries by layer letter

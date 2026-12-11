@@ -7,8 +7,8 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 218 |
-| Files in the repository | 366 |
+| Files shown below | 219 |
+| Files in the repository | 367 |
 | Files in the plan | 1,767 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
@@ -202,7 +202,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │        └─ main.tsx
 │  │  │  ├─ index.html
 │  │  │  ├─ package.json
-│  │  │  └─ tsconfig.json
+│  │  │  ├─ tsconfig.json
+│  │  │  └─ vite.config.ts
 │  │  ├─ website/
 │  │  │  ├─ public/
 │  │  │  │  └─ .gitkeep

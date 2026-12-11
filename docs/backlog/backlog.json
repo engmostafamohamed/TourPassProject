@@ -69,9 +69,9 @@
     "epicsMvp": 14,
     "epicsLater": 18,
     "stories": 103,
-    "tasks": 31,
+    "tasks": 32,
     "subtasks": 271,
-    "issues": 437,
+    "issues": 438,
     "storiesByVersion": {
       "v1.0.0": 51,
       "v1.1.0": 15,
@@ -4425,6 +4425,24 @@
         "invoicing"
       ],
       "description": "**Done when**\nInvoices are issued through an internal submission port with a no-op adapter, and the yearly sequence number comes from a counter row locked in the same transaction; adding ETA e-invoicing later (D11) is a new adapter, not a rewrite (D31).\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T32",
+      "type": "Task",
+      "epic": "E1",
+      "version": "v1.0.0",
+      "summary": "Design tokens from the prototype",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "website",
+        "client-dashboard",
+        "agent-dashboard",
+        "admin-dashboard"
+      ],
+      "description": "**Done when**\nThe prototype's colours, type and spacing become tokens in frontend/packages/ui, used by the website and by the three dashboards: #1C2436 for text, #EBFA9E for the accent, #2A514C for section backgrounds, Figtree with Cairo for Arabic, and clamp() spacing. Counted in design/: 881 uses of the text colour, 227 of the section background, 213 of the accent. No screen is built before the tokens exist, or thirteen pages end up with hand-written colours.\n\n**Definition of Done:** docs/SDLC.md"
     }
   ]
 }
