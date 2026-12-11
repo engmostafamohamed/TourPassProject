@@ -1,0 +1,3 @@
+# Checks the message before the commit exists, so a bad one is never written and
+# never has to be rebased away. docs/SDLC.md §7 says what it is checking for.
+pnpm exec commitlint --edit "$1"

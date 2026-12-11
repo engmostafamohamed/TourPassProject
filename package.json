@@ -1,0 +1,23 @@
+{
+  "name": "tourpass",
+  "private": true,
+  "description": "Repository tooling only. The applications live in backend/ and frontend/, each its own pnpm workspace with its own lockfile.",
+  "packageManager": "pnpm@11.18.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "commitlint": "commitlint --edit"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^20.3.1",
+    "@commitlint/config-conventional": "^20.3.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.3.0"
+  },
+  "lint-staged": {
+    "backend/**/*.{ts,mts,tsx,json,md}": "pnpm -C backend exec prettier --write",
+    "frontend/**/*.{ts,mts,tsx,css,json,md}": "pnpm -C frontend exec prettier --write"
+  }
+}

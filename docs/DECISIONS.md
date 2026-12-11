@@ -1322,6 +1322,54 @@ one that admits the gap: the first makes a deploy look safe.
 
 **Follow-ups:** `/health` gains its storage check with `platform/storage/`; `TP-85` points Caddy at
 it and sets `SENTRY_DSN` on the server if an account exists by then.
+## D42 — Which commit messages are refused, and who cuts a release
+
+**Status:** Decided — 2026-12-12
+**Raised by:** building `TP-87`
+**Related:** D29 (library choices), `docs/SDLC.md` §7
+
+| Need | Chosen |
+|---|---|
+| Git hooks | `husky` |
+| Commit message rules | `@commitlint/cli` + `@commitlint/config-conventional` |
+| Formatting what is staged | `lint-staged` |
+| Versions, changelog and tags | `release-please`, as a GitHub Action |
+
+`structure.txt` already planned the files and named these four in a comment. A comment in a
+planned tree is not a decision anyone made, and D29's rule is that a library not listed there is
+not added without an entry — so here it is, with the three things that are actually decisions.
+
+**The issue key is required for `feat` and `fix`, and for nothing else.**
+`SDLC.md` §7 said a commit ends with its key. Taken literally that rejects thirteen of this
+repository's first thirty commits, every one of them a `docs` or `chore` with no issue behind it.
+A rule that refuses the project's own history is a rule people learn to pass with `--no-verify`,
+and then it protects nothing. `feat` and `fix` are the types that come from a Jira issue and the
+types release-please reads to choose the next version, so those are the ones that must name one.
+`SDLC.md` §7 has been corrected to say so.
+
+**`(D38)` is accepted as well as `(TP-123)`.** A decision can produce code before anyone writes
+the issue for it, which is what happened with `feat(customers): a customer gets a password, at
+the end of booking (D38)`. Both are traceable records; an issue key that does not exist yet is not.
+
+**`lint-staged` formats only the two workspaces.** The first version of it matched `**/*.md` and
+reformatted `docs/` on the first commit that touched a decision entry — 874 lines of line-ending
+and wrapping churn around a fifty-line change. `docs/` is outside both workspaces and neither
+`format:check` has ever covered it, so a hook that formats it is a hook that invents work and
+buries the diff. It now matches what the workspaces already enforce and nothing else.
+
+**The hook is not the enforcement.** It runs only where somebody ran `pnpm install` at the root,
+and `--no-verify` skips it. `commit-lint.yml` checks every commit on a pull request, which is
+where it matters: release-please decides the version number from these messages, and a message
+that does not parse is a release numbered wrong — noticed after it is tagged.
+
+**One version for the whole platform.** `release-type: simple` with a single entry in
+`.release-please-manifest.json`, because the repository ships one product from two workspaces,
+not a set of packages that version separately. The number is written into
+`backend/packages/shared/src/index.ts`, which is what `/health` and `GET /api/v1` report — so a
+deployed instance names the tag it was built from instead of `0.0.0` forever.
+
+**A release is a second, deliberate merge.** Merging a feature branch releases nothing;
+release-please keeps a pull request open and merging *that* writes the changelog and the tag.
 
 ## Changelog
 
@@ -1347,3 +1395,4 @@ it and sets `SENTRY_DSN` on the server if an account exists by then.
 | 2026-12-11 | `TP-96` built: one OpenAPI file per portal, generated from the running application and split on the route prefix, with each portal's schemas pruned to what it reaches. D29 gained `@nestjs/swagger` and the frontend's `zod`, and records that `@scarf/scarf`'s install script is blocked rather than approved. |
 | 2026-12-11 | D40 decided: the backend compiles with `NodeNext` resolution and `@tourpass/shared` becomes CommonJS. Two TypeScript 7.0 deprecations removed, and with them an unspoken reliance on Node 22.12's `require()` of ESM. |
 | 2026-12-12 | D41 decided while building `TP-94`: `pino` writes the logs, `@sentry/node` reports the errors, and `/health` is a hand-written controller. `nestjs-pino` and `@nestjs/terminus` were both declined, each because the thing it wraps is already here or is ten lines. Sentry is built and inert until a DSN exists (D28's pattern), and `/health` reports storage as not configured rather than pretending to check it. |
+| 2026-12-12 | D42 decided while building `TP-87`: husky, commitlint, lint-staged and release-please, with the issue key required for `feat` and `fix` only — `SDLC.md` §7 asked for it on every commit, which would have rejected thirteen of the repository's own first thirty. One version for the whole platform, written into the constant `/health` reports. |

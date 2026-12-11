@@ -469,7 +469,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,779 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,781 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -2740,7 +2740,9 @@ tourpass/
 │  │  ├─ frontend-ci.yml                                       # Runs only when frontend/ changes: lint, typecheck, tests, build for the four apps
 │  │  ├─ contract-check.yml                                    # Regenerates every portal client from openapi/*.json and fails if a frontend app is out of date
 │  │  ├─ deploy-staging.yml                                    # Auto-deploys to staging on merge to main
-│  │  └─ release.yml                                           # On a tag such as v1.4.0: builds images and deploys production
+│  │  ├─ release.yml                                           # On a tag such as v1.4.0: builds images and deploys production
+│  │  ├─ release-please.yml                                    # Keeps the release pull request open; merging it writes the changelog and the tag
+│  │  └─ commit-lint.yml                                       # Checks every commit message on a pull request, where --no-verify cannot reach
 │  ├─ CODEOWNERS                                               # Who reviews backend/ and who reviews frontend/
 │  ├─ pull_request_template.md
 │  └─ dependabot.yml
