@@ -9,7 +9,9 @@ import {
 } from './platform/auth/index.js';
 import { ConfigModule } from './platform/config/index.js';
 import { DatabaseModule } from './platform/database/index.js';
+import { HealthController } from './platform/health/index.js';
 import { RequestIdMiddleware } from './platform/http/index.js';
+import { LoggerModule } from './platform/logger/index.js';
 import { ServiceController } from './service.controller.js';
 
 /**
@@ -20,8 +22,9 @@ import { ServiceController } from './service.controller.js';
  * are reached through each module's index.ts (INFRASTRUCTURE.md §6.4).
  */
 @Module({
-  imports: [ConfigModule, DatabaseModule, AuthModule],
-  controllers: [ServiceController],
+  imports: [ConfigModule, LoggerModule, DatabaseModule, AuthModule],
+  // HealthController answers outside the api/v1 prefix; main.ts excludes its path.
+  controllers: [ServiceController, HealthController],
   providers: [
     // Registered once, for every route in every portal. A route says what it needs with
     // `@RequirePermission` or `@RequireActor`; a route that says nothing is open, and whether

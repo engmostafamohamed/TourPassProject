@@ -5,10 +5,13 @@ import { join } from 'node:path';
 
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { BACKEND_VERSION } from '@tourpass/shared';
 
 import { AppModule } from './app.module.js';
 import { ConfigService } from './platform/config/index.js';
 import { ProblemDetailsFilter } from './platform/http/index.js';
+import { PinoLogger } from './platform/logger/index.js';
+import { flushSentry, initSentry } from './platform/observability/index.js';
 
 /**
  * The API process. The worker runs the same modules from worker.ts.
@@ -36,14 +39,33 @@ async function bootstrap(): Promise<void> {
 
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
 
-  app.setGlobalPrefix('api/v1');
+  // Before anything else is logged, so even the startup lines are JSON and redacted. The
+  // buffered lines are replayed through it, not lost.
+  app.useLogger(app.get(PinoLogger));
+
+  // `/health` is not part of any portal's contract and is never versioned: a load balancer
+  // polls the same path for the life of the service (INFRASTRUCTURE.md §3.2).
+  app.setGlobalPrefix('api/v1', { exclude: ['health'] });
   app.useGlobalFilters(new ProblemDetailsFilter());
   app.enableShutdownHooks();
 
   const config = app.get(ConfigService);
+
+  const reporting = initSentry({
+    dsn: config.sentryDsn,
+    environment: config.nodeEnv,
+    release: BACKEND_VERSION,
+  });
+
+  // Reports in flight survive a rolling restart; without this the last errors before a deploy
+  // are the ones that never arrive.
+  process.on('beforeExit', () => void flushSentry());
+
   await app.listen(config.port);
 
   Logger.log(`API listening on http://localhost:${config.port}/api/v1 (${config.nodeEnv})`, 'Bootstrap');
+  Logger.log(`health at http://localhost:${config.port}/health`, 'Bootstrap');
+  if (!reporting) Logger.log('SENTRY_DSN is not set, so errors are logged and not reported', 'Bootstrap');
 }
 
 void bootstrap().catch((error: unknown) => {

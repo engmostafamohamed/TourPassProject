@@ -123,11 +123,18 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
             mail.module.ts
             mail.client.ts
           logger/
+            index.ts
             logger.module.ts
             pino.config.ts # Keeps passwords and card data out of the logs
+            pino.config.spec.ts
+            pino.logger.ts # Nest's LoggerService, writing through pino, so the framework's own lines are redacted too
+            request-context.ts # AsyncLocalStorage carrying the request id to every log line, across awaits
           health/
+            index.ts
             health.controller.ts # /health: database, storage and version number
+            health.controller.spec.ts
           observability/
+            index.ts
             sentry.ts
         portals/ # One module per dashboard: HTTP only (controllers, DTOs, guards). Calls domain modules through index.ts; no Prisma, no business rules
           website/ # /api/v1/website/...: public pages and booking, no sign-in, rate-limited

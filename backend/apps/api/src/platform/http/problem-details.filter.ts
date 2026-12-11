@@ -2,6 +2,7 @@ import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger 
 import { type DomainError, type ErrorCode, isDomainError } from '@tourpass/shared';
 import type { Request, Response } from 'express';
 
+import { reportError } from '../observability/sentry.js';
 import { REQUEST_ID_HEADER } from './request-id.middleware.js';
 
 /**
@@ -50,6 +51,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         `${requestId} ${where} ${problem.code}`,
         exception instanceof Error ? exception.stack : String(exception),
       );
+      // Only 5xx: a 404 or a refused permission is the system working, and a reporting tool
+      // full of those is one nobody reads. Silent until a DSN is configured (D41).
+      reportError(exception, { requestId, method: req.method, route: req.route?.path ?? req.path });
     } else {
       this.logger.warn(`${requestId} ${where} ${problem.code} ${problem.title}`);
     }

@@ -26,6 +26,16 @@ export const envSchema = z.object({
    * so this signs the cookie that names the row; it does not carry the session itself.
    */
   SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters.'),
+
+  /** How much is written. `debug` while working on something; `info` everywhere else. */
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+
+  /**
+   * Where errors are reported. Optional on purpose: there is no Sentry account yet (D27), and
+   * without this the reporting path is built, tested and silent (D41). It is a URL, not a
+   * secret in the sense a password is, but it still only ever arrives from the server.
+   */
+  SENTRY_DSN: z.string().url().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

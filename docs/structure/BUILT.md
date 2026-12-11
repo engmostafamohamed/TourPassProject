@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 235 |
-| Files in the repository | 383 |
-| Files in the plan | 1,774 |
+| Files shown below | 252 |
+| Files in the repository | 400 |
+| Files in the plan | 1,781 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -103,13 +103,27 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ database.module.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ prisma.service.ts
-│  │     │  │  └─ http/
+│  │     │  │  ├─ health/
+│  │     │  │  │  ├─ health.controller.spec.ts
+│  │     │  │  │  ├─ health.controller.ts
+│  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ http/
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ openapi.setup.spec.ts
+│  │     │  │  │  ├─ openapi.setup.ts
+│  │     │  │  │  ├─ problem-details.filter.ts
+│  │     │  │  │  ├─ request-id.middleware.ts
+│  │     │  │  │  └─ zod-validation.pipe.ts
+│  │     │  │  ├─ logger/
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ logger.module.ts
+│  │     │  │  │  ├─ pino.config.spec.ts
+│  │     │  │  │  ├─ pino.config.ts
+│  │     │  │  │  ├─ pino.logger.ts
+│  │     │  │  │  └─ request-context.ts
+│  │     │  │  └─ observability/
 │  │     │  │     ├─ index.ts
-│  │     │  │     ├─ openapi.setup.spec.ts
-│  │     │  │     ├─ openapi.setup.ts
-│  │     │  │     ├─ problem-details.filter.ts
-│  │     │  │     ├─ request-id.middleware.ts
-│  │     │  │     └─ zod-validation.pipe.ts
+│  │     │  │     └─ sentry.ts
 │  │     │  ├─ portals/
 │  │     │  │  └─ .gitkeep
 │  │     │  ├─ seed/

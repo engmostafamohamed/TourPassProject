@@ -41,4 +41,13 @@ export class ConfigService {
   get isProduction(): boolean {
     return this.env.NODE_ENV === 'production';
   }
+
+  get logLevel(): string {
+    return this.env.LOG_LEVEL;
+  }
+
+  /** Undefined when no account is configured, which is what keeps reporting inert (D41). */
+  get sentryDsn(): string | undefined {
+    return this.env.SENTRY_DSN;
+  }
 }
