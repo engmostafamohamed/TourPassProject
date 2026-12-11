@@ -1,3 +1,9 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+
+# pnpm refuses to run a dependency's install scripts until it is named here.
+# esbuild needs its own: the script fetches the platform's native binary, and without it
+# Vite and orval have nothing to run.
+allowBuilds:
+  esbuild: true

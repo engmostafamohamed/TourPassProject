@@ -1,0 +1,150 @@
+import type { INestApplication } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { type ContractPortal, ERROR_CODES, portalOfPath } from '@tourpass/shared';
+
+/**
+ * One OpenAPI document per portal, built from the running application.
+ *
+ * The frontend's only view of the API is these files (D6): each app generates its client from
+ * its own portal's file and cannot see another portal's endpoints — not because it is asked not
+ * to look, but because the types are not there to import.
+ *
+ * Nest can build one document for the whole application. Splitting it is this file's job, and it
+ * is done on the route prefix rather than on a list of modules, because the prefix is already
+ * what decides which portal a request belongs to (`@tourpass/shared` `portalOfPath`). One rule,
+ * used by the session middleware and by this, so the two cannot drift.
+ */
+
+/** The shape Nest's `createDocument` returns, as far as this file needs to know it. */
+interface OpenApiDocument {
+  openapi: string;
+  info: unknown;
+  paths: Record<string, unknown>;
+  components?: { schemas?: Record<string, unknown>; [key: string]: unknown };
+  tags?: unknown[];
+  [key: string]: unknown;
+}
+
+/**
+ * The error body, as every endpoint can return it.
+ *
+ * Written here rather than decorated onto a class, so the list of codes comes from
+ * `ERROR_CODES` itself: adding a code changes the committed contract, and the contract check
+ * puts that change in front of a reviewer. A hand-kept copy of the list would drift.
+ */
+function problemDetailsSchema(): Record<string, unknown> {
+  return {
+    type: 'object',
+    description:
+      'RFC 9457 problem details, with a stable `code` added — a client branches on the name, ' +
+      'not on the sentence. Returned by any endpoint, with the status the code carries.',
+    required: ['code', 'status', 'title', 'requestId'],
+    properties: {
+      code: {
+        type: 'string',
+        enum: Object.keys(ERROR_CODES),
+        description: 'Never renamed and never reused, so a client may depend on it.',
+      },
+      status: { type: 'integer', example: 409 },
+      title: {
+        type: 'string',
+        description: "For the developer reading it. The text a person sees is the client's.",
+      },
+      details: {
+        type: 'object',
+        additionalProperties: true,
+        description: 'Safe extra fields — which field failed, how many seats are left.',
+      },
+      requestId: {
+        type: 'string',
+        description: 'The same id as the x-request-id header and the log line.',
+      },
+    },
+  };
+}
+
+/** Builds the whole-application document. One call; the portals are cut from it afterwards. */
+export function buildDocument(app: INestApplication): OpenApiDocument {
+  const config = new DocumentBuilder()
+    .setTitle('TourPass API')
+    .setDescription('Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.')
+    .setVersion('v1')
+    .addCookieAuth('tp_customer', { type: 'apiKey', in: 'cookie' }, 'customer')
+    .addCookieAuth('tp_agent', { type: 'apiKey', in: 'cookie' }, 'agent')
+    .addCookieAuth('tp_staff', { type: 'apiKey', in: 'cookie' }, 'staff')
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config) as unknown as OpenApiDocument;
+
+  document.components = {
+    ...document.components,
+    schemas: { ...document.components?.schemas, ProblemDetails: problemDetailsSchema() },
+  };
+
+  return document;
+}
+
+/**
+ * The document for one portal: its paths, and only the schemas those paths can reach.
+ *
+ * Pruning matters. Without it every portal's file would carry every other portal's models, and
+ * the website's generated client would contain the admin's types — which is the thing the split
+ * into four contracts exists to prevent (D34).
+ */
+export function documentForPortal(whole: OpenApiDocument, portal: ContractPortal): OpenApiDocument {
+  const paths = Object.fromEntries(
+    Object.entries(whole.paths).filter(([path]) => portalOfPath(path) === portal),
+  );
+
+  const schemas = whole.components?.schemas ?? {};
+  const kept = reachableSchemas(paths, schemas);
+  // Every endpoint can fail, so the error body belongs in every contract whether or not a path
+  // happens to name it. Without this the pruning below would drop it.
+  kept.add('ProblemDetails');
+
+  return {
+    ...whole,
+    info: { ...(whole.info as object), title: `TourPass API — ${portal}` },
+    servers: [{ url: `/api/v1/${portal}`, description: `The ${portal} portal` }],
+    paths,
+    components: {
+      ...whole.components,
+      schemas: Object.fromEntries(Object.entries(schemas).filter(([name]) => kept.has(name))),
+    },
+  };
+}
+
+/**
+ * The names of every schema these paths use, following `$ref` through the schemas themselves.
+ *
+ * A schema reached only by another schema still has to be kept, or the file references a
+ * definition it does not contain — which generates a client that will not compile.
+ */
+function reachableSchemas(paths: Record<string, unknown>, schemas: Record<string, unknown>): Set<string> {
+  const reached = new Set<string>();
+  const queue = refsIn(paths);
+
+  while (queue.length > 0) {
+    const name = queue.pop();
+    if (!name || reached.has(name)) continue;
+    reached.add(name);
+    const schema = schemas[name];
+    if (schema) queue.push(...refsIn(schema));
+  }
+
+  return reached;
+}
+
+const REF_PREFIX = '#/components/schemas/';
+
+/** Every schema name a value mentions, at any depth. */
+function refsIn(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(refsIn);
+  if (value === null || typeof value !== 'object') return [];
+
+  return Object.entries(value).flatMap(([key, child]) =>
+    key === '$ref' && typeof child === 'string' && child.startsWith(REF_PREFIX)
+      ? [child.slice(REF_PREFIX.length)]
+      : refsIn(child),
+  );
+}

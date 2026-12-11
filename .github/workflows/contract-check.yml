@@ -14,6 +14,7 @@ on:
     branches: [main]
     paths:
       - 'backend/apps/api/**'
+      - 'frontend/packages/api-client/**'
       - '.github/workflows/contract-check.yml'
 
 concurrency:
@@ -35,16 +36,32 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: backend/pnpm-lock.yaml
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            frontend/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
         working-directory: backend
 
-      - name: Regenerate the contracts and compare them with what is committed
+      - run: pnpm install --frozen-lockfile
+        working-directory: frontend
+
+      # No database and no secrets here on purpose: a contract describes the HTTP surface, and
+      # the generator builds the application without starting it. Needing a database to print a
+      # JSON file would be a sign the document had come to depend on one.
+      - name: Regenerate the contracts from the API
+        run: pnpm -C backend run openapi:generate
+
+      - name: Regenerate every portal's client from the contracts
+        run: pnpm -C frontend --filter @tourpass/api-client run api:generate
+
+      # One diff for both halves. A backend change that reshapes an endpoint and a frontend
+      # client left behind are the same failure, and the fix is the same two commands.
+      - name: Fail if a contract or a client changed without being committed
         run: |
-          if [ ! -f backend/apps/api/scripts/generate-openapi.ts ]; then
-            echo "No contract generator yet — it and the contracts arrive with TP-96."
-            exit 0
+          if ! git diff --exit-code -- backend/apps/api/openapi frontend/packages/api-client/src/generated; then
+            echo "::error::The contracts or the generated clients are out of date. Run" \
+                 "'pnpm -C backend openapi:generate' then" \
+                 "'pnpm -C frontend --filter @tourpass/api-client api:generate', and commit the result."
+            exit 1
           fi
-          pnpm -C backend run openapi:generate
-          git diff --exit-code backend/apps/api/openapi
