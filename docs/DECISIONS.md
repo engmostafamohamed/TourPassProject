@@ -1230,6 +1230,61 @@ unchanged. `csrf.middleware.ts` and `current-actor.decorator.ts` stay planned, n
 belongs with the first state-changing portal route, and the parameter decorator with the first
 controller that needs the actor as an argument.
 
+## D40 — The backend resolves modules the way Node does, and `@tourpass/shared` is CommonJS
+
+**Status:** Decided — 2026-12-11
+**Raised by:** TypeScript reporting `moduleResolution=node10` and `baseUrl` as deprecated
+**Related:** D29 (library choices)
+
+**What TypeScript said**
+
+```
+Option 'moduleResolution=node10' is deprecated and will stop functioning in TypeScript 7.0.
+Option 'baseUrl' is deprecated and will stop functioning in TypeScript 7.0.
+```
+
+`baseUrl` was inherited from the Nest CLI template and nothing used it — there are no `paths`
+anywhere and no import resolves through it. It is deleted, not silenced.
+
+**What the first option was hiding**
+
+`packages/config/tsconfig/nest.json` set `module: CommonJS` with `moduleResolution: Node`,
+overriding the `NodeNext` the base config already had. node10 resolution does not model the
+CommonJS/ESM boundary at all, so it type-checked imports that Node would have to resolve at
+runtime by a route nobody had chosen:
+
+- `@tourpass/shared` was published as `"type": "module"`, so every one of the nine API files
+  importing it was a CommonJS file `require`-ing an ES module;
+- so is `@nestjs/swagger@12`, which `TP-96` brought in.
+
+Both work today only because Node 22.12 added `require()` of ESM. The backend depended on a
+very new Node feature, and nothing in the repository said so.
+
+**Decided**
+
+| | |
+|---|---|
+| `nest.json` | `module` and `moduleResolution` both `NodeNext` |
+| `packages/shared` | `"type": "module"` removed; it emits and is consumed as CommonJS |
+| `apps/api/tsconfig.json` | `baseUrl` removed |
+
+The API stays CommonJS, which is what Nest and `emitDecoratorMetadata` want. `NodeNext` rather
+than `Node16` is deliberate: TypeScript 5.8 allows `require()` of an ESM package under `nodenext`
+and not under `node16`, which is exactly the `@nestjs/swagger` case. That dependency is now
+declared by the compiler rather than discovered in production.
+
+Making `shared` CommonJS removes the other side of it: the API now requires a real CommonJS
+file, and the two ESM scripts that also import it — `src/seed/seed.mts` and
+`scripts/generate-openapi.mts` — read it through Node's ESM-imports-CJS path, which is older
+and better supported than the reverse. Verified: all 23 named exports are reachable from ESM.
+
+**Rejected:** `"ignoreDeprecations": "6.0"`. It silences the message and changes nothing, so the
+same work falls due at TypeScript 7.0 — on top of whatever has been built against node10 by then.
+
+**Verified:** `lint`, `typecheck`, `build`, `test` and `format:check` pass in the backend
+workspace; six test files; the contracts regenerate with no drift. Checked with `TP-96`'s tree on
+top as well, since `@nestjs/swagger` only arrives with it.
+
 ## Changelog
 
 | Date | Change |
@@ -1252,3 +1307,4 @@ controller that needs the actor as an argument.
 | 2026-12-09 | D38 decided: a customer gets an email, a password and a WhatsApp number at the end of booking, not before. The magic link is removed. The use-case map had recorded only the passwordless half of a prototype that carries both, so `UC-B09` changes and two use cases are added. D36 stands: reset by email, no SMS. |
 | 2026-12-10 | D39 decided while building `TP-95`: the session check is one middleware plus two guards registered globally, instead of a session guard inside each portal — a controller can no longer be unprotected by forgetting a decorator. D29 gained two rows: the `Cookie` header is parsed in `session-cookie.ts` rather than with `cookie-parser`, and `vitest` is in, as the first testable code arrived. |
 | 2026-12-11 | `TP-96` built: one OpenAPI file per portal, generated from the running application and split on the route prefix, with each portal's schemas pruned to what it reaches. D29 gained `@nestjs/swagger` and the frontend's `zod`, and records that `@scarf/scarf`'s install script is blocked rather than approved. |
+| 2026-12-11 | D40 decided: the backend compiles with `NodeNext` resolution and `@tourpass/shared` becomes CommonJS. Two TypeScript 7.0 deprecations removed, and with them an unspoken reliance on Node 22.12's `require()` of ESM. |
