@@ -7,8 +7,8 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 216 |
-| Files in the repository | 364 |
+| Files shown below | 218 |
+| Files in the repository | 366 |
 | Files in the plan | 1,767 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
@@ -142,10 +142,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ domain-error.ts
 │  │     │  │  └─ error-codes.ts
 │  │     │  ├─ index.ts
+│  │     │  ├─ portals.spec.ts
 │  │     │  └─ portals.ts
 │  │     ├─ eslint.config.mjs
 │  │     ├─ package.json
-│  │     └─ tsconfig.json
+│  │     ├─ tsconfig.json
+│  │     └─ vitest.config.mts
 │  ├─ .env.example
 │  ├─ .prettierignore
 │  ├─ package.json

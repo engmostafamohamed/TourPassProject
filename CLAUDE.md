@@ -200,7 +200,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 
 ## Status and next steps
 
-*Last checked against Jira and the working tree on 2026-12-10.*
+*Last checked against Jira, GitHub Actions and the working tree on 2026-12-11.*
 
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
@@ -213,25 +213,35 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - `D34`: the three dashboards are one app built once per portal. Configuration lives in `packages/config`, not in each app.
 - `D38`: a customer gets a password at the end of booking (`45ee063`).
 - `TP-88` the 55-table schema and its migrations · `TP-89` the seed: `pnpm db:seed` loads 12 programmes, 73 bookings, 25 customers, 116 add-ons — 18 tables, 694 rows. **Both Done in Jira on 2026-12-11.**
+- `TP-91` config validation, one error shape, request ids · `TP-104` the permission catalogue and
+  `@RequirePermission` (`D37`) · `TP-95` sessions and portal guards (`D39`): the three cookies,
+  `SessionService` on PostgreSQL rows, one middleware that sets `req.actor`, and two guards registered
+  globally, with the repository's first 36 unit tests. **All three merged together in PR #12 on 2026-12-11**
+  — the three branches stacked, so one merge carried all of them.
 
 **Built — on a branch, not merged**
 
-Three branches stack on each other, oldest first. Merge them in this order or the later ones
-carry the earlier ones' commits.
-- `TP-91` config validation, one error shape, request ids. Branch `feat/TP-91-config-errors-request-ids`, based on `main`.
-- `TP-104` the permission catalogue and `@RequirePermission` (`D37`). Branch `feat/TP-104-permission-catalog`, based on `TP-91`.
-- `TP-95` sessions and portal guards (`D39`): the three cookies, `SessionService` on PostgreSQL rows,
-  one middleware that sets `req.actor`, and two guards registered globally. **36 unit tests**, the first
-  in the repository — `vitest` came in with them, and CI now runs `pnpm test`. Verified against a real
-  database: an owner's session reads back as `{ team: 3, settings: 3 }` from real grant rows.
-  Branch `feat/TP-95-sessions-and-guards`, based on `TP-104`.
 - `TP-96` one OpenAPI contract per portal and a generated client for each. The document is split
   on the route prefix and each portal's schemas pruned to what it reaches, so no portal's client
   carries another's types. `contract-check` had a condition that would have made it pass silently
-  forever; it now checks both halves. Branch `feat/TP-96-openapi-contracts`, based on `TP-95`.
+  forever; it now checks both halves. Branch `feat/TP-96-openapi-contracts`, based on `main`.
+
+**`docker-build` had never passed — 20 runs, every one red, from the day `TP-84` created it.**
+Found on 2026-12-11, two faults, one hiding the other:
+1. The tag was `ghcr.io/${{ github.repository }}/<image>`, and the repository is `TourPassProject`.
+   A Docker tag may not hold a capital letter, so buildx rejected it before building anything —
+   which is why all five images failed identically on every branch. The path is lowercased now.
+2. Behind it, the dashboards image could not build at all: the Dockerfile called `exec vite build`
+   directly, so Vite never found the config that replaces `%PORTAL%` in `index.html`. The fix is
+   the one the docs already described and nobody had written: `apps/dashboards/vite.config.ts`,
+   re-exporting `@tourpass/config/vite/dashboards`. Now every caller runs plain `vite`, and
+   the Dockerfile goes through the package's own scripts like `apps/website` does.
+
+All five images were built locally to prove it: api, website, and client, agent and admin,
+each serving only its own portal's bundle.
 
 **Not built**
-- Every screen and every endpoint. `docs/structure/BUILT.md` has the count: **364 files in the repository of a planned 1,767**. The four contracts exist and hold no paths, which is correct: an endpoint puts itself in its portal's file.
+- Every screen and every endpoint. `docs/structure/BUILT.md` has the count: **366 files in the repository of a planned 1,767**. The four contracts exist and hold no paths, which is correct: an endpoint puts itself in its portal's file.
 - Sprint 1 still open: `TP-85` staging · `TP-87` hooks and release-please · `TP-90` the golden price file · `TP-92` events and jobs · `TP-93` idempotency and rate limiting · `TP-94` logging and health.
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
@@ -247,7 +257,7 @@ The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 ope
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order**
-1. **Merge the four branches, in order** — `TP-91` → `TP-104` → `TP-95` → `TP-96`. Each is based on the one before it. Sprint 2 cannot start until the last three are on `main`.
+1. **Merge `TP-96`**, and the `docker-build` fix with it or before it. Sprint 2 can start: `TP-91`, `TP-104` and `TP-95` are on `main`.
 2. **Design tokens from the prototype** — `#1C2436` text, `#EBFA9E` accent, `#2A514C` section backgrounds, Figtree + Cairo, `clamp()` spacing. **No issue exists for this**; one has to be added before the first screen, or thirteen pages get hand-written colours.
 3. **`TP-90` the golden price file**, then `TP-5` pricing. `D17` allows no pricing code before the file exists. Read `design/tour-money.js` first.
 4. **`TP-4` the programme catalogue** — the first vertical slice with a screen.
