@@ -44,6 +44,24 @@ POSTGRES_PORT=5433   # a Windows PostgreSQL service often already owns 5432
 
 `.env` is never committed, so your machine's ports stay yours.
 
+### Load the data
+
+The containers bring up an empty database. The migrations and the seed run from the host, because
+the Prisma CLI reads `backend/.env`:
+
+```bash
+cp backend/.env.example backend/.env   # once. DATABASE_URL and SESSION_SECRET
+pnpm -C backend db:deploy              # apply the migrations
+pnpm -C backend db:seed                # load the prototype's data
+```
+
+You should end with **20 tables holding 710 rows** — 12 programmes, 73 bookings, 25 customers and
+116 add-ons, the prototype's own counts, plus the 6 permissions and 10 role grants `TP-104`
+added. `pnpm -C backend db:studio` opens them in a browser.
+
+If you moved `POSTGRES_PORT`, move it in `backend/.env` too: that file points at the host port, not
+at the container network.
+
 ### One tier at a time
 
 ```bash
@@ -87,6 +105,7 @@ and the three images.
 Two independent workspaces, each with its own `package.json` and lockfile. Node 22 and pnpm 11.
 
 ```bash
+cp backend/.env.example backend/.env    # once, if you have not already
 docker compose --profile backend up postgres minio mailpit
 
 pnpm -C backend install && pnpm -C backend dev
@@ -96,7 +115,7 @@ pnpm -C frontend install && pnpm -C frontend dev
 | Command | In |
 |---|---|
 | `pnpm lint` · `pnpm typecheck` · `pnpm build` · `pnpm test` | either workspace |
-| `pnpm db:generate` · `pnpm db:migrate` · `pnpm db:deploy` · `pnpm db:studio` | `backend` |
+| `pnpm db:generate` · `pnpm db:migrate` · `pnpm db:deploy` · `pnpm db:seed` · `pnpm db:studio` | `backend` |
 
 ## The layout
 

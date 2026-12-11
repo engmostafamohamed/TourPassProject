@@ -215,7 +215,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - `TP-82` workspaces · `TP-83` CI · `TP-84` Docker with profiles and a Postman smoke test · `TP-86` module boundaries.
 - `D34`: the three dashboards are one app built once per portal. Configuration lives in `packages/config`, not in each app.
 - `D38`: a customer gets a password at the end of booking (`45ee063`).
-- `TP-88` the 55-table schema and its migrations · `TP-89` the seed: `pnpm db:seed` loads 12 programmes, 73 bookings, 25 customers, 116 add-ons — 18 tables, 694 rows. **Both Done in Jira on 2026-12-11.**
+- `TP-88` the 55-table schema and its migrations · `TP-89` the seed: `pnpm db:seed` loads 12 programmes, 73 bookings, 25 customers, 116 add-ons — 18 tables, 694 rows at the time; 20 tables and 710 rows today, since `TP-104` added the 6 permissions and 10 role grants. **Both Done in Jira on 2026-12-11.**
 - `TP-91` config validation, one error shape, request ids · `TP-104` the permission catalogue and
   `@RequirePermission` (`D37`) · `TP-95` sessions and portal guards (`D39`): the three cookies,
   `SessionService` on PostgreSQL rows, one middleware that sets `req.actor`, and two guards registered
