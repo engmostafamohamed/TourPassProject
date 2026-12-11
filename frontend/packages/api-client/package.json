@@ -4,13 +4,23 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./website": "./src/generated/website/endpoints.ts",
+    "./client": "./src/generated/client/endpoints.ts",
+    "./agent": "./src/generated/agent/endpoints.ts",
+    "./admin": "./src/generated/admin/endpoints.ts"
   },
   "scripts": {
+    "api:generate": "orval --config orval.config.ts && node scripts/ensure-portal-entry.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
     "@tourpass/config": "workspace:*",
+    "orval": "^8.52.0",
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "zod": "^4.6.7"
   }
 }

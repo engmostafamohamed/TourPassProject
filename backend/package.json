@@ -19,7 +19,8 @@
     "db:deploy": "pnpm --filter @tourpass/api db:deploy",
     "db:reset": "pnpm --filter @tourpass/api db:reset",
     "db:studio": "pnpm --filter @tourpass/api db:studio",
-    "db:seed": "pnpm --filter @tourpass/api db:seed"
+    "db:seed": "pnpm --filter @tourpass/api db:seed",
+    "openapi:generate": "pnpm --filter @tourpass/api openapi:generate"
   },
   "devDependencies": {
     "@tourpass/config": "workspace:*",

@@ -1,9 +1,10 @@
 /**
- * One generated client per portal, from backend/apps/api/openapi/<portal>.json through orval (D6).
+ * The shared half of the API client: the fetch and the error type.
  *
- * Nothing is generated yet: the contracts are written in TP-96, and orval.config.ts arrives with
- * them. Each app then imports only its own portal's client, so the website cannot see admin
- * endpoints even by mistake.
+ * The generated half is **not** re-exported here on purpose. An app imports its own portal and
+ * only its own — `@tourpass/api-client/admin` — so the website cannot reach an admin endpoint
+ * even by accident, because the function is not in what it imported (D6, D34).
  */
 
-export {};
+export { apiFetch, configureApi, type ApiFetchOptions } from './http.js';
+export { ApiError, isSignedOut, isWorthRetrying, translationKeyFor, type ProblemDetails } from './errors.js';

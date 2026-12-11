@@ -4,5 +4,7 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts"],
+  // The specs are typechecked but never shipped: this package is consumed as its dist.
+  "exclude": ["src/**/*.spec.ts"]
 }

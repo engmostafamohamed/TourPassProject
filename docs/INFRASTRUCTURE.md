@@ -500,7 +500,7 @@ tourpass/
 │  │     │  ├─ agent.json                                      # Contract for the agent dashboard
 │  │     │  └─ admin.json                                      # Contract for the admin dashboard
 │  │     ├─ scripts/
-│  │     │  ├─ generate-openapi.ts                             # Writes one contract per portal into openapi/
+│  │     │  ├─ generate-openapi.mts                            # Writes one contract per portal into openapi/; .mts so Node runs it from source (D29)
 │  │     │  └─ create-owner.ts                                 # First owner account, no default passwords
 │  │     ├─ prisma/
 │  │     │  ├─ schema/                                         # One schema file per module
@@ -1618,6 +1618,7 @@ tourpass/
 │     │     ├─ access/                                         # Permission codes and the levels that rank them (D37)
 │     │     │  ├─ levels.ts                                    # The four levels, the sixteen sections, and whether a level reaches a permission
 │     │     │  └─ catalog.ts                                   # Every permission the product has, beside the error codes because both are contract
+│     │     ├─ portals.ts +spec                                # The portals and their route prefixes; read by the session middleware and the contract generator alike
 │     │     ├─ errors/
 │     │     │  ├─ domain-error.ts
 │     │     │  └─ error-codes.ts                               # DEPARTURE_FULL, VERSION_CONFLICT ...
@@ -2499,26 +2500,29 @@ tourpass/
 │     ├─ api-client/
 │     │  ├─ package.json
 │     │  ├─ orval.config.ts                                    # One client per portal from backend/apps/api/openapi/*.json
+│     │  ├─ eslint.config.mjs
+│     │  ├─ scripts/
+│     │  │  └─ ensure-portal-entry.mjs                         # orval writes no endpoints file for a contract with no paths; this keeps the four entry points resolvable
 │     │  └─ src/
 │     │     ├─ index.ts
-│     │     ├─ http.ts                                         # fetch with credentials, errors turned into ApiError
-│     │     ├─ errors.ts                                       # Error code -> translation key
+│     │     ├─ http.ts                                         # fetch with credentials, errors turned into ApiError; the app sets the origin
+│     │     ├─ errors.ts                                       # ApiError and the error code -> translation key
 │     │     └─ generated/                                      # Generated automatically, never edited by hand; each app imports only its own portal
 │     │        ├─ website/
 │     │        │  ├─ endpoints.ts
-│     │        │  ├─ models.ts
+│     │        │  ├─ models/                                   # One file per model, plus index.ts
 │     │        │  └─ zod.ts
 │     │        ├─ client/
 │     │        │  ├─ endpoints.ts
-│     │        │  ├─ models.ts
+│     │        │  ├─ models/
 │     │        │  └─ zod.ts
 │     │        ├─ agent/
 │     │        │  ├─ endpoints.ts
-│     │        │  ├─ models.ts
+│     │        │  ├─ models/
 │     │        │  └─ zod.ts
 │     │        └─ admin/
 │     │           ├─ endpoints.ts
-│     │           ├─ models.ts
+│     │           ├─ models/
 │     │           └─ zod.ts
 │     ├─ shared/                                               # Code shared by web and admin, no UI components
 │     │  ├─ package.json
