@@ -17,7 +17,7 @@
  * `x-release-please-version` is how it finds the line. Editing this by hand puts the number
  * the API reports out of step with the tag it was built from (TP-87).
  */
-export const BACKEND_VERSION = '0.0.0'; // x-release-please-version
+export const BACKEND_VERSION = '1.0.0'; // x-release-please-version
 
 export { MODULE_OF, PERMISSION_CATALOG, requirePermission } from './access/catalog.js';
 export {
