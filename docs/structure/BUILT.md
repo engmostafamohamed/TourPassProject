@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 230 |
-| Files in the repository | 378 |
-| Files in the plan | 1,774 |
+| Files shown below | 240 |
+| Files in the repository | 388 |
+| Files in the plan | 1,779 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -66,6 +66,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │     ├─ reviews.prisma
 │  │     │     └─ settings.prisma
 │  │     ├─ scripts/
+│  │     │  ├─ golden/
+│  │     │  │  ├─ cases.mts
+│  │     │  │  └─ prototype.mts
+│  │     │  ├─ generate-golden-quotes.mts
 │  │     │  └─ generate-openapi.mts
 │  │     ├─ src/
 │  │     │  ├─ modules/
@@ -127,6 +131,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ service.controller.ts
 │  │     │  ├─ worker.module.ts
 │  │     │  └─ worker.ts
+│  │     ├─ test/
+│  │     │  └─ golden/
+│  │     │     ├─ prototype-quotes.json
+│  │     │     └─ prototype-quotes.spec.ts
 │  │     ├─ .dependency-cruiser.cjs
 │  │     ├─ eslint.config.mjs
 │  │     ├─ nest-cli.json
@@ -134,6 +142,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     ├─ prisma.config.ts
 │  │     ├─ tsconfig.build.json
 │  │     ├─ tsconfig.json
+│  │     ├─ tsconfig.tools.json
 │  │     └─ vitest.config.mts
 │  ├─ packages/
 │  │  ├─ config/

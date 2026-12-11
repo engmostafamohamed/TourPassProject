@@ -1,0 +1,2087 @@
+{
+  "note": "Generated from the prototype, never written by hand. Run `pnpm --filter @tourpass/api golden:generate` to rebuild. Our pricing engine must reproduce every `expect` exactly (D17).",
+  "source": "design/tp-store.js — pxQuote and addonQuote, called through window.TPData",
+  "generator": "backend/apps/api/scripts/generate-golden-quotes.mts",
+  "currency": "USD, whole dollars, as the prototype rounds them",
+  "cases": 40,
+  "rows": [
+    {
+      "name": "plain · one adult",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 1
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 1,
+        "adults": 1,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1340,
+        "childFullUsd": 938,
+        "childUnitUsd": 938,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1340,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 1340,
+        "quoteTotalUsd": 1340,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1340,
+        "depositUsd": 268,
+        "balanceUsd": 1072,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "plain · two adults",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 2
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1340,
+        "childFullUsd": 938,
+        "childUnitUsd": 938,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2680,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2680,
+        "quoteTotalUsd": 2680,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 2680,
+        "depositUsd": 536,
+        "balanceUsd": 2144,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "plain · children vanish when no child rule is set",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 2,
+          "children": 2
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1340,
+        "childFullUsd": 938,
+        "childUnitUsd": 938,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2680,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2680,
+        "quoteTotalUsd": 2680,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 2680,
+        "depositUsd": 536,
+        "balanceUsd": 2144,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "plain · infants are free and not pax",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 2,
+          "infants": 2
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 2,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1340,
+        "childFullUsd": 938,
+        "childUnitUsd": 938,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2680,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2680,
+        "quoteTotalUsd": 2680,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 2680,
+        "depositUsd": 536,
+        "balanceUsd": 2144,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "child · adults only",
+      "given": {
+        "programme": {
+          "id": "luxaswan5",
+          "type": "package",
+          "listUsd": 690,
+          "pricing": {
+            "child": {
+              "on": true,
+              "from": 2,
+              "to": 11,
+              "pct": 70
+            }
+          }
+        },
+        "travellers": {
+          "adults": 2
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 690,
+        "fullUnitUsd": 690,
+        "unitUsd": 690,
+        "childFullUsd": 483,
+        "childUnitUsd": 483,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1380,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 1380,
+        "quoteTotalUsd": 1380,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1380,
+        "depositUsd": 276,
+        "balanceUsd": 1104,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "child · one child",
+      "given": {
+        "programme": {
+          "id": "luxaswan5",
+          "type": "package",
+          "listUsd": 690,
+          "pricing": {
+            "child": {
+              "on": true,
+              "from": 2,
+              "to": 11,
+              "pct": 70
+            }
+          }
+        },
+        "travellers": {
+          "adults": 2,
+          "children": 1
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 3,
+        "adults": 2,
+        "kids": 1,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 690,
+        "fullUnitUsd": 690,
+        "unitUsd": 690,
+        "childFullUsd": 483,
+        "childUnitUsd": 483,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1863,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 1863,
+        "quoteTotalUsd": 1863,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1863,
+        "depositUsd": 373,
+        "balanceUsd": 1490,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "child · more children than adults",
+      "given": {
+        "programme": {
+          "id": "luxaswan5",
+          "type": "package",
+          "listUsd": 690,
+          "pricing": {
+            "child": {
+              "on": true,
+              "from": 2,
+              "to": 11,
+              "pct": 70
+            }
+          }
+        },
+        "travellers": {
+          "adults": 1,
+          "children": 3
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 4,
+        "adults": 1,
+        "kids": 3,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 690,
+        "fullUnitUsd": 690,
+        "unitUsd": 690,
+        "childFullUsd": 483,
+        "childUnitUsd": 483,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2139,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2139,
+        "quoteTotalUsd": 2139,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 2139,
+        "depositUsd": 428,
+        "balanceUsd": 1711,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "child · with a deal, so rounding meets rounding",
+      "given": {
+        "programme": {
+          "id": "luxaswan5",
+          "type": "package",
+          "listUsd": 690,
+          "pricing": {
+            "child": {
+              "on": true,
+              "from": 2,
+              "to": 11,
+              "pct": 70
+            }
+          }
+        },
+        "travellers": {
+          "adults": 2,
+          "children": 2,
+          "off": 15
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 4,
+        "adults": 2,
+        "kids": 2,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 690,
+        "fullUnitUsd": 690,
+        "unitUsd": 587,
+        "childFullUsd": 483,
+        "childUnitUsd": 411,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1996,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2346,
+        "quoteTotalUsd": 1996,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1996,
+        "depositUsd": 399,
+        "balanceUsd": 1597,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "single · nobody alone",
+      "given": {
+        "programme": {
+          "id": "cruise",
+          "type": "route",
+          "listUsd": 780,
+          "pricing": {
+            "single": {
+              "on": true,
+              "usd": 240
+            }
+          }
+        },
+        "travellers": {
+          "adults": 2
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 780,
+        "fullUnitUsd": 780,
+        "unitUsd": 780,
+        "childFullUsd": 546,
+        "childUnitUsd": 546,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1560,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 1560,
+        "quoteTotalUsd": 1560,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1560,
+        "depositUsd": 312,
+        "balanceUsd": 1248,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "single · one room alone",
+      "given": {
+        "programme": {
+          "id": "cruise",
+          "type": "route",
+          "listUsd": 780,
+          "pricing": {
+            "single": {
+              "on": true,
+              "usd": 240
+            }
+          }
+        },
+        "travellers": {
+          "adults": 2,
+          "singles": 1
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 1,
+        "listUsd": 780,
+        "fullUnitUsd": 780,
+        "unitUsd": 780,
+        "childFullUsd": 546,
+        "childUnitUsd": 546,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1560,
+        "singleSupplementUsd": 240,
+        "beforeDiscountUsd": 1800,
+        "quoteTotalUsd": 1800,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1800,
+        "depositUsd": 360,
+        "balanceUsd": 1440,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "single · more rooms than adults is clamped",
+      "given": {
+        "programme": {
+          "id": "cruise",
+          "type": "route",
+          "listUsd": 780,
+          "pricing": {
+            "single": {
+              "on": true,
+              "usd": 240
+            }
+          }
+        },
+        "travellers": {
+          "adults": 2,
+          "singles": 5
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 2,
+        "listUsd": 780,
+        "fullUnitUsd": 780,
+        "unitUsd": 780,
+        "childFullUsd": 546,
+        "childUnitUsd": 546,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1560,
+        "singleSupplementUsd": 480,
+        "beforeDiscountUsd": 2040,
+        "quoteTotalUsd": 2040,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 2040,
+        "depositUsd": 408,
+        "balanceUsd": 1632,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "season · outside any season",
+      "given": {
+        "programme": {
+          "id": "cairo4",
+          "type": "package",
+          "listUsd": 520,
+          "pricing": {
+            "seasons": [
+              {
+                "from": "2026-12-20",
+                "to": "2027-01-05",
+                "pct": 25
+              },
+              {
+                "from": "2027-06-01",
+                "to": "2027-08-31",
+                "pct": -10
+              }
+            ]
+          }
+        },
+        "travellers": {
+          "adults": 2,
+          "date": "2027-03-10"
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 520,
+        "fullUnitUsd": 520,
+        "unitUsd": 520,
+        "childFullUsd": 364,
+        "childUnitUsd": 364,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1040,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 1040,
+        "quoteTotalUsd": 1040,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1040,
+        "depositUsd": 208,
+        "balanceUsd": 832,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "season · high season adds 25%",
+      "given": {
+        "programme": {
+          "id": "cairo4",
+          "type": "package",
+          "listUsd": 520,
+          "pricing": {
+            "seasons": [
+              {
+                "from": "2026-12-20",
+                "to": "2027-01-05",
+                "pct": 25
+              },
+              {
+                "from": "2027-06-01",
+                "to": "2027-08-31",
+                "pct": -10
+              }
+            ]
+          }
+        },
+        "travellers": {
+          "adults": 2,
+          "date": "2026-12-28"
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 520,
+        "fullUnitUsd": 650,
+        "unitUsd": 650,
+        "childFullUsd": 455,
+        "childUnitUsd": 455,
+        "seasonPct": 25,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1300,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 1040,
+        "quoteTotalUsd": 1300,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1300,
+        "depositUsd": 260,
+        "balanceUsd": 1040,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "season · low season takes 10% off",
+      "given": {
+        "programme": {
+          "id": "cairo4",
+          "type": "package",
+          "listUsd": 520,
+          "pricing": {
+            "seasons": [
+              {
+                "from": "2026-12-20",
+                "to": "2027-01-05",
+                "pct": 25
+              },
+              {
+                "from": "2027-06-01",
+                "to": "2027-08-31",
+                "pct": -10
+              }
+            ]
+          }
+        },
+        "travellers": {
+          "adults": 2,
+          "date": "2027-07-15"
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 520,
+        "fullUnitUsd": 468,
+        "unitUsd": 468,
+        "childFullUsd": 328,
+        "childUnitUsd": 328,
+        "seasonPct": -10,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 936,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 1040,
+        "quoteTotalUsd": 936,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 936,
+        "depositUsd": 187,
+        "balanceUsd": 749,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "season · no date at all",
+      "given": {
+        "programme": {
+          "id": "cairo4",
+          "type": "package",
+          "listUsd": 520,
+          "pricing": {
+            "seasons": [
+              {
+                "from": "2026-12-20",
+                "to": "2027-01-05",
+                "pct": 25
+              },
+              {
+                "from": "2027-06-01",
+                "to": "2027-08-31",
+                "pct": -10
+              }
+            ]
+          }
+        },
+        "travellers": {
+          "adults": 2
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 520,
+        "fullUnitUsd": 520,
+        "unitUsd": 520,
+        "childFullUsd": 364,
+        "childUnitUsd": 364,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1040,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 1040,
+        "quoteTotalUsd": 1040,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1040,
+        "depositUsd": 208,
+        "balanceUsd": 832,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "tier · below the first tier",
+      "given": {
+        "programme": {
+          "id": "siwa3",
+          "type": "package",
+          "listUsd": 340,
+          "pricing": {
+            "tiers": [
+              {
+                "min": 4,
+                "pct": 5
+              },
+              {
+                "min": 8,
+                "pct": 10
+              }
+            ]
+          }
+        },
+        "travellers": {
+          "adults": 3
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 3,
+        "adults": 3,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 340,
+        "fullUnitUsd": 340,
+        "unitUsd": 340,
+        "childFullUsd": 238,
+        "childUnitUsd": 238,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1020,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 1020,
+        "quoteTotalUsd": 1020,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1020,
+        "depositUsd": 204,
+        "balanceUsd": 816,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "tier · exactly at the first tier",
+      "given": {
+        "programme": {
+          "id": "siwa3",
+          "type": "package",
+          "listUsd": 340,
+          "pricing": {
+            "tiers": [
+              {
+                "min": 4,
+                "pct": 5
+              },
+              {
+                "min": 8,
+                "pct": 10
+              }
+            ]
+          }
+        },
+        "travellers": {
+          "adults": 4
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 4,
+        "adults": 4,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 340,
+        "fullUnitUsd": 323,
+        "unitUsd": 323,
+        "childFullUsd": 226,
+        "childUnitUsd": 226,
+        "seasonPct": 0,
+        "tierPct": 5,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1292,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 1360,
+        "quoteTotalUsd": 1292,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1292,
+        "depositUsd": 258,
+        "balanceUsd": 1034,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "tier · between the two tiers",
+      "given": {
+        "programme": {
+          "id": "siwa3",
+          "type": "package",
+          "listUsd": 340,
+          "pricing": {
+            "tiers": [
+              {
+                "min": 4,
+                "pct": 5
+              },
+              {
+                "min": 8,
+                "pct": 10
+              }
+            ]
+          }
+        },
+        "travellers": {
+          "adults": 6
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 6,
+        "adults": 6,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 340,
+        "fullUnitUsd": 323,
+        "unitUsd": 323,
+        "childFullUsd": 226,
+        "childUnitUsd": 226,
+        "seasonPct": 0,
+        "tierPct": 5,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1938,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2040,
+        "quoteTotalUsd": 1938,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1938,
+        "depositUsd": 388,
+        "balanceUsd": 1550,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "tier · at the second tier, the later one wins",
+      "given": {
+        "programme": {
+          "id": "siwa3",
+          "type": "package",
+          "listUsd": 340,
+          "pricing": {
+            "tiers": [
+              {
+                "min": 4,
+                "pct": 5
+              },
+              {
+                "min": 8,
+                "pct": 10
+              }
+            ]
+          }
+        },
+        "travellers": {
+          "adults": 8
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 8,
+        "adults": 8,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 340,
+        "fullUnitUsd": 306,
+        "unitUsd": 306,
+        "childFullUsd": 214,
+        "childUnitUsd": 214,
+        "seasonPct": 0,
+        "tierPct": 10,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2448,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2720,
+        "quoteTotalUsd": 2448,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 2448,
+        "depositUsd": 490,
+        "balanceUsd": 1958,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "tier · children dropped, so they do not raise the tier",
+      "given": {
+        "programme": {
+          "id": "siwa3",
+          "type": "package",
+          "listUsd": 340,
+          "pricing": {
+            "tiers": [
+              {
+                "min": 4,
+                "pct": 5
+              },
+              {
+                "min": 8,
+                "pct": 10
+              }
+            ]
+          }
+        },
+        "travellers": {
+          "adults": 6,
+          "children": 2
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 6,
+        "adults": 6,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 340,
+        "fullUnitUsd": 323,
+        "unitUsd": 323,
+        "childFullUsd": 226,
+        "childUnitUsd": 226,
+        "seasonPct": 0,
+        "tierPct": 5,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1938,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2040,
+        "quoteTotalUsd": 1938,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1938,
+        "depositUsd": 388,
+        "balanceUsd": 1550,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "vehicle · one car",
+      "given": {
+        "programme": {
+          "id": "abusimbel",
+          "type": "day",
+          "listUsd": 95,
+          "pricing": {
+            "vehicle": {
+              "on": true,
+              "usd": 260,
+              "cap": 4
+            }
+          }
+        },
+        "travellers": {
+          "adults": 3
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 3,
+        "adults": 3,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 95,
+        "fullUnitUsd": 95,
+        "unitUsd": 87,
+        "childFullUsd": 67,
+        "childUnitUsd": 67,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": true,
+        "vehicles": 1,
+        "tripUsd": 260,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 260,
+        "quoteTotalUsd": 260,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 260,
+        "depositUsd": 52,
+        "balanceUsd": 208,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "vehicle · exactly full",
+      "given": {
+        "programme": {
+          "id": "abusimbel",
+          "type": "day",
+          "listUsd": 95,
+          "pricing": {
+            "vehicle": {
+              "on": true,
+              "usd": 260,
+              "cap": 4
+            }
+          }
+        },
+        "travellers": {
+          "adults": 4
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 4,
+        "adults": 4,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 95,
+        "fullUnitUsd": 95,
+        "unitUsd": 65,
+        "childFullUsd": 67,
+        "childUnitUsd": 67,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": true,
+        "vehicles": 1,
+        "tripUsd": 260,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 260,
+        "quoteTotalUsd": 260,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 260,
+        "depositUsd": 52,
+        "balanceUsd": 208,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "vehicle · one over, so two cars",
+      "given": {
+        "programme": {
+          "id": "abusimbel",
+          "type": "day",
+          "listUsd": 95,
+          "pricing": {
+            "vehicle": {
+              "on": true,
+              "usd": 260,
+              "cap": 4
+            }
+          }
+        },
+        "travellers": {
+          "adults": 5
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 5,
+        "adults": 5,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 95,
+        "fullUnitUsd": 95,
+        "unitUsd": 104,
+        "childFullUsd": 67,
+        "childUnitUsd": 67,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": true,
+        "vehicles": 2,
+        "tripUsd": 520,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 520,
+        "quoteTotalUsd": 520,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 520,
+        "depositUsd": 104,
+        "balanceUsd": 416,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "vehicle · a deal applies to the cars",
+      "given": {
+        "programme": {
+          "id": "abusimbel",
+          "type": "day",
+          "listUsd": 95,
+          "pricing": {
+            "vehicle": {
+              "on": true,
+              "usd": 260,
+              "cap": 4
+            }
+          }
+        },
+        "travellers": {
+          "adults": 5,
+          "off": 20
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 5,
+        "adults": 5,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 95,
+        "fullUnitUsd": 95,
+        "unitUsd": 83,
+        "childFullUsd": 67,
+        "childUnitUsd": 53,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": true,
+        "vehicles": 2,
+        "tripUsd": 416,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 520,
+        "quoteTotalUsd": 416,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 416,
+        "depositUsd": 83,
+        "balanceUsd": 333,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "deal · none",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 2,
+          "off": 0
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1340,
+        "childFullUsd": 938,
+        "childUnitUsd": 938,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2680,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2680,
+        "quoteTotalUsd": 2680,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 2680,
+        "depositUsd": 536,
+        "balanceUsd": 2144,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "deal · 15%",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 2,
+          "off": 15
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1139,
+        "childFullUsd": 938,
+        "childUnitUsd": 797,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2278,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2680,
+        "quoteTotalUsd": 2278,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 2278,
+        "depositUsd": 456,
+        "balanceUsd": 1822,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "deal · 22%, the live eg11 deal",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 2,
+          "off": 22
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1045,
+        "childFullUsd": 938,
+        "childUnitUsd": 732,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2090,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2680,
+        "quoteTotalUsd": 2090,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 2090,
+        "depositUsd": 418,
+        "balanceUsd": 1672,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "deal · 30%",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 2,
+          "off": 30
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 938,
+        "childFullUsd": 938,
+        "childUnitUsd": 657,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1876,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2680,
+        "quoteTotalUsd": 1876,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1876,
+        "depositUsd": 375,
+        "balanceUsd": 1501,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "everything · plain pair, no season",
+      "given": {
+        "programme": {
+          "id": "whitedesert",
+          "type": "package",
+          "listUsd": 180,
+          "pricing": {
+            "child": {
+              "on": true,
+              "from": 2,
+              "to": 11,
+              "pct": 65
+            },
+            "single": {
+              "on": true,
+              "usd": 90
+            },
+            "seasons": [
+              {
+                "from": "2026-12-20",
+                "to": "2027-01-05",
+                "pct": 25
+              }
+            ],
+            "tiers": [
+              {
+                "min": 4,
+                "pct": 5
+              },
+              {
+                "min": 8,
+                "pct": 12
+              }
+            ],
+            "depositPct": 30,
+            "balanceDays": 21
+          }
+        },
+        "travellers": {
+          "adults": 2,
+          "date": "2027-03-10"
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 180,
+        "fullUnitUsd": 180,
+        "unitUsd": 180,
+        "childFullUsd": 117,
+        "childUnitUsd": 117,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 360,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 360,
+        "quoteTotalUsd": 360,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 360,
+        "depositUsd": 108,
+        "balanceUsd": 252,
+        "depositPct": 30,
+        "balanceDueDaysBeforeStart": 21
+      }
+    },
+    {
+      "name": "everything · season and tier together",
+      "given": {
+        "programme": {
+          "id": "whitedesert",
+          "type": "package",
+          "listUsd": 180,
+          "pricing": {
+            "child": {
+              "on": true,
+              "from": 2,
+              "to": 11,
+              "pct": 65
+            },
+            "single": {
+              "on": true,
+              "usd": 90
+            },
+            "seasons": [
+              {
+                "from": "2026-12-20",
+                "to": "2027-01-05",
+                "pct": 25
+              }
+            ],
+            "tiers": [
+              {
+                "min": 4,
+                "pct": 5
+              },
+              {
+                "min": 8,
+                "pct": 12
+              }
+            ],
+            "depositPct": 30,
+            "balanceDays": 21
+          }
+        },
+        "travellers": {
+          "adults": 4,
+          "date": "2026-12-28"
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 4,
+        "adults": 4,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 180,
+        "fullUnitUsd": 214,
+        "unitUsd": 214,
+        "childFullUsd": 139,
+        "childUnitUsd": 139,
+        "seasonPct": 25,
+        "tierPct": 5,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 856,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 720,
+        "quoteTotalUsd": 856,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 856,
+        "depositUsd": 257,
+        "balanceUsd": 599,
+        "depositPct": 30,
+        "balanceDueDaysBeforeStart": 21
+      }
+    },
+    {
+      "name": "everything · a child completes the group tier",
+      "given": {
+        "programme": {
+          "id": "whitedesert",
+          "type": "package",
+          "listUsd": 180,
+          "pricing": {
+            "child": {
+              "on": true,
+              "from": 2,
+              "to": 11,
+              "pct": 65
+            },
+            "single": {
+              "on": true,
+              "usd": 90
+            },
+            "seasons": [
+              {
+                "from": "2026-12-20",
+                "to": "2027-01-05",
+                "pct": 25
+              }
+            ],
+            "tiers": [
+              {
+                "min": 4,
+                "pct": 5
+              },
+              {
+                "min": 8,
+                "pct": 12
+              }
+            ],
+            "depositPct": 30,
+            "balanceDays": 21
+          }
+        },
+        "travellers": {
+          "adults": 7,
+          "children": 1,
+          "date": "2027-03-10"
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 8,
+        "adults": 7,
+        "kids": 1,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 180,
+        "fullUnitUsd": 158,
+        "unitUsd": 158,
+        "childFullUsd": 103,
+        "childUnitUsd": 103,
+        "seasonPct": 0,
+        "tierPct": 12,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1209,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 1377,
+        "quoteTotalUsd": 1209,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1209,
+        "depositUsd": 363,
+        "balanceUsd": 846,
+        "depositPct": 30,
+        "balanceDueDaysBeforeStart": 21
+      }
+    },
+    {
+      "name": "everything · season, tier, children, a room alone and a deal",
+      "given": {
+        "programme": {
+          "id": "whitedesert",
+          "type": "package",
+          "listUsd": 180,
+          "pricing": {
+            "child": {
+              "on": true,
+              "from": 2,
+              "to": 11,
+              "pct": 65
+            },
+            "single": {
+              "on": true,
+              "usd": 90
+            },
+            "seasons": [
+              {
+                "from": "2026-12-20",
+                "to": "2027-01-05",
+                "pct": 25
+              }
+            ],
+            "tiers": [
+              {
+                "min": 4,
+                "pct": 5
+              },
+              {
+                "min": 8,
+                "pct": 12
+              }
+            ],
+            "depositPct": 30,
+            "balanceDays": 21
+          }
+        },
+        "travellers": {
+          "adults": 8,
+          "children": 2,
+          "infants": 1,
+          "singles": 2,
+          "date": "2026-12-28",
+          "off": 22
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 10,
+        "adults": 8,
+        "kids": 2,
+        "infants": 1,
+        "singles": 2,
+        "listUsd": 180,
+        "fullUnitUsd": 198,
+        "unitUsd": 154,
+        "childFullUsd": 129,
+        "childUnitUsd": 100,
+        "seasonPct": 25,
+        "tierPct": 12,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 1432,
+        "singleSupplementUsd": 180,
+        "beforeDiscountUsd": 1854,
+        "quoteTotalUsd": 1612,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 1612,
+        "depositUsd": 484,
+        "balanceUsd": 1128,
+        "depositPct": 30,
+        "balanceDueDaysBeforeStart": 21
+      }
+    },
+    {
+      "name": "add-on · none",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 2
+        },
+        "addons": [],
+        "days": 1
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1340,
+        "childFullUsd": 938,
+        "childUnitUsd": 938,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2680,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2680,
+        "quoteTotalUsd": 2680,
+        "addonsUsd": 0,
+        "addonLines": 0,
+        "totalUsd": 2680,
+        "depositUsd": 536,
+        "balanceUsd": 2144,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "add-on · per booking, charged once",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 2
+        },
+        "addons": [
+          {
+            "id": "photographer"
+          }
+        ],
+        "days": 11
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1340,
+        "childFullUsd": 938,
+        "childUnitUsd": 938,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2680,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2680,
+        "quoteTotalUsd": 2680,
+        "addonsUsd": 90,
+        "addonLines": 1,
+        "totalUsd": 2770,
+        "depositUsd": 554,
+        "balanceUsd": 2216,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "add-on · per person",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 2
+        },
+        "addons": [
+          {
+            "id": "balloon",
+            "qty": 2
+          }
+        ],
+        "days": 11
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1340,
+        "childFullUsd": 938,
+        "childUnitUsd": 938,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2680,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2680,
+        "quoteTotalUsd": 2680,
+        "addonsUsd": 240,
+        "addonLines": 1,
+        "totalUsd": 2920,
+        "depositUsd": 584,
+        "balanceUsd": 2336,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "add-on · per day",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 2
+        },
+        "addons": [
+          {
+            "id": "car-suv"
+          }
+        ],
+        "days": 11
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1340,
+        "childFullUsd": 938,
+        "childUnitUsd": 938,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2680,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2680,
+        "quoteTotalUsd": 2680,
+        "addonsUsd": 385,
+        "addonLines": 1,
+        "totalUsd": 3065,
+        "depositUsd": 613,
+        "balanceUsd": 2452,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "add-on · per person per day",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 3
+        },
+        "addons": [
+          {
+            "id": "insurance",
+            "qty": 3
+          }
+        ],
+        "days": 11
+      },
+      "expect": {
+        "pax": 3,
+        "adults": 3,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1340,
+        "childFullUsd": 938,
+        "childUnitUsd": 938,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 4020,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 4020,
+        "quoteTotalUsd": 4020,
+        "addonsUsd": 132,
+        "addonLines": 1,
+        "totalUsd": 4152,
+        "depositUsd": 830,
+        "balanceUsd": 3322,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "add-on · several at once",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 3
+        },
+        "addons": [
+          {
+            "id": "balloon",
+            "qty": 3
+          },
+          {
+            "id": "car-suv"
+          }
+        ],
+        "days": 11
+      },
+      "expect": {
+        "pax": 3,
+        "adults": 3,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1340,
+        "childFullUsd": 938,
+        "childUnitUsd": 938,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 4020,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 4020,
+        "quoteTotalUsd": 4020,
+        "addonsUsd": 745,
+        "addonLines": 2,
+        "totalUsd": 4765,
+        "depositUsd": 953,
+        "balanceUsd": 3812,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "add-on · two from one choice group, only the first counts",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 2
+        },
+        "addons": [
+          {
+            "id": "car-sedan"
+          },
+          {
+            "id": "car-suv"
+          }
+        ],
+        "days": 11
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1340,
+        "childFullUsd": 938,
+        "childUnitUsd": 938,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2680,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2680,
+        "quoteTotalUsd": 2680,
+        "addonsUsd": 0,
+        "addonLines": 1,
+        "totalUsd": 2680,
+        "depositUsd": 536,
+        "balanceUsd": 2144,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    },
+    {
+      "name": "add-on · per person, more than there are people",
+      "given": {
+        "programme": {
+          "id": "eg11",
+          "type": "package",
+          "listUsd": 1340,
+          "pricing": {}
+        },
+        "travellers": {
+          "adults": 2
+        },
+        "addons": [
+          {
+            "id": "balloon",
+            "qty": 9
+          }
+        ],
+        "days": 11
+      },
+      "expect": {
+        "pax": 2,
+        "adults": 2,
+        "kids": 0,
+        "infants": 0,
+        "singles": 0,
+        "listUsd": 1340,
+        "fullUnitUsd": 1340,
+        "unitUsd": 1340,
+        "childFullUsd": 938,
+        "childUnitUsd": 938,
+        "seasonPct": 0,
+        "tierPct": 0,
+        "perVehicle": false,
+        "vehicles": 0,
+        "tripUsd": 2680,
+        "singleSupplementUsd": 0,
+        "beforeDiscountUsd": 2680,
+        "quoteTotalUsd": 2680,
+        "addonsUsd": 240,
+        "addonLines": 1,
+        "totalUsd": 2920,
+        "depositUsd": 584,
+        "balanceUsd": 2336,
+        "depositPct": 20,
+        "balanceDueDaysBeforeStart": 2
+      }
+    }
+  ]
+}

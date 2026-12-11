@@ -11,6 +11,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
       nest-cli.json
       tsconfig.json
       tsconfig.build.json
+      tsconfig.tools.json # Typechecks what src/ does not ship: scripts/ and test/
       prisma.config.ts
       eslint.config.mjs
       .dependency-cruiser.cjs # Portals and modules import modules only through index.ts; portals never import Prisma
@@ -23,6 +24,10 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
         admin.json # Contract for the admin dashboard
       scripts/
         generate-openapi.mts # Writes one contract per portal into openapi/; .mts so Node runs it from source (D29)
+        generate-golden-quotes.mts # Asks the prototype for every price in test/golden/ (D17); never calculates one itself
+        golden/
+          prototype.mts # Loads design/tp-store.js in Node behind a small fake browser, so its own pxQuote answers
+          cases.mts # The programmes and traveller mixes to ask about; the seed configures no pricing rule, so these do
         create-owner.ts # First owner account, no default passwords
       prisma/
         schema/ # One schema file per module
@@ -1130,6 +1135,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
             webhook-status.json
         golden/
           prototype-quotes.json # Expected prices computed from the prototype
+          prototype-quotes.spec.ts # Guards the file itself: whole dollars, parts that sum, deposit + balance = total
   packages/ # Backend packages only
     shared/ # Code shared by backend modules: no NestJS and no database
       package.json
