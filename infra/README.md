@@ -46,6 +46,53 @@ pnpm -C backend dev
 pnpm -C frontend dev
 ```
 
+## The database
+
+The container holds it; the migrations and the seed are run from the host, because the Prisma CLI
+reads `backend/.env`:
+
+```bash
+cp backend/.env.example backend/.env     # once — DATABASE_URL and SESSION_SECRET
+pnpm -C backend db:deploy                # apply the migrations
+pnpm -C backend db:seed                  # load the prototype's data
+pnpm -C backend db:studio                # browse the tables in a browser
+```
+
+`DATABASE_URL` points at the host port, `postgresql://tourpass:tourpass@localhost:5432/tourpass` —
+change the port here too if you moved `POSTGRES_PORT`.
+
+A seeded database holds **20 tables with 710 rows**. The counts that matter:
+
+```
+programmes 12 · bookings 73 · customers 25 · addons 116
+booking_travellers 231 · payments 75 · roles 9 · permissions 6
+```
+
+To look at it by hand, **name the container**:
+
+```bash
+docker compose ps postgres                              # its real name
+docker exec -it <that name> psql -U tourpass -d tourpass
+```
+
+### Two stacks at once, and only one has your data
+
+Compose takes the project name from the **folder**, so `docker compose up` at the repository root
+creates containers named `tourpassproject-*`. Running the inner file directly —
+`docker compose -f infra/compose/compose.dev.yml up` — reads the `name: tourpass` inside it and
+creates a **second, separate project**: its own containers, its own volume, its own empty database.
+
+Both can run at the same time, and then `docker exec` on the wrong one shows an empty database
+while yours is untouched. That has already cost one false alarm about wiped data. Always run
+compose from the repository root, and check with:
+
+```bash
+docker ps --format '{{.Names}}\t{{.Ports}}' | grep postgres
+```
+
+If a stale `tourpass-postgres-1` is listed beside your `tourpassproject-postgres-1`, remove it:
+`docker rm -f tourpass-postgres-1`.
+
 ## Is it actually working?
 
 `postman/tourpass.postman_collection.json` asks every part of a running stack the one question that
@@ -68,8 +115,9 @@ npx newman run infra/postman/tourpass.postman_collection.json \
 
 The website check asserts that the constant exported by `frontend/packages/shared` reaches the
 rendered HTML, so a broken workspace link fails here rather than in a browser. The API has one
-endpoint today; the five portal prefixes get their requests when `TP-96` generates the OpenAPI
-contract per portal.
+endpoint today. `TP-96` has landed, so `backend/apps/api/openapi/<portal>.json` exists for each of
+the four portals and `contract-check` fails on drift. They hold no paths yet, which is correct: an
+endpoint writes itself into its own portal's contract when it is built.
 
 ## What is mounted, and what that costs
 
@@ -84,14 +132,23 @@ again.**
 |---|---|---|
 | `docker/api.Dockerfile` | a Node server, ~61 MB | two processes from one image: the API, and the worker by overriding the command |
 | `docker/website.Dockerfile` | a Next standalone server, ~69 MB | server rendering, which the public site needs for SEO |
-| `docker/dashboard.Dockerfile` | static files behind Caddy, ~24 MB | **no Node at all** — one file builds any of the three dashboards through `--build-arg APP=` |
+| `docker/dashboard.Dockerfile` | static files behind Caddy, ~24 MB | **no Node at all** — one file builds any of the three dashboards through `--build-arg PORTAL=` |
 
 Each has a `dev` stage for compose and a `runtime` stage for the registry. The runtime images run as
 a non-root user and carry no build tools.
 
 ```bash
 docker build -f infra/docker/api.Dockerfile --target runtime -t tourpass/api .
-docker build -f infra/docker/dashboard.Dockerfile --target runtime --build-arg APP=admin-dashboard .
+docker build -f infra/docker/dashboard.Dockerfile --target runtime --build-arg PORTAL=admin .
+```
+
+The argument is `PORTAL`, and its values are `client`, `agent` and `admin`. **Docker ignores a
+build argument the Dockerfile does not declare, and says nothing**, so a wrong name such as
+`--build-arg APP=admin` does not fail — it builds the client dashboard and tags it as admin.
+To see which portal an image really holds:
+
+```bash
+docker run --rm --entrypoint sh <image> -c 'head -12 /srv/index.html'
 ```
 
 ## From here to a server
