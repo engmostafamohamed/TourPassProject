@@ -10,6 +10,14 @@
       "dependsOn": ["^build", "db:generate"],
       "outputs": ["dist/**"]
     },
+    // Writes openapi/<portal>.json by building the application and reading its routes,
+    // so it needs @tourpass/shared built and the Prisma client generated first, exactly
+    // as `build` does. Never cached: contract-check runs it to find drift, and a
+    // restored cache would hide the drift it is looking for.
+    "openapi:generate": {
+      "dependsOn": ["^build", "db:generate"],
+      "cache": false
+    },
     "dev": {
       "dependsOn": ["^build", "db:generate"],
       "cache": false,

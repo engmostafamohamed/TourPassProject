@@ -3,8 +3,14 @@ packages:
   - 'packages/*'
 
 # pnpm refuses to run a dependency's install scripts until it is named here.
-# These three need theirs: Prisma downloads its engines, esbuild its native binary.
+# Prisma downloads its engines and esbuild its native binary, so those need theirs.
+#
+# @scarf/scarf is false on purpose, not undecided: it arrives under @nestjs/swagger and its
+# install script reports the install to an external service. Nothing here needs that, and a
+# dependency phoning home from a developer's machine or a CI runner is not something to opt
+# into by accident. Blocking the script is all it takes; the package itself does nothing else.
 allowBuilds:
   '@prisma/engines': true
+  '@scarf/scarf': false
   esbuild: true
   prisma: true

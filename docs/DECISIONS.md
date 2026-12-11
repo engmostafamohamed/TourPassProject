@@ -641,6 +641,7 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 | Running a TypeScript script | **None.** Node 22 and 24 strip types natively | `pnpm db:seed` runs `src/seed/seed.mts` straight from source. No `tsx` or `ts-node`, so there is one less thing to keep current |
 | Reading the `Cookie` header | **None**, 15 lines in `session-cookie.ts` | Added 2026-12-10 with `TP-95`. Not `cookie-parser`: it is a dependency *and* an `app.use` line that has to be registered before anything reads a cookie — and when it is missing every request simply looks signed out, which is the kind of failure that reaches production. The code that writes the cookie is in the same file, so the two cannot drift. We never need signed cookies: the token's row is the proof |
 | Unit tests | `vitest` | Added 2026-12-10 with `TP-95`, the first code with testable functions. Already named in `INFRASTRUCTURE.md`; `turbo.json` and `tsconfig.build.json` were written for it. Specs sit beside their code as `<file>.spec.ts`; `.int-spec.ts` is reserved for tests that need a database and is not in the unit run |
+| OpenAPI document | `@nestjs/swagger` | Added 2026-12-11 with `TP-96`. **Not a choice:** it is how a Nest application describes itself, and `structure.txt` already planned `openapi.setup.ts` around it. It is part of NestJS, which this table already names. It pulls in `@scarf/scarf`, whose install script reports the install to an external service — that script is blocked in `pnpm-workspace.yaml` (`allowBuilds: '@scarf/scarf': false`) and the package then does nothing |
 
 ### Frontend
 
@@ -653,6 +654,7 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 | Rich text (`rich-text-editor.tsx`) | **TipTap** | Good RTL support; stores structured JSON, not raw HTML |
 | Internationalization | `next-intl` (website), `react-i18next` (the three Vite apps) | The website's needs are routing-based (`/ar`), which `next-intl` handles natively |
 | Accessibility testing | `@axe-core/playwright` | Runs inside the e2e suite, so a11y is checked per story |
+| Validation in the browser | `zod` | Added 2026-12-11 with `TP-96`. orval writes a zod schema per portal from the contract, and `react-hook-form` above already depended on them existing. Same library as the backend, so one grammar across both |
 
 ### Deliberately not used
 
@@ -1304,4 +1306,5 @@ top as well, since `@nestjs/swagger` only arrives with it.
 | 2026-12-09 | D37 decided the same day: a permission is a code and a level ranks it. The admin keeps its grid, the API checks a named action. `TP-104` moves to Sprint 1 ahead of `TP-95` and `TP-96`, which were scheduled before the task they depend on. |
 | 2026-12-09 | D38 decided: a customer gets an email, a password and a WhatsApp number at the end of booking, not before. The magic link is removed. The use-case map had recorded only the passwordless half of a prototype that carries both, so `UC-B09` changes and two use cases are added. D36 stands: reset by email, no SMS. |
 | 2026-12-10 | D39 decided while building `TP-95`: the session check is one middleware plus two guards registered globally, instead of a session guard inside each portal — a controller can no longer be unprotected by forgetting a decorator. D29 gained two rows: the `Cookie` header is parsed in `session-cookie.ts` rather than with `cookie-parser`, and `vitest` is in, as the first testable code arrived. |
+| 2026-12-11 | `TP-96` built: one OpenAPI file per portal, generated from the running application and split on the route prefix, with each portal's schemas pruned to what it reaches. D29 gained `@nestjs/swagger` and the frontend's `zod`, and records that `@scarf/scarf`'s install script is blocked rather than approved. |
 | 2026-12-11 | D40 decided: the backend compiles with `NodeNext` resolution and `@tourpass/shared` becomes CommonJS. Two TypeScript 7.0 deprecations removed, and with them an unspoken reliance on Node 22.12's `require()` of ESM. |

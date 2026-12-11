@@ -6,3 +6,7 @@ coverage/
 pnpm-lock.yaml
 apps/api/src/generated/
 apps/api/prisma/migrations/
+
+# Written by scripts/generate-openapi.mts, which CI regenerates and compares byte for byte.
+# Prettier reformatting them would make the contract check fail after every `pnpm format`.
+apps/api/openapi/

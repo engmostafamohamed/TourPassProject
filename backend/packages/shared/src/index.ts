@@ -31,3 +31,11 @@ export {
 } from './access/levels.js';
 export { DomainError, isDomainError } from './errors/domain-error.js';
 export { ERROR_CODES, statusFor, type ErrorCode } from './errors/error-codes.js';
+export {
+  CONTRACT_PORTALS,
+  isPortal,
+  PORTALS,
+  portalOfPath,
+  type ContractPortal,
+  type Portal,
+} from './portals.js';

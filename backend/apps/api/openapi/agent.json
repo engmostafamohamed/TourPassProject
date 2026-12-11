@@ -1,0 +1,89 @@
+{
+  "openapi": "3.0.0",
+  "paths": {},
+  "info": {
+    "title": "TourPass API — agent",
+    "description": "Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.",
+    "version": "v1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [
+    {
+      "url": "/api/v1/agent",
+      "description": "The agent portal"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "customer": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "tp_customer"
+      },
+      "agent": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "tp_agent"
+      },
+      "staff": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "tp_staff"
+      }
+    },
+    "schemas": {
+      "ProblemDetails": {
+        "type": "object",
+        "description": "RFC 9457 problem details, with a stable `code` added — a client branches on the name, not on the sentence. Returned by any endpoint, with the status the code carries.",
+        "required": [
+          "code",
+          "status",
+          "title",
+          "requestId"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "VALIDATION_FAILED",
+              "UNAUTHENTICATED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "RATE_LIMITED",
+              "VERSION_CONFLICT",
+              "DEPARTURE_FULL",
+              "DEPARTURE_CLOSED",
+              "HOLD_EXPIRED",
+              "BOOKING_STATE_INVALID",
+              "VOUCHER_INVALID",
+              "SIGN_IN_INVALID",
+              "RESET_CODE_INVALID",
+              "EMAIL_TAKEN",
+              "UPSTREAM_FAILED",
+              "INTERNAL"
+            ],
+            "description": "Never renamed and never reused, so a client may depend on it."
+          },
+          "status": {
+            "type": "integer",
+            "example": 409
+          },
+          "title": {
+            "type": "string",
+            "description": "For the developer reading it. The text a person sees is the client's."
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Safe extra fields — which field failed, how many seats are left."
+          },
+          "requestId": {
+            "type": "string",
+            "description": "The same id as the x-request-id header and the log line."
+          }
+        }
+      }
+    }
+  }
+}

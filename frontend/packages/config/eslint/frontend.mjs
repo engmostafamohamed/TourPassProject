@@ -14,7 +14,16 @@ import boundaries from './boundaries.mjs';
  */
 export default [
   {
-    ignores: ['**/dist/**', '**/.next/**', '**/.turbo/**', '**/coverage/**', '**/*.d.ts'],
+    ignores: [
+      '**/dist/**',
+      '**/.next/**',
+      '**/.turbo/**',
+      '**/coverage/**',
+      '**/*.d.ts',
+      // Written by orval from the API contracts and never edited by hand, so our style rules
+      // have nothing to say about it. The contract is reviewed; this is its output.
+      '**/src/generated/**',
+    ],
   },
 
   ...base,

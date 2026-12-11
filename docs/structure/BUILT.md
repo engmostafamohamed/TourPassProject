@@ -7,8 +7,8 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 179 |
-| Files in the repository | 327 |
+| Files shown below | 218 |
+| Files in the repository | 366 |
 | Files in the plan | 1,767 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
@@ -35,6 +35,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 ├─ backend/
 │  ├─ apps/
 │  │  └─ api/
+│  │     ├─ openapi/
+│  │     │  ├─ admin.json
+│  │     │  ├─ agent.json
+│  │     │  ├─ client.json
+│  │     │  └─ website.json
 │  │     ├─ prisma/
 │  │     │  ├─ migrations/
 │  │     │  │  ├─ 20261206000401_init/
@@ -60,6 +65,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │     ├─ reporting.prisma
 │  │     │     ├─ reviews.prisma
 │  │     │     └─ settings.prisma
+│  │     ├─ scripts/
+│  │     │  └─ generate-openapi.mts
 │  │     ├─ src/
 │  │     │  ├─ modules/
 │  │     │  │  └─ .gitkeep
@@ -89,6 +96,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ prisma.service.ts
 │  │     │  │  └─ http/
 │  │     │  │     ├─ index.ts
+│  │     │  │     ├─ openapi.setup.spec.ts
+│  │     │  │     ├─ openapi.setup.ts
 │  │     │  │     ├─ problem-details.filter.ts
 │  │     │  │     ├─ request-id.middleware.ts
 │  │     │  │     └─ zod-validation.pipe.ts
@@ -132,10 +141,13 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ errors/
 │  │     │  │  ├─ domain-error.ts
 │  │     │  │  └─ error-codes.ts
-│  │     │  └─ index.ts
+│  │     │  ├─ index.ts
+│  │     │  ├─ portals.spec.ts
+│  │     │  └─ portals.ts
 │  │     ├─ eslint.config.mjs
 │  │     ├─ package.json
-│  │     └─ tsconfig.json
+│  │     ├─ tsconfig.json
+│  │     └─ vitest.config.mts
 │  ├─ .env.example
 │  ├─ .prettierignore
 │  ├─ package.json
@@ -210,8 +222,47 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  └─ README.md
 │  ├─ packages/
 │  │  ├─ api-client/
+│  │  │  ├─ scripts/
+│  │  │  │  └─ ensure-portal-entry.mjs
 │  │  │  ├─ src/
+│  │  │  │  ├─ generated/
+│  │  │  │  │  ├─ admin/
+│  │  │  │  │  │  ├─ models/
+│  │  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  │  ├─ problemDetails.ts
+│  │  │  │  │  │  │  ├─ problemDetailsCode.ts
+│  │  │  │  │  │  │  └─ problemDetailsDetails.ts
+│  │  │  │  │  │  ├─ endpoints.ts
+│  │  │  │  │  │  └─ zod.ts
+│  │  │  │  │  ├─ agent/
+│  │  │  │  │  │  ├─ models/
+│  │  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  │  ├─ problemDetails.ts
+│  │  │  │  │  │  │  ├─ problemDetailsCode.ts
+│  │  │  │  │  │  │  └─ problemDetailsDetails.ts
+│  │  │  │  │  │  ├─ endpoints.ts
+│  │  │  │  │  │  └─ zod.ts
+│  │  │  │  │  ├─ client/
+│  │  │  │  │  │  ├─ models/
+│  │  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  │  ├─ problemDetails.ts
+│  │  │  │  │  │  │  ├─ problemDetailsCode.ts
+│  │  │  │  │  │  │  └─ problemDetailsDetails.ts
+│  │  │  │  │  │  ├─ endpoints.ts
+│  │  │  │  │  │  └─ zod.ts
+│  │  │  │  │  └─ website/
+│  │  │  │  │     ├─ models/
+│  │  │  │  │     │  ├─ index.ts
+│  │  │  │  │     │  ├─ problemDetails.ts
+│  │  │  │  │     │  ├─ problemDetailsCode.ts
+│  │  │  │  │     │  └─ problemDetailsDetails.ts
+│  │  │  │  │     ├─ endpoints.ts
+│  │  │  │  │     └─ zod.ts
+│  │  │  │  ├─ errors.ts
+│  │  │  │  ├─ http.ts
 │  │  │  │  └─ index.ts
+│  │  │  ├─ eslint.config.mjs
+│  │  │  ├─ orval.config.ts
 │  │  │  ├─ package.json
 │  │  │  └─ tsconfig.json
 │  │  ├─ config/
