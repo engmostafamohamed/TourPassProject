@@ -26,8 +26,13 @@
     "lint": {
       "dependsOn": ["^build", "db:generate"]
     },
+    // Also on this package's own `build`, not only its dependencies'. scripts/
+    // generate-openapi.mts imports from ../dist, because it drives the compiled
+    // CommonJS application from an ES module — so typechecking it needs dist to exist.
+    // Without this, typecheck passes on a machine that has built before and fails on a
+    // clean runner, which is the failure CI caught on main on 2026-12-11.
     "typecheck": {
-      "dependsOn": ["^build", "db:generate"]
+      "dependsOn": ["^build", "db:generate", "build"]
     },
     "test": {
       "dependsOn": ["^build", "db:generate"],
