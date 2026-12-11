@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { Injectable, type NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 
+import { withRequestId } from '../logger/request-context.js';
+
 /** The header a caller may send, and the one every reply carries back. */
 export const REQUEST_ID_HEADER = 'x-request-id';
 
@@ -29,7 +31,10 @@ export class RequestIdMiddleware implements NestMiddleware {
   use(req: Request, res: Response, next: NextFunction): void {
     req.requestId = sanitize(req.header(REQUEST_ID_HEADER)) ?? randomUUID();
     res.setHeader(REQUEST_ID_HEADER, req.requestId);
-    next();
+
+    // Everything downstream runs inside the store, so a log line written five awaits deep still
+    // knows which request it belongs to without anyone passing the id along (D41).
+    withRequestId(req.requestId, next);
   }
 }
 
