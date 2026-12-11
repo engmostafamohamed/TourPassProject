@@ -2,8 +2,12 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "./base.json",
   "compilerOptions": {
-    "module": "CommonJS",
-    "moduleResolution": "Node",
+    // Node's own resolution, which is what the app runs on. The API stays CommonJS —
+    // apps/api has no "type" field — and NodeNext lets a CommonJS file require an
+    // ESM-only package, as Node 22.12 and TypeScript 5.8 both allow. The old pair,
+    // "CommonJS" and "Node", is TypeScript 7.0's node10 and stops working there.
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "strictPropertyInitialization": false,

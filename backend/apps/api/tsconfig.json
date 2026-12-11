@@ -3,7 +3,6 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
-    "baseUrl": ".",
 
     // The Prisma client is generated with `.ts` in its own imports, because `pnpm db:seed`
     // runs from source on Node's type stripping, which resolves the file it is told to.
