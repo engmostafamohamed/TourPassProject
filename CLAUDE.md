@@ -4,7 +4,7 @@ At the start of every task: re-read it, update design/, docs/ and seed/ from it,
 and tell me what changed since the last copy before writing any code.
 - Scope of that update: only the files that come from the artifact (`design/`, `seed/seed-db.json`, `seed/seed-catalog.json`, `docs/PLAN.md`, `docs/DATA-MODEL.md`, `docs/SCREENS.md`). Never overwrite the docs we wrote ourselves (`docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/diagrams/`, `docs/backlog/`, `docs/structure/`).
 - If the artifact changes a business rule, a screen or the data model, list what in our docs and diagrams must follow, and ask before changing them.
-- **Checked 2026-12-09:** all 50 text files of `design/` match the artifact byte for byte, and so do `seed/*.json`, `docs/DATA-MODEL.md` and `docs/SCREENS.md`. `docs/PLAN.md` differs on purpose — it was rewritten as vertical slices on 2026-11-27. Compare by hashing with `tr -d '\r'` first: the working tree is CRLF on Windows and the artifact is LF.
+- **Checked 2026-12-11:** all 81 files of `design/` match the artifact byte for byte — the 50 text files, the 30 photos and `handoff/README.md` — and so do `seed/*.json`, `docs/DATA-MODEL.md` and `docs/SCREENS.md`. The artifact's own `handoff/CLAUDE.md` is deliberately not copied; this file replaces it. `docs/PLAN.md` differs on purpose — it was rewritten as vertical slices on 2026-11-27. Compare by hashing with `tr -d '\r'` first: the working tree is CRLF on Windows and the artifact is LF.
 
 # TourPass: build the real product from the prototype
 
@@ -200,33 +200,41 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 
 ## Status and next steps
 
-*Last checked against Jira and the working tree on 2026-12-09.*
+*Last checked against Jira and the working tree on 2026-12-10.*
 
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 101 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D37**. **`D29` names every library** — one that is not listed there is not added without a new entry.
+- `docs/DECISIONS.md` **D1–D39**. **`D29` names every library** — one that is not listed there is not added without a new entry.
 - **Jira:** 423 issues, Sprint 1 (`id 6`) and Sprint 2 (`id 7`).
 
 **Built — merged into `main`**
 - `TP-82` workspaces · `TP-83` CI · `TP-84` Docker with profiles and a Postman smoke test · `TP-86` module boundaries.
 - `D34`: the three dashboards are one app built once per portal. Configuration lives in `packages/config`, not in each app.
+- `D38`: a customer gets a password at the end of booking (`45ee063`).
+- `TP-88` the 55-table schema and its migrations · `TP-89` the seed: `pnpm db:seed` loads 12 programmes, 73 bookings, 25 customers, 116 add-ons — 18 tables, 694 rows. **Both Done in Jira on 2026-12-11.**
 
 **Built — on a branch, not merged**
-- `TP-88` the 55-table schema and the first migration. One line still to remove before it merges: `sms_otp` in `LoginTokenChannel` (`D36`).
-- `TP-89` the seed. `pnpm db:seed` loads 12 programmes, 73 bookings, 25 customers, 116 add-ons — 18 tables, 694 rows. Branch `feat/TP-89-seed-from-prototype`.
-  **Gap:** it seeds the nine roles but leaves `permissions` and `role_permissions` empty. `D37` is now decided, so `TP-104` writes the catalogue and this loads the matrix through it.
+
+Three branches stack on each other, oldest first. Merge them in this order or the later ones
+carry the earlier ones' commits.
+- `TP-91` config validation, one error shape, request ids. Branch `feat/TP-91-config-errors-request-ids`, based on `main`.
+- `TP-104` the permission catalogue and `@RequirePermission` (`D37`). Branch `feat/TP-104-permission-catalog`, based on `TP-91`.
+- `TP-95` sessions and portal guards (`D39`): the three cookies, `SessionService` on PostgreSQL rows,
+  one middleware that sets `req.actor`, and two guards registered globally. **36 unit tests**, the first
+  in the repository — `vitest` came in with them, and CI now runs `pnpm test`. Verified against a real
+  database: an owner's session reads back as `{ team: 3, settings: 3 }` from real grant rows.
+  Branch `feat/TP-95-sessions-and-guards`, based on `TP-104`.
 
 **Not built**
-- Every screen and every endpoint. `docs/structure/BUILT.md` has the count: **150 files of a planned 1,760**.
-- Sprint 1 still open: `TP-85` staging · `TP-87` hooks and release-please · `TP-90` the golden price file · `TP-91` config and errors · `TP-92` events and jobs · `TP-93` idempotency and rate limiting · `TP-94` logging and health · `TP-95` sessions and guards · `TP-96` OpenAPI contracts.
+- Every screen and every endpoint. `docs/structure/BUILT.md` has the count: **327 files in the repository of a planned 1,767**.
+- Sprint 1 still open: `TP-85` staging · `TP-87` hooks and release-please · `TP-90` the golden price file · `TP-92` events and jobs · `TP-93` idempotency and rate limiting · `TP-94` logging and health · `TP-96` OpenAPI contracts.
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
 **Open decisions — 13, and two of them block work now**
 
 | | Blocks |
 |---|---|
-
 | **D15** email provider | `TP-103`, and the three "QA on staging" sub-tasks in Sprint 2. Domain verification takes days, so a late answer costs days |
 | **D35** can one person be a customer and an agent | `customers.prisma` and the agent module. After real bookings exist it becomes a live-data migration |
 
@@ -235,14 +243,18 @@ The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 ope
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order**
-1. **`TP-104`** — now in Sprint 1 ahead of `TP-95`. It writes each module's `permissions.ts` and the catalogue that collects them (`D37`).
-2. **Finish `TP-89`:** load the 9 × 16 matrix through that catalogue.
-3. **`TP-104` → `TP-91` → `TP-95` → `TP-96`.** Sprint 2 cannot start without the last three.
-4. **Design tokens from the prototype** — `#1C2436` text, `#EBFA9E` accent, `#2A514C` section backgrounds, Figtree + Cairo, `clamp()` spacing. **No issue exists for this**; one has to be added before the first screen, or thirteen pages get hand-written colours.
-5. **`TP-90` the golden price file**, then `TP-5` pricing. `D17` allows no pricing code before the file exists. Read `design/tour-money.js` first.
-6. **`TP-4` the programme catalogue** — the first vertical slice with a screen.
-7. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close without it.
-8. **Start the D27 legal track**, which runs for months in parallel.
+1. **`TP-96` OpenAPI contracts** — the last of the three Sprint 2 depends on.
+2. **Design tokens from the prototype** — `#1C2436` text, `#EBFA9E` accent, `#2A514C` section backgrounds, Figtree + Cairo, `clamp()` spacing. **No issue exists for this**; one has to be added before the first screen, or thirteen pages get hand-written colours.
+3. **`TP-90` the golden price file**, then `TP-5` pricing. `D17` allows no pricing code before the file exists. Read `design/tour-money.js` first.
+4. **`TP-4` the programme catalogue** — the first vertical slice with a screen.
+5. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close without it.
+6. **Start the D27 legal track**, which runs for months in parallel.
+
+**On permissions, settled 2026-12-11:** a section's permissions arrive with the module that
+owns it, version by version — not all sixteen at once. Only the features `v1.0.0` builds get
+codes, because a permission no route can ask for is a permission nobody can test. `seed-db.json`
+keeps the full nine-by-sixteen grid, and `pnpm db:seed` projects it onto whatever permissions
+exist through `allows()`, so each module's codes are granted the moment it lands.
 
 **Two things to find out, not decide**
 - **What `index.html` is.** 217 KB, a fifth page in the artifact and in `design/`, named nowhere.

@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 151 |
-| Files in the repository | 299 |
-| Files in the plan | 1,760 |
+| Files shown below | 179 |
+| Files in the repository | 327 |
+| Files in the plan | 1,767 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -64,7 +64,34 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ modules/
 │  │     │  │  └─ .gitkeep
 │  │     │  ├─ platform/
-│  │     │  │  └─ .gitkeep
+│  │     │  │  ├─ auth/
+│  │     │  │  │  ├─ auth.module.ts
+│  │     │  │  │  ├─ current-actor.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ portal-audience.spec.ts
+│  │     │  │  │  ├─ portal-audience.ts
+│  │     │  │  │  ├─ portal-guards.spec.ts
+│  │     │  │  │  ├─ require-actor.guard.ts
+│  │     │  │  │  ├─ require-permission.guard.ts
+│  │     │  │  │  ├─ session-cookie.spec.ts
+│  │     │  │  │  ├─ session-cookie.ts
+│  │     │  │  │  ├─ session.middleware.ts
+│  │     │  │  │  ├─ session.service.spec.ts
+│  │     │  │  │  └─ session.service.ts
+│  │     │  │  ├─ config/
+│  │     │  │  │  ├─ config.module.ts
+│  │     │  │  │  ├─ config.service.ts
+│  │     │  │  │  ├─ env.schema.ts
+│  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ database/
+│  │     │  │  │  ├─ database.module.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ prisma.service.ts
+│  │     │  │  └─ http/
+│  │     │  │     ├─ index.ts
+│  │     │  │     ├─ problem-details.filter.ts
+│  │     │  │     ├─ request-id.middleware.ts
+│  │     │  │     └─ zod-validation.pipe.ts
 │  │     │  ├─ portals/
 │  │     │  │  └─ .gitkeep
 │  │     │  ├─ seed/
@@ -83,7 +110,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     ├─ package.json
 │  │     ├─ prisma.config.ts
 │  │     ├─ tsconfig.build.json
-│  │     └─ tsconfig.json
+│  │     ├─ tsconfig.json
+│  │     └─ vitest.config.mts
 │  ├─ packages/
 │  │  ├─ config/
 │  │  │  ├─ eslint/
@@ -98,6 +126,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  └─ package.json
 │  │  └─ shared/
 │  │     ├─ src/
+│  │     │  ├─ access/
+│  │     │  │  ├─ catalog.ts
+│  │     │  │  └─ levels.ts
+│  │     │  ├─ errors/
+│  │     │  │  ├─ domain-error.ts
+│  │     │  │  └─ error-codes.ts
 │  │     │  └─ index.ts
 │  │     ├─ eslint.config.mjs
 │  │     ├─ package.json

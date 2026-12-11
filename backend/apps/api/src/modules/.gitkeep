@@ -1,2 +1,0 @@
-# One folder per domain module. A module owns its tables and its rules, and is reached
-# only through its index.ts. Modules never import portals (INFRASTRUCTURE.md 6.4).

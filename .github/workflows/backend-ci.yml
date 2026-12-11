@@ -63,6 +63,10 @@ jobs:
       - run: pnpm build
       - run: pnpm format:check
 
+      # Unit tests only: they need nothing running. Tests that need the database are
+      # `.int-spec.ts` and run after the migrations step below.
+      - run: pnpm test
+
       # Every migration applied to an empty database, the way a deploy applies
       # them (INFRASTRUCTURE.md §4.5, D16). A migration that cannot run from
       # zero fails here instead of on the staging server.

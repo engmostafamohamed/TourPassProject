@@ -56,6 +56,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D36 | Customer sign-in is email only; no SMS | Decided |
 | D37 | A permission is a code; a level ranks it | Decided |
 | D38 | A customer gets a password, at the end of booking | Decided |
+| D39 | One session middleware and two shared guards, not a guard per portal | Decided |
 
 ---
 
@@ -638,6 +639,8 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 | Virus scanning | **ClamAV** in its own container | For passport and KYC uploads (D21) |
 | Arabic search normalization | **Written by us**, in the shared package | No library normalizes Arabic the way D20 needs; it is ~30 lines with tests |
 | Running a TypeScript script | **None.** Node 22 and 24 strip types natively | `pnpm db:seed` runs `src/seed/seed.mts` straight from source. No `tsx` or `ts-node`, so there is one less thing to keep current |
+| Reading the `Cookie` header | **None**, 15 lines in `session-cookie.ts` | Added 2026-12-10 with `TP-95`. Not `cookie-parser`: it is a dependency *and* an `app.use` line that has to be registered before anything reads a cookie — and when it is missing every request simply looks signed out, which is the kind of failure that reaches production. The code that writes the cookie is in the same file, so the two cannot drift. We never need signed cookies: the token's row is the proof |
+| Unit tests | `vitest` | Added 2026-12-10 with `TP-95`, the first code with testable functions. Already named in `INFRASTRUCTURE.md`; `turbo.json` and `tsconfig.build.json` were written for it. Specs sit beside their code as `<file>.spec.ts`; `.int-spec.ts` is reserved for tests that need a database and is not in the unit run |
 
 ### Frontend
 
@@ -1167,7 +1170,63 @@ reset flow, which a magic link would not have needed, and a password store to pr
 **One thing to settle when it is built:** the WhatsApp checkbox is ticked by default in the
 prototype. Egypt's Personal Data Protection Law expects consent to be given, not assumed, so it
 should start unticked unless the business has advice saying otherwise.
+
 ---
+
+## D39 — One session middleware and two shared guards, not a guard per portal
+
+**Status:** Decided — 2026-12-10
+**Raised by:** building `TP-95`
+**Related:** D13 (sessions as rows), D37 (permissions), `structure.txt`
+
+**What the plan said**
+
+`structure.txt` placed a session guard inside each portal — `client-session.guard.ts`,
+`agent-session.guard.ts`, `staff-session.guard.ts` — plus `permissions.guard.ts` and
+`require-permission.decorator.ts` under the admin portal. Five files, three of them nearly
+identical, and each one applied by the controllers that remember to apply it.
+
+**What was built instead**
+
+| | |
+|---|---|
+| `platform/auth/session.middleware.ts` | Runs on every route and puts the actor on the request. Never throws: no cookie, expired, revoked or a disabled staff member all read as anonymous |
+| `platform/auth/portal-audience.ts` | Which cookie a path's portal uses, read from the route prefix |
+| `platform/auth/require-permission.guard.ts` | Staff routes, by level (D37) |
+| `platform/auth/require-actor.guard.ts` | `@RequireActor('customer')` for the portals with no permission grid |
+
+Both guards are registered once as `APP_GUARD` in `app.module.ts`.
+
+**Why**
+
+The per-portal design fails in one specific way: a controller that forgets `@UseGuards` is an
+endpoint with no session check, and nothing says so — it returns 200. Registering the guards
+globally inverts that. A route now has to *declare* what it needs, and a route that declares
+nothing is open on purpose, which a reviewer can see in the diff.
+
+Deriving the audience from the path removes the matching mistake as well. A staff cookie sent to
+`/api/v1/client` is not read at all, because `/client` reads `tp_customer` and nothing else —
+and that is a property of the table, not of each controller getting it right.
+
+**Three cookies, one of them scoped wider**
+
+The customer's cookie is on `.tourpass.com`, because the website and the client dashboard are
+different hosts and a customer crosses between them mid-journey. The agent's and staff's are
+host-only. That asymmetry is the whole reason the portals sit on separate hostnames: a staff
+cookie on the parent domain would be sent to the customer's origin too, and the split would buy
+nothing.
+
+**What is not built**
+
+The agent portal has no session table — there are no agent tables at all in the 55-table schema,
+because the agent module is `v1.2.0`. `SessionService.start` throws for the agent audience rather
+than pretending, and reads anonymous. The cookie definition is in place for when the table is.
+
+**Follow-ups (applied 2026-12-10):** `structure.txt` adds the four new files under
+`platform/auth/` and drops the five per-portal guards; `pnpm db:seed` and the migrations are
+unchanged. `csrf.middleware.ts` and `current-actor.decorator.ts` stay planned, not built — CSRF
+belongs with the first state-changing portal route, and the parameter decorator with the first
+controller that needs the actor as an argument.
 
 ## Changelog
 
@@ -1189,3 +1248,4 @@ should start unticked unless the business has advice saying otherwise.
 | 2026-12-09 | D37 opened: the prototype grants access by section and level, the schema by permission code. Three tasks are blocked until the two are reconciled, and `TP-89` leaves the permission tables empty because of it. Recommendation written: codes ordered by level. |
 | 2026-12-09 | D37 decided the same day: a permission is a code and a level ranks it. The admin keeps its grid, the API checks a named action. `TP-104` moves to Sprint 1 ahead of `TP-95` and `TP-96`, which were scheduled before the task they depend on. |
 | 2026-12-09 | D38 decided: a customer gets an email, a password and a WhatsApp number at the end of booking, not before. The magic link is removed. The use-case map had recorded only the passwordless half of a prototype that carries both, so `UC-B09` changes and two use cases are added. D36 stands: reset by email, no SMS. |
+| 2026-12-10 | D39 decided while building `TP-95`: the session check is one middleware plus two guards registered globally, instead of a session guard inside each portal — a controller can no longer be unprotected by forgetting a decorator. D29 gained two rows: the `Cookie` header is parsed in `session-cookie.ts` rather than with `cookie-parser`, and `vitest` is in, as the first testable code arrived. |

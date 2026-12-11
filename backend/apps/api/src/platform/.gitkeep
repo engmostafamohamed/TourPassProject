@@ -1,2 +1,0 @@
-# Technical plumbing shared by every module: config, database, events, jobs, auth,
-# storage, mail, logger, health. No business logic. Built in TP-91 to TP-96.

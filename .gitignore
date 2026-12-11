@@ -52,3 +52,6 @@ desktop.ini
 
 # Claude Code: settings.json is shared with the team, local overrides are not
 .claude/settings.local.json
+
+# Machine-specific links, written from your own .env
+LOCAL-LINKS.md

@@ -12,5 +12,12 @@ export default tseslint.config(...base, {
     // parameter properties and decorator-only classes are normal here.
     '@typescript-eslint/no-extraneous-class': 'off',
     '@typescript-eslint/no-empty-function': ['error', { allow: ['constructors'] }],
+
+    // Off here, and nowhere else. `emitDecoratorMetadata` writes a constructor parameter's
+    // class into the emitted metadata, and Nest resolves the dependency from it at runtime —
+    // `import type` erases the import and the provider cannot be built. The rule cannot see
+    // that, so it reports every injected service, and `eslint --fix` would "fix" a working
+    // application into one that fails to start. Either the rule or the framework had to go.
+    '@typescript-eslint/consistent-type-imports': 'off',
   },
 });
