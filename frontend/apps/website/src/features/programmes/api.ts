@@ -35,6 +35,43 @@ function apiBase(): string {
   );
 }
 
+export interface ProgrammeDay {
+  dayNo: number;
+  title: { en: string; ar: string };
+  body: { en: string; ar: string } | null;
+}
+
+export interface ProgrammeDetail extends ProgrammeListItem {
+  highlights: string[];
+  includes: string[];
+  excludes: string[];
+  itinerary: ProgrammeDay[];
+  guide: { name: string; languages: string[]; rating: number | null } | null;
+  terms: { depositPct: number; balanceDueDays: number; freeCancellationHours: number };
+  gallery: { storageKey: string; alt: { en: string; ar: string } | null }[];
+  seo: { title: { en: string; ar: string }; description: { en: string; ar: string } };
+}
+
+/**
+ * One programme, or null when there is no such published programme.
+ *
+ * A 404 from the API is not an error here — it is the answer, and the page turns it into
+ * Next's own not-found. Anything else is a failure and is allowed to throw.
+ */
+export async function fetchProgramme(slug: string): Promise<ProgrammeDetail | null> {
+  const response = await fetch(`${apiBase()}/programmes/${encodeURIComponent(slug)}`, {
+    cache: 'no-store',
+    headers: { accept: 'application/json' },
+  });
+
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`The programme could not be loaded (${String(response.status)}).`);
+  }
+
+  return (await response.json()) as ProgrammeDetail;
+}
+
 /**
  * The programmes matching a set of filters.
  *

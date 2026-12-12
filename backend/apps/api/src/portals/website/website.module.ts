@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { CatalogModule } from '../../modules/catalog/index.js';
+import { ProgrammeController } from './programmes/programme.controller.js';
 import { ProgrammesController } from './programmes/programmes.controller.js';
 
 /**
@@ -11,6 +12,6 @@ import { ProgrammesController } from './programmes/programmes.controller.js';
  */
 @Module({
   imports: [CatalogModule],
-  controllers: [ProgrammesController],
+  controllers: [ProgrammesController, ProgrammeController],
 })
 export class WebsiteModule {}
