@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { ProgrammePage, fetchProgramme } from '@/features/programmes';
+import { ProgrammePage, fetchDepartures, fetchProgramme } from '@/features/programmes';
 
 /**
  * The share card and the search result.
@@ -25,11 +25,19 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  const programme = await fetchProgramme((await params).slug);
+  const slug = (await params).slug;
+  const programme = await fetchProgramme(slug);
 
   // A draft, an archived programme and a slug that never existed all land here, because the
   // API answers 404 to all three. The page cannot tell them apart, which is the point.
   if (!programme) notFound();
 
-  return <ProgrammePage programme={programme} />;
+  // Asked for after the programme, not alongside it: if this one fails the page still has an
+  // itinerary, a price and a guide, and only the dates are missing.
+  const departures = await fetchDepartures(slug).catch((error: unknown) => {
+    console.error('[programmes] the departures could not be loaded', error);
+    return null;
+  });
+
+  return <ProgrammePage programme={programme} departures={departures} />;
 }

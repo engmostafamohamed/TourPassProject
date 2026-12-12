@@ -1,0 +1,119 @@
+import { Injectable } from '@nestjs/common';
+import { DomainError } from '@tourpass/shared';
+
+import { PrismaService } from '../../../../platform/database/prisma.service.js';
+import { visibleToVisitorsWhere } from '../../../catalog/index.js';
+import { availabilityOf, waitlistAvailable } from '../../domain/seat-capacity.js';
+import { bookingClosesAt, isBookable, startOfUtcDay } from '../../domain/schedule.js';
+
+export interface DepartureOption {
+  /** `2027-03-06`, a calendar day: a trip date is a date, not an instant (D12). */
+  date: string;
+  seatsLeft: number;
+  full: boolean;
+  guaranteed: boolean;
+  /** Still inside the booking window: past the cut-off this is false and nothing is offered. */
+  bookable: boolean;
+  waitlistOpen: boolean;
+  /** Minor units, when this date costs something other than the programme's base price. */
+  priceOverrideMinor: number | null;
+}
+
+export interface Departures {
+  /** `request` means the dates are arranged by hand, so the page asks rather than lists. */
+  onRequest: boolean;
+  /** True when the programme is paused: dates exist but none is being sold. */
+  paused: boolean;
+  items: DepartureOption[];
+}
+
+/** Enough to choose from without turning the page into a calendar. */
+const DEFAULT_LIMIT = 12;
+const MAX_LIMIT = 60;
+
+/**
+ * The next departures a visitor can pick from.
+ *
+ * Reads stored `Departure` rows rather than computing dates, which is the difference from the
+ * prototype: a row is something the booking transaction can lock, and a computed date is not
+ * (CLAUDE.md). Generating them is the seed's job today and a job's when `TP-92` lands.
+ *
+ * Past dates and dates past their cut-off are filtered out here rather than in the page: a
+ * date that cannot be booked is not an option, and showing it greyed out only invites the
+ * question of why.
+ */
+@Injectable()
+export class ListDeparturesQuery {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async run(slug: string, limit = DEFAULT_LIMIT, now: Date = new Date()): Promise<Departures> {
+    const take = Math.min(Math.max(limit, 1), MAX_LIMIT);
+
+    const programme = await this.prisma.programme.findFirst({
+      where: { slug, ...visibleToVisitorsWhere(now) },
+      select: { id: true, schedule: true },
+    });
+
+    // The same 404 the programme itself gives, for the same reason: an unpublished slug must
+    // not be distinguishable from one that never existed.
+    if (!programme) throw new DomainError('NOT_FOUND', 'No such programme.', { slug });
+
+    const schedule = programme.schedule;
+    if (!schedule || schedule.mode === 'request') {
+      return { onRequest: true, paused: schedule?.paused ?? false, items: [] };
+    }
+
+    const rows = await this.prisma.departure.findMany({
+      where: {
+        programmeId: programme.id,
+        startDate: { gte: startOfUtcDay(now) },
+        status: { not: 'closed' },
+      },
+      orderBy: { startDate: 'asc' },
+      // More than asked for, because the cut-off filter below removes the nearest ones: taking
+      // exactly `take` would return a short list on the day a departure closes.
+      take: take + 7,
+      select: {
+        startDate: true,
+        seats: true,
+        seatsSold: true,
+        status: true,
+        priceOverrideMinor: true,
+      },
+    });
+
+    const rules = {
+      mode: schedule.mode,
+      weekdays: [],
+      seatsPerDeparture: schedule.seatsPerDeparture,
+      cutoffHours: schedule.cutoffHours,
+      runsFrom: schedule.runsFrom,
+      runsUntil: schedule.runsUntil,
+      horizonDays: schedule.horizonDays,
+      paused: schedule.paused,
+    };
+
+    const items = rows
+      .map((row) => {
+        const seats = availabilityOf(row);
+        const bookable = isBookable(rules, [], row.startDate, now);
+
+        return {
+          date: row.startDate.toISOString().slice(0, 10),
+          seatsLeft: seats.seatsLeft,
+          full: seats.full,
+          guaranteed: seats.guaranteed,
+          bookable,
+          waitlistOpen: waitlistAvailable(row, bookable),
+          priceOverrideMinor: row.priceOverrideMinor,
+        };
+      })
+      .filter((option) => option.bookable)
+      .slice(0, take);
+
+    return { onRequest: false, paused: schedule.paused, items };
+  }
+}
+
+/** Exported for the controller's documentation; the cut-off is the schedule's, not a constant. */
+export { bookingClosesAt };

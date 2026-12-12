@@ -41,6 +41,9 @@ import {
   voucherScope,
 } from './mapping.mts';
 import { daysFrom, nightsFrom } from './duration.mts';
+// The same functions the API uses to decide which dates exist, so the seed cannot drift from
+// what the site then shows (TP-35).
+import { scheduledDates, startOfUtcDay, type ScheduleMode } from '../modules/availability/domain/schedule.ts';
 import type { Catalog, Db, ProtoProgramme } from './prototype.mts';
 
 // Node does not load .env on its own, and neither does Prisma 7. Same two files, same order
@@ -79,6 +82,10 @@ async function clear(): Promise<void> {
     prisma.bookingAddon.deleteMany(),
     prisma.bookingTraveller.deleteMany(),
     prisma.booking.deleteMany(),
+    prisma.waitlistEntry.deleteMany(),
+    prisma.departure.deleteMany(),
+    prisma.blackoutPeriod.deleteMany(),
+    prisma.schedule.deleteMany(),
     prisma.customer.deleteMany(),
     prisma.voucher.deleteMany(),
     prisma.deal.deleteMany(),
@@ -148,6 +155,8 @@ async function main(): Promise<void> {
    */
   const programmeSource: ProtoProgramme[] = [...catalog.programs, ...(db.extra ?? [])];
   const programmeIds = new Map<string, string>();
+  /** Which schedule defaults a programme takes: the prototype keys them off the type. */
+  const typeOfProgramme = new Map<string, string>();
 
   for (const [index, source] of programmeSource.entries()) {
     const programme = { ...source, ...(db.meta?.[source.id] ?? {}) };
@@ -176,6 +185,7 @@ async function main(): Promise<void> {
       },
     });
     programmeIds.set(source.id, row.id);
+    typeOfProgramme.set(source.id, programme.type);
 
     const cities = programme.cities ?? [];
     const share = cities.length > 0 ? Math.floor(100 / cities.length) : 0;
@@ -390,6 +400,82 @@ async function main(): Promise<void> {
       },
     });
   }
+
+  // ---- schedules and the departures they produce -----------------------------------
+  /**
+   * The prototype computes departures on every page load and never stores them, which is why
+   * two people can book its last seat at once. We store a row per date, so `TP-6` has
+   * something to lock (CLAUDE.md).
+   *
+   * No programme in the prototype configures a schedule, so every one of them takes the
+   * defaults from `pxSched`: a day trip runs daily with a 12-hour cut-off over 60 days, and
+   * everything else weekly on Saturday with 48 hours over 180.
+   */
+  const departuresByKey = new Map<string, string>();
+  let departureCount = 0;
+
+  for (const [slug, programmeId] of programmeIds) {
+    const isDayTrip = typeOfProgramme.get(slug) === 'day';
+
+    const schedule = {
+      mode: (isDayTrip ? 'daily' : 'weekly') as ScheduleMode,
+      weekdays: isDayTrip ? [0, 1, 2, 3, 4, 5, 6] : [6],
+      seatsPerDeparture: 16,
+      cutoffHours: isDayTrip ? 12 : 48,
+      runsFrom: null,
+      runsUntil: null,
+      horizonDays: isDayTrip ? 60 : 180,
+      paused: false,
+    };
+
+    await prisma.schedule.create({
+      data: {
+        programmeId,
+        mode: schedule.mode,
+        weekdays: schedule.weekdays,
+        seatsPerDeparture: schedule.seatsPerDeparture,
+        cutoffHours: schedule.cutoffHours,
+        horizonDays: schedule.horizonDays,
+        minPax: 1,
+        maxPax: 12,
+      },
+    });
+
+    for (const date of scheduledDates(schedule, [], new Date())) {
+      const row = await prisma.departure.create({
+        data: { programmeId, startDate: date, seats: schedule.seatsPerDeparture },
+      });
+      departuresByKey.set(`${programmeId}|${date.toISOString().slice(0, 10)}`, row.id);
+      departureCount += 1;
+    }
+  }
+
+  /**
+   * Point the bookings that fall on a generated date at their departure, and count their
+   * travellers as seats sold — otherwise every departure reads 16 of 16 free, which is not
+   * what this data says.
+   *
+   * Bookings before today keep no departure: their dates are behind the horizon, and
+   * inventing past departures to satisfy a column would be inventing history.
+   */
+  let linkedBookings = 0;
+  for (const booking of await prisma.booking.findMany({
+    where: { startDate: { gte: startOfUtcDay(new Date()) }, status: { not: 'cancelled' } },
+    select: { id: true, programmeId: true, startDate: true, _count: { select: { travellers: true } } },
+  })) {
+    const key = `${booking.programmeId}|${booking.startDate.toISOString().slice(0, 10)}`;
+    const departureId = departuresByKey.get(key);
+    if (!departureId) continue;
+
+    await prisma.booking.update({ where: { id: booking.id }, data: { departureId } });
+    await prisma.departure.update({
+      where: { id: departureId },
+      data: { seatsSold: { increment: booking._count.travellers } },
+    });
+    linkedBookings += 1;
+  }
+
+  console.log(`  ${String(departureCount)} departures, ${String(linkedBookings)} bookings linked`);
 
   // ---- promotions ------------------------------------------------------------------
   for (const deal of db.deals ?? []) {

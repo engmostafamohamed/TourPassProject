@@ -469,7 +469,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,787 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,784 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -553,6 +553,7 @@ tourpass/
 │  │     │  ├─ main.ts                                         # Starts the API on /api/v1
 │  │     │  ├─ worker.ts                                       # Starts the background jobs with the same modules
 │  │     │  ├─ app.module.ts
+│  │     │  ├─ app.module.spec.ts                              # The graph resolves: an injected class written as `import type` breaks DI and passes every other check (TP-35)
 │  │     │  ├─ worker.module.ts
 │  │     │  ├─ platform/                                       # NestJS technical plumbing, no business logic
 │  │     │  │  ├─ config/
@@ -946,10 +947,8 @@ tourpass/
 │  │     │     │  ├─ permissions.ts                            # departures.view, departures.edit, waitlist.manage
 │  │     │     │  ├─ listeners.ts                              # BookingCancelled -> offer the seat to the waitlist
 │  │     │     │  ├─ domain/
-│  │     │     │  │  ├─ schedule.ts +spec                      # dates | weekly | daily | request
-│  │     │     │  │  ├─ departure-generator.ts +spec           # Upcoming departures up to horizonDays
-│  │     │     │  │  ├─ booking-window.ts +spec                # Cut-off, blackout and paused
-│  │     │     │  │  ├─ seat-capacity.ts +spec                 # Seats left, full, guaranteed, min/max pax
+│  │     │     │  │  ├─ schedule.ts +spec                      # dates | weekly | daily | request, the cut-off, blackout and paused, and the dates a schedule produces (TP-35)
+│  │     │     │  │  ├─ seat-capacity.ts +spec                 # Seats left, full, guaranteed, and when the waitlist is offered (TP-35)
 │  │     │     │  │  └─ waitlist.ts +spec
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/

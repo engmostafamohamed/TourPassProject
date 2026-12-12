@@ -1,0 +1,38 @@
+import { Controller, Get, Param, Query } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
+
+import { ListDeparturesQuery, type Departures } from '../../../modules/availability/index.js';
+import { ZodValidationPipe } from '../../../platform/http/index.js';
+import { programmeSlugSchema } from './dto/programme-slug.param.dto.js';
+
+const limitSchema = z.coerce.number().int().min(1).max(60).optional();
+
+/**
+ * The dates a visitor can pick for one programme.
+ *
+ * Its own controller rather than a field on the programme: the list changes as people book
+ * while the programme's description does not, so the page can refresh this on its own without
+ * asking for the itinerary again.
+ */
+@ApiTags('programmes')
+@Controller('programmes/:slug/departures')
+export class DeparturesController {
+  constructor(private readonly listDepartures: ListDeparturesQuery) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'The next bookable departures',
+    description:
+      'Dates still inside their booking window, with seats left. A date past its cut-off is ' +
+      'not returned at all, and `onRequest` is true for a programme whose dates are arranged ' +
+      'by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.',
+  })
+  @ApiOkResponse({ description: 'The open departures, soonest first.' })
+  async list(
+    @Param('slug', new ZodValidationPipe(programmeSlugSchema)) slug: string,
+    @Query('limit', new ZodValidationPipe(limitSchema)) limit?: number,
+  ): Promise<Departures> {
+    return this.listDepartures.run(slug, limit);
+  }
+}

@@ -72,6 +72,41 @@ export async function fetchProgramme(slug: string): Promise<ProgrammeDetail | nu
   return (await response.json()) as ProgrammeDetail;
 }
 
+export interface DepartureOption {
+  date: string;
+  seatsLeft: number;
+  full: boolean;
+  guaranteed: boolean;
+  bookable: boolean;
+  waitlistOpen: boolean;
+  priceOverrideMinor: number | null;
+}
+
+export interface Departures {
+  onRequest: boolean;
+  paused: boolean;
+  items: DepartureOption[];
+}
+
+/**
+ * The open departures for one programme.
+ *
+ * Asked for separately from the programme itself: seats change while somebody reads the page
+ * and the itinerary does not, so this is the half that will be refreshed on its own.
+ */
+export async function fetchDepartures(slug: string): Promise<Departures> {
+  const response = await fetch(`${apiBase()}/programmes/${encodeURIComponent(slug)}/departures`, {
+    cache: 'no-store',
+    headers: { accept: 'application/json' },
+  });
+
+  if (!response.ok) {
+    throw new Error(`The departures could not be loaded (${String(response.status)}).`);
+  }
+
+  return (await response.json()) as Departures;
+}
+
 /**
  * The programmes matching a set of filters.
  *

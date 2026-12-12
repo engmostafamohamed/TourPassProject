@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 279 |
-| Files in the repository | 427 |
-| Files in the plan | 1,787 |
+| Files shown below | 290 |
+| Files in the repository | 438 |
+| Files in the plan | 1,784 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -78,6 +78,17 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  └─ generate-openapi.mts
 │  │     ├─ src/
 │  │     │  ├─ modules/
+│  │     │  │  ├─ availability/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     └─ list-departures.query.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ schedule.spec.ts
+│  │     │  │  │  │  ├─ schedule.ts
+│  │     │  │  │  │  ├─ seat-capacity.spec.ts
+│  │     │  │  │  │  └─ seat-capacity.ts
+│  │     │  │  │  ├─ availability.module.ts
+│  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ catalog/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  └─ queries/
@@ -142,6 +153,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ programme-list.query.dto.ts
 │  │     │  │  │  │  │  └─ programme-slug.param.dto.ts
+│  │     │  │  │  │  ├─ departures.controller.ts
 │  │     │  │  │  │  ├─ programme.controller.ts
 │  │     │  │  │  │  └─ programmes.controller.ts
 │  │     │  │  │  ├─ index.ts
@@ -154,6 +166,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ prototype.mts
 │  │     │  │  ├─ seed.mts
 │  │     │  │  └─ tsconfig.json
+│  │     │  ├─ app.module.spec.ts
 │  │     │  ├─ app.module.ts
 │  │     │  ├─ main.ts
 │  │     │  ├─ service.controller.ts
@@ -273,6 +286,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  └─ features/
 │  │  │  │     ├─ programmes/
 │  │  │  │     │  ├─ components/
+│  │  │  │     │  │  ├─ departures-list.module.css
+│  │  │  │     │  │  ├─ departures-list.tsx
 │  │  │  │     │  │  ├─ programme-card.module.css
 │  │  │  │     │  │  ├─ programme-card.tsx
 │  │  │  │     │  │  ├─ programme-filters.module.css

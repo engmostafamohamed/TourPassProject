@@ -1,0 +1,14 @@
+export { AvailabilityModule } from './availability.module.js';
+export {
+  ListDeparturesQuery,
+  type DepartureOption,
+  type Departures,
+} from './application/queries/list-departures.query.js';
+export {
+  bookingClosesAt,
+  isBookable,
+  scheduledDates,
+  startOfUtcDay,
+  type Schedule,
+} from './domain/schedule.js';
+export { availabilityOf, seatsLeft, waitlistAvailable } from './domain/seat-capacity.js';

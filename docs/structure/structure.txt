@@ -75,6 +75,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
         main.ts # Starts the API on /api/v1
         worker.ts # Starts the background jobs with the same modules
         app.module.ts
+        app.module.spec.ts # The graph resolves: an injected class written as `import type` breaks DI and passes every other check (TP-35)
         worker.module.ts
         platform/ # NestJS technical plumbing, no business logic
           config/
@@ -468,10 +469,8 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
             permissions.ts # departures.view, departures.edit, waitlist.manage
             listeners.ts # BookingCancelled -> offer the seat to the waitlist
             domain/
-              schedule.ts +spec # dates | weekly | daily | request
-              departure-generator.ts +spec # Upcoming departures up to horizonDays
-              booking-window.ts +spec # Cut-off, blackout and paused
-              seat-capacity.ts +spec # Seats left, full, guaranteed, min/max pax
+              schedule.ts +spec # dates | weekly | daily | request, the cut-off, blackout and paused, and the dates a schedule produces (TP-35)
+              seat-capacity.ts +spec # Seats left, full, guaranteed, and when the waitlist is offered (TP-35)
               waitlist.ts +spec
             application/
               commands/
