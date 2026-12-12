@@ -40,6 +40,7 @@ import {
   voucherKind,
   voucherScope,
 } from './mapping.mts';
+import { daysFrom, nightsFrom } from './duration.mts';
 import type { Catalog, Db, ProtoProgramme } from './prototype.mts';
 
 // Node does not load .env on its own, and neither does Prisma 7. Same two files, same order
@@ -105,7 +106,7 @@ async function main(): Promise<void> {
   const typeIds = new Map<string, string>();
   for (const type of catalog.types) {
     const row = await prisma.programmeType.create({
-      data: { code: type.id, name: translated(type.en?.label, type.ar?.label) },
+      data: { code: type.id, name: translated(type.en, type.ar) },
     });
     typeIds.set(type.id, row.id);
   }
@@ -113,7 +114,7 @@ async function main(): Promise<void> {
   const cityIds = new Map<string, string>();
   for (const city of catalog.cities) {
     const row = await prisma.city.create({
-      data: { slug: city.id, name: translated(city.en?.name, city.ar?.name) },
+      data: { slug: city.id, name: translated(city.en, city.ar) },
     });
     cityIds.set(city.id, row.id);
   }
@@ -153,7 +154,7 @@ async function main(): Promise<void> {
     const en = programme.en ?? {};
     const ar = programme.ar ?? {};
 
-    const days = Number(/\d+/.exec(en.dur ?? '')?.[0] ?? 1);
+    const days = daysFrom(en.dur);
     const typeId = typeIds.get(programme.type);
     if (!typeId) throw new Error(`Programme ${source.id} has an unknown type "${programme.type}"`);
 
@@ -168,7 +169,7 @@ async function main(): Promise<void> {
         highlights: en.highlights ?? [],
         includes: en.includes ?? [],
         days,
-        nights: Math.max(days - 1, 0),
+        nights: nightsFrom(days),
         basePriceMinor: toMinor(programme.price),
         currency: CURRENCY,
         featured: Boolean(programme.featured),

@@ -29,19 +29,34 @@ export interface ProtoProgramme {
   ar?: Translated;
 }
 
-export interface ProtoNamed {
+/**
+ * A type or a city: its name is the `en` and `ar` values themselves.
+ *
+ *   { "id": "cairo", "en": "Cairo", "ar": "..." }
+ *
+ * A place is not shaped like this, and until TP-33 both used one interface that said they
+ * were. `city.en?.name` then read undefined from a string, TypeScript saw nothing wrong
+ * because the declared type promised a `.name`, and every city, place and programme type in
+ * the database was seeded with an empty name. A type that lies about the data is worse than
+ * no type: it stops the compiler helping.
+ */
+export interface ProtoLabel {
   id: string;
+  en?: string;
+  ar?: string;
+}
+
+/** A place names itself inside the language object, beside its other text. */
+export interface ProtoPlace {
+  id: string;
+  city: string;
   en?: Translated;
   ar?: Translated;
 }
 
-export interface ProtoPlace extends ProtoNamed {
-  city: string;
-}
-
 export interface Catalog {
-  types: ProtoNamed[];
-  cities: ProtoNamed[];
+  types: ProtoLabel[];
+  cities: ProtoLabel[];
   places: ProtoPlace[];
   programs: ProtoProgramme[];
 }

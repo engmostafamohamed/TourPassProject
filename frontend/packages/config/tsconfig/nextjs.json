@@ -6,12 +6,13 @@
     "incremental": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "plugins": [{ "name": "next" }],
+    "plugins": [{ "name": "next" }]
 
-    // ${configDir} is the folder of the tsconfig that extends this one (TypeScript 5.5),
-    // so the app's own tsconfig.json needs nothing but the extends line.
-    "baseUrl": "${configDir}",
-    "paths": { "@/*": ["${configDir}/src/*"] }
+    // No `paths` here. `${configDir}` is a TypeScript 5.5 feature and Turbopack does not
+    // expand it, so an alias written that way type-checks and then fails to build — which is
+    // what happened the first time anything imported `@/…` (TP-33). Each app declares its own
+    // `paths` with a plain relative path, which both the compiler and the bundler understand.
+    // `baseUrl` is gone with it: deprecated in TypeScript 7.0, and unnecessary since 4.1 (D40).
   },
   "include": [
     "${configDir}/next-env.d.ts",

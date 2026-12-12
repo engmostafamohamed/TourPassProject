@@ -1,5 +1,5 @@
 import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, RouterModule } from '@nestjs/core';
 
 import {
   AuthModule,
@@ -12,6 +12,7 @@ import { DatabaseModule } from './platform/database/index.js';
 import { HealthController } from './platform/health/index.js';
 import { RequestIdMiddleware } from './platform/http/index.js';
 import { LoggerModule } from './platform/logger/index.js';
+import { WebsiteModule } from './portals/website/index.js';
 import { ServiceController } from './service.controller.js';
 
 /**
@@ -22,7 +23,20 @@ import { ServiceController } from './service.controller.js';
  * are reached through each module's index.ts (INFRASTRUCTURE.md §6.4).
  */
 @Module({
-  imports: [ConfigModule, LoggerModule, DatabaseModule, AuthModule],
+  imports: [
+    ConfigModule,
+    LoggerModule,
+    DatabaseModule,
+    AuthModule,
+
+    WebsiteModule,
+
+    // The portal prefixes, in one list. A controller inside a portal names only its own
+    // feature, so none of them can be mounted under the wrong one by a typo — and the prefix
+    // is not cosmetic: `audienceForPath` reads it to decide which session cookie the request
+    // may use (D39). A route under the wrong prefix would read the wrong cookie.
+    RouterModule.register([{ path: 'website', module: WebsiteModule }]),
+  ],
   // HealthController answers outside the api/v1 prefix; main.ts excludes its path.
   controllers: [ServiceController, HealthController],
   providers: [
