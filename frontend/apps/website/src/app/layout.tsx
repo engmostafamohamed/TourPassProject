@@ -1,3 +1,7 @@
+// The tokens and the page defaults, for every route. Imported here and nowhere else, so a
+// page cannot render without them (TP-426).
+import '@tourpass/ui/base.css';
+
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 

@@ -1,0 +1,13 @@
+{
+  "extends": "@tourpass/config/tsconfig/base.json",
+  "compilerOptions": {
+    // The specs run in Node and read the stylesheets off disk; the package itself ships to a
+    // browser. Keeping Node's types in this config and out of tsconfig.json is what stops
+    // `process` and `Buffer` being reachable from a component by accident.
+    "types": ["node"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": true
+  },
+  "include": ["src/**/*.spec.ts"]
+}

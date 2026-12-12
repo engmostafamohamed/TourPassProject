@@ -1,10 +1,47 @@
 /**
  * Components shared by the four apps: button, input, select, pager, table, dialog and the rest
- * (docs/structure/structure.txt). They replace the prototype's TpSelect and TpPager.
- * Built on Tailwind + shadcn/ui, which arrive with the first screens that need them.
+ * (docs/structure/structure.txt). They replace the prototype's TpSelect and TpPager, and arrive
+ * with the first screens that need them.
  *
- * Empty on purpose: every app already depends on this package, so the first component is
- * added here and imported, never copied into an app.
+ * The design tokens are already here. They are CSS, not TypeScript, so an app imports them:
+ *
+ *   import '@tourpass/ui/tokens.css';   the custom properties
+ *   import '@tourpass/ui/base.css';     those, plus the page defaults
+ *
+ * `TOKENS` below is for the few places that need a value in JavaScript rather than in a
+ * stylesheet — a chart's series colour, a canvas, an email template. It names the same custom
+ * properties instead of repeating their values, so there is still one source (TP-426).
  */
 
-export {};
+/**
+ * The token names, as `var(--tp-…)` strings ready to assign.
+ *
+ * Why not the hex values: a second copy of `#1C2436` is a second thing to change, and the one
+ * that gets missed is the one in TypeScript. This resolves through the stylesheet, so a token
+ * changed in `tokens.css` changes here too.
+ */
+export const TOKENS = {
+  ink: 'var(--tp-ink)',
+  section: 'var(--tp-section)',
+  accent: 'var(--tp-accent)',
+  accentStrong: 'var(--tp-accent-strong)',
+  accentDeep: 'var(--tp-accent-deep)',
+
+  text: 'var(--tp-text)',
+  textMuted: 'var(--tp-text-muted)',
+  textSubtle: 'var(--tp-text-subtle)',
+  textInverse: 'var(--tp-text-inverse)',
+
+  surface: 'var(--tp-surface)',
+  surfaceSunken: 'var(--tp-surface-sunken)',
+  surfaceRaised: 'var(--tp-surface-raised)',
+
+  border: 'var(--tp-border)',
+  borderSubtle: 'var(--tp-border-subtle)',
+
+  danger: 'var(--tp-danger)',
+  warning: 'var(--tp-warning)',
+  success: 'var(--tp-success)',
+} as const;
+
+export type TokenName = keyof typeof TOKENS;
