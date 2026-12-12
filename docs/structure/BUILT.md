@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 290 |
-| Files in the repository | 438 |
-| Files in the plan | 1,784 |
+| Files shown below | 299 |
+| Files in the repository | 447 |
+| Files in the plan | 1,788 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -375,9 +375,15 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  └─ tsconfig.json
 │  │  └─ ui/
 │  │     ├─ src/
+│  │     │  ├─ styles/
+│  │     │  │  ├─ base.css
+│  │     │  │  ├─ tokens.css
+│  │     │  │  └─ tokens.spec.ts
 │  │     │  └─ index.ts
 │  │     ├─ package.json
-│  │     └─ tsconfig.json
+│  │     ├─ tsconfig.json
+│  │     ├─ tsconfig.spec.json
+│  │     └─ vitest.config.mts
 │  ├─ .env.example
 │  ├─ .prettierignore
 │  ├─ eslint.config.mjs
