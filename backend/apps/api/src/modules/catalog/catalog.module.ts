@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { GetProgrammeQuery } from './application/queries/get-programme.query.js';
 import { ListProgrammesQuery } from './application/queries/list-programmes.query.js';
 
 /**
@@ -10,7 +11,7 @@ import { ListProgrammesQuery } from './application/queries/list-programmes.query
  * dependency-cruiser enforces.
  */
 @Module({
-  providers: [ListProgrammesQuery],
-  exports: [ListProgrammesQuery],
+  providers: [ListProgrammesQuery, GetProgrammeQuery],
+  exports: [ListProgrammesQuery, GetProgrammeQuery],
 })
 export class CatalogModule {}

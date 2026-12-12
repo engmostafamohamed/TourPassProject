@@ -429,6 +429,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
               publish-checklist.ts +spec # Price, days, photos, EN + AR
               slug.ts +spec
               visibility.ts +spec # Which programmes a visitor may see, as a function and as the same Prisma filter (TP-33)
+              booking-terms.ts +spec # Deposit, balance and free-cancellation hours, with the prototype's defaults (TP-34)
             application/
               ports.ts
               commands/

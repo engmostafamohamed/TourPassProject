@@ -469,7 +469,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,789 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,791 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -906,7 +906,8 @@ tourpass/
 │  │     │     │  │  ├─ route.ts +spec
 │  │     │     │  │  ├─ publish-checklist.ts +spec             # Price, days, photos, EN + AR
 │  │     │     │  │  ├─ slug.ts +spec
-│  │     │     │  │  └─ visibility.ts +spec                    # Which programmes a visitor may see, as a function and as the same Prisma filter (TP-33)
+│  │     │     │  │  ├─ visibility.ts +spec                    # Which programmes a visitor may see, as a function and as the same Prisma filter (TP-33)
+│  │     │     │  │  └─ booking-terms.ts +spec                 # Deposit, balance and free-cancellation hours, with the prototype's defaults (TP-34)
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ ports.ts
 │  │     │     │  │  ├─ commands/
