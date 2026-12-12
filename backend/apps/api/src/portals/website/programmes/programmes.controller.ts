@@ -1,7 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
-import type { ListProgrammesQuery } from '../../../modules/catalog/index.js';
+import { ListProgrammesQuery } from '../../../modules/catalog/index.js';
 import { type ProgrammeList } from '../../../modules/catalog/index.js';
 import { ZodValidationPipe } from '../../../platform/http/index.js';
 import { programmeListQuerySchema, type ProgrammeListQueryDto } from './dto/programme-list.query.dto.js';

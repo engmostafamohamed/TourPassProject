@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
-import type { ProgrammeDetail } from '../api';
+import type { Departures, ProgrammeDetail } from '../api';
+import { DeparturesList } from '../components/departures-list';
 import styles from './programme-page.module.css';
 
 function money(minor: number, currency: string): string {
@@ -33,7 +34,14 @@ function balanceDue(days: number): string {
  * the prototype's own files do not carry them. An empty "Not included" heading tells a visitor
  * nothing and tells a reviewer that the page is finished when it is not.
  */
-export function ProgrammePage({ programme }: { programme: ProgrammeDetail }) {
+export function ProgrammePage({
+  programme,
+  departures,
+}: {
+  programme: ProgrammeDetail;
+  /** Null when the list could not be loaded: the rest of the page is still worth showing. */
+  departures: Departures | null;
+}) {
   const { terms } = programme;
 
   return (
@@ -73,6 +81,15 @@ export function ProgrammePage({ programme }: { programme: ProgrammeDetail }) {
               : `Free cancellation up to ${String(terms.freeCancellationHours)} hours before departure`}
           </div>
         </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>Next departures</h2>
+        {departures ? (
+          <DeparturesList departures={departures} />
+        ) : (
+          <p className={styles.failed}>We could not load the dates just now. Please try again in a moment.</p>
+        )}
       </section>
 
       {programme.highlights.length > 0 ? (
