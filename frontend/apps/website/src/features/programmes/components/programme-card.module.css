@@ -1,0 +1,89 @@
+/*
+ * Every value here is a token (TP-426). A hex code in this file is the thing the token layer
+ * exists to prevent: thirteen screens, each with its own idea of what the text colour is.
+ */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+  padding: var(--tp-space-4);
+  background: var(--tp-surface);
+  border: 1px solid var(--tp-border);
+  border-radius: var(--tp-radius-lg);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 120ms ease;
+}
+
+.card:hover {
+  border-color: var(--tp-accent-deep);
+}
+
+.top {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--tp-space-2);
+}
+
+.title {
+  font-size: var(--tp-text-lg);
+  font-weight: var(--tp-weight-bold);
+}
+
+/* `start`, not `left`: this is the side the language begins on, so Arabic flips on its own. */
+.cities {
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-sm);
+  text-align: start;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-3);
+  align-items: baseline;
+  margin-block-start: auto;
+  padding-block-start: var(--tp-space-3);
+  border-block-start: 1px solid var(--tp-border-subtle);
+}
+
+.price {
+  font-size: var(--tp-text-xl);
+  font-weight: var(--tp-weight-heavy);
+}
+
+.from {
+  color: var(--tp-text-subtle);
+  font-size: var(--tp-text-xs);
+}
+
+.length {
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-sm);
+}
+
+.rating {
+  margin-inline-start: auto;
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-semibold);
+}
+
+.new {
+  padding: 2px var(--tp-space-2);
+  background: var(--tp-accent);
+  border-radius: var(--tp-radius-full);
+  font-size: var(--tp-text-xs);
+  font-weight: var(--tp-weight-bold);
+}
+
+.featured {
+  padding: 2px var(--tp-space-2);
+  background: var(--tp-section);
+  color: var(--tp-text-inverse);
+  border-radius: var(--tp-radius-full);
+  font-size: var(--tp-text-xs);
+  font-weight: var(--tp-weight-semibold);
+  white-space: nowrap;
+}

@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 252 |
-| Files in the repository | 400 |
-| Files in the plan | 1,781 |
+| Files shown below | 269 |
+| Files in the repository | 417 |
+| Files in the plan | 1,785 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -78,6 +78,15 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  └─ generate-openapi.mts
 │  │     ├─ src/
 │  │     │  ├─ modules/
+│  │     │  │  ├─ catalog/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     └─ list-programmes.query.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ visibility.spec.ts
+│  │     │  │  │  │  └─ visibility.ts
+│  │     │  │  │  ├─ catalog.module.ts
+│  │     │  │  │  └─ index.ts
 │  │     │  │  └─ .gitkeep
 │  │     │  ├─ platform/
 │  │     │  │  ├─ auth/
@@ -125,8 +134,17 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │     ├─ index.ts
 │  │     │  │     └─ sentry.ts
 │  │     │  ├─ portals/
+│  │     │  │  ├─ website/
+│  │     │  │  │  ├─ programmes/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  └─ programme-list.query.dto.ts
+│  │     │  │  │  │  └─ programmes.controller.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ website.module.ts
 │  │     │  │  └─ .gitkeep
 │  │     │  ├─ seed/
+│  │     │  │  ├─ duration.mts
+│  │     │  │  ├─ duration.spec.mts
 │  │     │  │  ├─ mapping.mts
 │  │     │  │  ├─ prototype.mts
 │  │     │  │  ├─ seed.mts
@@ -237,17 +255,33 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  └─ .gitkeep
 │  │  │  ├─ src/
 │  │  │  │  ├─ app/
+│  │  │  │  │  ├─ programs/
+│  │  │  │  │  │  └─ page.tsx
 │  │  │  │  │  ├─ layout.tsx
 │  │  │  │  │  └─ page.tsx
 │  │  │  │  ├─ core/
 │  │  │  │  │  └─ .gitkeep
 │  │  │  │  └─ features/
+│  │  │  │     ├─ programmes/
+│  │  │  │     │  ├─ components/
+│  │  │  │     │  │  ├─ programme-card.module.css
+│  │  │  │     │  │  ├─ programme-card.tsx
+│  │  │  │     │  │  ├─ programme-filters.module.css
+│  │  │  │     │  │  └─ programme-filters.tsx
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  ├─ programmes-page.module.css
+│  │  │  │     │  │  └─ programmes-page.tsx
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ filters.spec.ts
+│  │  │  │     │  ├─ filters.ts
+│  │  │  │     │  └─ index.ts
 │  │  │  │     └─ .gitkeep
 │  │  │  ├─ .env.example
 │  │  │  ├─ next-env.d.ts
 │  │  │  ├─ next.config.ts
 │  │  │  ├─ package.json
-│  │  │  └─ tsconfig.json
+│  │  │  ├─ tsconfig.json
+│  │  │  └─ vitest.config.mts
 │  │  └─ README.md
 │  ├─ packages/
 │  │  ├─ api-client/

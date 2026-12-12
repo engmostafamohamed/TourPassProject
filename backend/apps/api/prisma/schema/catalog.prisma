@@ -110,7 +110,7 @@ model Programme {
 
 model ProgrammeType {
   id        String   @id @default(uuid(7)) @db.Uuid
-  /// classic, route, day
+  /// package, route, day — the codes the seed writes, from seed-catalog.json
   code      String   @unique
   name      Json
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)

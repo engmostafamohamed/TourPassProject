@@ -255,6 +255,21 @@ each serving only its own portal's bundle.
 - `pxPricing` defaults `balanceDays` to **2** while `settings.balanceDays` and `tour-money.js`
   both say **14**. The screen and the arithmetic disagree in the prototype.
 
+**`TP-33` found four defects in work already called Done (2026-12-12)**
+- **The seed wrote every city, place and programme type with an empty name.** `ProtoNamed`
+  declared `en?: Translated`, so `city.en?.name` read `undefined` from the string `"Cairo"` —
+  and TypeScript was satisfied, because the type promised a `.name`. A type that lies about the
+  data stops the compiler helping.
+- **Half the catalogue had the wrong length.** The seed read the first number out of `"8 hours"`
+  and stored 8 days and 7 nights. `TP-89` was verified by counting rows, and twelve programmes
+  is twelve programmes whether the values inside them are right or not.
+- **`catalog.prisma` said the programme types were `classic, route, day`.** They have always been
+  `package, route, day`. The comment was copied into a DTO enum, which then rejected the
+  commonest type there is.
+- **The `@/` alias has never worked in the website.** `nextjs.json` declared it with
+  `${configDir}`, a TypeScript 5.5 feature Turbopack does not expand, so it type-checked and
+  failed to build. Nothing had imported `@/…` until now.
+
 **Not built**
 - Every screen and every endpoint. `docs/structure/BUILT.md` has the count: **366 files in the repository of a planned 1,767**. The four contracts exist and hold no paths, which is correct: an endpoint puts itself in its portal's file.
 - Sprint 1 still open: `TP-85` staging · `TP-87` hooks and release-please · `TP-92` events and jobs · `TP-93` idempotency and rate limiting. (`TP-90` and `TP-94` are built and in review.)
