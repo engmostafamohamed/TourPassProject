@@ -63,6 +63,8 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
         seed/ # A command, not part of the API: ES modules where the app is CommonJS
           seed.mts # Reads seed/*.json from the repo root and writes them through Prisma
           mapping.mts # The prototype vocabulary translated to the schema enums, one fold per comment
+          duration.mts # "8 hours" is one day, not eight — the unit the first seed ignored (TP-33)
+          duration.spec.mts
           prototype.mts # The shape of the two JSON files, as they actually are
           tsconfig.json # The script is ESM and imports .ts by name; the app cannot share this
           merge-programmes.ts # Merges catalog, meta and extra into one programme
@@ -426,6 +428,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
               route.ts +spec
               publish-checklist.ts +spec # Price, days, photos, EN + AR
               slug.ts +spec
+              visibility.ts +spec # Which programmes a visitor may see, as a function and as the same Prisma filter (TP-33)
             application/
               ports.ts
               commands/

@@ -1,3 +1,7 @@
 {
-  "extends": "@tourpass/config/tsconfig/nextjs.json"
+  "extends": "@tourpass/config/tsconfig/nextjs.json",
+  "compilerOptions": {
+    // Relative to this file, so Turbopack resolves it too. See the note in nextjs.json.
+    "paths": { "@/*": ["./src/*"] }
+  }
 }

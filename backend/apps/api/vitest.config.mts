@@ -11,7 +11,9 @@ export default defineConfig({
   test: {
     // Also `test/**`, for the specs that guard a fixture rather than a function —
     // `test/golden/` holds the prototype's prices and has no code of its own yet.
-    include: ['src/**/*.spec.ts', 'test/**/*.spec.ts'],
+    // `.mts` too: the seed is an ES module Node runs from source, so its specs are .spec.mts
+    // and were silently outside the run until TP-33 added one.
+    include: ['src/**/*.spec.ts', 'src/**/*.spec.mts', 'test/**/*.spec.ts'],
     environment: 'node',
     restoreMocks: true,
   },
