@@ -1,8 +1,11 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
-import { GetProgrammeQuery } from '../../../modules/catalog/index.js';
-import { type ProgrammeDetail } from '../../../modules/catalog/index.js';
+// A value import, not `import type`: `emitDecoratorMetadata` writes this class into the
+// constructor's metadata and Nest resolves the dependency from it. An editor that
+// "organises" it into `import type` leaves an application that cannot start while tsc and
+// ESLint stay green — `src/app.module.spec.ts` is the test that catches it.
+import { GetProgrammeQuery, type ProgrammeDetail } from '../../../modules/catalog/index.js';
 import { ZodValidationPipe } from '../../../platform/http/index.js';
 import { programmeSlugSchema } from './dto/programme-slug.param.dto.js';
 
