@@ -27,32 +27,21 @@ export function configureApi(options: { origin: string }): void {
   apiOrigin = options.origin.replace(/\/$/, '');
 }
 
-export interface ApiFetchOptions extends Omit<RequestInit, 'body'> {
-  url: string;
-  method: string;
-  data?: unknown;
-  params?: Record<string, unknown>;
-}
-
-export async function apiFetch<T>({
-  url,
-  method,
-  data,
-  params,
-  headers,
-  ...rest
-}: ApiFetchOptions): Promise<T> {
-  const response = await fetch(`${apiOrigin}${url}${queryString(params)}`, {
-    ...rest,
-    method,
+/**
+ * `(url, init)`, because that is what orval's fetch client calls.
+ *
+ * The generated code builds the path and the query string, picks the method and serialises the
+ * body; this adds the three things it cannot know about. The first version of this file took a
+ * single `{ url, method, data, params }` object — the shape orval's *axios* client uses — and
+ * nothing noticed, because all four contracts held no paths at all, so no generated call was
+ * ever written. The first endpoint to be generated did not compile.
+ */
+export async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${apiOrigin}${url}`, {
+    ...init,
     // The whole point: the browser attaches the httpOnly session cookie. Without this a signed-in
     // request looks anonymous and every call comes back 401.
     credentials: 'include',
-    headers: {
-      ...(data === undefined ? {} : { 'content-type': 'application/json' }),
-      ...headers,
-    },
-    ...(data === undefined ? {} : { body: JSON.stringify(data) }),
   }).catch((cause: unknown) => {
     // Offline, DNS, a dropped connection. Given a code of its own so a caller can tell "we could
     // not ask" from "the server said no".
@@ -94,18 +83,4 @@ async function problemFrom(response: Response): Promise<ProblemDetails> {
   } catch {
     return fallback;
   }
-}
-
-/** `?from=2027-01-01&pax=2`, with empty values left out rather than sent as blank. */
-function queryString(params?: Record<string, unknown>): string {
-  if (!params) return '';
-
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === null || value === '') continue;
-    for (const one of Array.isArray(value) ? value : [value]) query.append(key, String(one));
-  }
-
-  const text = query.toString();
-  return text ? `?${text}` : '';
 }
