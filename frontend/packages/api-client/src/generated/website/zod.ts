@@ -7,14 +7,60 @@
  */
 import * as zod from 'zod';
 
-export const ProblemDetails = zod.object({
-  "code": zod.enum(['VALIDATION_FAILED', 'UNAUTHENTICATED', 'FORBIDDEN', 'NOT_FOUND', 'RATE_LIMITED', 'VERSION_CONFLICT', 'DEPARTURE_FULL', 'DEPARTURE_CLOSED', 'HOLD_EXPIRED', 'BOOKING_STATE_INVALID', 'VOUCHER_INVALID', 'SIGN_IN_INVALID', 'RESET_CODE_INVALID', 'EMAIL_TAKEN', 'UPSTREAM_FAILED', 'INTERNAL']).describe('Never renamed and never reused, so a client may depend on it.'),
-  "status": zod.int(),
-  "title": zod.string().describe('For the developer reading it. The text a person sees is the client\'s.'),
-  "details": zod.record(zod.string(), zod.unknown()).optional().describe('Safe extra fields — which field failed, how many seats are left.'),
-  "requestId": zod.string().describe('The same id as the x-request-id header and the log line.')
-}).describe('RFC 9457 problem details, with a stable `code` added — a client branches on the name, not on the sentence. Returned by any endpoint, with the status the code carries.')
+/**
+ * Published programmes, and scheduled ones whose moment has come. Drafts and archived programmes are never returned. `priceFromMinor` is the stored base price in minor units, not a quote: a quote depends on dates, travellers and add-ons.
+ * @summary List published programmes
+ */
+export const ProgrammesControllerListResponse = zod.unknown()
 
-export type ProblemDetails = zod.input<typeof ProblemDetails>;
-export type ProblemDetailsOutput = zod.output<typeof ProblemDetails>;
 
+/**
+ * Returns 404 for an unknown slug and for one that exists but is a draft, archived or scheduled for later — the same answer on purpose, so the endpoint does not reveal which slugs are being prepared.
+ * @summary One published programme
+ */
+export const ProgrammeControllerReadParams = zod.object({
+  "slug": zod.string()
+})
+
+export const ProgrammeControllerReadResponse = zod.unknown()
+
+
+/**
+ * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * @summary The next bookable departures
+ */
+export const DeparturesControllerListParams = zod.object({
+  "slug": zod.string()
+})
+
+export const DeparturesControllerListQueryParams = zod.object({
+  "limit": zod.number()
+})
+
+export const DeparturesControllerListResponse = zod.unknown()
+
+
+/**
+ * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
+ * @summary Reviews and the rating they make
+ */
+export const ReviewsControllerListParams = zod.object({
+  "slug": zod.string()
+})
+
+export const reviewsControllerListQueryOffsetDefault = 0;
+export const reviewsControllerListQueryOffsetMin = 0;
+export const reviewsControllerListQueryOffsetMax = 10000;
+
+export const reviewsControllerListQueryLimitDefault = 10;
+export const reviewsControllerListQueryLimitMin = 1;
+export const reviewsControllerListQueryLimitMax = 50;
+
+
+
+export const ReviewsControllerListQueryParams = zod.object({
+  "offset": zod.int().min(reviewsControllerListQueryOffsetMin).max(reviewsControllerListQueryOffsetMax).default(reviewsControllerListQueryOffsetDefault).describe('How many to skip, for the page after the first.'),
+  "limit": zod.int().min(reviewsControllerListQueryLimitMin).max(reviewsControllerListQueryLimitMax).default(reviewsControllerListQueryLimitDefault).describe('How many reviews to return.')
+})
+
+export const ReviewsControllerListResponse = zod.unknown()

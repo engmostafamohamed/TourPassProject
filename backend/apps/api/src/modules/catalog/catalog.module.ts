@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 
+import { ReviewsModule } from '../reviews/index.js';
 import { GetProgrammeQuery } from './application/queries/get-programme.query.js';
+import { GetProgrammeReviewsQuery } from './application/queries/programme-reviews.query.js';
 import { ListProgrammesQuery } from './application/queries/list-programmes.query.js';
 
 /**
@@ -9,9 +11,13 @@ import { ListProgrammesQuery } from './application/queries/list-programmes.query
  * It owns those tables and is the only module that reads them directly. A portal reaches it
  * through `index.ts` and never through a file inside it (INFRASTRUCTURE.md §6.4), which
  * dependency-cruiser enforces.
+ *
+ * It imports the reviews module because a programme's rating is made of reviews and the
+ * reviews table is not the catalogue's to read.
  */
 @Module({
-  providers: [ListProgrammesQuery, GetProgrammeQuery],
-  exports: [ListProgrammesQuery, GetProgrammeQuery],
+  imports: [ReviewsModule],
+  providers: [ListProgrammesQuery, GetProgrammeQuery, GetProgrammeReviewsQuery],
+  exports: [ListProgrammesQuery, GetProgrammeQuery, GetProgrammeReviewsQuery],
 })
 export class CatalogModule {}

@@ -17,6 +17,10 @@ export {
   type ProgrammeDay,
   type ProgrammeDetail,
 } from './application/queries/get-programme.query.js';
+export { GetProgrammeReviewsQuery } from './application/queries/programme-reviews.query.js';
+// Re-exported so a portal gets the shape it will answer with from the module it calls, rather
+// than reaching past the catalogue into the reviews module for a type.
+export type { ProgrammeReview, ProgrammeReviews } from '../reviews/index.js';
 export { bookingTermsOf, type BookingTerms } from './domain/booking-terms.js';
 export {
   isVisibleToVisitors,

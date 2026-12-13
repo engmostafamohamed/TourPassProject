@@ -469,7 +469,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,788 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,791 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -630,6 +630,7 @@ tourpass/
 │  │     │  │  │  │     ├─ programme-list.query.dto.ts
 │  │     │  │  │  │     ├─ programme.response.dto.ts
 │  │     │  │  │  │     ├─ departure.response.dto.ts
+│  │     │  │  │  │     ├─ review-list.query.dto.ts            # limit and offset, and nothing a visitor could widen (TP-37)
 │  │     │  │  │  │     └─ review.response.dto.ts
 │  │     │  │  │  ├─ destinations/
 │  │     │  │  │  │  ├─ destinations.controller.ts             # GET /cities, /cities/:slug/places, /places/:slug
@@ -929,6 +930,7 @@ tourpass/
 │  │     │     │  │  └─ queries/
 │  │     │     │  │     ├─ list-programmes.query.ts
 │  │     │     │  │     ├─ get-programme.query.ts
+│  │     │     │  │     ├─ programme-reviews.query.ts          # Resolves the slug, then asks the reviews module (TP-37)
 │  │     │     │  │     ├─ list-cities.query.ts
 │  │     │     │  │     ├─ list-places.query.ts
 │  │     │     │  │     ├─ list-addons.query.ts
@@ -1161,7 +1163,8 @@ tourpass/
 │  │     │     │  ├─ listeners.ts                              # BookingCompleted -> ask for a review
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ review.ts +spec                        # Only travellers who completed the trip can review
-│  │     │     │  │  └─ rating.ts +spec                        # Average, and a New badge when there are no reviews
+│  │     │     │  │  ├─ rating.ts +spec                        # Average, and a New badge when there are no reviews (TP-37)
+│  │     │     │  │  └─ visible-reviews.ts                     # Not hidden, and a rating of 1 to 5; tested in rating.spec.ts (TP-37)
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
 │  │     │     │  │  │  ├─ request-review.command.ts
@@ -1171,8 +1174,8 @@ tourpass/
 │  │     │     │  │  │  ├─ feature-review.command.ts
 │  │     │     │  │  │  └─ like-review.command.ts
 │  │     │     │  │  └─ queries/
-│  │     │     │  │     ├─ programme-reviews.query.ts
-│  │     │     │  │     ├─ programme-rating.query.ts
+│  │     │     │  │     ├─ programme-reviews.query.ts          # By programme id: the catalogue checks the slug (TP-37)
+│  │     │     │  │     ├─ programme-ratings.query.ts          # One statement for a whole page of programmes (TP-37)
 │  │     │     │  │     └─ admin-list-reviews.query.ts
 │  │     │     │  └─ infrastructure/
 │  │     │     │     └─ prisma-review.repository.ts

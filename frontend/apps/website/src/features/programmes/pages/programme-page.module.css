@@ -122,3 +122,14 @@
 .rating {
   font-weight: var(--tp-weight-bold);
 }
+
+/* The prototype's dark badge with the accent on it, as on the card. */
+.new {
+  padding: 2px var(--tp-space-2);
+  background: var(--tp-ink);
+  border-radius: var(--tp-radius-full);
+  color: var(--tp-accent);
+  font-size: var(--tp-text-xs);
+  font-weight: var(--tp-weight-heavy);
+  white-space: nowrap;
+}

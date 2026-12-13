@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
+import { NOT_RATED, ProgrammeRatingsQuery, type ProgrammeRating } from '../../../reviews/index.js';
 import { visibleToVisitorsWhere } from '../../domain/visibility.js';
 
 /** What a visitor may narrow the list by. Everything is optional; nothing defaults to a filter. */
@@ -58,7 +59,10 @@ const MAX_LIMIT = 60;
  */
 @Injectable()
 export class ListProgrammesQuery {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ratings: ProgrammeRatingsQuery,
+  ) {}
 
   async run(
     filters: ProgrammeFilters = {},
@@ -78,6 +82,7 @@ export class ListProgrammesQuery {
         take,
         skip,
         select: {
+          id: true,
           slug: true,
           title: true,
           blurb: true,
@@ -91,14 +96,19 @@ export class ListProgrammesQuery {
             orderBy: { position: 'asc' },
             select: { city: { select: { slug: true, name: true } } },
           },
-          // Hidden reviews are moderated away and must not move the average.
-          reviews: { where: { hidden: false }, select: { rating: true } },
         },
       }),
       this.prisma.programme.count({ where }),
     ]);
 
-    return { items: rows.map(toListItem), total };
+    // One statement for the whole page's ratings, after the page is known. Asking per
+    // programme would be twenty-four more round trips for one number each.
+    const ratings = await this.ratings.run(rows.map((row) => row.id));
+
+    return {
+      items: rows.map((row) => toListItem(row, ratings.get(row.id) ?? NOT_RATED)),
+      total,
+    };
   }
 }
 
@@ -143,6 +153,7 @@ function range(min: number | undefined, max: number | undefined): Record<string,
 }
 
 type Row = {
+  id: string;
   slug: string;
   title: unknown;
   blurb: unknown;
@@ -153,10 +164,9 @@ type Row = {
   featured: boolean;
   type: { code: string };
   cities: { city: { slug: string; name: unknown } }[];
-  reviews: { rating: number }[];
 };
 
-function toListItem(row: Row): ProgrammeListItem {
+function toListItem(row: Row, rating: ProgrammeRating): ProgrammeListItem {
   return {
     slug: row.slug,
     title: translated(row.title),
@@ -168,8 +178,8 @@ function toListItem(row: Row): ProgrammeListItem {
     priceFromMinor: row.basePriceMinor,
     currency: row.currency,
     featured: row.featured,
-    rating: averageRating(row.reviews),
-    reviewCount: row.reviews.length,
+    rating: rating.average,
+    reviewCount: rating.count,
   };
 }
 
@@ -180,11 +190,4 @@ function translated(value: unknown): { en: string; ar: string } {
     en: typeof text.en === 'string' ? text.en : '',
     ar: typeof text.ar === 'string' ? text.ar : '',
   };
-}
-
-/** One decimal, the way the prototype shows it. Null means "New", not zero stars. */
-function averageRating(reviews: { rating: number }[]): number | null {
-  if (reviews.length === 0) return null;
-  const total = reviews.reduce((sum, review) => sum + review.rating, 0);
-  return Math.round((total / reviews.length) * 10) / 10;
 }

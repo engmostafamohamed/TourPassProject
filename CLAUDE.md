@@ -4,7 +4,22 @@ At the start of every task: re-read it, update design/, docs/ and seed/ from it,
 and tell me what changed since the last copy before writing any code.
 - Scope of that update: only the files that come from the artifact (`design/`, `seed/seed-db.json`, `seed/seed-catalog.json`, `docs/PLAN.md`, `docs/DATA-MODEL.md`, `docs/SCREENS.md`). Never overwrite the docs we wrote ourselves (`docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/diagrams/`, `docs/backlog/`, `docs/structure/`).
 - If the artifact changes a business rule, a screen or the data model, list what in our docs and diagrams must follow, and ask before changing them.
-- **Checked 2026-12-11:** all 81 files of `design/` match the artifact byte for byte — the 50 text files, the 30 photos and `handoff/README.md` — and so do `seed/*.json`, `docs/DATA-MODEL.md` and `docs/SCREENS.md`. The artifact's own `handoff/CLAUDE.md` is deliberately not copied; this file replaces it. `docs/PLAN.md` differs on purpose — it was rewritten as vertical slices on 2026-11-27. Compare by hashing with `tr -d '\r'` first: the working tree is CRLF on Windows and the artifact is LF.
+- **The artifact moved on 2026-12-13 and `design/` has NOT been updated.** Nine files differ,
+  and they are one coherent feature: **payment by the visitor's location** (`geoPay`). A visitor
+  outside Egypt confirms a booking **without paying** and settles on arrival — no pending payment
+  row, its own notification, the customer saved with `resident: false` — while a visitor in Egypt
+  pays in USD, EUR or EGP at the day's rate plus a margin of 0–10 %. The admin gains a "Booked
+  from" filter, "mark as contacted" and "record an amount received". The changed files are
+  `tp-store.js` (`TPData.geo`: `info/cfg/where/quote`), `tourpass-booking.html`, `tourpass-app.html`,
+  `tourpass-admin.html`, `admin-strings.js`, the three compiled `logic-*.js`, and
+  `handoff/DATA-MODEL.md` (new fields `geo`, `abroad`, `payOnArrival`, `contacted`/`contactedAt`,
+  `payCur` on a booking; `paidCur`, `paidAmt`, `rate` on a payment; `geoPay` in settings).
+  **It needs a decision before any of it is copied:** it reaches into `D26` (USD only at launch),
+  `D9`, `D18` and the booking and payment state machines of `D31`. Nothing in `design/`, `docs/`
+  or the schema has been changed for it. `tourpass.html`, `tour-data.js`, `tour-strings.js`,
+  `index.html`, `seed/*.json` and `docs/SCREENS.md` are **unchanged**, so the website work built
+  so far is unaffected.
+- **Checked 2026-12-11 (now superseded by the line above):** all 81 files of `design/` matched the artifact byte for byte — the 50 text files, the 30 photos and `handoff/README.md` — and so do `seed/*.json`, `docs/DATA-MODEL.md` and `docs/SCREENS.md`. The artifact's own `handoff/CLAUDE.md` is deliberately not copied; this file replaces it. `docs/PLAN.md` differs on purpose — it was rewritten as vertical slices on 2026-11-27. Compare by hashing with `tr -d '\r'` first: the working tree is CRLF on Windows and the artifact is LF.
 
 # TourPass: build the real product from the prototype
 
@@ -221,13 +236,42 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   `SessionService` on PostgreSQL rows, one middleware that sets `req.actor`, and two guards registered
   globally, with the repository's first 36 unit tests. **All three merged together in PR #12 on 2026-12-11**
   — the three branches stacked, so one merge carried all of them.
+- `TP-96` one contract per portal and a generated client for each (PR #21) · `TP-90` the golden
+  price file · `TP-94` pino, Sentry and `/health` (`D41`, PR #19) · `TP-87` husky, commitlint,
+  lint-staged and release-please (`D42`, PR #20) · the `docker-build` fix · `TP-426` the design
+  tokens (PR #22) · `TP-33` browse and filter programmes (PR #23).
+
+**`TP-34` and `TP-35` are built, merged — and not on `main` (2026-12-13)**
+
+The three pull requests were stacked (`#23` → `main`, `#24` → `#23`'s branch, `#25` → `#24`'s
+branch) and were merged bottom-up within half a minute of each other. `#23` went into `main`;
+`#24` went into `feat/TP-33-browse-programmes` and `#25` into `feat/TP-34-programme-details`,
+both of which had already been merged, so neither story travelled any further. `main` holds
+`TP-33` only. The work itself is not lost — it is on those branches, and every one of them is
+also in `feat/TP-37-reviews`.
+
+**A stack is merged top-down, or each pull request is retargeted to `main` before it is merged.**
+Merging the bottom one first strands everything above it.
+
+**`contract-check` was red on `#23`, `#24` and `#25`, and they were merged anyway.** Two faults,
+found while building `TP-37`:
+1. **The contracts were never regenerated.** `backend/apps/api/openapi/website.json` on `main`
+   holds **no paths at all** while three endpoints exist, and the generated clients are empty
+   stubs. The check does exactly what it was built to do; nothing acted on it. GitHub allowed the
+   merges because no check is required on this repository.
+2. **`api-client`'s own fetch could not compile against its own generated code.** `apiFetch` took
+   a single `{ url, method, data, params }` object — orval's *axios* shape — while the config says
+   `httpClient: 'fetch'`, which calls `apiFetch(url, init)`. It had never been called by anything,
+   because the contracts held no paths. The first generated endpoint failed to typecheck.
 
 **Built — on a branch, not merged**
 
-- `TP-96` one OpenAPI contract per portal and a generated client for each. The document is split
-  on the route prefix and each portal's schemas pruned to what it reaches, so no portal's client
-  carries another's types. `contract-check` had a condition that would have made it pass silently
-  forever; it now checks both halves. Branch `feat/TP-96-openapi-contracts`, based on `main`.
+- `TP-37` reviews and ratings (`UC-W05`), branch `feat/TP-37-reviews`, which also carries
+  `TP-34` and `TP-35`. A `reviews` module now owns the `reviews` table and the rating rule; the
+  two catalogue queries had a copy of the average each and now have none. `GET
+  /programmes/:slug/reviews` is paged, featured first then newest, and the catalogue resolves the
+  slug so a draft programme's reviews 404 exactly as its page does. It also regenerates the four
+  contracts and their clients, and fixes `api-client`'s `apiFetch` signature.
 
 **`docker-build` had never passed — 20 runs, every one red, from the day `TP-84` created it.**
 Found on 2026-12-11, two faults, one hiding the other:
@@ -270,16 +314,24 @@ each serving only its own portal's bundle.
   `${configDir}`, a TypeScript 5.5 feature Turbopack does not expand, so it type-checked and
   failed to build. Nothing had imported `@/…` until now.
 
-**An editor is rewriting injected imports, and it breaks the app silently (seen twice, 2026-12-12)**
+**An editor is rewriting injected imports, and it breaks the app silently (three times now: twice on 2026-12-12, again on 2026-12-13)**
 `import { ListProgrammesQuery }` becomes `import type { … }`, which erases the metadata
 `emitDecoratorMetadata` writes. Nest then cannot resolve the constructor and refuses to start —
 while `tsc`, ESLint and `nest build` all pass. `D29` records why `consistent-type-imports` is
 off; `src/app.module.spec.ts` now builds the real module graph so the next one fails a test
 instead of a deploy. **If your editor organises imports on save, turn that off for this repo.**
 
+The third one, in `reviews.controller.ts`, is worth keeping as evidence that the guard works:
+the rewrite split one import into `import type { GetProgrammeReviewsQuery}` plus a second line
+for the type, `tsc --noEmit`, ESLint and `depcruise` all stayed green, and `app.module.spec.ts`
+failed both its tests. The contract generator — which builds the whole `AppModule` — failed too,
+with `the argument Function at index [0]`: that message means the metadata holds the global
+`Function`, which is what an erased import leaves behind.
+
 **Not built**
-- Every screen and every endpoint. `docs/structure/BUILT.md` has the count: **366 files in the repository of a planned 1,767**. The four contracts exist and hold no paths, which is correct: an endpoint puts itself in its portal's file.
-- Sprint 1 still open: `TP-85` staging · `TP-87` hooks and release-please · `TP-92` events and jobs · `TP-93` idempotency and rate limiting. (`TP-90` and `TP-94` are built and in review.)
+- `docs/structure/BUILT.md` has the count: **456 files in the repository of a planned 1,791**.
+- Sprint 1 still open: `TP-85` staging · `TP-92` events and jobs · `TP-93` idempotency and rate limiting.
+- In `TP-4`, after `TP-37`: `TP-39` (UC-W07 language and currency) and `TP-97` (the catalogue and availability domain task).
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
 **Open decisions — 13, and two of them block work now**
@@ -294,10 +346,15 @@ The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 ope
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order**
-1. **Merge `TP-96`**, and the `docker-build` fix with it or before it. Sprint 2 can start: `TP-91`, `TP-104` and `TP-95` are on `main`.
-2. **`TP-426` design tokens from the prototype** — `#1C2436` text (881 uses in `design/`), `#EBFA9E` accent (213), `#2A514C` section backgrounds (227), Figtree + Cairo, `clamp()` spacing. Blocks every story with a screen; **in Sprint 2**, ranked after `TP-87`.
-3. **`TP-5` pricing.** `TP-90` is done: `backend/apps/api/test/golden/prototype-quotes.json` holds 40 cases, generated by asking the prototype's own `pxQuote`. Every row of it must pass before `D17` is satisfied.
-4. **`TP-4` the programme catalogue** — the first vertical slice with a screen.
+1. **Land `TP-34` and `TP-35` on `main`**, each as its own pull request, and `TP-37` after them.
+   Every one of them must carry its regenerated contract and client, or `contract-check` stays red.
+2. **Decide the artifact's `geoPay`** — payment by the visitor's location (see "Design source" at
+   the top). Until it is decided, `design/` stays one version behind on nine files, and nobody
+   should build a payment screen from the prototype.
+3. **`TP-5` pricing.** `backend/apps/api/test/golden/prototype-quotes.json` holds 40 cases,
+   generated by asking the prototype's own `pxQuote`. Every row of it must pass before `D17` is
+   satisfied.
+4. **Finish `TP-4`**: `TP-39` (language and currency) and `TP-97`.
 5. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close without it.
 6. **Start the D27 legal track**, which runs for months in parallel.
 
