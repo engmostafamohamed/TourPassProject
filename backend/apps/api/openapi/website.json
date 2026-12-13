@@ -1,6 +1,48 @@
 {
   "openapi": "3.0.0",
-  "paths": {},
+  "paths": {
+    "/website/programmes": {
+      "get": {
+        "description": "Published programmes, and scheduled ones whose moment has come. Drafts and archived programmes are never returned. `priceFromMinor` is the stored base price in minor units, not a quote: a quote depends on dates, travellers and add-ons.",
+        "operationId": "ProgrammesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The matching programmes, and how many matched in total."
+          }
+        },
+        "summary": "List published programmes",
+        "tags": [
+          "programmes"
+        ]
+      }
+    },
+    "/website/programmes/{slug}": {
+      "get": {
+        "description": "Returns 404 for an unknown slug and for one that exists but is a draft, archived or scheduled for later — the same answer on purpose, so the endpoint does not reveal which slugs are being prepared.",
+        "operationId": "ProgrammeController_read",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The programme, with its itinerary, guide and booking terms."
+          }
+        },
+        "summary": "One published programme",
+        "tags": [
+          "programmes"
+        ]
+      }
+    }
+  },
   "info": {
     "title": "TourPass API — website",
     "description": "Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.",
