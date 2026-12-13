@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 
+import { AvailabilityModule } from '../../modules/availability/index.js';
 import { CatalogModule } from '../../modules/catalog/index.js';
+import { DeparturesController } from './programmes/departures.controller.js';
 import { ProgrammeController } from './programmes/programme.controller.js';
 import { ProgrammesController } from './programmes/programmes.controller.js';
 
@@ -11,7 +13,7 @@ import { ProgrammesController } from './programmes/programmes.controller.js';
  * visible in one list rather than inherited from a module that imports everything.
  */
 @Module({
-  imports: [CatalogModule],
-  controllers: [ProgrammesController, ProgrammeController],
+  imports: [CatalogModule, AvailabilityModule],
+  controllers: [ProgrammesController, ProgrammeController, DeparturesController],
 })
 export class WebsiteModule {}

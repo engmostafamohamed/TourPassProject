@@ -270,6 +270,13 @@ each serving only its own portal's bundle.
   `${configDir}`, a TypeScript 5.5 feature Turbopack does not expand, so it type-checked and
   failed to build. Nothing had imported `@/…` until now.
 
+**An editor is rewriting injected imports, and it breaks the app silently (seen twice, 2026-12-12)**
+`import { ListProgrammesQuery }` becomes `import type { … }`, which erases the metadata
+`emitDecoratorMetadata` writes. Nest then cannot resolve the constructor and refuses to start —
+while `tsc`, ESLint and `nest build` all pass. `D29` records why `consistent-type-imports` is
+off; `src/app.module.spec.ts` now builds the real module graph so the next one fails a test
+instead of a deploy. **If your editor organises imports on save, turn that off for this repo.**
+
 **Not built**
 - Every screen and every endpoint. `docs/structure/BUILT.md` has the count: **366 files in the repository of a planned 1,767**. The four contracts exist and hold no paths, which is correct: an endpoint puts itself in its portal's file.
 - Sprint 1 still open: `TP-85` staging · `TP-87` hooks and release-please · `TP-92` events and jobs · `TP-93` idempotency and rate limiting. (`TP-90` and `TP-94` are built and in review.)

@@ -41,6 +41,39 @@
           "programmes"
         ]
       }
+    },
+    "/website/programmes/{slug}/departures": {
+      "get": {
+        "description": "Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.",
+        "operationId": "DeparturesController_list",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The open departures, soonest first."
+          }
+        },
+        "summary": "The next bookable departures",
+        "tags": [
+          "programmes"
+        ]
+      }
     }
   },
   "info": {

@@ -23,3 +23,18 @@ export const ProgrammeControllerReadParams = zod.object({
 })
 
 export const ProgrammeControllerReadResponse = zod.unknown()
+
+
+/**
+ * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * @summary The next bookable departures
+ */
+export const DeparturesControllerListParams = zod.object({
+  "slug": zod.string()
+})
+
+export const DeparturesControllerListQueryParams = zod.object({
+  "limit": zod.number()
+})
+
+export const DeparturesControllerListResponse = zod.unknown()

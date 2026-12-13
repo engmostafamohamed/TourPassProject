@@ -84,6 +84,7 @@ describe('the application module graph', () => {
     // `/api/v1/website` would be matched against the wrong session cookie (D39).
     expect(paths).toContain('/api/v1/website/programmes');
     expect(paths).toContain('/api/v1/website/programmes/:slug');
+    expect(paths).toContain('/api/v1/website/programmes/:slug/departures');
 
     // And /health stays outside the prefix, where a load balancer polls it.
     expect(paths).toContain('/health');

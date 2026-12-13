@@ -18,4 +18,11 @@ export {
   type ProgrammeDetail,
 } from './application/queries/get-programme.query.js';
 export { bookingTermsOf, type BookingTerms } from './domain/booking-terms.js';
-export { isVisibleToVisitors, type ProgrammeStatus, type Publishable } from './domain/visibility.js';
+export {
+  isVisibleToVisitors,
+  // Exported so another module can ask the same question of the database without writing the
+  // rule a second time: availability needs it to refuse an unpublished programme's departures.
+  visibleToVisitorsWhere,
+  type ProgrammeStatus,
+  type Publishable,
+} from './domain/visibility.js';

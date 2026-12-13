@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 
+export * from './departuresControllerListParams';
 export * from './problemDetails';
 export * from './problemDetailsCode';
 export * from './problemDetailsDetails';

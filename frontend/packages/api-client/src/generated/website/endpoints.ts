@@ -20,6 +20,10 @@ import type {
   UseQueryResult
 } from '@tanstack/react-query';
 
+import type {
+  DeparturesControllerListParams
+} from './models';
+
 import { apiFetch } from '../../http';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -280,6 +284,147 @@ export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof pro
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getProgrammeControllerReadQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type departuresControllerListResponse200 = {
+  data: void
+  status: 200
+}
+
+export type departuresControllerListResponseSuccess = (departuresControllerListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type departuresControllerListResponse = (departuresControllerListResponseSuccess)
+
+export const getDeparturesControllerListUrl = (slug: string,
+    params: DeparturesControllerListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/website/programmes/${slug}/departures?${stringifiedParams}` : `/website/programmes/${slug}/departures`
+}
+
+/**
+ * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * @summary The next bookable departures
+ */
+export const departuresControllerList = async (slug: string,
+    params: DeparturesControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<departuresControllerListResponse> => {
+
+  return apiFetch<departuresControllerListResponse>(getDeparturesControllerListUrl(slug,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeparturesControllerListQueryKey = (slug: string,
+    params?: DeparturesControllerListParams,) => {
+    return [
+    `/website/programmes/${slug}/departures`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getDeparturesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = unknown>(slug: string,
+    params: DeparturesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDeparturesControllerListQueryKey(slug,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof departuresControllerList>>> = ({ signal }) => departuresControllerList(slug,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DeparturesControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof departuresControllerList>>>
+export type DeparturesControllerListQueryError = unknown
+
+
+/**
+ * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * @summary The next bookable departures
+ */
+export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = unknown>(
+ slug: string,
+    params: DeparturesControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof departuresControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof departuresControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * @summary The next bookable departures
+ */
+export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = unknown>(
+ slug: string,
+    params: DeparturesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof departuresControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof departuresControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * @summary The next bookable departures
+ */
+export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = unknown>(
+ slug: string,
+    params: DeparturesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * @summary The next bookable departures
+ */
+export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = unknown>(
+ slug: string,
+    params: DeparturesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDeparturesControllerListQueryOptions(slug,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
