@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 299 |
-| Files in the repository | 447 |
-| Files in the plan | 1,788 |
+| Files shown below | 308 |
+| Files in the repository | 456 |
+| Files in the plan | 1,791 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -93,7 +93,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  └─ queries/
 │  │     │  │  │  │     ├─ get-programme.query.ts
-│  │     │  │  │  │     └─ list-programmes.query.ts
+│  │     │  │  │  │     ├─ list-programmes.query.ts
+│  │     │  │  │  │     └─ programme-reviews.query.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ booking-terms.spec.ts
 │  │     │  │  │  │  ├─ booking-terms.ts
@@ -101,6 +102,17 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ visibility.ts
 │  │     │  │  │  ├─ catalog.module.ts
 │  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ reviews/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     ├─ programme-ratings.query.ts
+│  │     │  │  │  │     └─ programme-reviews.query.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ rating.spec.ts
+│  │     │  │  │  │  ├─ rating.ts
+│  │     │  │  │  │  └─ visible-reviews.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ reviews.module.ts
 │  │     │  │  └─ .gitkeep
 │  │     │  ├─ platform/
 │  │     │  │  ├─ auth/
@@ -152,10 +164,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ programmes/
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ programme-list.query.dto.ts
-│  │     │  │  │  │  │  └─ programme-slug.param.dto.ts
+│  │     │  │  │  │  │  ├─ programme-slug.param.dto.ts
+│  │     │  │  │  │  │  └─ review-list.query.dto.ts
 │  │     │  │  │  │  ├─ departures.controller.ts
 │  │     │  │  │  │  ├─ programme.controller.ts
-│  │     │  │  │  │  └─ programmes.controller.ts
+│  │     │  │  │  │  ├─ programmes.controller.ts
+│  │     │  │  │  │  └─ reviews.controller.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ website.module.ts
 │  │     │  │  └─ .gitkeep
@@ -291,7 +305,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │  ├─ programme-card.module.css
 │  │  │  │     │  │  ├─ programme-card.tsx
 │  │  │  │     │  │  ├─ programme-filters.module.css
-│  │  │  │     │  │  └─ programme-filters.tsx
+│  │  │  │     │  │  ├─ programme-filters.tsx
+│  │  │  │     │  │  ├─ reviews-list.module.css
+│  │  │  │     │  │  └─ reviews-list.tsx
 │  │  │  │     │  ├─ pages/
 │  │  │  │     │  │  ├─ programme-page.module.css
 │  │  │  │     │  │  ├─ programme-page.tsx
@@ -341,6 +357,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  └─ website/
 │  │  │  │  │     ├─ models/
+│  │  │  │  │     │  ├─ departuresControllerListParams.ts
 │  │  │  │  │     │  ├─ index.ts
 │  │  │  │  │     │  ├─ problemDetails.ts
 │  │  │  │  │     │  ├─ problemDetailsCode.ts

@@ -21,7 +21,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  DeparturesControllerListParams
+  DeparturesControllerListParams,
+  ReviewsControllerListParams
 } from './models';
 
 import { apiFetch } from '../../http';
@@ -425,6 +426,147 @@ export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof de
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDeparturesControllerListQueryOptions(slug,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type reviewsControllerListResponse200 = {
+  data: void
+  status: 200
+}
+
+export type reviewsControllerListResponseSuccess = (reviewsControllerListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type reviewsControllerListResponse = (reviewsControllerListResponseSuccess)
+
+export const getReviewsControllerListUrl = (slug: string,
+    params?: ReviewsControllerListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/website/programmes/${slug}/reviews?${stringifiedParams}` : `/website/programmes/${slug}/reviews`
+}
+
+/**
+ * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
+ * @summary Reviews and the rating they make
+ */
+export const reviewsControllerList = async (slug: string,
+    params?: ReviewsControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<reviewsControllerListResponse> => {
+
+  return apiFetch<reviewsControllerListResponse>(getReviewsControllerListUrl(slug,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReviewsControllerListQueryKey = (slug: string,
+    params?: ReviewsControllerListParams,) => {
+    return [
+    `/website/programmes/${slug}/reviews`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReviewsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = unknown>(slug: string,
+    params?: ReviewsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReviewsControllerListQueryKey(slug,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reviewsControllerList>>> = ({ signal }) => reviewsControllerList(slug,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReviewsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof reviewsControllerList>>>
+export type ReviewsControllerListQueryError = unknown
+
+
+/**
+ * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
+ * @summary Reviews and the rating they make
+ */
+export function useReviewsControllerList<TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = unknown>(
+ slug: string,
+    params: undefined |  ReviewsControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reviewsControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof reviewsControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
+ * @summary Reviews and the rating they make
+ */
+export function useReviewsControllerList<TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = unknown>(
+ slug: string,
+    params?: ReviewsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reviewsControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof reviewsControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
+ * @summary Reviews and the rating they make
+ */
+export function useReviewsControllerList<TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = unknown>(
+ slug: string,
+    params?: ReviewsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
+ * @summary Reviews and the rating they make
+ */
+export function useReviewsControllerList<TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = unknown>(
+ slug: string,
+    params?: ReviewsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReviewsControllerListQueryOptions(slug,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

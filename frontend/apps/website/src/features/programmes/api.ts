@@ -128,3 +128,40 @@ export async function fetchProgrammes(filters: ProgrammeFilters): Promise<Progra
 
   return (await response.json()) as ProgrammeList;
 }
+
+export interface ProgrammeReview {
+  id: string;
+  rating: number;
+  body: string | null;
+  reply: string | null;
+  featured: boolean;
+  /** The traveller's first name: all a public page is given, and all it needs. */
+  author: string;
+  /** An instant in UTC. The day shown is Cairo's, decided here rather than by the API (D12). */
+  writtenAt: string;
+}
+
+export interface ProgrammeReviews {
+  items: ProgrammeReview[];
+  total: number;
+  rating: { average: number | null; count: number };
+}
+
+/**
+ * What travellers said about one programme.
+ *
+ * Its own request, like the departures: this is the part that grows with every trip, and the
+ * page is worth showing without it if it fails.
+ */
+export async function fetchProgrammeReviews(slug: string): Promise<ProgrammeReviews> {
+  const response = await fetch(`${apiBase()}/programmes/${encodeURIComponent(slug)}/reviews`, {
+    cache: 'no-store',
+    headers: { accept: 'application/json' },
+  });
+
+  if (!response.ok) {
+    throw new Error(`The reviews could not be loaded (${String(response.status)}).`);
+  }
+
+  return (await response.json()) as ProgrammeReviews;
+}

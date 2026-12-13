@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DomainError } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
+import { ProgrammeRatingsQuery } from '../../../reviews/index.js';
 import { bookingTermsOf, type BookingTerms } from '../../domain/booking-terms.js';
 import { visibleToVisitorsWhere } from '../../domain/visibility.js';
 
@@ -51,12 +52,17 @@ export interface ProgrammeDetail {
  */
 @Injectable()
 export class GetProgrammeQuery {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ratings: ProgrammeRatingsQuery,
+  ) {}
 
   async run(slug: string, now: Date = new Date()): Promise<ProgrammeDetail> {
     const row = await this.prisma.programme.findFirst({
       where: { slug, ...visibleToVisitorsWhere(now) },
       select: {
+        // The id is not in the answer: it is what the reviews module needs to be asked about.
+        id: true,
         slug: true,
         title: true,
         blurb: true,
@@ -86,13 +92,14 @@ export class GetProgrammeQuery {
           orderBy: { position: 'asc' },
           select: { media: { select: { storageKey: true, alt: true } } },
         },
-        reviews: { where: { hidden: false }, select: { rating: true } },
       },
     });
 
     if (!row) {
       throw new DomainError('NOT_FOUND', 'No such programme.', { slug });
     }
+
+    const rating = await this.ratings.forOne(row.id);
 
     const title = translated(row.title);
     const blurb = row.blurb === null ? null : translated(row.blurb);
@@ -112,8 +119,8 @@ export class GetProgrammeQuery {
       priceFromMinor: row.basePriceMinor,
       currency: row.currency,
       featured: row.featured,
-      rating: averageRating(row.reviews),
-      reviewCount: row.reviews.length,
+      rating: rating.average,
+      reviewCount: rating.count,
 
       highlights: stringList(row.highlights),
       includes: stringList(row.includes),
@@ -163,10 +170,4 @@ function hasText(value: unknown): boolean {
 /** A jsonb array of strings, with anything that is not a string dropped. */
 function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
-}
-
-function averageRating(reviews: { rating: number }[]): number | null {
-  if (reviews.length === 0) return null;
-  const total = reviews.reduce((sum, review) => sum + review.rating, 0);
-  return Math.round((total / reviews.length) * 10) / 10;
 }

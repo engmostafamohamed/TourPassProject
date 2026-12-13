@@ -1,7 +1,8 @@
 import Link from 'next/link';
 
-import type { Departures, ProgrammeDetail } from '../api';
+import type { Departures, ProgrammeDetail, ProgrammeReviews } from '../api';
 import { DeparturesList } from '../components/departures-list';
+import { ReviewsList } from '../components/reviews-list';
 import styles from './programme-page.module.css';
 
 function money(minor: number, currency: string): string {
@@ -37,10 +38,13 @@ function balanceDue(days: number): string {
 export function ProgrammePage({
   programme,
   departures,
+  reviews,
 }: {
   programme: ProgrammeDetail;
   /** Null when the list could not be loaded: the rest of the page is still worth showing. */
   departures: Departures | null;
+  /** Null for the same reason. A page without its reviews still sells the trip. */
+  reviews: ProgrammeReviews | null;
 }) {
   const { terms } = programme;
 
@@ -56,9 +60,13 @@ export function ProgrammePage({
           {programme.cities.map((city) => city.name.en).join(' · ')}
           {programme.cities.length > 0 ? ' · ' : ''}
           {length(programme.days, programme.nights)}
-          {programme.rating === null ? null : (
+          {' · '}
+          {programme.rating === null ? (
+            // The prototype's own wording for a trip nobody has reviewed. A rating of nought
+            // would say the opposite of what is true.
+            <span className={styles.new}>New · no reviews yet</span>
+          ) : (
             <>
-              {' · '}
               <span className={styles.rating}>{programme.rating.toFixed(1)} ★</span> (
               {String(programme.reviewCount)} review{programme.reviewCount === 1 ? '' : 's'})
             </>
@@ -143,6 +151,17 @@ export function ProgrammePage({
           </div>
         </section>
       ) : null}
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>What travellers said</h2>
+        {reviews ? (
+          <ReviewsList reviews={reviews} />
+        ) : (
+          <p className={styles.failed}>
+            We could not load the reviews just now. Please try again in a moment.
+          </p>
+        )}
+      </section>
 
       {programme.guide ? (
         <section className={styles.section}>

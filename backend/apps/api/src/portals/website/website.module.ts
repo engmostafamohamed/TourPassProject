@@ -5,6 +5,7 @@ import { CatalogModule } from '../../modules/catalog/index.js';
 import { DeparturesController } from './programmes/departures.controller.js';
 import { ProgrammeController } from './programmes/programme.controller.js';
 import { ProgrammesController } from './programmes/programmes.controller.js';
+import { ReviewsController } from './programmes/reviews.controller.js';
 
 /**
  * The public website's HTTP surface, under `/api/v1/website`.
@@ -14,6 +15,6 @@ import { ProgrammesController } from './programmes/programmes.controller.js';
  */
 @Module({
   imports: [CatalogModule, AvailabilityModule],
-  controllers: [ProgrammesController, ProgrammeController, DeparturesController],
+  controllers: [ProgrammesController, ProgrammeController, DeparturesController, ReviewsController],
 })
 export class WebsiteModule {}

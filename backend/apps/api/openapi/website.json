@@ -74,6 +74,55 @@
           "programmes"
         ]
       }
+    },
+    "/website/programmes/{slug}/reviews": {
+      "get": {
+        "description": "Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as \"New\" rather than as nought stars.",
+        "operationId": "ReviewsController_list",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000,
+              "default": 0
+            },
+            "description": "How many to skip, for the page after the first."
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            },
+            "description": "How many reviews to return."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of reviews, with the rating of all of them."
+          }
+        },
+        "summary": "Reviews and the rating they make",
+        "tags": [
+          "programmes"
+        ]
+      }
     }
   },
   "info": {

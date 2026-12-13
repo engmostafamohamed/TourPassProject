@@ -38,3 +38,29 @@ export const DeparturesControllerListQueryParams = zod.object({
 })
 
 export const DeparturesControllerListResponse = zod.unknown()
+
+
+/**
+ * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
+ * @summary Reviews and the rating they make
+ */
+export const ReviewsControllerListParams = zod.object({
+  "slug": zod.string()
+})
+
+export const reviewsControllerListQueryOffsetDefault = 0;
+export const reviewsControllerListQueryOffsetMin = 0;
+export const reviewsControllerListQueryOffsetMax = 10000;
+
+export const reviewsControllerListQueryLimitDefault = 10;
+export const reviewsControllerListQueryLimitMin = 1;
+export const reviewsControllerListQueryLimitMax = 50;
+
+
+
+export const ReviewsControllerListQueryParams = zod.object({
+  "offset": zod.int().min(reviewsControllerListQueryOffsetMin).max(reviewsControllerListQueryOffsetMax).default(reviewsControllerListQueryOffsetDefault).describe('How many to skip, for the page after the first.'),
+  "limit": zod.int().min(reviewsControllerListQueryLimitMin).max(reviewsControllerListQueryLimitMax).default(reviewsControllerListQueryLimitDefault).describe('How many reviews to return.')
+})
+
+export const ReviewsControllerListResponse = zod.unknown()
