@@ -6,5 +6,5 @@
  * even by accident, because the function is not in what it imported (D6, D34).
  */
 
-export { apiFetch, configureApi, type ApiFetchOptions } from './http.js';
+export { apiFetch, configureApi } from './http.js';
 export { ApiError, isSignedOut, isWorthRetrying, translationKeyFor, type ProblemDetails } from './errors.js';
