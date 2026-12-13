@@ -12,4 +12,10 @@ export {
   type ProgrammeList,
   type ProgrammeListItem,
 } from './application/queries/list-programmes.query.js';
+export {
+  GetProgrammeQuery,
+  type ProgrammeDay,
+  type ProgrammeDetail,
+} from './application/queries/get-programme.query.js';
+export { bookingTermsOf, type BookingTerms } from './domain/booking-terms.js';
 export { isVisibleToVisitors, type ProgrammeStatus, type Publishable } from './domain/visibility.js';

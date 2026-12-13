@@ -1,0 +1,124 @@
+.page {
+  max-inline-size: 60rem;
+  margin-inline: auto;
+  padding: var(--tp-gap-section) var(--tp-gap-inline);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-gap-block);
+}
+
+.back {
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-sm);
+  text-decoration: none;
+}
+
+.title {
+  font-size: var(--tp-heading-lg);
+}
+
+.cities {
+  margin-block-start: var(--tp-space-2);
+  color: var(--tp-text-muted);
+}
+
+.blurb {
+  margin-block-start: var(--tp-space-3);
+  font-size: var(--tp-text-lg);
+  color: var(--tp-text-muted);
+  max-inline-size: 48rem;
+}
+
+/* The price and terms, which is what a visitor looks for first. */
+.priceBox {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-5);
+  align-items: baseline;
+  padding: var(--tp-space-5);
+  background: var(--tp-section);
+  color: var(--tp-text-inverse);
+  border-radius: var(--tp-radius-lg);
+}
+
+.price {
+  font-size: var(--tp-heading-sm);
+  font-weight: var(--tp-weight-heavy);
+}
+
+.priceNote,
+.terms {
+  font-size: var(--tp-text-sm);
+  opacity: 0.85;
+}
+
+.terms {
+  margin-inline-start: auto;
+  text-align: end;
+  line-height: 1.7;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-3);
+}
+
+.sectionTitle {
+  font-size: var(--tp-heading-sm);
+}
+
+.list {
+  margin: 0;
+  padding-inline-start: var(--tp-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+  color: var(--tp-text-muted);
+}
+
+.twoUp {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--tp-gap-inline);
+}
+
+.day {
+  display: flex;
+  gap: var(--tp-space-4);
+  padding-block: var(--tp-space-4);
+  border-block-start: 1px solid var(--tp-border-subtle);
+}
+
+.dayNo {
+  flex: none;
+  inline-size: 4.5rem;
+  color: var(--tp-text-subtle);
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-bold);
+}
+
+.dayTitle {
+  font-weight: var(--tp-weight-bold);
+}
+
+.dayBody {
+  margin-block-start: var(--tp-space-1);
+  color: var(--tp-text-muted);
+}
+
+.card {
+  padding: var(--tp-space-4);
+  background: var(--tp-surface);
+  border: 1px solid var(--tp-border);
+  border-radius: var(--tp-radius-lg);
+}
+
+.muted {
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-sm);
+}
+
+.rating {
+  font-weight: var(--tp-weight-bold);
+}

@@ -1,0 +1,38 @@
+import { Controller, Get, Param } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+
+// A value import, not `import type`: `emitDecoratorMetadata` writes this class into the
+// constructor's metadata and Nest resolves the dependency from it. An editor that
+// "organises" it into `import type` leaves an application that cannot start while tsc and
+// ESLint stay green — `src/app.module.spec.ts` is the test that catches it.
+import { GetProgrammeQuery, type ProgrammeDetail } from '../../../modules/catalog/index.js';
+import { ZodValidationPipe } from '../../../platform/http/index.js';
+import { programmeSlugSchema } from './dto/programme-slug.param.dto.js';
+
+/**
+ * One programme, by its slug.
+ *
+ * Separate from `ProgrammesController` because the list and the detail answer different
+ * questions and will grow apart: the list gains sorting and paging, the detail gains
+ * departures and reviews. One controller holding both ends up with everything.
+ */
+@ApiTags('programmes')
+@Controller('programmes')
+export class ProgrammeController {
+  constructor(private readonly getProgramme: GetProgrammeQuery) {}
+
+  @Get(':slug')
+  @ApiOperation({
+    summary: 'One published programme',
+    description:
+      'Returns 404 for an unknown slug and for one that exists but is a draft, archived or ' +
+      'scheduled for later — the same answer on purpose, so the endpoint does not reveal which ' +
+      'slugs are being prepared.',
+  })
+  @ApiOkResponse({ description: 'The programme, with its itinerary, guide and booking terms.' })
+  async read(
+    @Param('slug', new ZodValidationPipe(programmeSlugSchema)) slug: string,
+  ): Promise<ProgrammeDetail> {
+    return this.getProgramme.run(slug);
+  }
+}

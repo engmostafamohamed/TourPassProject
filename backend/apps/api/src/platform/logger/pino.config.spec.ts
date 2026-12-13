@@ -44,8 +44,15 @@ describe('what the API writes to its logs', () => {
     const { lines, stream } = capture();
     logger(stream).info({ user: payload }, 'signed in');
 
-    expect(JSON.stringify(lines[0])).not.toContain(Object.values(payload)[0]);
-    expect(JSON.stringify(lines[0])).toContain('[redacted]');
+    // The field itself, not a substring search over the whole line. A line carries a
+    // thirteen-digit timestamp, and `not.toContain('123')` on a three-digit CVV failed whenever
+    // those digits happened to fall next to each other in it — a security test that goes red on
+    // the clock teaches everyone to rerun it rather than read it.
+    const [field, value] = Object.entries(payload)[0] as [string, string];
+    const user = (lines[0] as { user?: Record<string, unknown> }).user ?? {};
+
+    expect(user[field]).toBe('[redacted]');
+    expect(user[field]).not.toBe(value);
   });
 
   it('never writes the Cookie or Authorization header', () => {

@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 276 |
-| Files in the repository | 424 |
-| Files in the plan | 1,789 |
+| Files shown below | 288 |
+| Files in the repository | 436 |
+| Files in the plan | 1,791 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -81,8 +81,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ catalog/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     ├─ get-programme.query.ts
 │  │     │  │  │  │     └─ list-programmes.query.ts
 │  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ booking-terms.spec.ts
+│  │     │  │  │  │  ├─ booking-terms.ts
 │  │     │  │  │  │  ├─ visibility.spec.ts
 │  │     │  │  │  │  └─ visibility.ts
 │  │     │  │  │  ├─ catalog.module.ts
@@ -137,7 +140,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ website/
 │  │     │  │  │  ├─ programmes/
 │  │     │  │  │  │  ├─ dto/
-│  │     │  │  │  │  │  └─ programme-list.query.dto.ts
+│  │     │  │  │  │  │  ├─ programme-list.query.dto.ts
+│  │     │  │  │  │  │  └─ programme-slug.param.dto.ts
+│  │     │  │  │  │  ├─ programme.controller.ts
 │  │     │  │  │  │  └─ programmes.controller.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ website.module.ts
@@ -256,8 +261,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  ├─ src/
 │  │  │  │  ├─ app/
 │  │  │  │  │  ├─ programs/
+│  │  │  │  │  │  ├─ [slug]/
+│  │  │  │  │  │  │  └─ page.tsx
 │  │  │  │  │  │  └─ page.tsx
 │  │  │  │  │  ├─ layout.tsx
+│  │  │  │  │  ├─ not-found.module.css
+│  │  │  │  │  ├─ not-found.tsx
 │  │  │  │  │  └─ page.tsx
 │  │  │  │  ├─ core/
 │  │  │  │  │  └─ .gitkeep
@@ -269,6 +278,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │  ├─ programme-filters.module.css
 │  │  │  │     │  │  └─ programme-filters.tsx
 │  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  ├─ programme-page.module.css
+│  │  │  │     │  │  ├─ programme-page.tsx
 │  │  │  │     │  │  ├─ programmes-page.module.css
 │  │  │  │     │  │  └─ programmes-page.tsx
 │  │  │  │     │  ├─ api.ts
