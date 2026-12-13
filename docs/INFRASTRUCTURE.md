@@ -469,7 +469,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,791 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,801 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -626,12 +626,14 @@ tourpass/
 │  │     │  │  │  │  ├─ programmes.controller.ts               # GET /programmes (filters), GET /programmes/:slug
 │  │     │  │  │  │  ├─ departures.controller.ts               # GET /programmes/:slug/departures
 │  │     │  │  │  │  ├─ reviews.controller.ts                  # GET /programmes/:slug/reviews
+│  │     │  │  │  │  ├─ quote.controller.ts                    # GET /programmes/:slug/quote: the price for a date and a group (TP-36)
 │  │     │  │  │  │  └─ dto/
 │  │     │  │  │  │     ├─ programme-list.query.dto.ts
 │  │     │  │  │  │     ├─ programme.response.dto.ts
 │  │     │  │  │  │     ├─ departure.response.dto.ts
 │  │     │  │  │  │     ├─ review-list.query.dto.ts            # limit and offset, and nothing a visitor could widen (TP-37)
-│  │     │  │  │  │     └─ review.response.dto.ts
+│  │     │  │  │  │     ├─ review.response.dto.ts
+│  │     │  │  │  │     └─ quote.query.dto.ts                  # Date and head counts; never a price, a discount or a total (D7)
 │  │     │  │  │  ├─ destinations/
 │  │     │  │  │  │  ├─ destinations.controller.ts             # GET /cities, /cities/:slug/places, /places/:slug
 │  │     │  │  │  │  └─ dto/
@@ -643,7 +645,7 @@ tourpass/
 │  │     │  │  │  │     ├─ page.response.dto.ts
 │  │     │  │  │  │     └─ post.response.dto.ts
 │  │     │  │  │  ├─ booking/
-│  │     │  │  │  │  ├─ quotes.controller.ts                   # POST /quotes
+│  │     │  │  │  │  ├─ quotes.controller.ts                   # POST /quotes: stores the quote a booking is made against (TP-369). Pricing a page is a read — see programmes/quote.controller.ts
 │  │     │  │  │  │  ├─ bookings.controller.ts                 # POST /bookings (Idempotency-Key), GET /bookings/:ref/status
 │  │     │  │  │  │  ├─ waitlist.controller.ts                 # POST /waitlist
 │  │     │  │  │  │  ├─ codes.controller.ts                    # POST /codes/validate: voucher or agent coupon
@@ -979,21 +981,22 @@ tourpass/
 │  │     │     │  ├─ index.ts
 │  │     │     │  ├─ permissions.ts                            # pricing.edit, rates.edit
 │  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ money.ts +spec                         # Rounds to a whole major unit, where the prototype rounds (D43)
+│  │     │     │  │  ├─ currency.ts +spec                      # Which currencies are enabled, and converting at a rate (D26, D10)
 │  │     │     │  │  ├─ quote.ts +spec                         # Base price calculation (replaces pxQuote in the prototype)
-│  │     │     │  │  ├─ rules/                                 # One file per pricing rule (Open/Closed)
-│  │     │     │  │  │  ├─ pricing-rule.ts                     # The interface every rule implements
-│  │     │     │  │  │  ├─ season.rule.ts +spec
-│  │     │     │  │  │  ├─ group-tier.rule.ts +spec
-│  │     │     │  │  │  ├─ child.rule.ts +spec
-│  │     │     │  │  │  ├─ single-room.rule.ts +spec
-│  │     │     │  │  │  ├─ vehicle.rule.ts +spec
-│  │     │     │  │  │  ├─ resident.rule.ts +spec
-│  │     │     │  │  │  └─ deal.rule.ts +spec
-│  │     │     │  │  ├─ addon-quote.ts +spec                   # Per person, group, night or day
+│  │     │     │  │  ├─ pricing-rules.ts +spec                 # One table of five rules, read into the rule set
+│  │     │     │  │  ├─ rules/                                 # One file per pricing rule. Plain functions, not a strategy interface: they
+│  │     │     │  │  │  ├─ # are applied in a fixed order and the order is the rule, which a chain hides
+│  │     │     │  │  │  ├─ season.ts +spec
+│  │     │     │  │  │  ├─ group-tier.ts +spec
+│  │     │     │  │  │  ├─ child.ts +spec
+│  │     │     │  │  │  ├─ single-room.ts +spec
+│  │     │     │  │  │  ├─ vehicle.ts +spec
+│  │     │     │  │  │  └─ deal.ts +spec
+│  │     │     │  │  ├─ addon-quote.ts +spec                   # Per person, group, night or day, and both at once
 │  │     │     │  │  ├─ route-quote.ts +spec                   # Price of route changes
 │  │     │     │  │  └─ deposit.ts +spec                       # Deposit and balance due date
 │  │     │     │  ├─ application/
-│  │     │     │  │  ├─ ports.ts                               # CatalogPort, DealsPort
 │  │     │     │  │  ├─ commands/
 │  │     │     │  │  │  ├─ upsert-pricing-rules.command.ts
 │  │     │     │  │  │  └─ update-exchange-rates.command.ts
@@ -1024,7 +1027,7 @@ tourpass/
 │  │     │     │  │  │  ├─ redeem-voucher.command.ts
 │  │     │     │  │  │  └─ release-voucher.command.ts
 │  │     │     │  │  └─ queries/
-│  │     │     │  │     ├─ active-deals.query.ts
+│  │     │     │  │     ├─ active-deal.query.ts                # The live deal on one programme, or nothing (TP-36)
 │  │     │     │  │     ├─ validate-voucher.query.ts
 │  │     │     │  │     └─ voucher-usage.query.ts
 │  │     │     │  └─ infrastructure/
@@ -1619,7 +1622,8 @@ tourpass/
 │  │        │     └─ webhook-status.json
 │  │        └─ golden/
 │  │           ├─ prototype-quotes.json                        # Expected prices computed from the prototype
-│  │           └─ prototype-quotes.spec.ts                     # Guards the file itself: whole dollars, parts that sum, deposit + balance = total
+│  │           ├─ prototype-quotes.spec.ts                     # Guards the file itself: whole dollars, parts that sum, deposit + balance = total
+│  │           └─ engine-matches-prototype.spec.ts             # Our engine against all 40 rows, field by field (D17)
 │  └─ packages/                                                # Backend packages only
 │     ├─ shared/                                               # Code shared by backend modules: no NestJS and no database
 │     │  ├─ package.json
@@ -1815,6 +1819,8 @@ tourpass/
 │  │  │  │  │  │     ├─ programme-grid.tsx
 │  │  │  │  │  │     ├─ programme-filters.tsx
 │  │  │  │  │  │     ├─ price-box.tsx
+│  │  │  │  │  │     ├─ price-panel.tsx                        # What the API worked out: total, what each rule took off, deposit
+│  │  │  │  │  │     ├─ price-calculator.tsx                   # The one client component: asks again when the group changes
 │  │  │  │  │  │     ├─ departures-list.tsx                    # Seats, guaranteed, waitlist button
 │  │  │  │  │  │     ├─ waitlist-dialog.tsx
 │  │  │  │  │  │     ├─ highlights.tsx
@@ -2546,6 +2552,8 @@ tourpass/
 │     ├─ shared/                                               # Code shared by web and admin, no UI components
 │     │  ├─ package.json
 │     │  ├─ tsconfig.json
+│     │  ├─ tsconfig.spec.json
+│     │  ├─ vitest.config.mts
 │     │  ├─ src/
 │     │  │  ├─ index.ts
 │     │  │  ├─ i18n/

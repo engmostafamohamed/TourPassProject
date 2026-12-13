@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 308 |
-| Files in the repository | 456 |
-| Files in the plan | 1,791 |
+| Files shown below | 356 |
+| Files in the repository | 504 |
+| Files in the plan | 1,801 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -50,6 +50,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ 20261206000401_init/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261209210000_customer_password/
+│  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261214120000_addon_units_and_balance_terms/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
@@ -102,6 +104,47 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ visibility.ts
 │  │     │  │  │  ├─ catalog.module.ts
 │  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ pricing/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     └─ get-quote.query.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ rules/
+│  │     │  │  │  │  │  ├─ child.spec.ts
+│  │     │  │  │  │  │  ├─ child.ts
+│  │     │  │  │  │  │  ├─ deal.spec.ts
+│  │     │  │  │  │  │  ├─ deal.ts
+│  │     │  │  │  │  │  ├─ group-tier.spec.ts
+│  │     │  │  │  │  │  ├─ group-tier.ts
+│  │     │  │  │  │  │  ├─ season.spec.ts
+│  │     │  │  │  │  │  ├─ season.ts
+│  │     │  │  │  │  │  ├─ single-room.spec.ts
+│  │     │  │  │  │  │  ├─ single-room.ts
+│  │     │  │  │  │  │  ├─ vehicle.spec.ts
+│  │     │  │  │  │  │  └─ vehicle.ts
+│  │     │  │  │  │  ├─ addon-quote.spec.ts
+│  │     │  │  │  │  ├─ addon-quote.ts
+│  │     │  │  │  │  ├─ currency.spec.ts
+│  │     │  │  │  │  ├─ currency.ts
+│  │     │  │  │  │  ├─ deposit.spec.ts
+│  │     │  │  │  │  ├─ deposit.ts
+│  │     │  │  │  │  ├─ money.spec.ts
+│  │     │  │  │  │  ├─ money.ts
+│  │     │  │  │  │  ├─ pricing-rules.spec.ts
+│  │     │  │  │  │  ├─ pricing-rules.ts
+│  │     │  │  │  │  ├─ quote.spec.ts
+│  │     │  │  │  │  └─ quote.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ pricing.module.ts
+│  │     │  │  ├─ promotions/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     └─ active-deal.query.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ deal.spec.ts
+│  │     │  │  │  │  └─ deal.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ promotions.module.ts
 │  │     │  │  ├─ reviews/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  └─ queries/
@@ -165,10 +208,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ programme-list.query.dto.ts
 │  │     │  │  │  │  │  ├─ programme-slug.param.dto.ts
+│  │     │  │  │  │  │  ├─ quote.query.dto.ts
 │  │     │  │  │  │  │  └─ review-list.query.dto.ts
 │  │     │  │  │  │  ├─ departures.controller.ts
 │  │     │  │  │  │  ├─ programme.controller.ts
 │  │     │  │  │  │  ├─ programmes.controller.ts
+│  │     │  │  │  │  ├─ quote.controller.ts
 │  │     │  │  │  │  └─ reviews.controller.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ website.module.ts
@@ -188,6 +233,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  └─ worker.ts
 │  │     ├─ test/
 │  │     │  └─ golden/
+│  │     │     ├─ engine-matches-prototype.spec.ts
 │  │     │     ├─ prototype-quotes.json
 │  │     │     └─ prototype-quotes.spec.ts
 │  │     ├─ .dependency-cruiser.cjs
@@ -219,6 +265,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ errors/
 │  │     │  │  ├─ domain-error.ts
 │  │     │  │  └─ error-codes.ts
+│  │     │  ├─ time/
+│  │     │  │  ├─ cairo-time.spec.ts
+│  │     │  │  └─ cairo-time.ts
 │  │     │  ├─ index.ts
 │  │     │  ├─ portals.spec.ts
 │  │     │  └─ portals.ts
@@ -302,6 +351,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  ├─ components/
 │  │  │  │     │  │  ├─ departures-list.module.css
 │  │  │  │     │  │  ├─ departures-list.tsx
+│  │  │  │     │  │  ├─ price-calculator.module.css
+│  │  │  │     │  │  ├─ price-calculator.tsx
+│  │  │  │     │  │  ├─ price-panel.module.css
+│  │  │  │     │  │  ├─ price-panel.tsx
 │  │  │  │     │  │  ├─ programme-card.module.css
 │  │  │  │     │  │  ├─ programme-card.tsx
 │  │  │  │     │  │  ├─ programme-filters.module.css
@@ -361,7 +414,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ index.ts
 │  │  │  │  │     │  ├─ problemDetails.ts
 │  │  │  │  │     │  ├─ problemDetailsCode.ts
-│  │  │  │  │     │  └─ problemDetailsDetails.ts
+│  │  │  │  │     │  ├─ problemDetailsDetails.ts
+│  │  │  │  │     │  ├─ quoteControllerGetParams.ts
+│  │  │  │  │     │  └─ reviewsControllerListParams.ts
 │  │  │  │  │     ├─ endpoints.ts
 │  │  │  │  │     └─ zod.ts
 │  │  │  │  ├─ errors.ts
@@ -387,9 +442,14 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  └─ package.json
 │  │  ├─ shared/
 │  │  │  ├─ src/
+│  │  │  │  ├─ format/
+│  │  │  │  │  ├─ money.spec.ts
+│  │  │  │  │  └─ money.ts
 │  │  │  │  └─ index.ts
 │  │  │  ├─ package.json
-│  │  │  └─ tsconfig.json
+│  │  │  ├─ tsconfig.json
+│  │  │  ├─ tsconfig.spec.json
+│  │  │  └─ vitest.config.mts
 │  │  └─ ui/
 │  │     ├─ src/
 │  │     │  ├─ styles/
