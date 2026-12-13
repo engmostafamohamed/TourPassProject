@@ -136,16 +136,21 @@ const ADDON_KIND = {
 export const addonKind = (kind: string) => must(ADDON_KIND, kind, 'add-on kind');
 
 /**
- * The prototype multiplies by people and by nights at once (`personday`, `personnight`). The
- * schema charges per one thing, and the quantity on the booking line carries the rest, so both
- * fold onto the time unit.
+ * One prototype unit, one schema unit.
+ *
+ * This used to fold `personday` onto `per_day` and `personnight` onto `per_night`, on the
+ * reasoning that the quantity on the booking line would carry the people. It cannot: a quote is
+ * computed before any booking line exists, and the unit is the only thing that says whether to
+ * multiply by heads. The fold silently halved 31 of the 116 add-ons — every hotel, cruise cabin,
+ * desert camp and meal plan, plus the travel insurance (D43).
  */
 const ADDON_UNIT = {
   person: 'per_person',
   booking: 'per_group',
   day: 'per_day',
-  personday: 'per_day',
-  personnight: 'per_night',
+  night: 'per_night',
+  personday: 'per_person_per_day',
+  personnight: 'per_person_per_night',
 } as const;
 
 export const addonUnit = (unit: string) => must(ADDON_UNIT, unit, 'add-on unit');
