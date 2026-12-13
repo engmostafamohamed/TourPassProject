@@ -22,6 +22,7 @@ import type {
 
 import type {
   DeparturesControllerListParams,
+  QuoteControllerGetParams,
   ReviewsControllerListParams
 } from './models';
 
@@ -567,6 +568,147 @@ export function useReviewsControllerList<TData = Awaited<ReturnType<typeof revie
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getReviewsControllerListQueryOptions(slug,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type quoteControllerGetResponse200 = {
+  data: void
+  status: 200
+}
+
+export type quoteControllerGetResponseSuccess = (quoteControllerGetResponse200) & {
+  headers: Headers;
+};
+;
+
+export type quoteControllerGetResponse = (quoteControllerGetResponseSuccess)
+
+export const getQuoteControllerGetUrl = (slug: string,
+    params?: QuoteControllerGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/website/programmes/${slug}/quote?${stringifiedParams}` : `/website/programmes/${slug}/quote`
+}
+
+/**
+ * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
+ * @summary The price for chosen dates and travellers
+ */
+export const quoteControllerGet = async (slug: string,
+    params?: QuoteControllerGetParams, options?: Parameters<typeof apiFetch>[1]): Promise<quoteControllerGetResponse> => {
+
+  return apiFetch<quoteControllerGetResponse>(getQuoteControllerGetUrl(slug,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getQuoteControllerGetQueryKey = (slug: string,
+    params?: QuoteControllerGetParams,) => {
+    return [
+    `/website/programmes/${slug}/quote`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getQuoteControllerGetQueryOptions = <TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = unknown>(slug: string,
+    params?: QuoteControllerGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof quoteControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getQuoteControllerGetQueryKey(slug,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof quoteControllerGet>>> = ({ signal }) => quoteControllerGet(slug,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof quoteControllerGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type QuoteControllerGetQueryResult = NonNullable<Awaited<ReturnType<typeof quoteControllerGet>>>
+export type QuoteControllerGetQueryError = unknown
+
+
+/**
+ * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
+ * @summary The price for chosen dates and travellers
+ */
+export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = unknown>(
+ slug: string,
+    params: undefined |  QuoteControllerGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof quoteControllerGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof quoteControllerGet>>,
+          TError,
+          Awaited<ReturnType<typeof quoteControllerGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
+ * @summary The price for chosen dates and travellers
+ */
+export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = unknown>(
+ slug: string,
+    params?: QuoteControllerGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof quoteControllerGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof quoteControllerGet>>,
+          TError,
+          Awaited<ReturnType<typeof quoteControllerGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
+ * @summary The price for chosen dates and travellers
+ */
+export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = unknown>(
+ slug: string,
+    params?: QuoteControllerGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof quoteControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
+ * @summary The price for chosen dates and travellers
+ */
+export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = unknown>(
+ slug: string,
+    params?: QuoteControllerGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof quoteControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getQuoteControllerGetQueryOptions(slug,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

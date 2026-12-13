@@ -3,7 +3,7 @@
  *
  * What lands here and when (docs/structure/structure.txt):
  *   money/   integers in the smallest unit + currency + rounding   TP-88, TP-90
- *   time/    clock, fixed clock for tests, Cairo display, date-only  TP-91 (UTC everywhere, D12)
+ *   time/    the Cairo calendar day                                   TP-36  ← here (D12)
  *   errors/  DomainError and the stable error codes                 TP-91  ← here
  *   events/  the shape of every cross-module event                  TP-92
  *   crypto/  field encryption and HMAC                              TP-93, TP-95
@@ -20,6 +20,7 @@
 export const BACKEND_VERSION = '0.0.0'; // x-release-please-version
 
 export { MODULE_OF, PERMISSION_CATALOG, requirePermission } from './access/catalog.js';
+export { cairoDay, CAIRO_TIME_ZONE } from './time/cairo-time.js';
 export {
   allows,
   isSection,
