@@ -20,13 +20,41 @@ const departureDate = z
   .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00.000Z`)), 'That is not a real date.');
 
 export const quoteQuerySchema = z.object({
-  date: departureDate.optional(),
+  date: departureDate
+    .optional()
+    .describe('The departure day. Omitted, the standard price is quoted with no season applied.')
+    .meta({ example: '2027-03-06' }),
   // One adult by default: a page that asks "what does this cost" without saying for whom is
   // asking the price of a seat, which is what the prototype answers too.
-  adults: z.coerce.number().int().min(0).max(MAX_TRAVELLERS).optional(),
-  children: z.coerce.number().int().min(0).max(MAX_TRAVELLERS).optional(),
-  infants: z.coerce.number().int().min(0).max(MAX_TRAVELLERS).optional(),
-  singleRooms: z.coerce.number().int().min(0).max(MAX_TRAVELLERS).optional(),
+  adults: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_TRAVELLERS)
+    .optional()
+    .describe('Travellers aged 12 and over. One if omitted.')
+    .meta({ example: 2 }),
+  children: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_TRAVELLERS)
+    .optional()
+    .describe('Charged only where the programme has a child rule; otherwise 0 is returned (D43).'),
+  infants: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_TRAVELLERS)
+    .optional()
+    .describe('Carried free, and never counted towards seats.'),
+  singleRooms: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_TRAVELLERS)
+    .optional()
+    .describe('Rooms for travellers not sharing. Never charged beyond the number of adults.'),
 });
 
 export type QuoteQueryDto = z.infer<typeof quoteQuerySchema>;

@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 406 |
-| Files in the repository | 554 |
-| Files in the plan | 1,813 |
+| Files shown below | 442 |
+| Files in the repository | 590 |
+| Files in the plan | 1,820 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -195,10 +195,13 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ http/
 │  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ openapi.contract.spec.ts
 │  │     │  │  │  ├─ openapi.setup.spec.ts
 │  │     │  │  │  ├─ openapi.setup.ts
 │  │     │  │  │  ├─ problem-details.filter.ts
 │  │     │  │  │  ├─ request-id.middleware.ts
+│  │     │  │  │  ├─ zod-openapi.spec.ts
+│  │     │  │  │  ├─ zod-openapi.ts
 │  │     │  │  │  └─ zod-validation.pipe.ts
 │  │     │  │  ├─ logger/
 │  │     │  │  │  ├─ index.ts
@@ -213,21 +216,34 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ portals/
 │  │     │  │  ├─ website/
 │  │     │  │  │  ├─ destinations/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ city.response.dto.ts
+│  │     │  │  │  │  │  ├─ place-list.query.dto.ts
+│  │     │  │  │  │  │  └─ place.response.dto.ts
 │  │     │  │  │  │  ├─ cities.controller.ts
 │  │     │  │  │  │  └─ places.controller.ts
 │  │     │  │  │  ├─ home/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  └─ deal.response.dto.ts
 │  │     │  │  │  │  └─ deals.controller.ts
 │  │     │  │  │  ├─ programmes/
 │  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ departure-list.query.dto.ts
+│  │     │  │  │  │  │  ├─ departures.response.dto.ts
 │  │     │  │  │  │  │  ├─ programme-list.query.dto.ts
 │  │     │  │  │  │  │  ├─ programme-slug.param.dto.ts
+│  │     │  │  │  │  │  ├─ programme.response.dto.ts
 │  │     │  │  │  │  │  ├─ quote.query.dto.ts
-│  │     │  │  │  │  │  └─ review-list.query.dto.ts
+│  │     │  │  │  │  │  ├─ quote.response.dto.ts
+│  │     │  │  │  │  │  ├─ review-list.query.dto.ts
+│  │     │  │  │  │  │  └─ review.response.dto.ts
 │  │     │  │  │  │  ├─ departures.controller.ts
 │  │     │  │  │  │  ├─ programme.controller.ts
 │  │     │  │  │  │  ├─ programmes.controller.ts
 │  │     │  │  │  │  ├─ quote.controller.ts
 │  │     │  │  │  │  └─ reviews.controller.ts
+│  │     │  │  │  ├─ shared/
+│  │     │  │  │  │  └─ translated.schema.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ website.module.ts
 │  │     │  │  └─ .gitkeep
@@ -472,14 +488,37 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  └─ website/
 │  │  │  │  │     ├─ models/
+│  │  │  │  │     │  ├─ bookingTerms.ts
+│  │  │  │  │     │  ├─ city.ts
+│  │  │  │  │     │  ├─ cityRef.ts
+│  │  │  │  │     │  ├─ deal.ts
+│  │  │  │  │     │  ├─ departure.ts
+│  │  │  │  │     │  ├─ departures.ts
 │  │  │  │  │     │  ├─ departuresControllerListParams.ts
 │  │  │  │  │     │  ├─ index.ts
+│  │  │  │  │     │  ├─ place.ts
+│  │  │  │  │     │  ├─ placeCity.ts
 │  │  │  │  │     │  ├─ placesControllerListParams.ts
 │  │  │  │  │     │  ├─ problemDetails.ts
 │  │  │  │  │     │  ├─ problemDetailsCode.ts
 │  │  │  │  │     │  ├─ problemDetailsDetails.ts
+│  │  │  │  │     │  ├─ programme.ts
+│  │  │  │  │     │  ├─ programmeDay.ts
+│  │  │  │  │     │  ├─ programmeGalleryItem.ts
+│  │  │  │  │     │  ├─ programmeGuide.ts
+│  │  │  │  │     │  ├─ programmeList.ts
+│  │  │  │  │     │  ├─ programmeListItem.ts
+│  │  │  │  │     │  ├─ programmesControllerListParams.ts
+│  │  │  │  │     │  ├─ programmeSeo.ts
+│  │  │  │  │     │  ├─ quote.ts
 │  │  │  │  │     │  ├─ quoteControllerGetParams.ts
-│  │  │  │  │     │  └─ reviewsControllerListParams.ts
+│  │  │  │  │     │  ├─ quoteDeal.ts
+│  │  │  │  │     │  ├─ quoteDeparture.ts
+│  │  │  │  │     │  ├─ rating.ts
+│  │  │  │  │     │  ├─ review.ts
+│  │  │  │  │     │  ├─ reviews.ts
+│  │  │  │  │     │  ├─ reviewsControllerListParams.ts
+│  │  │  │  │     │  └─ translated.ts
 │  │  │  │  │     ├─ endpoints.ts
 │  │  │  │  │     └─ zod.ts
 │  │  │  │  ├─ errors.ts

@@ -6,8 +6,9 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 // "organises" it into `import type` leaves an application that cannot start while tsc and
 // ESLint stay green — `src/app.module.spec.ts` is the test that catches it.
 import { GetProgrammeQuery, type ProgrammeDetail } from '../../../modules/catalog/index.js';
-import { ZodValidationPipe } from '../../../platform/http/index.js';
+import { ApiProblemResponses, jsonSchema, ZodValidationPipe } from '../../../platform/http/index.js';
 import { programmeSlugSchema } from './dto/programme-slug.param.dto.js';
+import { programmeResponseSchema } from './dto/programme.response.dto.js';
 
 /**
  * One programme, by its slug.
@@ -29,7 +30,14 @@ export class ProgrammeController {
       'scheduled for later — the same answer on purpose, so the endpoint does not reveal which ' +
       'slugs are being prepared.',
   })
-  @ApiOkResponse({ description: 'The programme, with its itinerary, guide and booking terms.' })
+  @ApiOkResponse({
+    description: 'The programme, with its itinerary, guide and booking terms.',
+    schema: jsonSchema(programmeResponseSchema),
+  })
+  @ApiProblemResponses({
+    notFound:
+      'No such published programme. The same answer for a draft, an archived one and one scheduled for later.',
+  })
   async read(
     @Param('slug', new ZodValidationPipe(programmeSlugSchema)) slug: string,
   ): Promise<ProgrammeDetail> {

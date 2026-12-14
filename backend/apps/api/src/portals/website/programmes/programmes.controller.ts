@@ -6,8 +6,14 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 // "organises" it into `import type` leaves an application that cannot start while tsc and
 // ESLint stay green — `src/app.module.spec.ts` is the test that catches it.
 import { ListProgrammesQuery, type ProgrammeList } from '../../../modules/catalog/index.js';
-import { ZodValidationPipe } from '../../../platform/http/index.js';
+import {
+  ApiProblemResponses,
+  ApiQueriesFrom,
+  jsonSchema,
+  ZodValidationPipe,
+} from '../../../platform/http/index.js';
 import { programmeListQuerySchema, type ProgrammeListQueryDto } from './dto/programme-list.query.dto.js';
+import { programmeListResponseSchema } from './dto/programme.response.dto.js';
 
 /**
  * The public programme list.
@@ -34,7 +40,12 @@ export class ProgrammesController {
       'programmes are never returned. `priceFromMinor` is the stored base price in minor units, ' +
       'not a quote: a quote depends on dates, travellers and add-ons.',
   })
-  @ApiOkResponse({ description: 'The matching programmes, and how many matched in total.' })
+  @ApiQueriesFrom(programmeListQuerySchema)
+  @ApiOkResponse({
+    description: 'The matching programmes, and how many matched in total.',
+    schema: jsonSchema(programmeListResponseSchema),
+  })
+  @ApiProblemResponses()
   async list(
     @Query(new ZodValidationPipe(programmeListQuerySchema)) query: ProgrammeListQueryDto,
   ): Promise<ProgrammeList> {

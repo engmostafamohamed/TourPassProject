@@ -303,6 +303,13 @@ four pages 200 outside production, `/api/docs/website` and `/api/docs/admin` bot
   `openapi/website.json`, in `--oas` mode so no token is involved. Three read-only tools,
   checked by speaking to it. `INFRASTRUCTURE.md` §6.4 now names the three ways to read a
   contract.
+- **The contract now describes what it carries**, on the `TP-440` branch (`TP-439`'s third
+  commit). All eight website operations gained every query parameter, a response schema with an
+  example, and the failures they answer with — `422` and `500` everywhere, `404` where there is
+  something to look up — each one a `ProblemDetails`. Written from the **same zod schemas the
+  request is validated against** (`z.toJSONSchema`, no new library), so the two cannot drift.
+  The document went from 8 bare paths and 1 schema to 8 described paths and **17 named models**;
+  orval now generates 31 typed models where it generated none.
 
 **`release-please` is failing on `main`** (run 49171612032): it builds the release branch and the
 commit, then stops with `GitHub Actions is not permitted to create or approve pull requests`. The
@@ -384,6 +391,28 @@ each serving only its own portal's bundle.
   believing a frontend rename**, the same way `app.module.spec.ts` is what catches an erased
   `import type` on the backend.
 
+**`TP-439`'s second pass found that the contract was decorative, and addressed wrongly (2026-12-14)**
+- **Nothing read the zod schemas.** `ZodValidationPipe`'s own comment said "the same schemas
+  generate the OpenAPI contract, so the client cannot drift from what the server will accept".
+  Swagger reads decorators, not zod, so the contract described eight paths with **no response
+  shape at all** and `/programmes` with **none of its ten filters**. `ProblemDetails` sat in the
+  document with nothing referring to it. Everything type-checked; every test passed; nothing had
+  ever looked. `openapi.contract.spec.ts` now reads the committed files and refuses an operation
+  with no schema, no error responses or no description — 34 assertions over whatever is there.
+- **`servers` and the paths both carried the portal, so every address was wrong.** The contract
+  said `servers: /api/v1/website` *and* `/website/programmes`, so Swagger's "try it", an API
+  client and a generated SDK all asked for `/api/v1/website/website/programmes`. The generated
+  client was wrong the other way: it built `/website/programmes` with no prefix at all. Neither
+  had been noticed because nothing had ever called the API from its contract — the website's
+  pages fetch with a base URL of their own, and `configureApi` had no callers. The paths are now
+  relative to the server URL, and a test fails any path that repeats it.
+- **zod's JSON Schema is not OpenAPI 3.0.** `.nullable()` comes out as `type: [T, "null"]`, or as
+  `anyOf: [X, {type: "null"}]` where `X` is an object or a named model, and 3.0 accepts neither;
+  `.meta({ id })` puts models in `$defs`, which orval refuses outright. Both are translated in
+  one place, with the models hoisted into `components/schemas` so a reader and a generated client
+  get `City`, `Place` and `Translated` by name. Publishing 3.1 instead would need no translation
+  and is a decision, not a detail.
+
 **An editor is rewriting injected imports, and it breaks the app silently (three times now: twice on 2026-12-12, again on 2026-12-13)**
 `import { ListProgrammesQuery }` becomes `import type { … }`, which erases the metadata
 `emitDecoratorMetadata` writes. Nest then cannot resolve the constructor and refuses to start —
@@ -399,7 +428,7 @@ with `the argument Function at index [0]`: that message means the metadata holds
 `Function`, which is what an erased import leaves behind.
 
 **Not built**
-- `docs/structure/BUILT.md` has the count: **554 files in the repository of a planned 1,813**.
+- `docs/structure/BUILT.md` has the count: **590 files in the repository of a planned 1,820**.
 - Sprint 1 still open: `TP-85` staging · `TP-92` events and jobs · `TP-93` idempotency and rate limiting.
   **`TP-87`, `TP-90`, `TP-94` and `TP-439` are still In Progress in Jira although their work is on `main`** — they need moving to Done.
 - In `TP-4`, after `TP-37`: `TP-39` (UC-W07 language and currency) and `TP-97` (the catalogue and availability domain task).

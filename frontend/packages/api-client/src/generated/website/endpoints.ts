@@ -21,9 +21,19 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  City,
+  Deal,
+  Departures,
   DeparturesControllerListParams,
+  Place,
   PlacesControllerListParams,
+  ProblemDetails,
+  Programme,
+  ProgrammeList,
+  ProgrammesControllerListParams,
+  Quote,
   QuoteControllerGetParams,
+  Reviews,
   ReviewsControllerListParams
 } from './models';
 
@@ -48,32 +58,51 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 export type programmesControllerListResponse200 = {
-  data: void
+  data: ProgrammeList
   status: 200
+}
+
+export type programmesControllerListResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type programmesControllerListResponse500 = {
+  data: ProblemDetails
+  status: 500
 }
 
 export type programmesControllerListResponseSuccess = (programmesControllerListResponse200) & {
   headers: Headers;
 };
-;
+export type programmesControllerListResponseError = (programmesControllerListResponse422 | programmesControllerListResponse500) & {
+  headers: Headers;
+};
 
-export type programmesControllerListResponse = (programmesControllerListResponseSuccess)
+export type programmesControllerListResponse = (programmesControllerListResponseSuccess | programmesControllerListResponseError)
 
-export const getProgrammesControllerListUrl = () => {
+export const getProgrammesControllerListUrl = (params?: ProgrammesControllerListParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/website/programmes`
+  return stringifiedParams.length > 0 ? `/programmes?${stringifiedParams}` : `/programmes`
 }
 
 /**
  * Published programmes, and scheduled ones whose moment has come. Drafts and archived programmes are never returned. `priceFromMinor` is the stored base price in minor units, not a quote: a quote depends on dates, travellers and add-ons.
  * @summary List published programmes
  */
-export const programmesControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<programmesControllerListResponse> => {
+export const programmesControllerList = async (params?: ProgrammesControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<programmesControllerListResponse> => {
 
-  return apiFetch<programmesControllerListResponse>(getProgrammesControllerListUrl(),
+  return apiFetch<programmesControllerListResponse>(getProgrammesControllerListUrl(params),
   {
     ...options,
     method: 'GET'
@@ -86,23 +115,23 @@ export const programmesControllerList = async ( options?: Parameters<typeof apiF
 
 
 
-export const getProgrammesControllerListQueryKey = () => {
+export const getProgrammesControllerListQueryKey = (params?: ProgrammesControllerListParams,) => {
     return [
-    `/website/programmes`
+    `/programmes`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getProgrammesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getProgrammesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = ProblemDetails>(params?: ProgrammesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getProgrammesControllerListQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getProgrammesControllerListQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof programmesControllerList>>> = ({ signal }) => programmesControllerList({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof programmesControllerList>>> = ({ signal }) => programmesControllerList(params, { signal, ...requestOptions });
 
 
 
@@ -112,15 +141,15 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type ProgrammesControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof programmesControllerList>>>
-export type ProgrammesControllerListQueryError = unknown
+export type ProgrammesControllerListQueryError = ProblemDetails
 
 
 /**
  * Published programmes, and scheduled ones whose moment has come. Drafts and archived programmes are never returned. `priceFromMinor` is the stored base price in minor units, not a quote: a quote depends on dates, travellers and add-ons.
  * @summary List published programmes
  */
-export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>> & Pick<
+export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = ProblemDetails>(
+ params: undefined |  ProgrammesControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof programmesControllerList>>,
           TError,
@@ -133,8 +162,8 @@ export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof pr
  * Published programmes, and scheduled ones whose moment has come. Drafts and archived programmes are never returned. `priceFromMinor` is the stored base price in minor units, not a quote: a quote depends on dates, travellers and add-ons.
  * @summary List published programmes
  */
-export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>> & Pick<
+export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = ProblemDetails>(
+ params?: ProgrammesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof programmesControllerList>>,
           TError,
@@ -147,20 +176,20 @@ export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof pr
  * Published programmes, and scheduled ones whose moment has come. Drafts and archived programmes are never returned. `priceFromMinor` is the stored base price in minor units, not a quote: a quote depends on dates, travellers and add-ons.
  * @summary List published programmes
  */
-export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = ProblemDetails>(
+ params?: ProgrammesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Published programmes, and scheduled ones whose moment has come. Drafts and archived programmes are never returned. `priceFromMinor` is the stored base price in minor units, not a quote: a quote depends on dates, travellers and add-ons.
  * @summary List published programmes
  */
-export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = ProblemDetails>(
+ params?: ProgrammesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getProgrammesControllerListQueryOptions(options)
+  const queryOptions = getProgrammesControllerListQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -174,23 +203,40 @@ export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof pr
 
 
 export type programmeControllerReadResponse200 = {
-  data: void
+  data: Programme
   status: 200
+}
+
+export type programmeControllerReadResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type programmeControllerReadResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type programmeControllerReadResponse500 = {
+  data: ProblemDetails
+  status: 500
 }
 
 export type programmeControllerReadResponseSuccess = (programmeControllerReadResponse200) & {
   headers: Headers;
 };
-;
+export type programmeControllerReadResponseError = (programmeControllerReadResponse404 | programmeControllerReadResponse422 | programmeControllerReadResponse500) & {
+  headers: Headers;
+};
 
-export type programmeControllerReadResponse = (programmeControllerReadResponseSuccess)
+export type programmeControllerReadResponse = (programmeControllerReadResponseSuccess | programmeControllerReadResponseError)
 
 export const getProgrammeControllerReadUrl = (slug: string,) => {
 
 
 
 
-  return `/website/programmes/${slug}`
+  return `/programmes/${slug}`
 }
 
 /**
@@ -214,12 +260,12 @@ export const programmeControllerRead = async (slug: string, options?: Parameters
 
 export const getProgrammeControllerReadQueryKey = (slug: string,) => {
     return [
-    `/website/programmes/${slug}`
+    `/programmes/${slug}`
     ] as const;
     }
 
 
-export const getProgrammeControllerReadQueryOptions = <TData = Awaited<ReturnType<typeof programmeControllerRead>>, TError = unknown>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmeControllerRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getProgrammeControllerReadQueryOptions = <TData = Awaited<ReturnType<typeof programmeControllerRead>>, TError = ProblemDetails>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmeControllerRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -238,14 +284,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type ProgrammeControllerReadQueryResult = NonNullable<Awaited<ReturnType<typeof programmeControllerRead>>>
-export type ProgrammeControllerReadQueryError = unknown
+export type ProgrammeControllerReadQueryError = ProblemDetails
 
 
 /**
  * Returns 404 for an unknown slug and for one that exists but is a draft, archived or scheduled for later — the same answer on purpose, so the endpoint does not reveal which slugs are being prepared.
  * @summary One published programme
  */
-export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof programmeControllerRead>>, TError = unknown>(
+export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof programmeControllerRead>>, TError = ProblemDetails>(
  slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmeControllerRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof programmeControllerRead>>,
@@ -259,7 +305,7 @@ export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof pro
  * Returns 404 for an unknown slug and for one that exists but is a draft, archived or scheduled for later — the same answer on purpose, so the endpoint does not reveal which slugs are being prepared.
  * @summary One published programme
  */
-export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof programmeControllerRead>>, TError = unknown>(
+export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof programmeControllerRead>>, TError = ProblemDetails>(
  slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmeControllerRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof programmeControllerRead>>,
@@ -273,7 +319,7 @@ export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof pro
  * Returns 404 for an unknown slug and for one that exists but is a draft, archived or scheduled for later — the same answer on purpose, so the endpoint does not reveal which slugs are being prepared.
  * @summary One published programme
  */
-export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof programmeControllerRead>>, TError = unknown>(
+export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof programmeControllerRead>>, TError = ProblemDetails>(
  slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmeControllerRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -281,7 +327,7 @@ export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof pro
  * Returns 404 for an unknown slug and for one that exists but is a draft, archived or scheduled for later — the same answer on purpose, so the endpoint does not reveal which slugs are being prepared.
  * @summary One published programme
  */
-export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof programmeControllerRead>>, TError = unknown>(
+export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof programmeControllerRead>>, TError = ProblemDetails>(
  slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmeControllerRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -300,19 +346,36 @@ export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof pro
 
 
 export type departuresControllerListResponse200 = {
-  data: void
+  data: Departures
   status: 200
+}
+
+export type departuresControllerListResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type departuresControllerListResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type departuresControllerListResponse500 = {
+  data: ProblemDetails
+  status: 500
 }
 
 export type departuresControllerListResponseSuccess = (departuresControllerListResponse200) & {
   headers: Headers;
 };
-;
+export type departuresControllerListResponseError = (departuresControllerListResponse404 | departuresControllerListResponse422 | departuresControllerListResponse500) & {
+  headers: Headers;
+};
 
-export type departuresControllerListResponse = (departuresControllerListResponseSuccess)
+export type departuresControllerListResponse = (departuresControllerListResponseSuccess | departuresControllerListResponseError)
 
 export const getDeparturesControllerListUrl = (slug: string,
-    params: DeparturesControllerListParams,) => {
+    params?: DeparturesControllerListParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -324,7 +387,7 @@ export const getDeparturesControllerListUrl = (slug: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/website/programmes/${slug}/departures?${stringifiedParams}` : `/website/programmes/${slug}/departures`
+  return stringifiedParams.length > 0 ? `/programmes/${slug}/departures?${stringifiedParams}` : `/programmes/${slug}/departures`
 }
 
 /**
@@ -332,7 +395,7 @@ export const getDeparturesControllerListUrl = (slug: string,
  * @summary The next bookable departures
  */
 export const departuresControllerList = async (slug: string,
-    params: DeparturesControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<departuresControllerListResponse> => {
+    params?: DeparturesControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<departuresControllerListResponse> => {
 
   return apiFetch<departuresControllerListResponse>(getDeparturesControllerListUrl(slug,params),
   {
@@ -350,13 +413,13 @@ export const departuresControllerList = async (slug: string,
 export const getDeparturesControllerListQueryKey = (slug: string,
     params?: DeparturesControllerListParams,) => {
     return [
-    `/website/programmes/${slug}/departures`, ...(params ? [params] : [])
+    `/programmes/${slug}/departures`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getDeparturesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = unknown>(slug: string,
-    params: DeparturesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getDeparturesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(slug: string,
+    params?: DeparturesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -375,16 +438,16 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type DeparturesControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof departuresControllerList>>>
-export type DeparturesControllerListQueryError = unknown
+export type DeparturesControllerListQueryError = ProblemDetails
 
 
 /**
  * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
  * @summary The next bookable departures
  */
-export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = unknown>(
+export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(
  slug: string,
-    params: DeparturesControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>> & Pick<
+    params: undefined |  DeparturesControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof departuresControllerList>>,
           TError,
@@ -397,9 +460,9 @@ export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof de
  * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
  * @summary The next bookable departures
  */
-export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = unknown>(
+export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(
  slug: string,
-    params: DeparturesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>> & Pick<
+    params?: DeparturesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof departuresControllerList>>,
           TError,
@@ -412,18 +475,18 @@ export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof de
  * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
  * @summary The next bookable departures
  */
-export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = unknown>(
+export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(
  slug: string,
-    params: DeparturesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+    params?: DeparturesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
  * @summary The next bookable departures
  */
-export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = unknown>(
+export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(
  slug: string,
-    params: DeparturesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+    params?: DeparturesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -441,16 +504,33 @@ export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof de
 
 
 export type reviewsControllerListResponse200 = {
-  data: void
+  data: Reviews
   status: 200
+}
+
+export type reviewsControllerListResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type reviewsControllerListResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type reviewsControllerListResponse500 = {
+  data: ProblemDetails
+  status: 500
 }
 
 export type reviewsControllerListResponseSuccess = (reviewsControllerListResponse200) & {
   headers: Headers;
 };
-;
+export type reviewsControllerListResponseError = (reviewsControllerListResponse404 | reviewsControllerListResponse422 | reviewsControllerListResponse500) & {
+  headers: Headers;
+};
 
-export type reviewsControllerListResponse = (reviewsControllerListResponseSuccess)
+export type reviewsControllerListResponse = (reviewsControllerListResponseSuccess | reviewsControllerListResponseError)
 
 export const getReviewsControllerListUrl = (slug: string,
     params?: ReviewsControllerListParams,) => {
@@ -465,7 +545,7 @@ export const getReviewsControllerListUrl = (slug: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/website/programmes/${slug}/reviews?${stringifiedParams}` : `/website/programmes/${slug}/reviews`
+  return stringifiedParams.length > 0 ? `/programmes/${slug}/reviews?${stringifiedParams}` : `/programmes/${slug}/reviews`
 }
 
 /**
@@ -491,12 +571,12 @@ export const reviewsControllerList = async (slug: string,
 export const getReviewsControllerListQueryKey = (slug: string,
     params?: ReviewsControllerListParams,) => {
     return [
-    `/website/programmes/${slug}/reviews`, ...(params ? [params] : [])
+    `/programmes/${slug}/reviews`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getReviewsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = unknown>(slug: string,
+export const getReviewsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = ProblemDetails>(slug: string,
     params?: ReviewsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
@@ -516,14 +596,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type ReviewsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof reviewsControllerList>>>
-export type ReviewsControllerListQueryError = unknown
+export type ReviewsControllerListQueryError = ProblemDetails
 
 
 /**
  * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
  * @summary Reviews and the rating they make
  */
-export function useReviewsControllerList<TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = unknown>(
+export function useReviewsControllerList<TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = ProblemDetails>(
  slug: string,
     params: undefined |  ReviewsControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -538,7 +618,7 @@ export function useReviewsControllerList<TData = Awaited<ReturnType<typeof revie
  * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
  * @summary Reviews and the rating they make
  */
-export function useReviewsControllerList<TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = unknown>(
+export function useReviewsControllerList<TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = ProblemDetails>(
  slug: string,
     params?: ReviewsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -553,7 +633,7 @@ export function useReviewsControllerList<TData = Awaited<ReturnType<typeof revie
  * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
  * @summary Reviews and the rating they make
  */
-export function useReviewsControllerList<TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = unknown>(
+export function useReviewsControllerList<TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = ProblemDetails>(
  slug: string,
     params?: ReviewsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -562,7 +642,7 @@ export function useReviewsControllerList<TData = Awaited<ReturnType<typeof revie
  * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
  * @summary Reviews and the rating they make
  */
-export function useReviewsControllerList<TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = unknown>(
+export function useReviewsControllerList<TData = Awaited<ReturnType<typeof reviewsControllerList>>, TError = ProblemDetails>(
  slug: string,
     params?: ReviewsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -582,16 +662,33 @@ export function useReviewsControllerList<TData = Awaited<ReturnType<typeof revie
 
 
 export type quoteControllerGetResponse200 = {
-  data: void
+  data: Quote
   status: 200
+}
+
+export type quoteControllerGetResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type quoteControllerGetResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type quoteControllerGetResponse500 = {
+  data: ProblemDetails
+  status: 500
 }
 
 export type quoteControllerGetResponseSuccess = (quoteControllerGetResponse200) & {
   headers: Headers;
 };
-;
+export type quoteControllerGetResponseError = (quoteControllerGetResponse404 | quoteControllerGetResponse422 | quoteControllerGetResponse500) & {
+  headers: Headers;
+};
 
-export type quoteControllerGetResponse = (quoteControllerGetResponseSuccess)
+export type quoteControllerGetResponse = (quoteControllerGetResponseSuccess | quoteControllerGetResponseError)
 
 export const getQuoteControllerGetUrl = (slug: string,
     params?: QuoteControllerGetParams,) => {
@@ -606,7 +703,7 @@ export const getQuoteControllerGetUrl = (slug: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/website/programmes/${slug}/quote?${stringifiedParams}` : `/website/programmes/${slug}/quote`
+  return stringifiedParams.length > 0 ? `/programmes/${slug}/quote?${stringifiedParams}` : `/programmes/${slug}/quote`
 }
 
 /**
@@ -632,12 +729,12 @@ export const quoteControllerGet = async (slug: string,
 export const getQuoteControllerGetQueryKey = (slug: string,
     params?: QuoteControllerGetParams,) => {
     return [
-    `/website/programmes/${slug}/quote`, ...(params ? [params] : [])
+    `/programmes/${slug}/quote`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getQuoteControllerGetQueryOptions = <TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = unknown>(slug: string,
+export const getQuoteControllerGetQueryOptions = <TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = ProblemDetails>(slug: string,
     params?: QuoteControllerGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof quoteControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
@@ -657,14 +754,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type QuoteControllerGetQueryResult = NonNullable<Awaited<ReturnType<typeof quoteControllerGet>>>
-export type QuoteControllerGetQueryError = unknown
+export type QuoteControllerGetQueryError = ProblemDetails
 
 
 /**
  * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
  * @summary The price for chosen dates and travellers
  */
-export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = unknown>(
+export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = ProblemDetails>(
  slug: string,
     params: undefined |  QuoteControllerGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof quoteControllerGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -679,7 +776,7 @@ export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteCon
  * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
  * @summary The price for chosen dates and travellers
  */
-export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = unknown>(
+export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = ProblemDetails>(
  slug: string,
     params?: QuoteControllerGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof quoteControllerGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -694,7 +791,7 @@ export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteCon
  * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
  * @summary The price for chosen dates and travellers
  */
-export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = unknown>(
+export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = ProblemDetails>(
  slug: string,
     params?: QuoteControllerGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof quoteControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -703,7 +800,7 @@ export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteCon
  * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
  * @summary The price for chosen dates and travellers
  */
-export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = unknown>(
+export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = ProblemDetails>(
  slug: string,
     params?: QuoteControllerGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof quoteControllerGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -723,27 +820,39 @@ export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteCon
 
 
 export type citiesControllerListResponse200 = {
-  data: void
+  data: City[]
   status: 200
+}
+
+export type citiesControllerListResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type citiesControllerListResponse500 = {
+  data: ProblemDetails
+  status: 500
 }
 
 export type citiesControllerListResponseSuccess = (citiesControllerListResponse200) & {
   headers: Headers;
 };
-;
+export type citiesControllerListResponseError = (citiesControllerListResponse422 | citiesControllerListResponse500) & {
+  headers: Headers;
+};
 
-export type citiesControllerListResponse = (citiesControllerListResponseSuccess)
+export type citiesControllerListResponse = (citiesControllerListResponseSuccess | citiesControllerListResponseError)
 
 export const getCitiesControllerListUrl = () => {
 
 
 
 
-  return `/website/cities`
+  return `/cities`
 }
 
 /**
- * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it.
+ * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it, and the destinations page shows them all while the home page leaves the empty ones out.
  * @summary Every city, with how many programmes visit it
  */
 export const citiesControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<citiesControllerListResponse> => {
@@ -763,12 +872,12 @@ export const citiesControllerList = async ( options?: Parameters<typeof apiFetch
 
 export const getCitiesControllerListQueryKey = () => {
     return [
-    `/website/cities`
+    `/cities`
     ] as const;
     }
 
 
-export const getCitiesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof citiesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getCitiesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof citiesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -787,14 +896,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type CitiesControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof citiesControllerList>>>
-export type CitiesControllerListQueryError = unknown
+export type CitiesControllerListQueryError = ProblemDetails
 
 
 /**
- * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it.
+ * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it, and the destinations page shows them all while the home page leaves the empty ones out.
  * @summary Every city, with how many programmes visit it
  */
-export function useCitiesControllerList<TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = unknown>(
+export function useCitiesControllerList<TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = ProblemDetails>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof citiesControllerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof citiesControllerList>>,
@@ -805,10 +914,10 @@ export function useCitiesControllerList<TData = Awaited<ReturnType<typeof cities
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it.
+ * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it, and the destinations page shows them all while the home page leaves the empty ones out.
  * @summary Every city, with how many programmes visit it
  */
-export function useCitiesControllerList<TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = unknown>(
+export function useCitiesControllerList<TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof citiesControllerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof citiesControllerList>>,
@@ -819,18 +928,18 @@ export function useCitiesControllerList<TData = Awaited<ReturnType<typeof cities
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it.
+ * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it, and the destinations page shows them all while the home page leaves the empty ones out.
  * @summary Every city, with how many programmes visit it
  */
-export function useCitiesControllerList<TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = unknown>(
+export function useCitiesControllerList<TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof citiesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it.
+ * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it, and the destinations page shows them all while the home page leaves the empty ones out.
  * @summary Every city, with how many programmes visit it
  */
-export function useCitiesControllerList<TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = unknown>(
+export function useCitiesControllerList<TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof citiesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -849,16 +958,28 @@ export function useCitiesControllerList<TData = Awaited<ReturnType<typeof cities
 
 
 export type placesControllerListResponse200 = {
-  data: void
+  data: Place[]
   status: 200
+}
+
+export type placesControllerListResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type placesControllerListResponse500 = {
+  data: ProblemDetails
+  status: 500
 }
 
 export type placesControllerListResponseSuccess = (placesControllerListResponse200) & {
   headers: Headers;
 };
-;
+export type placesControllerListResponseError = (placesControllerListResponse422 | placesControllerListResponse500) & {
+  headers: Headers;
+};
 
-export type placesControllerListResponse = (placesControllerListResponseSuccess)
+export type placesControllerListResponse = (placesControllerListResponseSuccess | placesControllerListResponseError)
 
 export const getPlacesControllerListUrl = (params?: PlacesControllerListParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -872,11 +993,11 @@ export const getPlacesControllerListUrl = (params?: PlacesControllerListParams,)
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/website/places?${stringifiedParams}` : `/website/places`
+  return stringifiedParams.length > 0 ? `/places?${stringifiedParams}` : `/places`
 }
 
 /**
- * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand.
+ * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand. A place has no price and no departure: it is what a programme goes to see, not a thing to book.
  * @summary The places a visitor can read about
  */
 export const placesControllerList = async (params?: PlacesControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<placesControllerListResponse> => {
@@ -896,12 +1017,12 @@ export const placesControllerList = async (params?: PlacesControllerListParams, 
 
 export const getPlacesControllerListQueryKey = (params?: PlacesControllerListParams,) => {
     return [
-    `/website/places`, ...(params ? [params] : [])
+    `/places`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getPlacesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof placesControllerList>>, TError = unknown>(params?: PlacesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof placesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getPlacesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof placesControllerList>>, TError = ProblemDetails>(params?: PlacesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof placesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -920,14 +1041,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type PlacesControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof placesControllerList>>>
-export type PlacesControllerListQueryError = unknown
+export type PlacesControllerListQueryError = ProblemDetails
 
 
 /**
- * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand.
+ * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand. A place has no price and no departure: it is what a programme goes to see, not a thing to book.
  * @summary The places a visitor can read about
  */
-export function usePlacesControllerList<TData = Awaited<ReturnType<typeof placesControllerList>>, TError = unknown>(
+export function usePlacesControllerList<TData = Awaited<ReturnType<typeof placesControllerList>>, TError = ProblemDetails>(
  params: undefined |  PlacesControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof placesControllerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof placesControllerList>>,
@@ -938,10 +1059,10 @@ export function usePlacesControllerList<TData = Awaited<ReturnType<typeof places
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand.
+ * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand. A place has no price and no departure: it is what a programme goes to see, not a thing to book.
  * @summary The places a visitor can read about
  */
-export function usePlacesControllerList<TData = Awaited<ReturnType<typeof placesControllerList>>, TError = unknown>(
+export function usePlacesControllerList<TData = Awaited<ReturnType<typeof placesControllerList>>, TError = ProblemDetails>(
  params?: PlacesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof placesControllerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof placesControllerList>>,
@@ -952,18 +1073,18 @@ export function usePlacesControllerList<TData = Awaited<ReturnType<typeof places
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand.
+ * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand. A place has no price and no departure: it is what a programme goes to see, not a thing to book.
  * @summary The places a visitor can read about
  */
-export function usePlacesControllerList<TData = Awaited<ReturnType<typeof placesControllerList>>, TError = unknown>(
+export function usePlacesControllerList<TData = Awaited<ReturnType<typeof placesControllerList>>, TError = ProblemDetails>(
  params?: PlacesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof placesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand.
+ * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand. A place has no price and no departure: it is what a programme goes to see, not a thing to book.
  * @summary The places a visitor can read about
  */
-export function usePlacesControllerList<TData = Awaited<ReturnType<typeof placesControllerList>>, TError = unknown>(
+export function usePlacesControllerList<TData = Awaited<ReturnType<typeof placesControllerList>>, TError = ProblemDetails>(
  params?: PlacesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof placesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -982,23 +1103,35 @@ export function usePlacesControllerList<TData = Awaited<ReturnType<typeof places
 
 
 export type dealsControllerListResponse200 = {
-  data: void
+  data: Deal[]
   status: 200
+}
+
+export type dealsControllerListResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type dealsControllerListResponse500 = {
+  data: ProblemDetails
+  status: 500
 }
 
 export type dealsControllerListResponseSuccess = (dealsControllerListResponse200) & {
   headers: Headers;
 };
-;
+export type dealsControllerListResponseError = (dealsControllerListResponse422 | dealsControllerListResponse500) & {
+  headers: Headers;
+};
 
-export type dealsControllerListResponse = (dealsControllerListResponseSuccess)
+export type dealsControllerListResponse = (dealsControllerListResponseSuccess | dealsControllerListResponseError)
 
 export const getDealsControllerListUrl = () => {
 
 
 
 
-  return `/website/deals`
+  return `/deals`
 }
 
 /**
@@ -1022,12 +1155,12 @@ export const dealsControllerList = async ( options?: Parameters<typeof apiFetch>
 
 export const getDealsControllerListQueryKey = () => {
     return [
-    `/website/deals`
+    `/deals`
     ] as const;
     }
 
 
-export const getDealsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getDealsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -1046,14 +1179,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type DealsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof dealsControllerList>>>
-export type DealsControllerListQueryError = unknown
+export type DealsControllerListQueryError = ProblemDetails
 
 
 /**
  * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
  * @summary The deals a visitor can take today
  */
-export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = unknown>(
+export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = ProblemDetails>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof dealsControllerList>>,
@@ -1067,7 +1200,7 @@ export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsCo
  * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
  * @summary The deals a visitor can take today
  */
-export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = unknown>(
+export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof dealsControllerList>>,
@@ -1081,7 +1214,7 @@ export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsCo
  * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
  * @summary The deals a visitor can take today
  */
-export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = unknown>(
+export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -1089,7 +1222,7 @@ export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsCo
  * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
  * @summary The deals a visitor can take today
  */
-export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = unknown>(
+export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

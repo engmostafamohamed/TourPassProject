@@ -1,0 +1,107 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { CONTRACT_PORTALS } from '@tourpass/shared';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * What every published operation must say, checked against the committed contracts.
+ *
+ * `contract-check` in CI proves the files match the code. This proves the files are worth
+ * matching: before it, all eight website paths carried a bare 200 with no shape at all, every
+ * one of `/programmes`' ten query parameters was missing, and `ProblemDetails` sat in the
+ * document with nothing referring to it. Everything still type-checked and every test passed,
+ * because nothing had ever looked.
+ *
+ * It reads the files rather than building a document, so it fails in the same place a reader
+ * would notice: an endpoint added without its shapes leaves a contract that cannot be imported
+ * into an API client, and that is what this refuses.
+ */
+
+interface Operation {
+  summary?: string;
+  description?: string;
+  parameters?: { name: string; required?: boolean; schema?: unknown }[];
+  responses?: Record<string, { description?: string; content?: Record<string, { schema?: unknown }> }>;
+}
+
+const DOCUMENTS = CONTRACT_PORTALS.map((portal) => ({
+  portal,
+  document: JSON.parse(readFileSync(join(process.cwd(), 'openapi', `${portal}.json`), 'utf8')) as {
+    paths: Record<string, Record<string, Operation>>;
+  },
+}));
+
+/** Every operation in every contract, as `GET /website/programmes` and its body. */
+function operations(): { where: string; operation: Operation }[] {
+  return DOCUMENTS.flatMap(({ document }) =>
+    Object.entries(document.paths).flatMap(([path, methods]) =>
+      Object.entries(methods).map(([method, operation]) => ({
+        where: `${method.toUpperCase()} ${path}`,
+        operation,
+      })),
+    ),
+  );
+}
+
+describe('the published contracts', () => {
+  it('has at least the website, so an empty read cannot pass as a clean one', () => {
+    const website = DOCUMENTS.find((d) => d.portal === 'website');
+    expect(Object.keys(website?.document.paths ?? {}).length).toBeGreaterThan(0);
+  });
+
+  it("addresses every path from the portal's server URL, and not past it again", () => {
+    for (const { portal, document } of DOCUMENTS) {
+      const server = (document as unknown as { servers?: { url: string }[] }).servers?.[0]?.url;
+      expect(server, `${portal} names no server`).toBe(`/api/v1/${portal}`);
+
+      for (const path of Object.keys(document.paths)) {
+        // The fault this exists for: a path of `/website/programmes` under a server of
+        // `/api/v1/website` makes every client ask for `/api/v1/website/website/programmes`.
+        expect(path.startsWith(`/${portal}/`), `${path} repeats the portal the server already names`).toBe(
+          false,
+        );
+        expect(path.startsWith('/api/'), `${path} repeats the prefix the server already names`).toBe(false);
+      }
+    }
+  });
+
+  it.each(operations())('$where says what it returns', ({ operation }) => {
+    const ok = operation.responses?.['200'];
+    expect(ok?.description, 'a success needs a sentence').toBeTruthy();
+    expect(
+      ok?.content?.['application/json']?.schema,
+      'a success needs a schema — without one a client gets a URL and a guess',
+    ).toBeDefined();
+  });
+
+  it.each(operations())('$where says how it fails', ({ operation }) => {
+    // Any endpoint that reads a parameter can be sent a bad one, and all of them can fail.
+    for (const status of ['422', '500']) {
+      const response = operation.responses?.[status];
+      expect(response?.description, `${status} is missing`).toBeTruthy();
+      expect(response?.content?.['application/json']?.schema).toEqual({
+        $ref: '#/components/schemas/ProblemDetails',
+      });
+    }
+  });
+
+  it.each(operations())('$where is written for someone to read', ({ operation }) => {
+    expect(operation.summary).toBeTruthy();
+    expect(operation.description).toBeTruthy();
+  });
+
+  it.each(operations())('$where types every parameter it takes', ({ operation }) => {
+    for (const parameter of operation.parameters ?? []) {
+      expect(parameter.schema, `${parameter.name} has no type`).toBeDefined();
+    }
+  });
+
+  it('keeps the error body in every contract, including the portals with no paths yet', () => {
+    for (const { portal, document } of DOCUMENTS) {
+      const schemas = (document as unknown as { components?: { schemas?: Record<string, unknown> } })
+        .components?.schemas;
+      expect(schemas?.['ProblemDetails'], `${portal} has no ProblemDetails`).toBeDefined();
+    }
+  });
+});

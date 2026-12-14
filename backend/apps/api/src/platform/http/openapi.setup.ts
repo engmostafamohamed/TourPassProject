@@ -75,13 +75,67 @@ export function buildDocument(app: INestApplication): OpenApiDocument {
     .build();
 
   const document = SwaggerModule.createDocument(app, config) as unknown as OpenApiDocument;
+  const hoisted = hoistDefinitions(document);
 
   document.components = {
     ...document.components,
-    schemas: { ...document.components?.schemas, ProblemDetails: problemDetailsSchema() },
+    schemas: { ...document.components?.schemas, ...hoisted, ProblemDetails: problemDetailsSchema() },
   };
 
   return document;
+}
+
+/**
+ * Moves the models zod names into `components/schemas`, and points the document at them there.
+ *
+ * A zod schema given `.meta({ id })` is emitted as `$defs` beside the schema that uses it, with
+ * `$ref: '#/$defs/City'`. That is correct JSON Schema and invalid OpenAPI, which has one place
+ * for models and calls it `components/schemas` — orval refuses the document outright with
+ * "Property $defs is not expected to be here".
+ *
+ * Hoisting rather than inlining is the point: a reader of the page, and a generated client, both
+ * get `City`, `Place` and `Translated` by name instead of the same anonymous object written out
+ * nine times.
+ *
+ * A name used twice for two different shapes would be a model silently replaced by another, so
+ * it throws. Better a failed build than a contract that describes the wrong body.
+ */
+function hoistDefinitions(document: OpenApiDocument): Record<string, unknown> {
+  const models: Record<string, unknown> = {};
+
+  const walk = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(walk);
+    if (node === null || typeof node !== 'object') return node;
+
+    const source = node as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+
+    for (const [key, value] of Object.entries(source)) {
+      if (key === '$defs') {
+        for (const [name, model] of Object.entries(value as Record<string, unknown>)) {
+          const lifted = walk(model);
+          const existing = models[name];
+          if (existing !== undefined && JSON.stringify(existing) !== JSON.stringify(lifted)) {
+            throw new Error(`Two different schemas are both called ${name}. Give one of them another id.`);
+          }
+          models[name] = lifted;
+        }
+        continue;
+      }
+
+      if (key === '$ref' && typeof value === 'string' && value.startsWith('#/$defs/')) {
+        out[key] = value.replace('#/$defs/', '#/components/schemas/');
+        continue;
+      }
+
+      out[key] = walk(value);
+    }
+
+    return out;
+  };
+
+  document.paths = walk(document.paths) as OpenApiDocument['paths'];
+  return models;
 }
 
 /**
@@ -118,6 +172,28 @@ export function serveDocs(app: INestApplication, whole: OpenApiDocument): void {
 }
 
 /**
+ * The route under the portal, with the part the server URL already carries taken off.
+ *
+ * `servers` says `/api/v1/website` and the path said `/website/programmes`, so everything that
+ * reads a contract the way a contract is meant to be read — Swagger UI's "try it", an API
+ * client, a generated SDK — built `/api/v1/website/website/programmes` and got a 404. Nothing
+ * had noticed because nothing had called the API from its contract: the website's pages fetch
+ * with a base URL of their own, and the generated client had never been wired to anything.
+ *
+ * Stripping here rather than changing `servers` keeps one address in one place: the portal's
+ * prefix belongs to the server, and the path is what follows it.
+ */
+function withoutPortalPrefix(path: string, portal: ContractPortal): string {
+  const marker = `/${portal}`;
+  const at = path.indexOf(marker);
+  if (at === -1) return path;
+
+  const rest = path.slice(at + marker.length);
+  // `/website` itself, with nothing after it, is the portal's own root.
+  return rest === '' ? '/' : rest;
+}
+
+/**
  * The document for one portal: its paths, and only the schemas those paths can reach.
  *
  * Pruning matters. Without it every portal's file would carry every other portal's models, and
@@ -126,7 +202,9 @@ export function serveDocs(app: INestApplication, whole: OpenApiDocument): void {
  */
 export function documentForPortal(whole: OpenApiDocument, portal: ContractPortal): OpenApiDocument {
   const paths = Object.fromEntries(
-    Object.entries(whole.paths).filter(([path]) => portalOfPath(path) === portal),
+    Object.entries(whole.paths)
+      .filter(([path]) => portalOfPath(path) === portal)
+      .map(([path, operations]) => [withoutPortalPrefix(path, portal), operations]),
   );
 
   const schemas = whole.components?.schemas ?? {};

@@ -8,11 +8,22 @@
 
 export type QuoteControllerGetParams = {
   /**
-   * Rooms for travellers not sharing. Never charged beyond the number of adults.
+   * The departure day. Omitted, the standard price is quoted with no season applied.
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
+  date?: string;
+  /**
+   * Travellers aged 12 and over. One if omitted.
    * @minimum 0
    * @maximum 24
    */
-  singleRooms?: number;
+  adults?: number;
+  /**
+   * Charged only where the programme has a child rule; otherwise 0 is returned (D43).
+   * @minimum 0
+   * @maximum 24
+   */
+  children?: number;
   /**
    * Carried free, and never counted towards seats.
    * @minimum 0
@@ -20,17 +31,9 @@ export type QuoteControllerGetParams = {
    */
   infants?: number;
   /**
-   * Charged only where the programme has a child rule; otherwise 0 is returned.
+   * Rooms for travellers not sharing. Never charged beyond the number of adults.
    * @minimum 0
    * @maximum 24
    */
-  children?: number;
-  /**
-   * Travellers aged 12 and over.
-   * @minimum 0
-   * @maximum 24
-   */
-  adults?: number;
-  /** The departure day. Omitted, the standard price is quoted. */
-  date?: string;
+  singleRooms?: number;
 };

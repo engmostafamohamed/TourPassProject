@@ -7,6 +7,11 @@
  */
 
 export type PlacesControllerListParams = {
-  /** A city slug. Omit for all of them. */
+  /**
+   * A city slug. Omit for every city. An unknown slug is refused rather than ignored.
+   * @minLength 1
+   * @maxLength 80
+   * @pattern ^[a-z0-9-]+$
+   */
   city?: string;
 };

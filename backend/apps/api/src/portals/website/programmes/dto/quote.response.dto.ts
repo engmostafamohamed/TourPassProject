@@ -1,0 +1,84 @@
+import { z } from 'zod';
+
+import type { ProgrammeQuote } from '../../../../modules/pricing/index.js';
+
+/**
+ * What `GET /programmes/:slug/quote` answers with: the price, and how it was reached.
+ *
+ * Every number is the server's (`D7`). The browser sends who is travelling and when, never a
+ * total, a discount or a price — and each rule's effect is returned separately so a page can
+ * show the visitor what came off and why, rather than one figure to be taken on trust.
+ *
+ * Nothing here is stored. A quote on a page is not a promise; the booking prices again from the
+ * same rules, and `TP-369` adds the stored quote a booking is made against.
+ */
+export const quoteResponseSchema = z
+  .object({
+    date: z.iso
+      .date()
+      .nullable()
+      .describe("The departure quoted, or null for the programme's standard price."),
+    currency: z.string().meta({ example: 'USD' }),
+    rate: z
+      .number()
+      .describe('What the amounts were priced at. 1 while USD is the only currency enabled (D26).'),
+
+    adults: z.int().meta({ example: 2 }),
+    children: z
+      .int()
+      .describe('Children **charged**. 0 on a programme with no child rule, whatever was asked for (D43).'),
+    infants: z.int(),
+    singleRooms: z.int(),
+    pax: z.int().describe('Everyone counted towards seats and group tiers.'),
+
+    listPriceMinor: z.int().describe("The programme's base price, before any rule.").meta({ example: 42000 }),
+    adultFullMinor: z.int().describe('One adult, before the group tier and the deal.'),
+    adultMinor: z.int().describe('One adult, after them.'),
+    childFullMinor: z.int(),
+    childMinor: z.int(),
+
+    seasonPct: z.number().describe('Per cent the season added or took off.'),
+    tierPct: z.number().describe('Per cent the group size took off.'),
+    dealOffPct: z.number().describe('Per cent the running deal took off.'),
+    perVehicle: z
+      .boolean()
+      .describe('The trip is sold by the vehicle, so `adultMinor` is a share of one and not a price.'),
+    vehicles: z.int(),
+
+    tripMinor: z.int().describe('Everyone, before the single supplement.'),
+    singleSupplementMinor: z.int(),
+    beforeDiscountMinor: z.int().describe('The total before the deal came off.'),
+    totalMinor: z.int().describe('What the booking will charge.').meta({ example: 76000 }),
+
+    depositPct: z.int().meta({ example: 20 }),
+    depositMinor: z.int().describe('What confirms the seats.').meta({ example: 15200 }),
+    balanceMinor: z.int(),
+    balanceDueOn: z.iso
+      .date()
+      .nullable()
+      .describe(
+        'The day the rest is due, as a Cairo day, or null until a departure is chosen. Computed ' +
+          'from `cairoDay()` and not from a UTC timestamp, which dated it a day early for part ' +
+          'of every evening (D12).',
+      ),
+    balanceDueNow: z
+      .boolean()
+      .describe('The departure is nearer than the balance window, so the rest is due straight away.'),
+
+    deal: z
+      .object({
+        offPct: z.number(),
+        endsAt: z.iso.datetime().nullable().describe('Null on a deal with no end date.'),
+        seatsLeft: z.int().nullable(),
+      })
+      .nullable()
+      .describe('Null when no deal is running.'),
+    departure: z
+      .object({ seatsLeft: z.int(), guaranteed: z.boolean() })
+      .nullable()
+      .describe('Null when no date was asked about.'),
+  })
+  .meta({ id: 'Quote' });
+
+export type QuoteResponseDto = z.infer<typeof quoteResponseSchema>;
+export const QUOTE_RESPONSE_MATCHES_THE_QUERY: (q: ProgrammeQuote) => QuoteResponseDto = (q) => q;
