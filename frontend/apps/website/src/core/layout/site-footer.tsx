@@ -23,6 +23,9 @@ export function SiteFooter() {
           <Link href="/programs" className={styles.link}>
             {nav.programmes}
           </Link>
+          <Link href="/destinations" className={styles.link}>
+            {nav.destinations}
+          </Link>
         </nav>
       </div>
 

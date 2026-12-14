@@ -6,10 +6,33 @@
  * OpenAPI spec version: v1
  */
 
+export * from './bookingTerms';
+export * from './city';
+export * from './cityRef';
+export * from './deal';
+export * from './departure';
+export * from './departures';
 export * from './departuresControllerListParams';
+export * from './place';
+export * from './placeCity';
 export * from './placesControllerListParams';
 export * from './problemDetails';
 export * from './problemDetailsCode';
 export * from './problemDetailsDetails';
+export * from './programme';
+export * from './programmeDay';
+export * from './programmeGalleryItem';
+export * from './programmeGuide';
+export * from './programmeList';
+export * from './programmeListItem';
+export * from './programmesControllerListParams';
+export * from './programmeSeo';
+export * from './quote';
 export * from './quoteControllerGetParams';
+export * from './quoteDeal';
+export * from './quoteDeparture';
+export * from './rating';
+export * from './review';
+export * from './reviews';
 export * from './reviewsControllerListParams';
+export * from './translated';

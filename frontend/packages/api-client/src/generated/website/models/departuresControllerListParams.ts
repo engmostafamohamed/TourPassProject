@@ -7,5 +7,10 @@
  */
 
 export type DeparturesControllerListParams = {
-  limit: number;
+  /**
+   * How many dates to return. Twelve if omitted, and sixty however much more is asked for.
+   * @minimum 1
+   * @maximum 60
+   */
+  limit?: number;
 };

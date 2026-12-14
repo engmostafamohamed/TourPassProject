@@ -1,12 +1,16 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
 
 import { ListDeparturesQuery, type Departures } from '../../../modules/availability/index.js';
-import { ZodValidationPipe } from '../../../platform/http/index.js';
+import {
+  ApiProblemResponses,
+  ApiQueriesFrom,
+  jsonSchema,
+  ZodValidationPipe,
+} from '../../../platform/http/index.js';
+import { departureListQuerySchema, type DepartureListQueryDto } from './dto/departure-list.query.dto.js';
+import { departuresResponseSchema } from './dto/departures.response.dto.js';
 import { programmeSlugSchema } from './dto/programme-slug.param.dto.js';
-
-const limitSchema = z.coerce.number().int().min(1).max(60).optional();
 
 /**
  * The dates a visitor can pick for one programme.
@@ -28,11 +32,16 @@ export class DeparturesController {
       'not returned at all, and `onRequest` is true for a programme whose dates are arranged ' +
       'by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.',
   })
-  @ApiOkResponse({ description: 'The open departures, soonest first.' })
+  @ApiQueriesFrom(departureListQuerySchema)
+  @ApiOkResponse({
+    description: 'The open departures, soonest first.',
+    schema: jsonSchema(departuresResponseSchema),
+  })
+  @ApiProblemResponses({ notFound: 'No such published programme.' })
   async list(
     @Param('slug', new ZodValidationPipe(programmeSlugSchema)) slug: string,
-    @Query('limit', new ZodValidationPipe(limitSchema)) limit?: number,
+    @Query(new ZodValidationPipe(departureListQuerySchema)) query: DepartureListQueryDto,
   ): Promise<Departures> {
-    return this.listDepartures.run(slug, limit);
+    return this.listDepartures.run(slug, query.limit);
   }
 }

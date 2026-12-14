@@ -11,7 +11,89 @@ import * as zod from 'zod';
  * Published programmes, and scheduled ones whose moment has come. Drafts and archived programmes are never returned. `priceFromMinor` is the stored base price in minor units, not a quote: a quote depends on dates, travellers and add-ons.
  * @summary List published programmes
  */
-export const ProgrammesControllerListResponse = zod.unknown()
+export const programmesControllerListQueryTypeRegExp = new RegExp('^[a-z0-9-]+$');
+export const programmesControllerListQueryCityRegExp = new RegExp('^[a-z0-9-]+$');
+export const programmesControllerListQueryMinPriceMin = 0;
+export const programmesControllerListQueryMinPriceMax = 1000000;
+
+export const programmesControllerListQueryMaxPriceMin = 0;
+export const programmesControllerListQueryMaxPriceMax = 1000000;
+
+export const programmesControllerListQueryMinNightsMin = 0;
+export const programmesControllerListQueryMinNightsMax = 365;
+
+export const programmesControllerListQueryMaxNightsMin = 0;
+export const programmesControllerListQueryMaxNightsMax = 365;
+
+export const programmesControllerListQuerySearchMax = 120;
+
+export const programmesControllerListQueryLimitMin = 1;
+export const programmesControllerListQueryLimitMax = 60;
+
+export const programmesControllerListQueryOffsetMin = 0;
+export const programmesControllerListQueryOffsetMax = 9007199254740991;
+
+
+
+export const ProgrammesControllerListQueryParams = zod.object({
+  "type": zod.string().regex(programmesControllerListQueryTypeRegExp).optional(),
+  "city": zod.string().regex(programmesControllerListQueryCityRegExp).optional(),
+  "minPrice": zod.number().min(programmesControllerListQueryMinPriceMin).max(programmesControllerListQueryMinPriceMax).optional(),
+  "maxPrice": zod.number().min(programmesControllerListQueryMaxPriceMin).max(programmesControllerListQueryMaxPriceMax).optional(),
+  "minNights": zod.int().min(programmesControllerListQueryMinNightsMin).max(programmesControllerListQueryMinNightsMax).optional(),
+  "maxNights": zod.int().min(programmesControllerListQueryMaxNightsMin).max(programmesControllerListQueryMaxNightsMax).optional(),
+  "search": zod.string().max(programmesControllerListQuerySearchMax).optional(),
+  "featured": zod.string().optional(),
+  "limit": zod.int().min(programmesControllerListQueryLimitMin).max(programmesControllerListQueryLimitMax).optional(),
+  "offset": zod.int().min(programmesControllerListQueryOffsetMin).max(programmesControllerListQueryOffsetMax).optional()
+})
+
+export const programmesControllerListResponseItemsItemDaysMin = -9007199254740991;
+export const programmesControllerListResponseItemsItemDaysMax = 9007199254740991;
+
+export const programmesControllerListResponseItemsItemNightsMin = -9007199254740991;
+export const programmesControllerListResponseItemsItemNightsMax = 9007199254740991;
+
+export const programmesControllerListResponseItemsItemPriceFromMinorMin = -9007199254740991;
+export const programmesControllerListResponseItemsItemPriceFromMinorMax = 9007199254740991;
+
+export const programmesControllerListResponseItemsItemReviewCountMin = -9007199254740991;
+export const programmesControllerListResponseItemsItemReviewCountMax = 9007199254740991;
+
+export const programmesControllerListResponseTotalMin = -9007199254740991;
+export const programmesControllerListResponseTotalMax = 9007199254740991;
+
+
+
+export const ProgrammesControllerListResponse = zod.object({
+  "items": zod.array(zod.object({
+  "slug": zod.string().describe('The programme in a URL.'),
+  "title": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),
+  "blurb": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()]).describe('One sentence for a card. Null when nobody has written one.'),
+  "type": zod.string().describe('A programme type code: `package`, `route` or `day`. A row in `programme_types`, not an enum.'),
+  "cities": zod.array(zod.object({
+  "slug": zod.string(),
+  "name": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+})
+})).describe('Every city the programme visits, in the order it visits them.'),
+  "days": zod.int().min(programmesControllerListResponseItemsItemDaysMin).max(programmesControllerListResponseItemsItemDaysMax),
+  "nights": zod.int().min(programmesControllerListResponseItemsItemNightsMin).max(programmesControllerListResponseItemsItemNightsMax),
+  "priceFromMinor": zod.int().min(programmesControllerListResponseItemsItemPriceFromMinorMin).max(programmesControllerListResponseItemsItemPriceFromMinorMax).describe('The stored base price in minor units — the prototype\'s "price from". **Not a quote:** a quote depends on the date, the travellers and the add-ons, and comes from /quote.'),
+  "currency": zod.string().describe('ISO 4217. USD is the only one enabled at launch (D26).'),
+  "featured": zod.boolean().describe('Staff have marked it as one to show first.'),
+  "rating": zod.number().nullable().describe('Rounded to one decimal, or null when nobody has reviewed it — which a screen shows as "New".'),
+  "reviewCount": zod.int().min(programmesControllerListResponseItemsItemReviewCountMin).max(programmesControllerListResponseItemsItemReviewCountMax)
+})),
+  "total": zod.int().min(programmesControllerListResponseTotalMin).max(programmesControllerListResponseTotalMax).describe('How many match the filters, which is not how many were returned — see `limit`.')
+})
 
 
 /**
@@ -22,7 +104,99 @@ export const ProgrammeControllerReadParams = zod.object({
   "slug": zod.string()
 })
 
-export const ProgrammeControllerReadResponse = zod.unknown()
+export const programmeControllerReadResponseDaysMin = -9007199254740991;
+export const programmeControllerReadResponseDaysMax = 9007199254740991;
+
+export const programmeControllerReadResponseNightsMin = -9007199254740991;
+export const programmeControllerReadResponseNightsMax = 9007199254740991;
+
+export const programmeControllerReadResponsePriceFromMinorMin = -9007199254740991;
+export const programmeControllerReadResponsePriceFromMinorMax = 9007199254740991;
+
+export const programmeControllerReadResponseReviewCountMin = -9007199254740991;
+export const programmeControllerReadResponseReviewCountMax = 9007199254740991;
+
+export const programmeControllerReadResponseItineraryItemDayNoMin = -9007199254740991;
+export const programmeControllerReadResponseItineraryItemDayNoMax = 9007199254740991;
+
+export const programmeControllerReadResponseTermsDepositPctMin = -9007199254740991;
+export const programmeControllerReadResponseTermsDepositPctMax = 9007199254740991;
+
+export const programmeControllerReadResponseTermsBalanceDueDaysMin = -9007199254740991;
+export const programmeControllerReadResponseTermsBalanceDueDaysMax = 9007199254740991;
+
+export const programmeControllerReadResponseTermsFreeCancellationHoursMin = -9007199254740991;
+export const programmeControllerReadResponseTermsFreeCancellationHoursMax = 9007199254740991;
+
+
+
+export const ProgrammeControllerReadResponse = zod.object({
+  "slug": zod.string().describe('The programme in a URL.'),
+  "title": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),
+  "blurb": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()]).describe('One sentence for a card. Null when nobody has written one.'),
+  "type": zod.string().describe('A programme type code: `package`, `route` or `day`. A row in `programme_types`, not an enum.'),
+  "cities": zod.array(zod.object({
+  "slug": zod.string(),
+  "name": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+})
+})).describe('Every city the programme visits, in the order it visits them.'),
+  "days": zod.int().min(programmeControllerReadResponseDaysMin).max(programmeControllerReadResponseDaysMax),
+  "nights": zod.int().min(programmeControllerReadResponseNightsMin).max(programmeControllerReadResponseNightsMax),
+  "priceFromMinor": zod.int().min(programmeControllerReadResponsePriceFromMinorMin).max(programmeControllerReadResponsePriceFromMinorMax).describe('The stored base price in minor units — the prototype\'s "price from". **Not a quote:** a quote depends on the date, the travellers and the add-ons, and comes from /quote.'),
+  "currency": zod.string().describe('ISO 4217. USD is the only one enabled at launch (D26).'),
+  "featured": zod.boolean().describe('Staff have marked it as one to show first.'),
+  "rating": zod.number().nullable().describe('Rounded to one decimal, or null when nobody has reviewed it — which a screen shows as "New".'),
+  "reviewCount": zod.int().min(programmeControllerReadResponseReviewCountMin).max(programmeControllerReadResponseReviewCountMax),
+  "highlights": zod.array(zod.string()).describe('Short lines, in the language the programme was written in.'),
+  "includes": zod.array(zod.string()),
+  "excludes": zod.array(zod.string()).describe('Empty for every seeded programme: the prototype\'s data carries no "not included" list.'),
+  "itinerary": zod.array(zod.object({
+  "dayNo": zod.int().min(programmeControllerReadResponseItineraryItemDayNoMin).max(programmeControllerReadResponseItineraryItemDayNoMax).describe('1 for the first day.'),
+  "title": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),
+  "body": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()])
+})).describe('Day by day, in order.'),
+  "guide": zod.object({
+  "name": zod.string(),
+  "languages": zod.array(zod.string()),
+  "rating": zod.number().nullable()
+}).nullable().describe('The guide who runs it, or null when none is assigned.'),
+  "terms": zod.object({
+  "depositPct": zod.int().min(programmeControllerReadResponseTermsDepositPctMin).max(programmeControllerReadResponseTermsDepositPctMax).describe('Per cent of the total that confirms a booking.'),
+  "balanceDueDays": zod.int().min(programmeControllerReadResponseTermsBalanceDueDaysMin).max(programmeControllerReadResponseTermsBalanceDueDaysMax).describe('How many days before departure the rest is due. 0 means on the day. 14 unless set (D43).'),
+  "freeCancellationHours": zod.int().min(programmeControllerReadResponseTermsFreeCancellationHoursMin).max(programmeControllerReadResponseTermsFreeCancellationHoursMax).describe('Cancel free up to this many hours before.')
+}),
+  "gallery": zod.array(zod.object({
+  "storageKey": zod.string(),
+  "alt": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()])
+})).describe('Empty for every seeded programme: the seed imports no media at all. `storageKey` is the object key in the bucket; the URL that serves it is the storage layer\'s, which is not built either.'),
+  "seo": zod.object({
+  "title": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),
+  "description": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+})
+}).describe('What a share card says. Falls back to the programme\'s own words when SEO is unset.')
+})
 
 
 /**
@@ -33,11 +207,37 @@ export const DeparturesControllerListParams = zod.object({
   "slug": zod.string()
 })
 
+export const departuresControllerListQueryLimitMin = 1;
+export const departuresControllerListQueryLimitMax = 60;
+
+
+
 export const DeparturesControllerListQueryParams = zod.object({
-  "limit": zod.number()
+  "limit": zod.int().min(departuresControllerListQueryLimitMin).max(departuresControllerListQueryLimitMax).optional().describe('How many dates to return. Twelve if omitted, and sixty however much more is asked for.')
 })
 
-export const DeparturesControllerListResponse = zod.unknown()
+export const departuresControllerListResponseItemsItemDateRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const departuresControllerListResponseItemsItemSeatsLeftMin = -9007199254740991;
+export const departuresControllerListResponseItemsItemSeatsLeftMax = 9007199254740991;
+
+export const departuresControllerListResponseItemsItemPriceOverrideMinorMin = -9007199254740991;
+export const departuresControllerListResponseItemsItemPriceOverrideMinorMax = 9007199254740991;
+
+
+
+export const DeparturesControllerListResponse = zod.object({
+  "onRequest": zod.boolean().describe('The dates are arranged by hand, so a page asks rather than lists. `items` is then empty.'),
+  "paused": zod.boolean().describe('Dates exist but none is being sold.'),
+  "items": zod.array(zod.object({
+  "date": zod.iso.date().regex(departuresControllerListResponseItemsItemDateRegExp).describe('A calendar day, not an instant: a trip date is a date (D12).'),
+  "seatsLeft": zod.int().min(departuresControllerListResponseItemsItemSeatsLeftMin).max(departuresControllerListResponseItemsItemSeatsLeftMax),
+  "full": zod.boolean(),
+  "guaranteed": zod.boolean().describe('Enough people have booked that it runs whatever happens next.'),
+  "bookable": zod.boolean().describe('Still inside the booking window. Past the cut-off this is false and nothing is offered.'),
+  "waitlistOpen": zod.boolean(),
+  "priceOverrideMinor": zod.int().min(departuresControllerListResponseItemsItemPriceOverrideMinorMin).max(departuresControllerListResponseItemsItemPriceOverrideMinorMax).nullable().describe('Minor units, when this date costs something other than the programme\'s base price.')
+}))
+})
 
 
 /**
@@ -48,22 +248,48 @@ export const ReviewsControllerListParams = zod.object({
   "slug": zod.string()
 })
 
-export const reviewsControllerListQueryOffsetDefault = 0;
-export const reviewsControllerListQueryOffsetMin = 0;
-export const reviewsControllerListQueryOffsetMax = 10000;
-
-export const reviewsControllerListQueryLimitDefault = 10;
 export const reviewsControllerListQueryLimitMin = 1;
 export const reviewsControllerListQueryLimitMax = 50;
+
+export const reviewsControllerListQueryOffsetMin = 0;
+export const reviewsControllerListQueryOffsetMax = 10000;
 
 
 
 export const ReviewsControllerListQueryParams = zod.object({
-  "offset": zod.int().min(reviewsControllerListQueryOffsetMin).max(reviewsControllerListQueryOffsetMax).default(reviewsControllerListQueryOffsetDefault).describe('How many to skip, for the page after the first.'),
-  "limit": zod.int().min(reviewsControllerListQueryLimitMin).max(reviewsControllerListQueryLimitMax).default(reviewsControllerListQueryLimitDefault).describe('How many reviews to return.')
+  "limit": zod.int().min(reviewsControllerListQueryLimitMin).max(reviewsControllerListQueryLimitMax).optional().describe('How many to return. Ten if omitted, and fifty however much more is asked for.'),
+  "offset": zod.int().min(reviewsControllerListQueryOffsetMin).max(reviewsControllerListQueryOffsetMax).optional().describe('How many to skip. `total` says how many there are.')
 })
 
-export const ReviewsControllerListResponse = zod.unknown()
+export const reviewsControllerListResponseItemsItemIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const reviewsControllerListResponseItemsItemRatingMin = -9007199254740991;
+export const reviewsControllerListResponseItemsItemRatingMax = 9007199254740991;
+
+export const reviewsControllerListResponseItemsItemWrittenAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const reviewsControllerListResponseTotalMin = -9007199254740991;
+export const reviewsControllerListResponseTotalMax = 9007199254740991;
+
+export const reviewsControllerListResponseRatingCountMin = -9007199254740991;
+export const reviewsControllerListResponseRatingCountMax = 9007199254740991;
+
+
+
+export const ReviewsControllerListResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.uuid().regex(reviewsControllerListResponseItemsItemIdRegExp),
+  "rating": zod.int().min(reviewsControllerListResponseItemsItemRatingMin).max(reviewsControllerListResponseItemsItemRatingMax).describe('1 to 5.'),
+  "body": zod.string().nullable().describe('What the traveller wrote. Null for a rating left without words.'),
+  "reply": zod.string().nullable().describe('The company\'s public answer, when it has given one.'),
+  "featured": zod.boolean().describe('Staff have chosen it to show first.'),
+  "author": zod.string().describe('The traveller\'s first name, and nothing more.'),
+  "writtenAt": zod.iso.datetime({"offset":true}).regex(reviewsControllerListResponseItemsItemWrittenAtRegExp).describe('An instant in UTC.')
+})),
+  "total": zod.int().min(reviewsControllerListResponseTotalMin).max(reviewsControllerListResponseTotalMax).describe('How many visible reviews the programme has, which is not how many were returned.'),
+  "rating": zod.object({
+  "average": zod.number().nullable().describe('Rounded to one decimal, as the prototype shows it. Null means "New", not nought stars.'),
+  "count": zod.int().min(reviewsControllerListResponseRatingCountMin).max(reviewsControllerListResponseRatingCountMax)
+}).describe('The same average the card and the page header show, so the two can never disagree.')
+})
 
 
 /**
@@ -74,55 +300,223 @@ export const QuoteControllerGetParams = zod.object({
   "slug": zod.string()
 })
 
-export const quoteControllerGetQuerySingleRoomsDefault = 0;
-export const quoteControllerGetQuerySingleRoomsMin = 0;
-export const quoteControllerGetQuerySingleRoomsMax = 24;
+export const quoteControllerGetQueryDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const quoteControllerGetQueryAdultsMin = 0;
+export const quoteControllerGetQueryAdultsMax = 24;
 
-export const quoteControllerGetQueryInfantsDefault = 0;
-export const quoteControllerGetQueryInfantsMin = 0;
-export const quoteControllerGetQueryInfantsMax = 24;
-
-export const quoteControllerGetQueryChildrenDefault = 0;
 export const quoteControllerGetQueryChildrenMin = 0;
 export const quoteControllerGetQueryChildrenMax = 24;
 
-export const quoteControllerGetQueryAdultsDefault = 1;
-export const quoteControllerGetQueryAdultsMin = 0;
-export const quoteControllerGetQueryAdultsMax = 24;
+export const quoteControllerGetQueryInfantsMin = 0;
+export const quoteControllerGetQueryInfantsMax = 24;
+
+export const quoteControllerGetQuerySingleRoomsMin = 0;
+export const quoteControllerGetQuerySingleRoomsMax = 24;
 
 
 
 export const QuoteControllerGetQueryParams = zod.object({
-  "singleRooms": zod.int().min(quoteControllerGetQuerySingleRoomsMin).max(quoteControllerGetQuerySingleRoomsMax).default(quoteControllerGetQuerySingleRoomsDefault).describe('Rooms for travellers not sharing. Never charged beyond the number of adults.'),
-  "infants": zod.int().min(quoteControllerGetQueryInfantsMin).max(quoteControllerGetQueryInfantsMax).default(quoteControllerGetQueryInfantsDefault).describe('Carried free, and never counted towards seats.'),
-  "children": zod.int().min(quoteControllerGetQueryChildrenMin).max(quoteControllerGetQueryChildrenMax).default(quoteControllerGetQueryChildrenDefault).describe('Charged only where the programme has a child rule; otherwise 0 is returned.'),
-  "adults": zod.int().min(quoteControllerGetQueryAdultsMin).max(quoteControllerGetQueryAdultsMax).default(quoteControllerGetQueryAdultsDefault).describe('Travellers aged 12 and over.'),
-  "date": zod.iso.date().optional().describe('The departure day. Omitted, the standard price is quoted.')
+  "date": zod.string().regex(quoteControllerGetQueryDateRegExp).optional().describe('The departure day. Omitted, the standard price is quoted with no season applied.'),
+  "adults": zod.int().min(quoteControllerGetQueryAdultsMin).max(quoteControllerGetQueryAdultsMax).optional().describe('Travellers aged 12 and over. One if omitted.'),
+  "children": zod.int().min(quoteControllerGetQueryChildrenMin).max(quoteControllerGetQueryChildrenMax).optional().describe('Charged only where the programme has a child rule; otherwise 0 is returned (D43).'),
+  "infants": zod.int().min(quoteControllerGetQueryInfantsMin).max(quoteControllerGetQueryInfantsMax).optional().describe('Carried free, and never counted towards seats.'),
+  "singleRooms": zod.int().min(quoteControllerGetQuerySingleRoomsMin).max(quoteControllerGetQuerySingleRoomsMax).optional().describe('Rooms for travellers not sharing. Never charged beyond the number of adults.')
 })
 
-export const QuoteControllerGetResponse = zod.unknown()
+export const quoteControllerGetResponseDateRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const quoteControllerGetResponseAdultsMin = -9007199254740991;
+export const quoteControllerGetResponseAdultsMax = 9007199254740991;
+
+export const quoteControllerGetResponseChildrenMin = -9007199254740991;
+export const quoteControllerGetResponseChildrenMax = 9007199254740991;
+
+export const quoteControllerGetResponseInfantsMin = -9007199254740991;
+export const quoteControllerGetResponseInfantsMax = 9007199254740991;
+
+export const quoteControllerGetResponseSingleRoomsMin = -9007199254740991;
+export const quoteControllerGetResponseSingleRoomsMax = 9007199254740991;
+
+export const quoteControllerGetResponsePaxMin = -9007199254740991;
+export const quoteControllerGetResponsePaxMax = 9007199254740991;
+
+export const quoteControllerGetResponseListPriceMinorMin = -9007199254740991;
+export const quoteControllerGetResponseListPriceMinorMax = 9007199254740991;
+
+export const quoteControllerGetResponseAdultFullMinorMin = -9007199254740991;
+export const quoteControllerGetResponseAdultFullMinorMax = 9007199254740991;
+
+export const quoteControllerGetResponseAdultMinorMin = -9007199254740991;
+export const quoteControllerGetResponseAdultMinorMax = 9007199254740991;
+
+export const quoteControllerGetResponseChildFullMinorMin = -9007199254740991;
+export const quoteControllerGetResponseChildFullMinorMax = 9007199254740991;
+
+export const quoteControllerGetResponseChildMinorMin = -9007199254740991;
+export const quoteControllerGetResponseChildMinorMax = 9007199254740991;
+
+export const quoteControllerGetResponseVehiclesMin = -9007199254740991;
+export const quoteControllerGetResponseVehiclesMax = 9007199254740991;
+
+export const quoteControllerGetResponseTripMinorMin = -9007199254740991;
+export const quoteControllerGetResponseTripMinorMax = 9007199254740991;
+
+export const quoteControllerGetResponseSingleSupplementMinorMin = -9007199254740991;
+export const quoteControllerGetResponseSingleSupplementMinorMax = 9007199254740991;
+
+export const quoteControllerGetResponseBeforeDiscountMinorMin = -9007199254740991;
+export const quoteControllerGetResponseBeforeDiscountMinorMax = 9007199254740991;
+
+export const quoteControllerGetResponseTotalMinorMin = -9007199254740991;
+export const quoteControllerGetResponseTotalMinorMax = 9007199254740991;
+
+export const quoteControllerGetResponseDepositPctMin = -9007199254740991;
+export const quoteControllerGetResponseDepositPctMax = 9007199254740991;
+
+export const quoteControllerGetResponseDepositMinorMin = -9007199254740991;
+export const quoteControllerGetResponseDepositMinorMax = 9007199254740991;
+
+export const quoteControllerGetResponseBalanceMinorMin = -9007199254740991;
+export const quoteControllerGetResponseBalanceMinorMax = 9007199254740991;
+
+export const quoteControllerGetResponseBalanceDueOnRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const quoteControllerGetResponseDealEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const quoteControllerGetResponseDealSeatsLeftMin = -9007199254740991;
+export const quoteControllerGetResponseDealSeatsLeftMax = 9007199254740991;
+
+export const quoteControllerGetResponseDepartureSeatsLeftMin = -9007199254740991;
+export const quoteControllerGetResponseDepartureSeatsLeftMax = 9007199254740991;
+
+
+
+export const QuoteControllerGetResponse = zod.object({
+  "date": zod.iso.date().regex(quoteControllerGetResponseDateRegExp).nullable().describe('The departure quoted, or null for the programme\'s standard price.'),
+  "currency": zod.string(),
+  "rate": zod.number().describe('What the amounts were priced at. 1 while USD is the only currency enabled (D26).'),
+  "adults": zod.int().min(quoteControllerGetResponseAdultsMin).max(quoteControllerGetResponseAdultsMax),
+  "children": zod.int().min(quoteControllerGetResponseChildrenMin).max(quoteControllerGetResponseChildrenMax).describe('Children **charged**. 0 on a programme with no child rule, whatever was asked for (D43).'),
+  "infants": zod.int().min(quoteControllerGetResponseInfantsMin).max(quoteControllerGetResponseInfantsMax),
+  "singleRooms": zod.int().min(quoteControllerGetResponseSingleRoomsMin).max(quoteControllerGetResponseSingleRoomsMax),
+  "pax": zod.int().min(quoteControllerGetResponsePaxMin).max(quoteControllerGetResponsePaxMax).describe('Everyone counted towards seats and group tiers.'),
+  "listPriceMinor": zod.int().min(quoteControllerGetResponseListPriceMinorMin).max(quoteControllerGetResponseListPriceMinorMax).describe('The programme\'s base price, before any rule.'),
+  "adultFullMinor": zod.int().min(quoteControllerGetResponseAdultFullMinorMin).max(quoteControllerGetResponseAdultFullMinorMax).describe('One adult, before the group tier and the deal.'),
+  "adultMinor": zod.int().min(quoteControllerGetResponseAdultMinorMin).max(quoteControllerGetResponseAdultMinorMax).describe('One adult, after them.'),
+  "childFullMinor": zod.int().min(quoteControllerGetResponseChildFullMinorMin).max(quoteControllerGetResponseChildFullMinorMax),
+  "childMinor": zod.int().min(quoteControllerGetResponseChildMinorMin).max(quoteControllerGetResponseChildMinorMax),
+  "seasonPct": zod.number().describe('Per cent the season added or took off.'),
+  "tierPct": zod.number().describe('Per cent the group size took off.'),
+  "dealOffPct": zod.number().describe('Per cent the running deal took off.'),
+  "perVehicle": zod.boolean().describe('The trip is sold by the vehicle, so `adultMinor` is a share of one and not a price.'),
+  "vehicles": zod.int().min(quoteControllerGetResponseVehiclesMin).max(quoteControllerGetResponseVehiclesMax),
+  "tripMinor": zod.int().min(quoteControllerGetResponseTripMinorMin).max(quoteControllerGetResponseTripMinorMax).describe('Everyone, before the single supplement.'),
+  "singleSupplementMinor": zod.int().min(quoteControllerGetResponseSingleSupplementMinorMin).max(quoteControllerGetResponseSingleSupplementMinorMax),
+  "beforeDiscountMinor": zod.int().min(quoteControllerGetResponseBeforeDiscountMinorMin).max(quoteControllerGetResponseBeforeDiscountMinorMax).describe('The total before the deal came off.'),
+  "totalMinor": zod.int().min(quoteControllerGetResponseTotalMinorMin).max(quoteControllerGetResponseTotalMinorMax).describe('What the booking will charge.'),
+  "depositPct": zod.int().min(quoteControllerGetResponseDepositPctMin).max(quoteControllerGetResponseDepositPctMax),
+  "depositMinor": zod.int().min(quoteControllerGetResponseDepositMinorMin).max(quoteControllerGetResponseDepositMinorMax).describe('What confirms the seats.'),
+  "balanceMinor": zod.int().min(quoteControllerGetResponseBalanceMinorMin).max(quoteControllerGetResponseBalanceMinorMax),
+  "balanceDueOn": zod.iso.date().regex(quoteControllerGetResponseBalanceDueOnRegExp).nullable().describe('The day the rest is due, as a Cairo day, or null until a departure is chosen. Computed from `cairoDay()` and not from a UTC timestamp, which dated it a day early for part of every evening (D12).'),
+  "balanceDueNow": zod.boolean().describe('The departure is nearer than the balance window, so the rest is due straight away.'),
+  "deal": zod.object({
+  "offPct": zod.number(),
+  "endsAt": zod.iso.datetime({"offset":true}).regex(quoteControllerGetResponseDealEndsAtRegExp).nullable().describe('Null on a deal with no end date.'),
+  "seatsLeft": zod.int().min(quoteControllerGetResponseDealSeatsLeftMin).max(quoteControllerGetResponseDealSeatsLeftMax).nullable()
+}).nullable().describe('Null when no deal is running.'),
+  "departure": zod.object({
+  "seatsLeft": zod.int().min(quoteControllerGetResponseDepartureSeatsLeftMin).max(quoteControllerGetResponseDepartureSeatsLeftMax),
+  "guaranteed": zod.boolean()
+}).nullable().describe('Null when no date was asked about.')
+})
 
 
 /**
- * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it.
+ * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it, and the destinations page shows them all while the home page leaves the empty ones out.
  * @summary Every city, with how many programmes visit it
  */
-export const CitiesControllerListResponse = zod.unknown()
+export const citiesControllerListResponseProgrammeCountMin = -9007199254740991;
+export const citiesControllerListResponseProgrammeCountMax = 9007199254740991;
+
+
+
+export const CitiesControllerListResponseItem = zod.object({
+  "slug": zod.string().describe('The city in a URL, and the value `?city=` takes.'),
+  "name": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('The city, in both languages.'),
+  "programmeCount": zod.int().min(citiesControllerListResponseProgrammeCountMin).max(citiesControllerListResponseProgrammeCountMax).describe('How many programmes a visitor can see in this city. Counted on request, never stored.')
+})
+export const CitiesControllerListResponse = zod.array(CitiesControllerListResponseItem)
 
 
 /**
- * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand.
+ * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand. A place has no price and no departure: it is what a programme goes to see, not a thing to book.
  * @summary The places a visitor can read about
  */
+export const placesControllerListQueryCityMin = 1;
+export const placesControllerListQueryCityMax = 80;
+
+
+export const placesControllerListQueryCityRegExp = new RegExp('^[a-z0-9-]+$');
+
+
 export const PlacesControllerListQueryParams = zod.object({
-  "city": zod.string().optional().describe('A city slug. Omit for all of them.')
+  "city": zod.string().min(placesControllerListQueryCityMin).max(placesControllerListQueryCityMax).regex(placesControllerListQueryCityRegExp).optional().describe('A city slug. Omit for every city. An unknown slug is refused rather than ignored.')
 })
 
-export const PlacesControllerListResponse = zod.unknown()
+export const PlacesControllerListResponseItem = zod.object({
+  "slug": zod.string().describe('The place in a URL.'),
+  "name": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('The place, in both languages.'),
+  "kicker": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()]).describe('The one line above the name on a card. Null when nobody has written one.'),
+  "body": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()]).describe('The paragraph the card opens to show.'),
+  "openingHours": zod.string().nullable().describe('When the gate is open, as written. Free text, because a temple and a reef do not keep hours alike.'),
+  "visitLength": zod.string().nullable().describe('How long to allow for the visit. A different question from the opening hours.'),
+  "city": zod.object({
+  "slug": zod.string(),
+  "name": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+})
+}).describe('The city it is in, so a card can say so without a second request.')
+})
+export const PlacesControllerListResponse = zod.array(PlacesControllerListResponseItem)
 
 
 /**
  * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
  * @summary The deals a visitor can take today
  */
-export const DealsControllerListResponse = zod.unknown()
+export const dealsControllerListResponseEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const dealsControllerListResponseSeatsLeftMin = -9007199254740991;
+export const dealsControllerListResponseSeatsLeftMax = 9007199254740991;
+
+export const dealsControllerListResponseWasMinorMin = -9007199254740991;
+export const dealsControllerListResponseWasMinorMax = 9007199254740991;
+
+export const dealsControllerListResponseNowMinorMin = -9007199254740991;
+export const dealsControllerListResponseNowMinorMax = 9007199254740991;
+
+
+
+export const DealsControllerListResponseItem = zod.object({
+  "programmeSlug": zod.string().describe('The programme the deal is on.'),
+  "programmeTitle": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('Its title, in both languages.'),
+  "offPct": zod.number().describe('Per cent off the list price.'),
+  "endsAt": zod.iso.datetime({"offset":true}).regex(dealsControllerListResponseEndsAtRegExp).nullable().describe('When the price goes back up, in UTC, or null for a deal that runs until somebody ends it. A rolling deal reports null rather than a fresh countdown: a clock that never runs out is a claim about scarcity that is not true.'),
+  "seatsLeft": zod.int().min(dealsControllerListResponseSeatsLeftMin).max(dealsControllerListResponseSeatsLeftMax).nullable().describe('Seats left at this price, or null when the deal is not limited.'),
+  "wasMinor": zod.int().min(dealsControllerListResponseWasMinorMin).max(dealsControllerListResponseWasMinorMax).describe('The price before the deal, in minor units.'),
+  "nowMinor": zod.int().min(dealsControllerListResponseNowMinorMin).max(dealsControllerListResponseNowMinorMax).describe('And after it. Rounded where the prototype rounds (D43).'),
+  "currency": zod.string().describe('ISO 4217. USD is the only one enabled at launch (D26).')
+})
+export const DealsControllerListResponse = zod.array(DealsControllerListResponseItem)

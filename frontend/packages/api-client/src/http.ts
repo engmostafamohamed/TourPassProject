@@ -18,8 +18,13 @@ import { ApiError, type ProblemDetails } from './errors.js';
  * read either one would break the other. Each app calls this once from its entry point with the
  * origin from its own configuration.
  *
- * Empty by default, which means same-origin: the right answer behind a reverse proxy, and
- * harmless in a test.
+ * **Give it the portal's base, not the host.** The generated paths are `/programmes` and
+ * `/cities`, relative to the `servers` URL each contract carries — so the origin to pass is
+ * `https://api.tourpass.com/api/v1/website`, the same string the website's own pages read out of
+ * `API_URL`. Passing the host alone asks for `/programmes` at the root, which is nothing.
+ *
+ * Empty by default, which means same-origin: the right answer behind a reverse proxy that
+ * already maps the prefix, and harmless in a test.
  */
 let apiOrigin = '';
 

@@ -479,7 +479,7 @@ The documents carry a **relative** `servers` URL (`/api/v1/<portal>`), so a clie
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,811 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,820 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -588,6 +588,7 @@ tourpass/
 │  │     │  │  │  ├─ versioning.ts                             # /api/v1
 │  │     │  │  │  ├─ problem-details.filter.ts                 # Turns a DomainError into one standard error response
 │  │     │  │  │  ├─ zod-validation.pipe.ts
+│  │     │  │  │  ├─ zod-openapi.ts +spec                      # The contract, written from the schemas the request is checked against
 │  │     │  │  │  ├─ pagination.decorator.ts
 │  │     │  │  │  ├─ idempotency.interceptor.ts                # Stops the same request from running twice
 │  │     │  │  │  ├─ rate-limit.module.ts
@@ -630,26 +631,33 @@ tourpass/
 │  │     │  ├─ portals/                                        # One module per dashboard: HTTP only (controllers, DTOs, guards). Calls domain modules through index.ts; no Prisma, no business rules
 │  │     │  │  ├─ website/                                     # /api/v1/website/...: public pages and booking, no sign-in, rate-limited
 │  │     │  │  │  ├─ website.module.ts                         # Imports only the domain modules this portal uses
+│  │     │  │  │  ├─ shared/
+│  │     │  │  │  │  └─ translated.schema.ts                   # Text in both languages: the one shape every title and name takes
 │  │     │  │  │  ├─ home/
 │  │     │  │  │  │  ├─ home.controller.ts                     # GET /home: the section order staff set in the admin (UC-S22)
-│  │     │  │  │  │  └─ deals.controller.ts                    # GET /deals: every live deal, priced before and after (TP-440)
+│  │     │  │  │  │  ├─ deals.controller.ts                    # GET /deals: every live deal, priced before and after (TP-440)
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     └─ deal.response.dto.ts                # As zod; the contract is generated from it, so the two cannot drift
 │  │     │  │  │  ├─ programmes/
 │  │     │  │  │  │  ├─ programmes.controller.ts               # GET /programmes (filters), GET /programmes/:slug
 │  │     │  │  │  │  ├─ departures.controller.ts               # GET /programmes/:slug/departures
 │  │     │  │  │  │  ├─ reviews.controller.ts                  # GET /programmes/:slug/reviews
 │  │     │  │  │  │  ├─ quote.controller.ts                    # GET /programmes/:slug/quote: the price for a date and a group (TP-36)
 │  │     │  │  │  │  └─ dto/
-│  │     │  │  │  │     ├─ programme-list.query.dto.ts
-│  │     │  │  │  │     ├─ programme.response.dto.ts
-│  │     │  │  │  │     ├─ departure.response.dto.ts
+│  │     │  │  │  │     ├─ programme-list.query.dto.ts         # The ten filters, each one described where it is enforced
+│  │     │  │  │  │     ├─ programme.response.dto.ts           # The list and one programme, as zod, tied to the catalogue's own types
+│  │     │  │  │  │     ├─ departure-list.query.dto.ts         # limit, as an object so the contract is derived and not written twice
+│  │     │  │  │  │     ├─ departures.response.dto.ts
 │  │     │  │  │  │     ├─ review-list.query.dto.ts            # limit and offset, and nothing a visitor could widen (TP-37)
 │  │     │  │  │  │     ├─ review.response.dto.ts
-│  │     │  │  │  │     └─ quote.query.dto.ts                  # Date and head counts; never a price, a discount or a total (D7)
+│  │     │  │  │  │     ├─ quote.query.dto.ts                  # Date and head counts; never a price, a discount or a total (D7)
+│  │     │  │  │  │     └─ quote.response.dto.ts
 │  │     │  │  │  ├─ destinations/
 │  │     │  │  │  │  ├─ cities.controller.ts                   # GET /cities, with how many programmes visit each (TP-440). One controller per base path: a Nest class takes one prefix, so one destinations.controller.ts could not have served both /cities and /places
 │  │     │  │  │  │  ├─ places.controller.ts                   # GET /places, all of them or one city's (TP-440)
 │  │     │  │  │  │  └─ dto/
-│  │     │  │  │  │     ├─ city.response.dto.ts
+│  │     │  │  │  │     ├─ place-list.query.dto.ts             # city, as an object so the contract is derived from it
+│  │     │  │  │  │     ├─ city.response.dto.ts                # As zod, tied to the catalogue's own type by a compile-time check
 │  │     │  │  │  │     └─ place.response.dto.ts
 │  │     │  │  │  ├─ content/
 │  │     │  │  │  │  ├─ content.controller.ts                  # GET /pages/:slug, /posts, /posts/:slug, /texts, /settings
@@ -1850,11 +1858,13 @@ tourpass/
 │  │  │  │  │  ├─ destinations/
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  ├─ api.ts                                    # GET /cities and GET /places, read by the home page and by this one (TP-440)
+│  │  │  │  │  │  ├─ strings.ts                                # The page's words, until messages/*.json arrives with TP-39
 │  │  │  │  │  │  ├─ pages/
 │  │  │  │  │  │  │  ├─ destinations-page.tsx
 │  │  │  │  │  │  │  ├─ city-guide-page.tsx                    # Uses ai-chat for place suggestions
 │  │  │  │  │  │  │  └─ place-page.tsx
 │  │  │  │  │  │  └─ components/
+│  │  │  │  │  │     ├─ city-card.tsx                          # A city, its tint and its programme count (TP-441). The home page's strip draws the same card
 │  │  │  │  │  │     ├─ city-guide.tsx                         # Replaces TpExplore
 │  │  │  │  │  │     ├─ interest-picker.tsx
 │  │  │  │  │  │     ├─ place-card.tsx

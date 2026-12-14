@@ -54,9 +54,10 @@ const schemasOf = (portal: 'website' | 'client' | 'agent' | 'admin') =>
 
 describe('splitting the document by portal', () => {
   it('gives each portal its own paths and nobody else’s', () => {
-    expect(pathsOf('website')).toEqual(['/api/v1/website/programmes']);
-    expect(pathsOf('client')).toEqual(['/api/v1/client/bookings']);
-    expect(pathsOf('admin')).toEqual(['/api/v1/admin/staff']);
+    // Relative to the portal's own server URL, which already carries /api/v1/<portal>.
+    expect(pathsOf('website')).toEqual(['/programmes']);
+    expect(pathsOf('client')).toEqual(['/bookings']);
+    expect(pathsOf('admin')).toEqual(['/staff']);
   });
 
   it('leaves a portal with no endpoints empty rather than giving it everything', () => {

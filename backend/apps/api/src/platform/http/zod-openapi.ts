@@ -1,0 +1,160 @@
+import { applyDecorators } from '@nestjs/common';
+import {
+  ApiInternalServerErrorResponse,
+  ApiNotFoundResponse,
+  ApiQuery,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import { z, type ZodType } from 'zod';
+
+/**
+ * The contract, written from the same schemas the request is checked against.
+ *
+ * `ZodValidationPipe` has always claimed that "the same schemas generate the OpenAPI contract,
+ * so the client cannot drift from what the server will accept". That was not true: the contract
+ * held eight paths with no parameters and no response shapes at all, because nothing read the
+ * schemas. These helpers are what makes the sentence true.
+ *
+ * No new library (`D29`): zod 4 emits JSON Schema itself, so the only thing written here is the
+ * difference between what it emits and what OpenAPI 3.0 accepts.
+ */
+
+/** What `@ApiOkResponse({ schema })` and `@ApiQuery({ schema })` take. */
+type Schema = Record<string, unknown>;
+
+/**
+ * OpenAPI 3.0 is not JSON Schema 2020-12, and nullability is where they part.
+ *
+ * zod writes an optional-or-null field as `type: ["string", "null"]`, which 2020-12 and OpenAPI
+ * 3.1 both accept and 3.0 does not — a 3.0 reader sees an invalid type and either refuses the
+ * document or silently drops the field. 3.0 spells the same thing `nullable: true`.
+ *
+ * The alternative is to publish 3.1, where no translation is needed. That is a change to every
+ * generated client and to `contract-check`, so it is a decision and not a detail; this is the
+ * part that can be done without one.
+ */
+function toOpenApi30(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(toOpenApi30);
+  if (node === null || typeof node !== 'object') return node;
+
+  const out: Schema = {};
+  for (const [key, value] of Object.entries(node as Schema)) {
+    // The dialect line is about the document, not about this schema, and OpenAPI 3.0 has no
+    // place for it.
+    if (key === '$schema') continue;
+
+    // `z.string().nullable()` — a plain value that may be absent.
+    if (key === 'type' && Array.isArray(value)) {
+      const types = value.filter((t) => t !== 'null');
+      if (types.length !== value.length) out['nullable'] = true;
+      out['type'] = types.length === 1 ? types[0] : types;
+      continue;
+    }
+
+    // `translated.nullable()` — an object or a named model that may be absent. zod writes this
+    // one as a union with null instead, so it needs its own translation.
+    if (key === 'anyOf' && Array.isArray(value)) {
+      const members = value.filter((member) => !isNullType(member)).map(toOpenApi30);
+      if (members.length === value.length) {
+        out[key] = members;
+        continue;
+      }
+
+      out['nullable'] = true;
+      const only = members[0] as Schema | undefined;
+      if (members.length !== 1 || only === undefined) {
+        out['anyOf'] = members;
+      } else if ('$ref' in only) {
+        // A 3.0 reader ignores everything beside a `$ref`, so `nullable` would be lost. One
+        // `allOf` around it is the spelling that survives.
+        out['allOf'] = [only];
+      } else {
+        Object.assign(out, only);
+      }
+      continue;
+    }
+
+    out[key] = toOpenApi30(value);
+  }
+
+  return out;
+}
+
+/** The `{ "type": "null" }` member zod adds to a union to say "or nothing". */
+function isNullType(member: unknown): boolean {
+  return (
+    member !== null &&
+    typeof member === 'object' &&
+    (member as Schema)['type'] === 'null' &&
+    Object.keys(member as Schema).length === 1
+  );
+}
+
+/**
+ * One zod schema as an OpenAPI schema object.
+ *
+ * `io` decides which side is described. A query schema coerces — `z.coerce.number()` accepts the
+ * string `"3"` and produces the number `3` — so its *input* is text and its *output* is a
+ * number. A response schema is only ever read one way.
+ *
+ * `unrepresentable: 'any'` keeps a schema that JSON Schema cannot express (a `Date`, say) from
+ * failing the whole build: it becomes an unconstrained value, which is honest, where a thrown
+ * error would leave the endpoint undocumented.
+ */
+export function jsonSchema(schema: ZodType, io: 'input' | 'output' = 'output'): Schema {
+  return toOpenApi30(z.toJSONSchema(schema, { io, unrepresentable: 'any' })) as Schema;
+}
+
+/**
+ * Every property of a query schema, as `@ApiQuery` decorators.
+ *
+ * Derived rather than listed, so a filter cannot be added to the schema and forgotten in the
+ * documentation — which is exactly what had happened to all eight filters of `/programmes`.
+ * A description comes from the schema's own `.describe()`, which means it is written once, in
+ * the place that also enforces it.
+ */
+export function ApiQueriesFrom(schema: ZodType): MethodDecorator {
+  const root = jsonSchema(schema, 'input');
+  const properties = (root['properties'] ?? {}) as Record<string, Schema>;
+  const required = new Set((root['required'] ?? []) as string[]);
+
+  return applyDecorators(
+    ...Object.entries(properties).map(([name, property]) => {
+      const { description, ...rest } = property;
+      return ApiQuery({
+        name,
+        required: required.has(name),
+        ...(typeof description === 'string' ? { description } : {}),
+        schema: rest,
+      });
+    }),
+  );
+}
+
+/**
+ * The failures an endpoint can answer with, every one of them a `ProblemDetails`.
+ *
+ * Worth stating because a client has to handle them: a 422 is a request to fix, a 404 is an
+ * answer, and a 500 is ours. Each is listed once here rather than four times per controller.
+ *
+ * 422 is on every endpoint that reads anything — `ZodValidationPipe` raises `VALIDATION_FAILED`
+ * for a parameter it cannot parse, including one a visitor typed into the address bar. 500 is on
+ * all of them, because any of them can fail. 404 only where there is something to look up.
+ */
+export function ApiProblemResponses(options: { notFound?: string } = {}): MethodDecorator {
+  const problem = { $ref: '#/components/schemas/ProblemDetails' };
+
+  return applyDecorators(
+    ApiUnprocessableEntityResponse({
+      description: 'A parameter did not match what this endpoint accepts. `details.fields` names each one.',
+      schema: problem,
+    }),
+    ...(options.notFound === undefined
+      ? []
+      : [ApiNotFoundResponse({ description: options.notFound, schema: problem })]),
+    ApiInternalServerErrorResponse({
+      description: 'Ours, not yours. `requestId` is the same id as the log line.',
+      schema: problem,
+    }),
+  );
+}

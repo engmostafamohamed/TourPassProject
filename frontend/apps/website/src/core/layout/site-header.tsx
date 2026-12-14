@@ -39,10 +39,9 @@ export function SiteHeader() {
           <Link href="/programs" className={styles.link}>
             {nav.programmes}
           </Link>
-          {/*
-            Destinations is UC-W15 and is not built. The menu lists pages that exist: a link
-            to a 404 is worse than a missing link, and the string is already here waiting.
-          */}
+          <Link href="/destinations" className={styles.link}>
+            {nav.destinations}
+          </Link>
         </nav>
 
         <div className={styles.actions}>

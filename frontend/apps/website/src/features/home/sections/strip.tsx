@@ -1,19 +1,16 @@
-import Link from 'next/link';
-
-import type { City } from '../../destinations';
+import { CityCard, type City } from '../../destinations';
 import * as copy from '../strings';
 import { Section, SectionGrid } from './section';
-import styles from './strip.module.css';
 
 /**
  * The cities, each saying how much runs from it.
  *
- * Only cities with something to book: on the home page a card reading "0 programmes" is an
- * invitation to a dead end. The destinations page shows them all, which is where a visitor
- * has asked to see the whole map — the query returns every city and each screen decides.
+ * Only cities with something to book: on the home page a card reading "nothing on sale today"
+ * is an invitation to a dead end. `/destinations` shows them all, which is where a visitor has
+ * asked to see the whole map — the query returns every city and each screen decides.
  *
- * No photographs. `MediaAsset` cannot yet be attached to a city, so there is nothing in the
- * database to show; the card is drawn as the prototype draws one whose file is missing.
+ * The card itself belongs to `features/destinations`, which is where cities live; this section
+ * chooses which of them to draw and in what order the tints run.
  */
 export function DestinationsStrip({ cities }: { cities: City[] }) {
   const bookable = cities.filter((city) => city.programmeCount > 0);
@@ -22,14 +19,8 @@ export function DestinationsStrip({ cities }: { cities: City[] }) {
   return (
     <Section kicker={copy.destinations.kicker} title={copy.destinations.title}>
       <SectionGrid>
-        {bookable.map((city) => (
-          <Link key={city.slug} href={`/programs?city=${city.slug}`} className={styles.city}>
-            <span className={styles.frame} aria-hidden="true" />
-            <h3 className={styles.name}>{city.name.en}</h3>
-            <p className={styles.count}>
-              {city.programmeCount} {copy.destinations.programmesIn}
-            </p>
-          </Link>
+        {bookable.map((city, i) => (
+          <CityCard key={city.slug} city={city} tone={i} />
         ))}
       </SectionGrid>
     </Section>

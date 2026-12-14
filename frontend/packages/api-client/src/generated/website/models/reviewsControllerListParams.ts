@@ -8,15 +8,15 @@
 
 export type ReviewsControllerListParams = {
   /**
-   * How many to skip, for the page after the first.
-   * @minimum 0
-   * @maximum 10000
-   */
-  offset?: number;
-  /**
-   * How many reviews to return.
+   * How many to return. Ten if omitted, and fifty however much more is asked for.
    * @minimum 1
    * @maximum 50
    */
   limit?: number;
+  /**
+   * How many to skip. `total` says how many there are.
+   * @minimum 0
+   * @maximum 10000
+   */
+  offset?: number;
 };

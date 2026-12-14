@@ -1,0 +1,62 @@
+.card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+/*
+ * The frame holds the photograph. There is none in the database yet — `MediaAsset` has no
+ * relation to a city — so what shows is the tint, which is how the prototype draws a card whose
+ * file is missing. The aspect ratio is reserved either way, so nothing moves when a photograph
+ * arrives.
+ */
+.frame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1.15;
+  box-shadow: inset 0 0 0 1px rgb(28 36 54 / 0.1);
+}
+
+.tone1 {
+  background: var(--tp-tone-1);
+}
+.tone2 {
+  background: var(--tp-tone-2);
+}
+.tone3 {
+  background: var(--tp-tone-3);
+}
+.tone4 {
+  background: var(--tp-tone-4);
+}
+.tone5 {
+  background: var(--tp-tone-5);
+}
+
+/* The word the prototype prints in an empty photo slot, kept quiet against the tint. */
+.waiting {
+  color: var(--tp-ink);
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.38;
+}
+
+.card:hover .frame {
+  box-shadow: inset 0 0 0 2px var(--tp-ink);
+}
+
+.name {
+  margin: var(--tp-space-4) 0 0;
+  color: var(--tp-ink);
+  font-size: 19px;
+  font-weight: var(--tp-weight-heavy);
+  letter-spacing: -0.02em;
+}
+
+.count {
+  margin: var(--tp-space-1) 0 0;
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-base);
+}

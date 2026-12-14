@@ -4,6 +4,8 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 // A value import. See the note in ../destinations/cities.controller.ts.
 import { DealOffersQuery } from '../../../modules/pricing/index.js';
 import type { DealOffer } from '../../../modules/pricing/index.js';
+import { ApiProblemResponses, jsonSchema } from '../../../platform/http/index.js';
+import { dealListResponseSchema } from './dto/deal.response.dto.js';
 
 /**
  * The deals running right now, priced.
@@ -29,7 +31,8 @@ export class DealsController {
       'restarts that countdown and we do not, because a clock that never runs out is a lie ' +
       'about scarcity. `seatsLeft` is null when the deal is not limited.',
   })
-  @ApiOkResponse({ description: 'The live deals, newest first.' })
+  @ApiOkResponse({ description: 'The live deals, newest first.', schema: jsonSchema(dealListResponseSchema) })
+  @ApiProblemResponses()
   async list(): Promise<DealOffer[]> {
     return this.dealOffers.run();
   }

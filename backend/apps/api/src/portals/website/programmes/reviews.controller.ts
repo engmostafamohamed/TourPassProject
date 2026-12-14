@@ -1,14 +1,20 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 // A value import, not `import type`: `emitDecoratorMetadata` writes this class into the
 // constructor's metadata and Nest resolves the dependency from it. An editor that "organises"
 // this into `import type` leaves the application unable to start while tsc and ESLint stay
 // green — see `src/app.module.spec.ts`, which is the test that catches it.
 import { GetProgrammeReviewsQuery, type ProgrammeReviews } from '../../../modules/catalog/index.js';
-import { ZodValidationPipe } from '../../../platform/http/index.js';
+import {
+  ApiProblemResponses,
+  ApiQueriesFrom,
+  jsonSchema,
+  ZodValidationPipe,
+} from '../../../platform/http/index.js';
 import { programmeSlugSchema } from './dto/programme-slug.param.dto.js';
 import { reviewListQuerySchema, type ReviewListQueryDto } from './dto/review-list.query.dto.js';
+import { reviewsResponseSchema } from './dto/review.response.dto.js';
 
 /**
  * What travellers said about one programme.
@@ -35,19 +41,12 @@ export class ReviewsController {
   })
   // Written out because the whole query object goes through one pipe: Swagger reads decorators,
   // not Zod, so without these the contract would describe an endpoint that takes nothing.
-  @ApiQuery({
-    name: 'limit',
-    required: false,
-    schema: { type: 'integer', minimum: 1, maximum: 50, default: 10 },
-    description: 'How many reviews to return.',
+  @ApiQueriesFrom(reviewListQuerySchema)
+  @ApiOkResponse({
+    description: 'One page of reviews, with the rating of all of them.',
+    schema: jsonSchema(reviewsResponseSchema),
   })
-  @ApiQuery({
-    name: 'offset',
-    required: false,
-    schema: { type: 'integer', minimum: 0, maximum: 10000, default: 0 },
-    description: 'How many to skip, for the page after the first.',
-  })
-  @ApiOkResponse({ description: 'One page of reviews, with the rating of all of them.' })
+  @ApiProblemResponses({ notFound: 'No such published programme.' })
   async list(
     @Param('slug', new ZodValidationPipe(programmeSlugSchema)) slug: string,
     @Query(new ZodValidationPipe(reviewListQuerySchema)) query: ReviewListQueryDto,
