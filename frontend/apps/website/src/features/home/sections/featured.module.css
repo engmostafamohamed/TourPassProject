@@ -1,0 +1,14 @@
+.all {
+  margin: var(--tp-gap-block) 0 0;
+}
+
+.link {
+  color: var(--tp-section);
+  font-size: var(--tp-text-lg);
+  font-weight: var(--tp-weight-semibold);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--tp-ink);
+}

@@ -87,6 +87,9 @@ describe('the application module graph', () => {
     expect(paths).toContain('/api/v1/website/programmes/:slug/departures');
     expect(paths).toContain('/api/v1/website/programmes/:slug/reviews');
     expect(paths).toContain('/api/v1/website/programmes/:slug/quote');
+    expect(paths).toContain('/api/v1/website/cities');
+    expect(paths).toContain('/api/v1/website/places');
+    expect(paths).toContain('/api/v1/website/deals');
 
     // And /health stays outside the prefix, where a load balancer polls it.
     expect(paths).toContain('/health');

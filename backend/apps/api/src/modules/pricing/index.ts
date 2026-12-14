@@ -6,6 +6,7 @@
  * any of this is a screen that disagrees with the invoice.
  */
 export { PricingModule } from './pricing.module.js';
+export { DealOffersQuery, type DealOffer } from './application/queries/deal-offers.query.js';
 export {
   GetQuoteQuery,
   type ProgrammeQuote,

@@ -1,0 +1,34 @@
+.city {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+/*
+ * The placeholder a card wears until a city has a photograph: the prototype's own tone and
+ * aspect, so the layout does not move when the picture arrives.
+ */
+.frame {
+  display: block;
+  aspect-ratio: 1 / 1.15;
+  background: var(--tp-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--tp-border);
+}
+
+.city:hover .frame {
+  box-shadow: inset 0 0 0 1px var(--tp-accent-deep);
+}
+
+.name {
+  margin: var(--tp-space-4) 0 0;
+  color: var(--tp-ink);
+  font-size: 19px;
+  font-weight: var(--tp-weight-heavy);
+  letter-spacing: -0.02em;
+}
+
+.count {
+  margin: var(--tp-space-1) 0 0;
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-base);
+}

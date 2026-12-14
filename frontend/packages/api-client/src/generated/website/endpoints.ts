@@ -22,6 +22,7 @@ import type {
 
 import type {
   DeparturesControllerListParams,
+  PlacesControllerListParams,
   QuoteControllerGetParams,
   ReviewsControllerListParams
 } from './models';
@@ -709,6 +710,391 @@ export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteCon
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getQuoteControllerGetQueryOptions(slug,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type citiesControllerListResponse200 = {
+  data: void
+  status: 200
+}
+
+export type citiesControllerListResponseSuccess = (citiesControllerListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type citiesControllerListResponse = (citiesControllerListResponseSuccess)
+
+export const getCitiesControllerListUrl = () => {
+
+
+
+
+  return `/website/cities`
+}
+
+/**
+ * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it.
+ * @summary Every city, with how many programmes visit it
+ */
+export const citiesControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<citiesControllerListResponse> => {
+
+  return apiFetch<citiesControllerListResponse>(getCitiesControllerListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCitiesControllerListQueryKey = () => {
+    return [
+    `/website/cities`
+    ] as const;
+    }
+
+
+export const getCitiesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof citiesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCitiesControllerListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof citiesControllerList>>> = ({ signal }) => citiesControllerList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof citiesControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CitiesControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof citiesControllerList>>>
+export type CitiesControllerListQueryError = unknown
+
+
+/**
+ * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it.
+ * @summary Every city, with how many programmes visit it
+ */
+export function useCitiesControllerList<TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof citiesControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof citiesControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof citiesControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it.
+ * @summary Every city, with how many programmes visit it
+ */
+export function useCitiesControllerList<TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof citiesControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof citiesControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof citiesControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it.
+ * @summary Every city, with how many programmes visit it
+ */
+export function useCitiesControllerList<TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof citiesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it.
+ * @summary Every city, with how many programmes visit it
+ */
+export function useCitiesControllerList<TData = Awaited<ReturnType<typeof citiesControllerList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof citiesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCitiesControllerListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type placesControllerListResponse200 = {
+  data: void
+  status: 200
+}
+
+export type placesControllerListResponseSuccess = (placesControllerListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type placesControllerListResponse = (placesControllerListResponseSuccess)
+
+export const getPlacesControllerListUrl = (params?: PlacesControllerListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/website/places?${stringifiedParams}` : `/website/places`
+}
+
+/**
+ * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand.
+ * @summary The places a visitor can read about
+ */
+export const placesControllerList = async (params?: PlacesControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<placesControllerListResponse> => {
+
+  return apiFetch<placesControllerListResponse>(getPlacesControllerListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPlacesControllerListQueryKey = (params?: PlacesControllerListParams,) => {
+    return [
+    `/website/places`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPlacesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof placesControllerList>>, TError = unknown>(params?: PlacesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof placesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPlacesControllerListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof placesControllerList>>> = ({ signal }) => placesControllerList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof placesControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PlacesControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof placesControllerList>>>
+export type PlacesControllerListQueryError = unknown
+
+
+/**
+ * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand.
+ * @summary The places a visitor can read about
+ */
+export function usePlacesControllerList<TData = Awaited<ReturnType<typeof placesControllerList>>, TError = unknown>(
+ params: undefined |  PlacesControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof placesControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof placesControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof placesControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand.
+ * @summary The places a visitor can read about
+ */
+export function usePlacesControllerList<TData = Awaited<ReturnType<typeof placesControllerList>>, TError = unknown>(
+ params?: PlacesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof placesControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof placesControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof placesControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand.
+ * @summary The places a visitor can read about
+ */
+export function usePlacesControllerList<TData = Awaited<ReturnType<typeof placesControllerList>>, TError = unknown>(
+ params?: PlacesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof placesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand.
+ * @summary The places a visitor can read about
+ */
+export function usePlacesControllerList<TData = Awaited<ReturnType<typeof placesControllerList>>, TError = unknown>(
+ params?: PlacesControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof placesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPlacesControllerListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type dealsControllerListResponse200 = {
+  data: void
+  status: 200
+}
+
+export type dealsControllerListResponseSuccess = (dealsControllerListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type dealsControllerListResponse = (dealsControllerListResponseSuccess)
+
+export const getDealsControllerListUrl = () => {
+
+
+
+
+  return `/website/deals`
+}
+
+/**
+ * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
+ * @summary The deals a visitor can take today
+ */
+export const dealsControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<dealsControllerListResponse> => {
+
+  return apiFetch<dealsControllerListResponse>(getDealsControllerListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDealsControllerListQueryKey = () => {
+    return [
+    `/website/deals`
+    ] as const;
+    }
+
+
+export const getDealsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDealsControllerListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof dealsControllerList>>> = ({ signal }) => dealsControllerList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DealsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof dealsControllerList>>>
+export type DealsControllerListQueryError = unknown
+
+
+/**
+ * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
+ * @summary The deals a visitor can take today
+ */
+export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof dealsControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof dealsControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
+ * @summary The deals a visitor can take today
+ */
+export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof dealsControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof dealsControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
+ * @summary The deals a visitor can take today
+ */
+export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
+ * @summary The deals a visitor can take today
+ */
+export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDealsControllerListQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

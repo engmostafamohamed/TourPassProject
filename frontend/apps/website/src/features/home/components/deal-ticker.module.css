@@ -1,0 +1,104 @@
+/*
+ * The dark bar above the menu, as the prototype draws it: a lime flash on the left, then the
+ * offer. Every value is a token (TP-426).
+ */
+
+.bar {
+  display: flex;
+  align-items: stretch;
+  min-height: 46px;
+  background: var(--tp-ink);
+  color: var(--tp-text-inverse);
+  overflow: hidden;
+}
+
+.flash {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--tp-space-2);
+  padding: 0 var(--tp-space-4);
+  background: var(--tp-accent);
+  color: var(--tp-ink);
+  font-size: var(--tp-text-xs);
+  font-weight: var(--tp-weight-heavy);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--tp-radius-full);
+  background: var(--tp-danger);
+}
+
+.offer {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tp-space-1) var(--tp-space-3);
+  min-width: 0;
+  padding: var(--tp-space-2) var(--tp-space-4);
+  color: inherit;
+  font-size: var(--tp-text-base);
+  text-decoration: none;
+}
+
+.offer:hover .title {
+  color: var(--tp-accent);
+}
+
+.off {
+  flex-shrink: 0;
+  padding: 2px var(--tp-space-2);
+  background: var(--tp-danger);
+  color: var(--tp-text-inverse);
+  font-size: var(--tp-text-xs);
+  font-weight: var(--tp-weight-heavy);
+}
+
+.title {
+  overflow: hidden;
+  font-weight: var(--tp-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.was {
+  flex-shrink: 0;
+  color: var(--tp-text-subtle);
+  text-decoration: line-through;
+}
+
+.now {
+  flex-shrink: 0;
+  color: var(--tp-accent);
+  font-weight: var(--tp-weight-heavy);
+}
+
+.until {
+  flex-shrink: 0;
+  color: var(--tp-text-subtle);
+}
+
+.clock {
+  flex-shrink: 0;
+  font-weight: var(--tp-weight-bold);
+  /* So the width does not jump every second as the digits change. */
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * On a phone the was-price is the first thing to go: the discount, the name and what you pay
+ * are the three that have to survive 390px without a horizontal scrollbar.
+ */
+@media (width <= 600px) {
+  .was,
+  .until {
+    display: none;
+  }
+}

@@ -143,7 +143,8 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
           website/ # /api/v1/website/...: public pages and booking, no sign-in, rate-limited
             website.module.ts # Imports only the domain modules this portal uses
             home/
-              home.controller.ts # GET /home: section order, featured programmes, deals
+              home.controller.ts # GET /home: the section order staff set in the admin (UC-S22)
+              deals.controller.ts # GET /deals: every live deal, priced before and after (TP-440)
             programmes/
               programmes.controller.ts # GET /programmes (filters), GET /programmes/:slug
               departures.controller.ts # GET /programmes/:slug/departures
@@ -157,7 +158,8 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
                 review.response.dto.ts
                 quote.query.dto.ts # Date and head counts; never a price, a discount or a total (D7)
             destinations/
-              destinations.controller.ts # GET /cities, /cities/:slug/places, /places/:slug
+              cities.controller.ts # GET /cities, with how many programmes visit each (TP-440). One controller per base path: a Nest class takes one prefix, so one destinations.controller.ts could not have served both /cities and /places
+              places.controller.ts # GET /places, all of them or one city's (TP-440)
               dto/
                 city.response.dto.ts
                 place.response.dto.ts
@@ -455,8 +457,8 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
                 list-programmes.query.ts
                 get-programme.query.ts
                 programme-reviews.query.ts # Resolves the slug, then asks the reviews module (TP-37)
-                list-cities.query.ts
-                list-places.query.ts
+                list-cities.query.ts +spec # With the count of programmes a visitor can see (TP-440)
+                list-places.query.ts +spec # All of them or one city's, each carrying its city (TP-440)
                 list-addons.query.ts
                 list-guides.query.ts
                 list-revisions.query.ts
@@ -524,6 +526,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
                 update-exchange-rates.command.ts
               queries/
                 get-quote.query.ts
+                deal-offers.query.ts +spec # Every live deal, priced (TP-440). Here and not in promotions, which would have to import pricing to round the discount and so close a cycle
                 price-calendar.query.ts
             infrastructure/
               prisma-pricing.repository.ts
@@ -1298,8 +1301,11 @@ frontend/ # Standalone project: a workspace with its own package.json and lockfi
                       page.tsx # @booking BookingConfirmedPage: links to the client dashboard
         core/ # App shell shared by all features
           layout/
+            index.ts # What a route may use: the shell, and the words the chrome wears
+            site-shell.tsx # The frame: a banner, the header, the page, the footer (TP-440). It knows nothing about what the banner holds, so it depends on no feature
             site-header.tsx
             site-footer.tsx
+            strings.ts # The menu and the footer, until messages/*.json arrives with TP-39
             language-switcher.tsx
             currency-switcher.tsx
           seo/
@@ -1313,22 +1319,23 @@ frontend/ # Standalone project: a workspace with its own package.json and lockfi
         features/ # Same names as backend/apps/api/src/portals/website/
           home/
             index.ts # The feature's only public API
-            api.ts
+            api.ts # GET /deals
+            strings.ts # The page's words, until messages/*.json arrives with TP-39
             section-registry.ts # Maps the admin section order to components
+            components/
+              deal-ticker.tsx # The bar above the menu (TP-440). The root layout puts it in the shell's banner, so the shell itself stays free of deals
+              countdown.ts +spec # Seconds left, and the same split into days, hours and minutes
             pages/
               home-page.tsx
             sections/
+              section.tsx # The kicker-heading-content shape the sections share (TP-440)
               hero.tsx
               trust.tsx
               strip.tsx
               places.tsx
               featured.tsx
-              pillars.tsx
-              why.tsx
               deals.tsx
-              stats.tsx
-              how.tsx
-              quote.tsx
+              text-sections.tsx # pillars, why, stats, how and the quote (TP-440): a heading over a short list, no behaviour and no data. Any of them that grows one moves out
           programmes/
             index.ts
             api.ts
@@ -1354,7 +1361,7 @@ frontend/ # Standalone project: a workspace with its own package.json and lockfi
               rating-summary.tsx
           destinations/
             index.ts
-            api.ts
+            api.ts # GET /cities and GET /places, read by the home page and by this one (TP-440)
             pages/
               destinations-page.tsx
               city-guide-page.tsx # Uses ai-chat for place suggestions

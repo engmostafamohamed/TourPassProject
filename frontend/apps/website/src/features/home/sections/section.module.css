@@ -1,0 +1,43 @@
+/*
+ * The shape every home section shares: a centred column, a kicker, a heading.
+ *
+ * One file rather than eleven copies. A section that needs its own layout brings its own
+ * module beside this one; what it does not do is restate the container.
+ */
+
+.section {
+  padding: var(--tp-gap-section) var(--tp-gap-inline) 0;
+}
+
+.inner {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.kicker {
+  margin: 0 0 var(--tp-space-4);
+  color: var(--tp-section);
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-bold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  max-width: 22ch;
+  color: var(--tp-ink);
+  font-size: var(--tp-heading-lg);
+  font-weight: var(--tp-weight-heavy);
+  line-height: var(--tp-leading-tight);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.grid {
+  display: grid;
+  gap: var(--tp-gap-block);
+  margin-top: var(--tp-gap-block);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}

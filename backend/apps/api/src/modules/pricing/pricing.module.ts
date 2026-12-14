@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { DealOffersQuery } from './application/queries/deal-offers.query.js';
 import { GetQuoteQuery } from './application/queries/get-quote.query.js';
 import { CatalogModule } from '../catalog/index.js';
 import { PromotionsModule } from '../promotions/index.js';
@@ -18,7 +19,7 @@ import { PromotionsModule } from '../promotions/index.js';
  */
 @Module({
   imports: [CatalogModule, PromotionsModule],
-  providers: [GetQuoteQuery],
-  exports: [GetQuoteQuery],
+  providers: [GetQuoteQuery, DealOffersQuery],
+  exports: [GetQuoteQuery, DealOffersQuery],
 })
 export class PricingModule {}

@@ -3,6 +3,9 @@ import { Module } from '@nestjs/common';
 import { AvailabilityModule } from '../../modules/availability/index.js';
 import { CatalogModule } from '../../modules/catalog/index.js';
 import { PricingModule } from '../../modules/pricing/index.js';
+import { CitiesController } from './destinations/cities.controller.js';
+import { PlacesController } from './destinations/places.controller.js';
+import { DealsController } from './home/deals.controller.js';
 import { DeparturesController } from './programmes/departures.controller.js';
 import { ProgrammeController } from './programmes/programme.controller.js';
 import { ProgrammesController } from './programmes/programmes.controller.js';
@@ -23,6 +26,9 @@ import { ReviewsController } from './programmes/reviews.controller.js';
     DeparturesController,
     ReviewsController,
     QuoteController,
+    CitiesController,
+    PlacesController,
+    DealsController,
   ],
 })
 export class WebsiteModule {}

@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 
 import { ReviewsModule } from '../reviews/index.js';
 import { GetProgrammeQuery } from './application/queries/get-programme.query.js';
+import { ListCitiesQuery } from './application/queries/list-cities.query.js';
+import { ListPlacesQuery } from './application/queries/list-places.query.js';
 import { GetProgrammeReviewsQuery } from './application/queries/programme-reviews.query.js';
 import { ListProgrammesQuery } from './application/queries/list-programmes.query.js';
 
@@ -17,7 +19,19 @@ import { ListProgrammesQuery } from './application/queries/list-programmes.query
  */
 @Module({
   imports: [ReviewsModule],
-  providers: [ListProgrammesQuery, GetProgrammeQuery, GetProgrammeReviewsQuery],
-  exports: [ListProgrammesQuery, GetProgrammeQuery, GetProgrammeReviewsQuery],
+  providers: [
+    ListProgrammesQuery,
+    GetProgrammeQuery,
+    GetProgrammeReviewsQuery,
+    ListCitiesQuery,
+    ListPlacesQuery,
+  ],
+  exports: [
+    ListProgrammesQuery,
+    GetProgrammeQuery,
+    GetProgrammeReviewsQuery,
+    ListCitiesQuery,
+    ListPlacesQuery,
+  ],
 })
 export class CatalogModule {}
