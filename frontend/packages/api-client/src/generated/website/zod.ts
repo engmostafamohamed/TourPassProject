@@ -64,3 +64,40 @@ export const ReviewsControllerListQueryParams = zod.object({
 })
 
 export const ReviewsControllerListResponse = zod.unknown()
+
+
+/**
+ * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
+ * @summary The price for chosen dates and travellers
+ */
+export const QuoteControllerGetParams = zod.object({
+  "slug": zod.string()
+})
+
+export const quoteControllerGetQuerySingleRoomsDefault = 0;
+export const quoteControllerGetQuerySingleRoomsMin = 0;
+export const quoteControllerGetQuerySingleRoomsMax = 24;
+
+export const quoteControllerGetQueryInfantsDefault = 0;
+export const quoteControllerGetQueryInfantsMin = 0;
+export const quoteControllerGetQueryInfantsMax = 24;
+
+export const quoteControllerGetQueryChildrenDefault = 0;
+export const quoteControllerGetQueryChildrenMin = 0;
+export const quoteControllerGetQueryChildrenMax = 24;
+
+export const quoteControllerGetQueryAdultsDefault = 1;
+export const quoteControllerGetQueryAdultsMin = 0;
+export const quoteControllerGetQueryAdultsMax = 24;
+
+
+
+export const QuoteControllerGetQueryParams = zod.object({
+  "singleRooms": zod.int().min(quoteControllerGetQuerySingleRoomsMin).max(quoteControllerGetQuerySingleRoomsMax).default(quoteControllerGetQuerySingleRoomsDefault).describe('Rooms for travellers not sharing. Never charged beyond the number of adults.'),
+  "infants": zod.int().min(quoteControllerGetQueryInfantsMin).max(quoteControllerGetQueryInfantsMax).default(quoteControllerGetQueryInfantsDefault).describe('Carried free, and never counted towards seats.'),
+  "children": zod.int().min(quoteControllerGetQueryChildrenMin).max(quoteControllerGetQueryChildrenMax).default(quoteControllerGetQueryChildrenDefault).describe('Charged only where the programme has a child rule; otherwise 0 is returned.'),
+  "adults": zod.int().min(quoteControllerGetQueryAdultsMin).max(quoteControllerGetQueryAdultsMax).default(quoteControllerGetQueryAdultsDefault).describe('Travellers aged 12 and over.'),
+  "date": zod.iso.date().optional().describe('The departure day. Omitted, the standard price is quoted.')
+})
+
+export const QuoteControllerGetResponse = zod.unknown()

@@ -116,7 +116,7 @@ entity "Addon" as Addon {
   groupName : string
   name : jsonb
   description : jsonb
-  unit : enum <color:#587370>per_person, per_group, per_night, per_day</color>
+  unit : enum <color:#587370>per_person, per_group, per_night, per_day, per_person_per_day, per_person_per_night</color>
   priceMinor : int
   costMinor : int
   stars : int

@@ -1,17 +1,11 @@
+import { formatMoney } from '@tourpass/shared';
 import Link from 'next/link';
 
-import type { Departures, ProgrammeDetail, ProgrammeReviews } from '../api';
+import type { Departures, ProgrammeDetail, ProgrammeQuote, ProgrammeReviews } from '../api';
 import { DeparturesList } from '../components/departures-list';
+import { PriceCalculator } from '../components/price-calculator';
 import { ReviewsList } from '../components/reviews-list';
 import styles from './programme-page.module.css';
-
-function money(minor: number, currency: string): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(minor / 100);
-}
 
 function length(days: number, nights: number): string {
   if (nights === 0) return days === 1 ? 'Day trip' : `${String(days)} days`;
@@ -39,12 +33,15 @@ export function ProgrammePage({
   programme,
   departures,
   reviews,
+  quote,
 }: {
   programme: ProgrammeDetail;
   /** Null when the list could not be loaded: the rest of the page is still worth showing. */
   departures: Departures | null;
   /** Null for the same reason. A page without its reviews still sells the trip. */
   reviews: ProgrammeReviews | null;
+  /** The standard price for one adult, from the API. Null if it could not be worked out. */
+  quote: ProgrammeQuote | null;
 }) {
   const { terms } = programme;
 
@@ -77,7 +74,7 @@ export function ProgrammePage({
 
       <section className={styles.priceBox} aria-label="Price and booking terms">
         <div>
-          <div className={styles.price}>{money(programme.priceFromMinor, programme.currency)}</div>
+          <div className={styles.price}>{formatMoney(programme.priceFromMinor, programme.currency)}</div>
           <div className={styles.priceNote}>from, per person</div>
         </div>
         <div className={styles.terms}>
@@ -90,6 +87,12 @@ export function ProgrammePage({
           </div>
         </div>
       </section>
+
+      {quote ? (
+        <PriceCalculator slug={programme.slug} initialQuote={quote} departures={departures} />
+      ) : (
+        <p className={styles.failed}>We could not work out a price just now. Please try again in a moment.</p>
+      )}
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Next departures</h2>

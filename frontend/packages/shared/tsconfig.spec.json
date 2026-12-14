@@ -1,0 +1,5 @@
+{
+  "extends": "@tourpass/config/tsconfig/base.json",
+  "comment": "The specs are plain functions over numbers and strings, so they need no Node types; only the base config and the spec files it excludes.",
+  "include": ["src/**/*.spec.ts"]
+}

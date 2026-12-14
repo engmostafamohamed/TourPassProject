@@ -50,7 +50,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `seed/seed-db.json`, `seed/seed-catalog.json` | Prototype database and catalogue (demo data). | Seed script input. Passports, phones and passwords in it are fake demo values. |
 | `docs/INFRASTRUCTURE.md` | Stack, infrastructure, quality attributes, database properties, versioning, structure template, **naming conventions**, and the full TourPass file tree (appendix). | The architecture reference. Read §6 before creating any folder or file. |
 | `docs/SDLC.md` | Scrum, Jira hierarchy, Definition of Ready and Done, testing, Git and Jira, environments. | How we work. |
-| `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 101 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
+| `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 105 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
 | `docs/structure/` | `structure.txt` (source of the planned file tree), `render.mjs`, `snapshot.mjs`, `BUILT.md` (what exists today, generated from git) and the searchable page. | Edit `structure.txt`, then run `render.mjs`, then `snapshot.mjs`. |
 | `docs/DECISIONS.md` | The decision register, `D1`–`D37`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
@@ -175,7 +175,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   Every use case is a story in its version from the start; sub-tasks are written when that version is refined (D32).
 
   **A sub-task carries a summary and no description, and that is on purpose (confirmed 2026-12-11).** All 271 have an empty description, while every epic, story and task has a full one. The six layers are defined in `docs/SDLC.md` and the acceptance criteria live on the parent story; the detail of a sub-task is written when its version is refined, as `D32` says. Do not raise this as a gap again.
-- **Status as of 2026-12-14: every version is in Jira.** All 451 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **103 stories** (one per use case: 51 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), 32 tasks (`TP-33`–`TP-109`, `TP-369`–`TP-371` and `TP-426`) and 271 sub-tasks (`TP-110`–`TP-368` and `TP-427`–`TP-438`, MVP only). Verified by JQL: 451 issues.
+- **Status as of 2026-12-14: every version is in Jira.** All 451 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **105 stories** (one per use case: 53 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), 33 tasks (`TP-33`–`TP-109`, `TP-369`–`TP-371`, `TP-426` and `TP-439`) and 281 sub-tasks (`TP-110`–`TP-368`, `TP-427`–`TP-438` and `TP-442`–`TP-451`, MVP only). Verified by JQL: 451 issues.
   `TP-439`–`TP-451` were added on 2026-12-14, after a check against `docs/SCREENS.md` found three
   screens of the prototype with no issue at all: **the home page, the site shell and the
   destinations page**. They became `UC-W14` (`TP-440`) and `UC-W15` (`TP-441`) with ten sub-tasks,
@@ -223,12 +223,12 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 
 ## Status and next steps
 
-*Last checked against Jira, GitHub Actions and the working tree on 2026-12-11.*
+*Last checked against Jira, GitHub Actions and the working tree on 2026-12-14.*
 
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
-- 30 diagrams, 101 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D41**. **`D29` names every library** — one that is not listed there is not added without a new entry.
+- 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
+- `docs/DECISIONS.md` **D1–D43**. **`D29` names every library** — one that is not listed there is not added without a new entry.
 - **Jira:** 451 issues, Sprint 1 (`id 6`) and Sprint 2 (`id 7`).
 
 **Built — merged into `main`**
@@ -246,17 +246,15 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   lint-staged and release-please (`D42`, PR #20) · the `docker-build` fix · `TP-426` the design
   tokens (PR #22) · `TP-33` browse and filter programmes (PR #23).
 
-**`TP-34` and `TP-35` are built, merged — and not on `main` (2026-12-13)**
+**`TP-34`, `TP-35` and `TP-37` are on `main` (2026-12-14)** — re-landed as `#26`, `#27`, `#28`,
+each based on `main` and merged in that order. All five stories of the catalogue slice are Done
+in Jira with their verification comments: `TP-426`, `TP-33`, `TP-34`, `TP-35`, `TP-37`.
 
-The three pull requests were stacked (`#23` → `main`, `#24` → `#23`'s branch, `#25` → `#24`'s
-branch) and were merged bottom-up within half a minute of each other. `#23` went into `main`;
-`#24` went into `feat/TP-33-browse-programmes` and `#25` into `feat/TP-34-programme-details`,
-both of which had already been merged, so neither story travelled any further. `main` holds
-`TP-33` only. The work itself is not lost — it is on those branches, and every one of them is
-also in `feat/TP-37-reviews`.
-
-**A stack is merged top-down, or each pull request is retargeted to `main` before it is merged.**
-Merging the bottom one first strands everything above it.
+**How they came to be stranded, which is worth not repeating.** The first three were stacked
+(`#23` → `main`, `#24` → `#23`'s branch, `#25` → `#24`'s branch) and merged bottom-up within
+half a minute of each other, so `#24` went into a branch that had already been merged and `#25`
+into another one. `main` held `TP-33` alone. **A stack is merged top-down, or each pull request
+is retargeted to `main` before it is merged.**
 
 **`contract-check` was red on `#23`, `#24` and `#25`, and they were merged anyway.** Two faults,
 found while building `TP-37`:
@@ -269,14 +267,29 @@ found while building `TP-37`:
    `httpClient: 'fetch'`, which calls `apiFetch(url, init)`. It had never been called by anything,
    because the contracts held no paths. The first generated endpoint failed to typecheck.
 
+**`TP-36` is on `main` (PR #29, 2026-12-14)** — the price for chosen dates and travellers
+(`UC-W04`), the first story of `TP-5`. A `pricing` module owns `pricing_rules` and every rule
+that turns a base price into a charge; a small `promotions` module owns `deals`. `GET
+/programmes/:slug/quote` answers with the list price, what each rule took off, the trip total,
+the deposit and the day the balance falls due. **Every one of the 40 rows of the golden file is
+reproduced field by field** (`test/golden/engine-matches-prototype.spec.ts`), and the hardest
+row was then loaded into the database and asked of the running API: 21 of 21 fields identical.
+See `D43` for the four rulings it needed first.
+
 **Built — on a branch, not merged**
 
-- `TP-37` reviews and ratings (`UC-W05`), branch `feat/TP-37-reviews`, which also carries
-  `TP-34` and `TP-35`. A `reviews` module now owns the `reviews` table and the rating rule; the
-  two catalogue queries had a copy of the average each and now have none. `GET
-  /programmes/:slug/reviews` is paged, featured first then newest, and the catalogue resolves the
-  slug so a draft programme's reviews 404 exactly as its page does. It also regenerates the four
-  contracts and their clients, and fixes `api-client`'s `apiFetch` signature.
+- `TP-439` the API documentation page, branch `feat/TP-439-api-docs-page` (PR #30). Swagger UI
+  at `/api/docs/<portal>`, one page per portal, from the same documents `contract-check`
+  compares, with the raw JSON beside each page. **Never served in production** — the admin
+  document is a map of the whole back office. No new library: `swagger-ui-dist` already arrives
+  inside `@nestjs/swagger`. Checked in both modes against a running build: all four pages 200
+  outside production, `/api/docs/website` and `/api/docs/admin` both 404 inside it.
+
+**`release-please` is failing on `main`** (run 49171612032): it builds the release branch and the
+commit, then stops with `GitHub Actions is not permitted to create or approve pull requests`. The
+fix is a repository setting — *Settings → Actions → General → Allow GitHub Actions to create and
+approve pull requests* — or a PAT. Nothing in the code is wrong. The "commit could not be parsed"
+lines in the same log are harmless: they are the history from before commitlint existed.
 
 **`docker-build` had never passed — 20 runs, every one red, from the day `TP-84` created it.**
 Found on 2026-12-11, two faults, one hiding the other:
@@ -319,6 +332,22 @@ each serving only its own portal's bundle.
   `${configDir}`, a TypeScript 5.5 feature Turbopack does not expand, so it type-checked and
   failed to build. Nothing had imported `@/…` until now.
 
+**`TP-36` found three more defects in the seed and one in our own code (2026-12-14)**
+- **Every hotel, cabin, camp, meal plan and the travel insurance was quoted at a fraction of its
+  price.** The prototype charges add-ons six ways and `AddonUnit` held four, so the seed folded
+  `personday` onto `per_day` and `personnight` onto `per_night` — dropping the per-person factor
+  from 31 of the 116 add-ons. A four-person Nile cruise cabin was billed once, not four times.
+  Fixed by the enum, a migration that re-maps the existing rows, and `D43`.
+- **All five deals looked sold out.** `deal.seats` in the prototype is *seats left*, not a
+  limit, and `deal.sold` is demo filler (`6 + i * 3` in `admin-data.js`) which exceeds `seats` on
+  four of the five. The seed had stored both verbatim, so `seatsLeft` computed to zero or below.
+- **`balance_due_days` defaulted to 2 on all twelve programmes.** The prototype's `pxPricing`
+  default, not its settings, which have always said 14 (`D43` ruling 2).
+- **`balanceDueOn` printed yesterday's date** for part of every evening. `toISOString()` gives
+  the UTC day and Cairo is `+02:00`, so between midnight and 02:00 Cairo the quote dated the
+  balance a day early. `cairoDay()` in `@tourpass/shared` is now the only way the backend asks
+  what today is (`D12`).
+
 **An editor is rewriting injected imports, and it breaks the app silently (three times now: twice on 2026-12-12, again on 2026-12-13)**
 `import { ListProgrammesQuery }` becomes `import type { … }`, which erases the metadata
 `emitDecoratorMetadata` writes. Nest then cannot resolve the constructor and refuses to start —
@@ -334,8 +363,9 @@ with `the argument Function at index [0]`: that message means the metadata holds
 `Function`, which is what an erased import leaves behind.
 
 **Not built**
-- `docs/structure/BUILT.md` has the count: **456 files in the repository of a planned 1,791**.
+- `docs/structure/BUILT.md` has the count: **508 files in the repository of a planned 1,801**.
 - Sprint 1 still open: `TP-85` staging · `TP-92` events and jobs · `TP-93` idempotency and rate limiting.
+  **`TP-87`, `TP-90` and `TP-94` are still In Progress in Jira although their work is on `main`** — they need moving to Done.
 - In `TP-4`, after `TP-37`: `TP-39` (UC-W07 language and currency) and `TP-97` (the catalogue and availability domain task).
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
@@ -351,17 +381,19 @@ The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 ope
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order**
-1. **Land `TP-34` and `TP-35` on `main`**, each as its own pull request, and `TP-37` after them.
-   Every one of them must carry its regenerated contract and client, or `contract-check` stays red.
+1. **Land `TP-439`**, the API documentation page, so there is a way to look at the API at all.
 2. **Decide the artifact's `geoPay`** — payment by the visitor's location (see "Design source" at
    the top). Until it is decided, `design/` stays one version behind on nine files, and nobody
    should build a payment screen from the prototype.
-3. **`TP-5` pricing.** `backend/apps/api/test/golden/prototype-quotes.json` holds 40 cases,
-   generated by asking the prototype's own `pxQuote`. Every row of it must pass before `D17` is
-   satisfied.
-4. **Finish `TP-4`**: `TP-39` (language and currency) and `TP-97`.
-5. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close without it.
-6. **Start the D27 legal track**, which runs for months in parallel.
+3. **`TP-440` the home page and the site shell** (`UC-W14`), then `TP-441` the destinations page
+   (`UC-W15`). Modules first — `ListCitiesQuery`, `ListPlacesQuery`, `ListLiveDealsQuery` — then
+   `GET /cities`, `/places`, `/deals`, then the shell and the eleven sections. Seven of those
+   eleven are text; only four need the database.
+4. **Finish `TP-5` pricing**: `TP-46` (the voucher), `TP-98` (the pricing domain task) and
+   `TP-369` (the stored quote).
+5. **Finish `TP-4`**: `TP-39` (language and currency) and `TP-97`.
+6. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close without it.
+7. **Start the D27 legal track**, which runs for months in parallel.
 
 **On permissions, settled 2026-12-11:** a section's permissions arrive with the module that
 owns it, version by version — not all sixteen at once. Only the features `v1.0.0` builds get

@@ -1,16 +1,8 @@
+import { formatMoney } from '@tourpass/shared';
 import Link from 'next/link';
 
 import type { ProgrammeListItem } from '../api';
 import styles from './programme-card.module.css';
-
-/** USD in whole dollars, which is how the prototype quotes it and how the API stores it. */
-function money(minor: number, currency: string): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(minor / 100);
-}
 
 /** "4 days, 3 nights", or "Day trip" when there are none. */
 function length(days: number, nights: number): string {
@@ -38,7 +30,7 @@ export function ProgrammeCard({ programme }: { programme: ProgrammeListItem }) {
       {cities ? <p className={styles.cities}>{cities}</p> : null}
 
       <div className={styles.meta}>
-        <span className={styles.price}>{money(programme.priceFromMinor, programme.currency)}</span>
+        <span className={styles.price}>{formatMoney(programme.priceFromMinor, programme.currency)}</span>
         <span className={styles.from}>from, per person</span>
         <span className={styles.length}>{length(programme.days, programme.nights)}</span>
 
