@@ -584,7 +584,7 @@ tourpass/
 │  │     │  │  │  ├─ request-id.middleware.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ cors.ts                                   # Accepts the frontend domains only
-│  │     │  │  │  └─ openapi.setup.ts                          # Swagger: one document per portal
+│  │     │  │  │  └─ openapi.setup.ts                          # Swagger: one document per portal, and the page that serves it +spec
 │  │     │  │  ├─ auth/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ current-actor.ts                          # Who is making the request: staff with their section levels, customer, agent, or anonymous

@@ -122,6 +122,8 @@ export const USE_CASES = [
   ['W11', 'Chat live with the team', 'site', ['VIS'], [], false],
   ['W12', 'Search the website', 'site', ['VIS'], [], false],
   ['W13', 'Subscribe to the newsletter', 'site', ['VIS'], ['EML'], false],
+  ['W14', 'See the home page and the site shell', 'site', ['VIS'], [], true],
+  ['W15', 'Browse destinations and their programmes', 'site', ['VIS'], [], true],
 
   ['B01', 'Book a trip', 'booking', ['VIS'], [], true],
   ['B02', 'Choose date and travellers', 'booking', ['VIS'], [], true],

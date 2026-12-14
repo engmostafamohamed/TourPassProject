@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { type ContractPortal, ERROR_CODES, portalOfPath } from '@tourpass/shared';
+import { CONTRACT_PORTALS, type ContractPortal, ERROR_CODES, portalOfPath } from '@tourpass/shared';
 
 /**
  * One OpenAPI document per portal, built from the running application.
@@ -82,6 +82,39 @@ export function buildDocument(app: INestApplication): OpenApiDocument {
   };
 
   return document;
+}
+
+/**
+ * Swagger UI, one page per portal, at `/api/docs/<portal>`.
+ *
+ * The committed `openapi/*.json` files are the contract; this serves the same documents from the
+ * running application, so an endpoint can be read and tried in a browser with no account, no
+ * Postman and nothing installed. Without it the only way to see the API is to read JSON or to
+ * guess a URL, which is how a parameter gets missed.
+ *
+ * One page per portal rather than one for all four, for the same reason there are four contracts:
+ * nobody working on the website should have to scroll past the admin's routes to find theirs.
+ *
+ * **Never in production.** The admin document is a map of the whole back office — every route,
+ * every field, every error code. Behind a login that is a reference; in front of one it is a
+ * list of things to try. `main.ts` decides, because that is where the application is wired and
+ * where a reader will look for it.
+ */
+export function serveDocs(app: INestApplication, whole: OpenApiDocument): void {
+  for (const portal of CONTRACT_PORTALS) {
+    SwaggerModule.setup(
+      `api/docs/${portal}`,
+      app,
+      documentForPortal(whole, portal) as unknown as Parameters<typeof SwaggerModule.setup>[2],
+      {
+        customSiteTitle: `TourPass API — ${portal}`,
+        // The raw document, beside the page: a generated client or another tool needs the JSON,
+        // and this way the served contract and the page can never disagree.
+        jsonDocumentUrl: `api/docs/${portal}/json`,
+        swaggerOptions: { displayRequestDuration: true, persistAuthorization: true },
+      },
+    );
+  }
 }
 
 /**

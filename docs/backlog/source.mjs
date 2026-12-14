@@ -19,7 +19,7 @@ export const EPICS = [
   ['E1', 'v1.0.0', 'Foundations', 'Workspaces, CI/CD, local and staging environments and the module rules are in place, so every later epic can ship to staging.', [], ['infra', 'platform']],
   ['E2', 'v1.0.0', 'Database and seed', 'The MVP schema exists as migrations and the prototype data loads with one command.', [], ['platform']],
   ['E3', 'v1.0.0', 'Platform services', 'Config, errors, events and jobs, idempotency, rate limiting, logging, health and sessions work the same way for every portal.', [], ['platform']],
-  ['E4', 'v1.0.0', 'Programme catalogue on the website', 'Visitors can browse, filter and read programmes with live departures and ratings, in English and Arabic.', ['W01', 'W02', 'W03', 'W05', 'W07'], ['website', 'catalog', 'availability']],
+  ['E4', 'v1.0.0', 'Programme catalogue on the website', 'Visitors arrive on a real site — shell, home page and destinations — and can browse, filter and read programmes with live departures and ratings, in English and Arabic.', ['W14', 'W01', 'W15', 'W02', 'W03', 'W05', 'W07'], ['website', 'catalog', 'availability', 'promotions', 'cms']],
   ['E5', 'v1.0.0', 'Pricing and quotes', 'Every price shown or charged comes from one pricing module that matches the prototype rules.', ['W04', 'B06'], ['website', 'pricing', 'promotions']],
   ['E6', 'v1.0.0', 'Booking and deposit payment', 'A visitor can book a departure and pay the deposit or full amount through Paymob, without overselling seats.', ['B01', 'B02', 'B03', 'B04', 'B05', 'B07', 'B15'], ['website', 'booking', 'availability', 'payments', 'webhooks']],
   ['E7', 'v1.0.0', 'Client sign-in and trips', 'Customers sign in with the email and password they set when booking, and see their trips and invoices.', ['B09', 'B10', 'B12', 'B16'], ['client-dashboard', 'customers', 'invoicing']],
@@ -56,6 +56,16 @@ export const EPICS = [
 // Layers: d domain rule + unit tests, m module command/query, p portal endpoint, f frontend,
 //         j job handler, t automated test, q QA on staging.
 export const STORIES = {
+  W14: { so: 'I see what TourPass offers the moment I arrive', modules: ['catalog', 'promotions', 'cms'], layers: 'mpftq', ac: [
+    'Given the home page, then its eleven sections render in the order settings give (design/site-layout.js), and a section hidden in settings does not render.',
+    'Given any page, then it carries the header (menu, language, currency, sign in, Book now) and the footer, with no horizontal scroll at 390px and a visible focus ring on every control.',
+    'Given a page switched off in settings, then it disappears from the menu and the footer and its URL returns the not-found page.',
+    'Given an active deal, then the bar above the menu shows it with a live countdown, and it goes when the deal ends.',
+    'Given the featured, places and stats sections, then they show real programmes, cities and counts from the database, never fixtures.'] },
+  W15: { so: 'I can start from a place instead of a programme', modules: ['catalog'], layers: 'mpftq', ac: [
+    'Given the destinations page, then every city shows with its photo, its name in the chosen language and the number of programmes in it.',
+    'Given a city, when I pick it, then the programmes list opens filtered to that city with the type filter cleared.',
+    'Given a city with no photo, then its placeholder shows and the layout does not shift.'] },
   W01: { so: 'I can find a trip that fits my dates, budget and interests', modules: ['catalog', 'availability', 'pricing'], layers: 'mpftq', ac: [
     'Given published programmes, when I open /programs, then each shows title, cities, length, price from (in my currency), and its rating or a "New" badge.',
     'Given I choose filters (type, city, price, rating, length, level, style, kids, language, pickup, dates), when the list reloads, then only matching programmes show and the filters are kept in the URL.',
@@ -527,6 +537,7 @@ export const TASKS = [
   ['E6', 'Booking and payment state machines', ['booking', 'payments'], 'Allowed transitions for booking (draft, held, confirmed, completed, cancelled) and payment (initiated, pending, succeeded, failed, refunded) live in one table applied by one function; an illegal transition throws and is unit-tested (D31).'],
   ['E12', 'Invoice submission port and sequence counter', ['invoicing'], 'Invoices are issued through an internal submission port with a no-op adapter, and the yearly sequence number comes from a counter row locked in the same transaction; adding ETA e-invoicing later (D11) is a new adapter, not a rewrite (D31).'],
   ['E1', 'Design tokens from the prototype', ['website', 'client-dashboard', 'agent-dashboard', 'admin-dashboard'], 'The prototype\'s colours, type and spacing become tokens in frontend/packages/ui, used by the website and by the three dashboards: #1C2436 for text, #EBFA9E for the accent, #2A514C for section backgrounds, Figtree with Cairo for Arabic, and clamp() spacing. Counted in design/: 881 uses of the text colour, 227 of the section background, 213 of the accent. No screen is built before the tokens exist, or thirteen pages end up with hand-written colours.'],
+  ['E3', 'Serve the API documentation as a page', ['platform'], 'Swagger UI at /api/docs/<portal>, one page per portal, built from the same documents the contract check compares: an endpoint can be read and tried in a browser with no account and nothing installed, which is how most people will ever look at it. Not served in production — the admin document is a map of the whole back office. No new library: swagger-ui-dist already arrives inside @nestjs/swagger (D29).'],
 ];
 
 // Sub-task summaries by layer letter

@@ -175,7 +175,12 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   Every use case is a story in its version from the start; sub-tasks are written when that version is refined (D32).
 
   **A sub-task carries a summary and no description, and that is on purpose (confirmed 2026-12-11).** All 271 have an empty description, while every epic, story and task has a full one. The six layers are defined in `docs/SDLC.md` and the acceptance criteria live on the parent story; the detail of a sub-task is written when its version is refined, as `D32` says. Do not raise this as a gap again.
-- **Status as of 2026-12-11: every version is in Jira.** All 438 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **103 stories** (one per use case: 51 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), 32 tasks (`TP-33`–`TP-109`, `TP-369`–`TP-371` and `TP-426`) and 271 sub-tasks (`TP-110`–`TP-368` and `TP-427`–`TP-438`, MVP only). Verified by JQL: 438 issues.
+- **Status as of 2026-12-14: every version is in Jira.** All 451 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **103 stories** (one per use case: 51 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), 32 tasks (`TP-33`–`TP-109`, `TP-369`–`TP-371` and `TP-426`) and 271 sub-tasks (`TP-110`–`TP-368` and `TP-427`–`TP-438`, MVP only). Verified by JQL: 451 issues.
+  `TP-439`–`TP-451` were added on 2026-12-14, after a check against `docs/SCREENS.md` found three
+  screens of the prototype with no issue at all: **the home page, the site shell and the
+  destinations page**. They became `UC-W14` (`TP-440`) and `UC-W15` (`TP-441`) with ten sub-tasks,
+  both ranked ahead of `TP-39` in `TP-4`, whose description now names the shell. `TP-439` is the
+  thirteenth: the API documentation page, which nothing had asked for and nobody could open.
   `TP-424`–`TP-438` were added on 2026-12-11: `UC-B15` and `UC-B16` with their 12 sub-tasks, which `D38` created and the import predates, and `TP-426` the design tokens task, which had no issue at all.
 - **The Jira site:** `https://engmostafa155-1795701204047.atlassian.net`, cloudId `46846346-911b-40ad-b048-52ec34a8e549`, project `TP` (company-managed), board id `3`. Every created key, version id, issue-type id and the sprint are in `docs/backlog/jira-keys.json` — **read it first; a rerun must never duplicate.**
 - **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations") is **active since 2026-12-03 and ends 2026-12-17**, holding the 15 Phase 0 tasks `TP-82`–`TP-96`, plus `TP-104` since 2026-12-09. Goal: `pnpm dev` starts everything, CI is green, staging answers `/health` with a version, and `pnpm db:seed` loads the prototype's counts exactly.
@@ -224,7 +229,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 101 use cases, the backlog source and its tools, the structure source and its two tools.
 - `docs/DECISIONS.md` **D1–D41**. **`D29` names every library** — one that is not listed there is not added without a new entry.
-- **Jira:** 438 issues, Sprint 1 (`id 6`) and Sprint 2 (`id 7`).
+- **Jira:** 451 issues, Sprint 1 (`id 6`) and Sprint 2 (`id 7`).
 
 **Built — merged into `main`**
 - `TP-82` workspaces · `TP-83` CI · `TP-84` Docker with profiles and a Postman smoke test · `TP-86` module boundaries.

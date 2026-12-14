@@ -105,6 +105,10 @@ Work-in-progress limit: one story per developer in progress at a time.
 - [ ] No new error in Sentry from the staging check.
 - [ ] Docs updated where behaviour changed (diagrams source, INFRASTRUCTURE.md, SRS).
 - [ ] QA sub-task closed by someone other than the author.
+- [ ] **Shown running.** The stack is started and the result is demonstrated: the screens the work
+      feeds, opened on real data at a named URL. Work with no screen is shown another way — a real
+      request against the API, a Postman run, a log line, a job that fired — and the task that will
+      give it a screen is named. Green tests are evidence, not a demonstration.
 
 ---
 

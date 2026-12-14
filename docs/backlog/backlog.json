@@ -68,12 +68,12 @@
     "epics": 32,
     "epicsMvp": 14,
     "epicsLater": 18,
-    "stories": 103,
-    "tasks": 32,
-    "subtasks": 271,
-    "issues": 438,
+    "stories": 105,
+    "tasks": 33,
+    "subtasks": 281,
+    "issues": 451,
     "storiesByVersion": {
-      "v1.0.0": 51,
+      "v1.0.0": 53,
       "v1.1.0": 15,
       "v1.2.0": 19,
       "v1.3.0": 4,
@@ -137,9 +137,11 @@
       "components": [
         "website",
         "catalog",
-        "availability"
+        "availability",
+        "promotions",
+        "cms"
       ],
-      "description": "**Goal**\nVisitors can browse, filter and read programmes with live departures and ratings, in English and Arabic.\n\n**Use cases:** UC-W01 Browse and filter programmes; UC-W02 View programme details; UC-W03 See departures and seats left; UC-W05 Read reviews and ratings; UC-W07 Switch language and currency\n\n**Done when:** every story and task is Done and the flow passes QA on staging.\n\nSources: docs/diagrams/USE-CASES.md, docs/INFRASTRUCTURE.md, docs/SDLC.md"
+      "description": "**Goal**\nVisitors arrive on a real site — shell, home page and destinations — and can browse, filter and read programmes with live departures and ratings, in English and Arabic.\n\n**Use cases:** UC-W14 See the home page and the site shell; UC-W01 Browse and filter programmes; UC-W15 Browse destinations and their programmes; UC-W02 View programme details; UC-W03 See departures and seats left; UC-W05 Read reviews and ratings; UC-W07 Switch language and currency\n\n**Done when:** every story and task is Done and the flow passes QA on staging.\n\nSources: docs/diagrams/USE-CASES.md, docs/INFRASTRUCTURE.md, docs/SDLC.md"
     },
     {
       "ref": "E5",
@@ -538,6 +540,96 @@
     }
   ],
   "stories": [
+    {
+      "ref": "UC-W14",
+      "type": "Story",
+      "epic": "E4",
+      "version": "v1.0.0",
+      "summary": "UC-W14 See the home page and the site shell",
+      "labels": [
+        "mvp",
+        "uc-w14"
+      ],
+      "components": [
+        "website",
+        "catalog",
+        "promotions",
+        "cms"
+      ],
+      "description": "**User story**\nAs a visitor, I want to see the home page and the site shell, so that I see what TourPass offers the moment I arrive.\n\n**Acceptance criteria**\n- Given the home page, then its eleven sections render in the order settings give (design/site-layout.js), and a section hidden in settings does not render.\n- Given any page, then it carries the header (menu, language, currency, sign in, Book now) and the footer, with no horizontal scroll at 390px and a visible focus ring on every control.\n- Given a page switched off in settings, then it disappears from the menu and the footer and its URL returns the not-found page.\n- Given an active deal, then the bar above the menu shows it with a live countdown, and it goes when the deal ends.\n- Given the featured, places and stats sections, then they show real programmes, cities and counts from the database, never fixtures.\n\n**Use case:** UC-W14 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given the home page, then its eleven sections render in the order settings give (design/site-layout.js), and a section hidden in settings does not render.",
+        "Given any page, then it carries the header (menu, language, currency, sign in, Book now) and the footer, with no horizontal scroll at 390px and a visible focus ring on every control.",
+        "Given a page switched off in settings, then it disappears from the menu and the footer and its URL returns the not-found page.",
+        "Given an active deal, then the bar above the menu shows it with a live countdown, and it goes when the deal ends.",
+        "Given the featured, places and stats sections, then they show real programmes, cities and counts from the database, never fixtures."
+      ],
+      "subtasks": [
+        {
+          "type": "Sub-task",
+          "summary": "UC-W14 · Module command or query"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-W14 · Portal endpoint, DTO and OpenAPI contract"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-W14 · Frontend feature page and components"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-W14 · Automated test (integration or e2e) named with the issue key"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-W14 · QA on staging"
+        }
+      ]
+    },
+    {
+      "ref": "UC-W15",
+      "type": "Story",
+      "epic": "E4",
+      "version": "v1.0.0",
+      "summary": "UC-W15 Browse destinations and their programmes",
+      "labels": [
+        "mvp",
+        "uc-w15"
+      ],
+      "components": [
+        "website",
+        "catalog"
+      ],
+      "description": "**User story**\nAs a visitor, I want to browse destinations and their programmes, so that I can start from a place instead of a programme.\n\n**Acceptance criteria**\n- Given the destinations page, then every city shows with its photo, its name in the chosen language and the number of programmes in it.\n- Given a city, when I pick it, then the programmes list opens filtered to that city with the type filter cleared.\n- Given a city with no photo, then its placeholder shows and the layout does not shift.\n\n**Use case:** UC-W15 in docs/diagrams/USE-CASES.md\n**Definition of Done:** docs/SDLC.md",
+      "acceptanceCriteria": [
+        "Given the destinations page, then every city shows with its photo, its name in the chosen language and the number of programmes in it.",
+        "Given a city, when I pick it, then the programmes list opens filtered to that city with the type filter cleared.",
+        "Given a city with no photo, then its placeholder shows and the layout does not shift."
+      ],
+      "subtasks": [
+        {
+          "type": "Sub-task",
+          "summary": "UC-W15 · Module command or query"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-W15 · Portal endpoint, DTO and OpenAPI contract"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-W15 · Frontend feature page and components"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-W15 · Automated test (integration or e2e) named with the issue key"
+        },
+        {
+          "type": "Sub-task",
+          "summary": "UC-W15 · QA on staging"
+        }
+      ]
+    },
     {
       "ref": "UC-W01",
       "type": "Story",
@@ -4443,6 +4535,21 @@
         "admin-dashboard"
       ],
       "description": "**Done when**\nThe prototype's colours, type and spacing become tokens in frontend/packages/ui, used by the website and by the three dashboards: #1C2436 for text, #EBFA9E for the accent, #2A514C for section backgrounds, Figtree with Cairo for Arabic, and clamp() spacing. Counted in design/: 881 uses of the text colour, 227 of the section background, 213 of the accent. No screen is built before the tokens exist, or thirteen pages end up with hand-written colours.\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T33",
+      "type": "Task",
+      "epic": "E3",
+      "version": "v1.0.0",
+      "summary": "Serve the API documentation as a page",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "platform"
+      ],
+      "description": "**Done when**\nSwagger UI at /api/docs/<portal>, one page per portal, built from the same documents the contract check compares: an endpoint can be read and tried in a browser with no account and nothing installed, which is how most people will ever look at it. Not served in production — the admin document is a map of the whole back office. No new library: swagger-ui-dist already arrives inside @nestjs/swagger (D29).\n\n**Definition of Done:** docs/SDLC.md"
     }
   ]
 }

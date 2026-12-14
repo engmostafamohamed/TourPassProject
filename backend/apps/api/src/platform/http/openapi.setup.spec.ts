@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { Module } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import { documentForPortal } from './openapi.setup.js';
+import { documentForPortal, serveDocs } from './openapi.setup.js';
 
 /**
  * A document shaped like the one Nest produces, with paths in three portals and schemas that
@@ -106,5 +108,54 @@ describe('pruning the schemas', () => {
   it('keeps the error body even where no path names it', () => {
     // Every endpoint can fail, and a portal with no endpoints yet still needs the type.
     expect(schemasOf('agent')).toEqual(['ProblemDetails']);
+  });
+});
+
+/**
+ * Mounting the pages, on a module with nothing in it: `serveDocs` is given the document, so
+ * this proves where the pages land without building the whole application a second time.
+ */
+@Module({})
+class EmptyModule {}
+
+describe('serving the documentation', () => {
+  let app: Awaited<ReturnType<typeof NestFactory.create>> | undefined;
+
+  afterEach(async () => {
+    await app?.close();
+    app = undefined;
+  });
+
+  /** Every path Express has a handler for, which is where Swagger puts the page and the JSON. */
+  async function mountedPaths(): Promise<string[]> {
+    app = await NestFactory.create(EmptyModule, { logger: false });
+    serveDocs(app, WHOLE as unknown as Parameters<typeof serveDocs>[1]);
+    await app.init();
+
+    const instance = app.getHttpAdapter().getInstance() as {
+      router?: { stack?: { route?: { path?: string } }[] };
+    };
+
+    return (instance.router?.stack ?? [])
+      .map((layer) => layer.route?.path)
+      .filter((path): path is string => typeof path === 'string');
+  }
+
+  it('gives every portal a page and its raw document', async () => {
+    const paths = await mountedPaths();
+
+    for (const portal of ['website', 'client', 'agent', 'admin']) {
+      expect(paths).toContain(`/api/docs/${portal}`);
+      expect(paths).toContain(`/api/docs/${portal}/json`);
+    }
+  });
+
+  it('mounts outside the versioned prefix, so it is not an endpoint of any portal', async () => {
+    const paths = await mountedPaths();
+
+    // `/api/v1/...` belongs to the portals and is matched against their session cookies (D39).
+    // A page under it would be one more route the guards have to reason about.
+    expect(paths.filter((path) => path.startsWith('/api/docs/'))).not.toHaveLength(0);
+    expect(paths.some((path) => path.startsWith('/api/v1/'))).toBe(false);
   });
 });

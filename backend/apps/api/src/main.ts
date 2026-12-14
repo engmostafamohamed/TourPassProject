@@ -9,7 +9,7 @@ import { BACKEND_VERSION } from '@tourpass/shared';
 
 import { AppModule } from './app.module.js';
 import { ConfigService } from './platform/config/index.js';
-import { ProblemDetailsFilter } from './platform/http/index.js';
+import { buildDocument, ProblemDetailsFilter, serveDocs } from './platform/http/index.js';
 import { PinoLogger } from './platform/logger/index.js';
 import { flushSentry, initSentry } from './platform/observability/index.js';
 
@@ -61,10 +61,18 @@ async function bootstrap(): Promise<void> {
   // are the ones that never arrive.
   process.on('beforeExit', () => void flushSentry());
 
+  // The documentation pages, outside production only. Serving the admin portal's document to
+  // the open internet hands a reader the whole back office; see serveDocs.
+  const docs = config.nodeEnv !== 'production';
+  if (docs) serveDocs(app, buildDocument(app));
+
   await app.listen(config.port);
 
   Logger.log(`API listening on http://localhost:${config.port}/api/v1 (${config.nodeEnv})`, 'Bootstrap');
   Logger.log(`health at http://localhost:${config.port}/health`, 'Bootstrap');
+  if (docs) {
+    Logger.log(`API docs at http://localhost:${config.port}/api/docs/website`, 'Bootstrap');
+  }
   if (!reporting) Logger.log('SENTRY_DSN is not set, so errors are logged and not reported', 'Bootstrap');
 }
 
