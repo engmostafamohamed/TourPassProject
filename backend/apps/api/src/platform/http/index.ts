@@ -1,3 +1,4 @@
+export { buildDocument, serveDocs } from './openapi.setup.js';
 export { ProblemDetailsFilter, type ProblemDetails } from './problem-details.filter.js';
 export { REQUEST_ID_HEADER, RequestIdMiddleware } from './request-id.middleware.js';
 export { ZodValidationPipe } from './zod-validation.pipe.js';

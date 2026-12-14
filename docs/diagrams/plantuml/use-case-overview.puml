@@ -25,7 +25,7 @@ actor "Claude API" as LLM <<system>>
 actor "Paymob" as PAY <<system>>
 actor "WhatsApp Cloud API" as WAP <<system>>
 rectangle "TourPass" {
-  usecase "Website\n13 use cases, 8 in the MVP" as U_site
+  usecase "Website\n15 use cases, 10 in the MVP" as U_site
   usecase "Website: booking\n9 use cases, 8 in the MVP" as U_booking
   usecase "Client dashboard\n21 use cases, 7 in the MVP" as U_client
   usecase "Agent dashboard\n11 use cases, 0 in the MVP" as U_agent

@@ -29,7 +29,7 @@ Never edit files in `mermaid/`, `plantuml/` or `drawio/` by hand: the next run o
 | Diagram | Release | Mermaid | PlantUML | draw.io page |
 |---|---|---|---|---|
 | Use cases: overview | Whole product | [use-case-overview.md](mermaid/use-case-overview.md) | [use-case-overview.puml](plantuml/use-case-overview.puml) | Use cases: overview |
-| Use cases: Website | 8 of 13 in the MVP | [use-case-website.md](mermaid/use-case-website.md) | [use-case-website.puml](plantuml/use-case-website.puml) | Use cases: Website |
+| Use cases: Website | 10 of 15 in the MVP | [use-case-website.md](mermaid/use-case-website.md) | [use-case-website.puml](plantuml/use-case-website.puml) | Use cases: Website |
 | Use cases: Website: booking | 8 of 9 in the MVP | [use-case-website-booking.md](mermaid/use-case-website-booking.md) | [use-case-website-booking.puml](plantuml/use-case-website-booking.puml) | Use cases: Website: booking |
 | Use cases: Client dashboard | 7 of 21 in the MVP | [use-case-client-dashboard.md](mermaid/use-case-client-dashboard.md) | [use-case-client-dashboard.puml](plantuml/use-case-client-dashboard.puml) | Use cases: Client dashboard |
 | Use cases: Agent dashboard | 0 of 11 in the MVP | [use-case-agent-dashboard.md](mermaid/use-case-agent-dashboard.md) | [use-case-agent-dashboard.puml](plantuml/use-case-agent-dashboard.puml) | Use cases: Agent dashboard |

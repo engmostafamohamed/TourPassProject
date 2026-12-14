@@ -32,6 +32,8 @@ rectangle "TourPass: Website" {
   usecase "Chat live with the team\n(UC-W11)" as W11 <<later>>
   usecase "Search the website\n(UC-W12)" as W12 <<later>>
   usecase "Subscribe to the newsletter\n(UC-W13)" as W13 <<later>>
+  usecase "See the home page and the site shell\n(UC-W14)" as W14 <<MVP>>
+  usecase "Browse destinations and their programmes\n(UC-W15)" as W15 <<MVP>>
 }
 VIS -- W01
 VIS -- W02
@@ -46,6 +48,8 @@ VIS -- W10
 VIS -- W11
 VIS -- W12
 VIS -- W13
+VIS -- W14
+VIS -- W15
 W02 ..> W03 : <<include>>
 W02 ..> W04 : <<include>>
 W02 ..> W05 : <<include>>

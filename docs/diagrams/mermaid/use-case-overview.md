@@ -16,7 +16,7 @@ flowchart LR
   CUS -->|"is a"| VIS
   subgraph TP["TourPass"]
     direction TB
-    U_site["Website: 13 use cases (8 in the MVP)"]:::group
+    U_site["Website: 15 use cases (10 in the MVP)"]:::group
     U_booking["Website: booking: 9 use cases (8 in the MVP)"]:::group
     U_client["Client dashboard: 21 use cases (7 in the MVP)"]:::group
     U_agent["Agent dashboard: 11 use cases (0 in the MVP)"]:::group
