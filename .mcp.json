@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "tourpass-contract": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "apidog-mcp-server@latest",
+        "--oas=./backend/apps/api/openapi/website.json"
+      ]
+    }
+  }
+}
