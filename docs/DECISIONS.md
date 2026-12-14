@@ -57,6 +57,10 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D37 | A permission is a code; a level ranks it | Decided |
 | D38 | A customer gets a password, at the end of booking | Decided |
 | D39 | One session middleware and two shared guards, not a guard per portal | Decided |
+| D40 | The backend resolves modules the way Node does | Decided |
+| D41 | What writes the logs, reports the errors and answers `/health` | Decided |
+| D42 | Which commit messages are refused, and who cuts a release | Decided |
+| D43 | Four rulings before the first price is computed | Decided |
 
 ---
 
@@ -1371,6 +1375,85 @@ deployed instance names the tag it was built from instead of `0.0.0` forever.
 **A release is a second, deliberate merge.** Merging a feature branch releases nothing;
 release-please keeps a pull request open and merging *that* writes the changelog and the tag.
 
+## D43 — Four rulings before the first price is computed
+
+**Status:** Decided — 2026-12-14
+**Raised by:** starting `TP-36` (UC-W04), the first story of `TP-5`
+**Related:** D7 (the browser never sends a total), D17 (the golden price file), D26 (USD only at
+launch), D9 (the domestic rate we do not port), `TP-90`
+
+Four things had to be settled before any pricing code existed, because each one changes a number
+a traveller is charged. They are recorded together because they share one gate and one
+verification: `backend/apps/api/test/golden/prototype-quotes.json`.
+
+### 1. An add-on unit says how its price is multiplied, and there are six ways, not four
+
+The prototype charges an add-on `person`, `booking`, `day`, `night`, `personday` or
+`personnight`. `AddonUnit` held four, and the seed folded the two compound units onto the plain
+time units — `personday → per_day`, `personnight → per_night` — on the reasoning that the
+quantity on the booking line would carry the people.
+
+**It cannot.** A quote is computed before any booking line exists; the unit is the only thing
+that says whether to multiply by heads. 31 of the 116 seeded add-ons are affected: every hotel,
+cruise cabin, desert camp and meal plan, plus travel insurance. Insurance for three travellers
+over eleven days quotes $44 instead of $132, and a 4-star Cairo room for two over three nights
+quotes $195 instead of $390 — half-price accommodation on every booking that has any.
+
+`AddonUnit` gains `per_person_per_day` and `per_person_per_night`. The seed stops folding.
+
+The golden file's row *add-on · per person per day* is what refuses to pass otherwise; this is
+the second defect `TP-90`'s reference file has caught in work already called done.
+
+### 2. The balance falls due 14 days before departure, not 2
+
+`pxPricing` reads `settings.depositPct` for the deposit and then falls back to a literal `2` for
+`balanceDays`, never reading `settings.balanceDays`, which says **14**. The schema copied the
+literal as `Programme.balanceDueDays @default(2)`. Asking for the remaining 80 % of a trip's
+price two days before it starts is not a tour operator's terms, and the business had already
+written down its own answer; the prototype simply never read it. The column default becomes 14.
+
+**The engine holds no default.** `quote()` takes `depositPct` and `balanceDueDays` as inputs and
+echoes them; the database column decides, and the admin may override per programme. A default
+inside the arithmetic is a number nobody can find later.
+
+This is the only field on which our output deliberately differs from the prototype's, and it
+costs no money: the deposit/balance split is driven by `depositPct`, which is unchanged. The
+golden file is **not** regenerated — it records what the prototype does, and editing it to say 14
+would be a lie about the reference. Its spec supplies the prototype's own fallbacks (`20` and
+`2`) as explicit inputs, with a comment naming this entry.
+
+### 3. A child on a programme with no child rule travels free — ported exactly, and fenced
+
+When `child.on` is false the prototype zeroes `kids`. The children then pay nothing, occupy no
+seat, and are not counted towards a group tier: a family of two adults and two children books two
+seats, and two children travel on a coach that does not know they are aboard. Since **none of the
+twelve seeded programmes configures a child rule**, that is every programme we have.
+
+The arithmetic is ported exactly. D17 says the engine reproduces the golden file, and an engine
+that improves on its reference cannot be verified against it.
+
+The fix belongs where the data is wrong, not where it is read: **a programme may not be published
+without a child rule.** That goes on the publish checklist in `TP-11`, and until that checklist
+exists the risk is live on any programme a traveller could book with a child.
+
+### 4. A quote states its currency and its rate; only USD is enabled
+
+`TP-36`'s fourth acceptance criterion asks for non-USD amounts at a stored rate. D26 enables USD
+alone at launch, and the artifact's undecided `geoPay` feature would add EUR and EGP with a
+margin. So the quote carries `currency` and `rate` from the start — USD, rate 1 — and enabling a
+second currency stays a settings change rather than a rewrite, which is what CLAUDE.md requires.
+The switch a visitor sees is `TP-39` (UC-W07); EUR and EGP wait for the `geoPay` decision. The
+resident rate in the planned tree (`resident.rule.ts`) is **not** built: D9 removed it.
+
+**Follow-ups**
+- `AddonUnit` gains two values; `backend/apps/api/src/seed/mapping.mts` stops folding; a migration
+  and a re-seed. — *done in `TP-36`*
+- `Programme.balanceDueDays` default 2 → 14, with a migration. — *done in `TP-36`*
+- `docs/DATA-MODEL.md` is the artifact's copy and is not edited; the ERD in
+  `docs/diagrams/tools/model.mjs` carries the two new enum values. — *done in `TP-36`*
+- A publish checklist item "every programme has a child rule" on `TP-11`. — *open*
+- `docs/ROADMAP.md`'s currency note and `TP-39` inherit ruling 4. — *no change needed*
+
 ## Changelog
 
 | Date | Change |
@@ -1396,3 +1479,4 @@ release-please keeps a pull request open and merging *that* writes the changelog
 | 2026-12-11 | D40 decided: the backend compiles with `NodeNext` resolution and `@tourpass/shared` becomes CommonJS. Two TypeScript 7.0 deprecations removed, and with them an unspoken reliance on Node 22.12's `require()` of ESM. |
 | 2026-12-12 | D41 decided while building `TP-94`: `pino` writes the logs, `@sentry/node` reports the errors, and `/health` is a hand-written controller. `nestjs-pino` and `@nestjs/terminus` were both declined, each because the thing it wraps is already here or is ten lines. Sentry is built and inert until a DSN exists (D28's pattern), and `/health` reports storage as not configured rather than pretending to check it. |
 | 2026-12-12 | D42 decided while building `TP-87`: husky, commitlint, lint-staged and release-please, with the issue key required for `feat` and `fix` only — `SDLC.md` §7 asked for it on every commit, which would have rejected thirteen of the repository's own first thirty. One version for the whole platform, written into the constant `/health` reports. |
+| 2026-12-14 | D43 decided before the first line of `TP-36`: add-on units gain the two compound forms the seed had been folding away (31 of 116 add-ons, every hotel and meal plan, quoted without their per-person factor); the balance falls due 14 days before departure, as the settings had always said and the prototype never read; a child on a programme with no child rule still travels free, ported exactly and fenced by a publish-checklist item on `TP-11`; and a quote states its currency and rate with USD alone enabled. |

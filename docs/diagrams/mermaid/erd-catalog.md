@@ -119,7 +119,7 @@ erDiagram
     string groupName
     jsonb name
     jsonb description
-    enum unit "per_person, per_group, per_night, per_day"
+    enum unit "per_person, per_group, per_night, per_day, per_person_per_day, per_person_per_night"
     int priceMinor
     int costMinor
     int stars

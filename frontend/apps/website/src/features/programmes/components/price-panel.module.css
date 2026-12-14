@@ -1,0 +1,90 @@
+.panel {
+  margin-block: 32px;
+  padding: 24px;
+  border-radius: var(--tp-radius-lg);
+  background: var(--tp-section);
+  color: var(--tp-text-inverse);
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.who {
+  margin-block: 4px 16px;
+  font-size: 0.9375rem;
+  opacity: 0.85;
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin-block: 0 12px;
+}
+
+.amount {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--tp-accent);
+}
+
+.was {
+  opacity: 0.7;
+}
+
+.saved {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 0 16px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+.reasons li {
+  padding: 4px 10px;
+  border-radius: var(--tp-radius-sm);
+  background: rgb(255 255 255 / 12%);
+}
+
+.lines {
+  margin: 0;
+  border-block-start: 1px solid rgb(255 255 255 / 20%);
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 10px;
+  border-block-end: 1px solid rgb(255 255 255 / 12%);
+}
+
+.line dt {
+  font-size: 0.9375rem;
+}
+
+.line dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.deposit {
+  font-weight: 700;
+}
+
+.note {
+  margin-block: 12px 0;
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}

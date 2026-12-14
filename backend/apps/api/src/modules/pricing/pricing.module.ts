@@ -1,0 +1,24 @@
+import { Module } from '@nestjs/common';
+
+import { GetQuoteQuery } from './application/queries/get-quote.query.js';
+import { CatalogModule } from '../catalog/index.js';
+import { PromotionsModule } from '../promotions/index.js';
+
+/**
+ * Pricing: the `pricing_rules` table, and every rule that turns a programme's base price into
+ * a number somebody is charged.
+ *
+ * It is the one module that prices anything. The catalogue shows a programme's base price and
+ * the booking module will record what was charged, but neither computes — a second copy of this
+ * arithmetic is how two screens come to disagree about what a trip costs.
+ *
+ * It calls the catalogue (for "may a visitor see this programme" and the booking terms) and
+ * promotions (for the live deal), and neither calls back: the direction is the only one the
+ * boundary allows.
+ */
+@Module({
+  imports: [CatalogModule, PromotionsModule],
+  providers: [GetQuoteQuery],
+  exports: [GetQuoteQuery],
+})
+export class PricingModule {}

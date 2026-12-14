@@ -5,9 +5,12 @@ export {
   fetchDepartures,
   fetchProgramme,
   fetchProgrammeReviews,
+  fetchQuote,
   type Departures,
   type ProgrammeDetail,
+  type ProgrammeQuote,
   type ProgrammeReview,
   type ProgrammeReviews,
+  type QuoteRequest,
 } from './api';
 export { filtersFromParams, programmesHref, type ProgrammeFilters } from './filters';

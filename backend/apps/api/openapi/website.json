@@ -123,6 +123,90 @@
           "programmes"
         ]
       }
+    },
+    "/website/programmes/{slug}/quote": {
+      "get": {
+        "description": "Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.",
+        "operationId": "QuoteController_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "singleRooms",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24,
+              "default": 0
+            },
+            "description": "Rooms for travellers not sharing. Never charged beyond the number of adults."
+          },
+          {
+            "name": "infants",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24,
+              "default": 0
+            },
+            "description": "Carried free, and never counted towards seats."
+          },
+          {
+            "name": "children",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24,
+              "default": 0
+            },
+            "description": "Charged only where the programme has a child rule; otherwise 0 is returned."
+          },
+          {
+            "name": "adults",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24,
+              "default": 1
+            },
+            "description": "Travellers aged 12 and over."
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2027-03-06"
+            },
+            "description": "The departure day. Omitted, the standard price is quoted."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every number the page shows, and the rules that made them."
+          }
+        },
+        "summary": "The price for chosen dates and travellers",
+        "tags": [
+          "programmes"
+        ]
+      }
     }
   },
   "info": {

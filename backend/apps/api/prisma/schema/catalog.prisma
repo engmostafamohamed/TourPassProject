@@ -41,11 +41,17 @@ enum AddonKind {
   @@map("addon_kind")
 }
 
+/// How an add-on's price is multiplied. The prototype charges six ways and this enum held four:
+/// the seed folded `personday` onto `per_day` and `personnight` onto `per_night`, which dropped
+/// the per-person factor from every hotel, cabin, camp, meal plan and the travel insurance —
+/// half price, on every booking that has any (D43).
 enum AddonUnit {
   per_person
   per_group
   per_night
   per_day
+  per_person_per_day
+  per_person_per_night
 
   @@map("addon_unit")
 }
@@ -74,7 +80,8 @@ model Programme {
   basePriceMinor Int               @map("base_price_minor")
   currency       String            @db.Char(3)
   depositPct     Int               @default(20) @map("deposit_pct")
-  balanceDueDays Int               @default(2) @map("balance_due_days")
+  /// 14, because `settings.balanceDays` always said so and the prototype never read it (D43).
+  balanceDueDays Int               @default(14) @map("balance_due_days")
   reminderDays   Int               @default(3) @map("reminder_days")
   /// meeting, pickups, bring, faq, cancellation
   policy         Json              @default("{}")

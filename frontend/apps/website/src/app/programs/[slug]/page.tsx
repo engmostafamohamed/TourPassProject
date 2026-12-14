@@ -1,7 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { ProgrammePage, fetchDepartures, fetchProgramme, fetchProgrammeReviews } from '@/features/programmes';
+import {
+  ProgrammePage,
+  fetchDepartures,
+  fetchProgramme,
+  fetchProgrammeReviews,
+  fetchQuote,
+} from '@/features/programmes';
 
 /**
  * The share card and the search result.
@@ -36,7 +42,10 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   // itinerary, a price and a guide, and only the dates are missing.
   // Both are asked for at once: neither needs the other's answer, and one after the other
   // would make the page as slow as the two requests added together.
-  const [departures, reviews] = await Promise.all([
+  // The quote joins them: the standard price for one adult, so the page carries a real figure
+  // before any JavaScript runs and a visitor without it still sees one (D7 — the browser never
+  // works a price out for itself).
+  const [departures, reviews, quote] = await Promise.all([
     fetchDepartures(slug).catch((error: unknown) => {
       console.error('[programmes] the departures could not be loaded', error);
       return null;
@@ -45,7 +54,11 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       console.error('[programmes] the reviews could not be loaded', error);
       return null;
     }),
+    fetchQuote(slug).catch((error: unknown) => {
+      console.error('[programmes] the price could not be worked out', error);
+      return null;
+    }),
   ]);
 
-  return <ProgrammePage programme={programme} departures={departures} reviews={reviews} />;
+  return <ProgrammePage programme={programme} departures={departures} reviews={reviews} quote={quote} />;
 }

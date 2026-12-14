@@ -165,3 +165,83 @@ export async function fetchProgrammeReviews(slug: string): Promise<ProgrammeRevi
 
   return (await response.json()) as ProgrammeReviews;
 }
+
+export interface ProgrammeQuote {
+  /** The departure quoted, or null for the standard price. */
+  date: string | null;
+  currency: string;
+  /** What the amounts were priced at. 1 while USD is the only currency enabled (D26). */
+  rate: number;
+
+  adults: number;
+  /** Children charged. 0 on a programme with no child rule, whatever was asked for. */
+  children: number;
+  infants: number;
+  singleRooms: number;
+  pax: number;
+
+  listPriceMinor: number;
+  adultFullMinor: number;
+  adultMinor: number;
+  childFullMinor: number;
+  childMinor: number;
+
+  seasonPct: number;
+  tierPct: number;
+  dealOffPct: number;
+  /** True when the trip is sold by the vehicle, so `adultMinor` is a share and not a price. */
+  perVehicle: boolean;
+  vehicles: number;
+
+  tripMinor: number;
+  singleSupplementMinor: number;
+  beforeDiscountMinor: number;
+  totalMinor: number;
+
+  depositPct: number;
+  depositMinor: number;
+  balanceMinor: number;
+  balanceDueOn: string | null;
+  /** The departure is nearer than the balance window, so the rest is due straight away. */
+  balanceDueNow: boolean;
+
+  deal: { offPct: number; endsAt: string | null; seatsLeft: number | null } | null;
+  departure: { seatsLeft: number; guaranteed: boolean } | null;
+}
+
+/** Who is travelling, as the page asks for them. Everything optional: the API has defaults. */
+export interface QuoteRequest {
+  date?: string | null;
+  adults?: number;
+  children?: number;
+  infants?: number;
+  singleRooms?: number;
+}
+
+/**
+ * What a trip costs for a chosen date and group.
+ *
+ * The page never computes a price and never sends one (D7). Every number it shows — the list
+ * price, what each rule took off, the deposit and the day the balance falls due — comes from
+ * here, so the figure on the screen is the figure the booking will charge.
+ */
+export async function fetchQuote(slug: string, request: QuoteRequest = {}): Promise<ProgrammeQuote> {
+  const query = new URLSearchParams();
+  if (request.date) query.set('date', request.date);
+  if (request.adults !== undefined) query.set('adults', String(request.adults));
+  if (request.children !== undefined) query.set('children', String(request.children));
+  if (request.infants !== undefined) query.set('infants', String(request.infants));
+  if (request.singleRooms !== undefined) query.set('singleRooms', String(request.singleRooms));
+
+  const suffix = query.size > 0 ? `?${query.toString()}` : '';
+  const response = await fetch(`${apiBase()}/programmes/${encodeURIComponent(slug)}/quote${suffix}`, {
+    cache: 'no-store',
+    headers: { accept: 'application/json' },
+  });
+
+  if (!response.ok) {
+    throw new Error(`The price could not be worked out (${String(response.status)}).`);
+  }
+
+  return (await response.json()) as ProgrammeQuote;
+}

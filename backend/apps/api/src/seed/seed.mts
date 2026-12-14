@@ -486,8 +486,14 @@ async function main(): Promise<void> {
         programmeId,
         offPct: String(deal.off ?? 0),
         rolling: Boolean(deal.rolling),
+        // `deal.seats` is how many seats are **left** at the discount, which is what the
+        // prototype's badge counts down. The schema holds a cap and a tally instead, so a
+        // freshly seeded deal is capped at that many and has sold none — which reads back as
+        // the same number left. `deal.sold` is not read: it is demo filler (`6 + i * 3` in
+        // `admin-data.js`) and exceeds `seats` on four of the five, so storing it as the tally
+        // made every seeded deal look sold out.
         seatLimit: deal.seats ?? null,
-        seatsSold: deal.sold ?? 0,
+        seatsSold: 0,
         active: deal.active !== false,
         endsAt: toInstant(deal.endsAt),
       },

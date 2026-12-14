@@ -1,0 +1,251 @@
+import { Injectable } from '@nestjs/common';
+import { DomainError } from '@tourpass/shared';
+
+import { PrismaService } from '../../../../platform/database/prisma.service.js';
+import { startOfUtcDay } from '../../../availability/index.js';
+import { bookingTermsOf, visibleToVisitorsWhere } from '../../../catalog/index.js';
+import { ActiveDealQuery } from '../../../promotions/index.js';
+import { convert, isEnabled } from '../../domain/currency.js';
+import { amountsDue } from '../../domain/deposit.js';
+import { pricingRulesOf, type PricingRuleRow } from '../../domain/pricing-rules.js';
+import { quote, type Travellers } from '../../domain/quote.js';
+
+/** What a page shows: every number, and enough of the reasons to explain them. */
+export interface ProgrammeQuote {
+  /** The departure asked about, or null for the programme's standard price. */
+  date: string | null;
+  /** The currency charged, and the rate the amounts were priced at. Only USD today (D26). */
+  currency: string;
+  rate: number;
+
+  adults: number;
+  /** Children charged. 0 on a programme with no child rule, whatever was asked for (D43). */
+  children: number;
+  infants: number;
+  singleRooms: number;
+  pax: number;
+
+  listPriceMinor: number;
+  adultFullMinor: number;
+  adultMinor: number;
+  childFullMinor: number;
+  childMinor: number;
+
+  seasonPct: number;
+  tierPct: number;
+  dealOffPct: number;
+  perVehicle: boolean;
+  vehicles: number;
+
+  tripMinor: number;
+  singleSupplementMinor: number;
+  beforeDiscountMinor: number;
+  totalMinor: number;
+
+  depositPct: number;
+  depositMinor: number;
+  balanceMinor: number;
+  /** The day the rest is due, or null until a departure is chosen. */
+  balanceDueOn: string | null;
+  /** The departure is nearer than the balance window, so the rest is due straight away. */
+  balanceDueNow: boolean;
+
+  /** Null when no deal is running. `endsAt` is null on one that has no end date. */
+  deal: { offPct: number; endsAt: string | null; seatsLeft: number | null } | null;
+  /** Null when no date was asked about. */
+  departure: { seatsLeft: number; guaranteed: boolean } | null;
+}
+
+/** What a quote may be asked for, before the DTO has had its say. */
+export interface QuoteRequest extends Travellers {
+  date: string | null;
+}
+
+/**
+ * What a trip costs, for these travellers, on this date.
+ *
+ * The browser never computes this and never sends a total (D7): it asks, and every number below
+ * comes from the programme's own rows. Nothing is stored — a quote read on a page is not a
+ * promise, and the booking transaction prices again from the same rules. `TP-369` adds the
+ * stored quote a booking is made against.
+ *
+ * The arithmetic is in `domain/`, checked row by row against the prototype's own answers
+ * (`test/golden/prototype-quotes.json`, D17). This is only the part that reads the database.
+ */
+@Injectable()
+export class GetQuoteQuery {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly activeDeal: ActiveDealQuery,
+  ) {}
+
+  async run(slug: string, request: QuoteRequest, now: Date = new Date()): Promise<ProgrammeQuote> {
+    const programme = await this.prisma.programme.findFirst({
+      where: { slug, ...visibleToVisitorsWhere(now) },
+      select: {
+        id: true,
+        basePriceMinor: true,
+        currency: true,
+        depositPct: true,
+        balanceDueDays: true,
+        policy: true,
+        type: { select: { code: true } },
+        pricingRules: {
+          select: {
+            kind: true,
+            fromDate: true,
+            toDate: true,
+            minPax: true,
+            childAgeFrom: true,
+            childAgeTo: true,
+            pct: true,
+            amountMinor: true,
+            vehicleCapacity: true,
+          },
+        },
+      },
+    });
+
+    // The same 404 the programme page gives: a draft slug must not be distinguishable from one
+    // that never existed.
+    if (!programme) throw new DomainError('NOT_FOUND', 'No such programme.', { slug });
+
+    // Reachable only by a programme priced in a currency nobody has enabled, which is our
+    // configuration mistake and not the caller's: `INTERNAL` logs the detail and tells them
+    // nothing they could act on. Refusing beats quoting an amount no gateway will take.
+    if (!isEnabled(programme.currency)) {
+      throw new DomainError(
+        'INTERNAL',
+        `Programme ${slug} is priced in ${programme.currency}, which is not enabled.`,
+        {
+          currency: programme.currency,
+        },
+      );
+    }
+
+    const departure = request.date ? await this.departureOn(programme.id, request.date, now) : null;
+
+    const deal = await this.activeDeal.run(programme.id, now);
+    const terms = bookingTermsOf(programme);
+
+    const priced = quote(
+      request,
+      {
+        listPriceMinor: departure?.priceOverrideMinor ?? programme.basePriceMinor,
+        pricing: pricingRulesOf(asRows(programme.pricingRules), programme.type.code),
+        dealOffPct: deal.offPct,
+      },
+      request.date,
+    );
+
+    // One currency is enabled, so the rate is 1 and nothing moves. When a second one is turned
+    // on, the day's rate arrives here and every amount below goes through `convert` (D10).
+    const rate = 1;
+    const due = amountsDue(
+      convert(priced.totalMinor, rate),
+      terms.depositPct,
+      terms.balanceDueDays,
+      request.date,
+      now,
+    );
+
+    return {
+      date: request.date,
+      currency: programme.currency,
+      rate,
+
+      adults: priced.adults,
+      children: priced.children,
+      infants: priced.infants,
+      singleRooms: priced.singleRooms,
+      pax: priced.pax,
+
+      listPriceMinor: convert(priced.listPriceMinor, rate),
+      adultFullMinor: convert(priced.adultFullMinor, rate),
+      adultMinor: convert(priced.adultMinor, rate),
+      childFullMinor: convert(priced.childFullMinor, rate),
+      childMinor: convert(priced.childMinor, rate),
+
+      seasonPct: priced.seasonPct,
+      tierPct: priced.tierPct,
+      dealOffPct: priced.dealOffPct,
+      perVehicle: priced.perVehicle,
+      vehicles: priced.vehicles,
+
+      tripMinor: convert(priced.tripMinor, rate),
+      singleSupplementMinor: convert(priced.singleSupplementMinor, rate),
+      beforeDiscountMinor: convert(priced.beforeDiscountMinor, rate),
+      totalMinor: convert(priced.totalMinor, rate),
+
+      depositPct: terms.depositPct,
+      depositMinor: due.depositMinor,
+      balanceMinor: due.balanceMinor,
+      balanceDueOn: due.balanceDueOn,
+      balanceDueNow: due.balanceDueNow,
+
+      deal:
+        deal.offPct > 0
+          ? {
+              offPct: deal.offPct,
+              endsAt: deal.endsAt?.toISOString() ?? null,
+              seatsLeft: deal.seatsLeft,
+            }
+          : null,
+      departure: departure ? { seatsLeft: departure.seatsLeft, guaranteed: departure.guaranteed } : null,
+    };
+  }
+
+  /**
+   * The departure being quoted.
+   *
+   * A date with no open departure is refused rather than quoted at the standard price: the
+   * prototype falls back silently, which shows a visitor a price for a day they cannot travel.
+   */
+  private async departureOn(programmeId: string, date: string, now: Date) {
+    const row = await this.prisma.departure.findFirst({
+      where: {
+        programmeId,
+        startDate: new Date(`${date}T00:00:00.000Z`),
+        status: { not: 'closed' },
+      },
+      select: { seats: true, seatsSold: true, status: true, priceOverrideMinor: true, startDate: true },
+    });
+
+    if (!row || row.startDate < startOfUtcDay(now)) {
+      throw new DomainError('NOT_FOUND', 'There is no departure on that date.', { date });
+    }
+
+    return {
+      priceOverrideMinor: row.priceOverrideMinor,
+      seatsLeft: Math.max(row.seats - row.seatsSold, 0),
+      guaranteed: row.status === 'guaranteed',
+    };
+  }
+}
+
+/** Prisma hands `pct` over as a `Decimal`; the domain counts in plain numbers. */
+function asRows(
+  rows: readonly {
+    kind: string;
+    pct: unknown;
+    fromDate: Date | null;
+    toDate: Date | null;
+    minPax: number | null;
+    childAgeFrom: number | null;
+    childAgeTo: number | null;
+    amountMinor: number | null;
+    vehicleCapacity: number | null;
+  }[],
+): PricingRuleRow[] {
+  return rows.map((row) => ({
+    kind: row.kind as PricingRuleRow['kind'],
+    fromDate: row.fromDate ? row.fromDate.toISOString().slice(0, 10) : null,
+    toDate: row.toDate ? row.toDate.toISOString().slice(0, 10) : null,
+    minPax: row.minPax,
+    childAgeFrom: row.childAgeFrom,
+    childAgeTo: row.childAgeTo,
+    pct: row.pct === null || row.pct === undefined ? null : Number(row.pct),
+    amountMinor: row.amountMinor,
+    vehicleCapacity: row.vehicleCapacity,
+  }));
+}
