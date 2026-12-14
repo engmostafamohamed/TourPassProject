@@ -1,0 +1,40 @@
+import Link from 'next/link';
+
+import { programmesHref } from '../../programmes';
+import type { City } from '../api';
+import { card as copy } from '../strings';
+import styles from './city-card.module.css';
+
+const TONES = [styles.tone1, styles.tone2, styles.tone3, styles.tone4, styles.tone5] as const;
+
+/**
+ * One city: a framed photograph, its name, and how much runs from it.
+ *
+ * `tone` rotates the five tints the prototype rotates, so a grid of ten does not read as one
+ * colour. The caller passes the card's position rather than the card choosing at random: the
+ * same city must wear the same tint every time the page is rendered, or the server's HTML and
+ * the browser's would disagree.
+ *
+ * A city with nothing on sale still links to the filtered list, which then says so. The home
+ * page leaves those out; the destinations page is where a visitor asked to see all of them.
+ */
+export function CityCard({ city, tone }: { city: City; tone: number }) {
+  const count =
+    city.programmeCount === 0
+      ? copy.none
+      : `${String(city.programmeCount)} ${city.programmeCount === 1 ? copy.programmeIn : copy.programmesIn}`;
+
+  return (
+    // The type filter is cleared by not being in the link at all, and the link is built by
+    // the module that reads it back, so the two cannot drift apart.
+    <Link href={programmesHref({ city: city.slug })} className={styles.card}>
+      <span className={`${styles.frame} ${TONES[tone % TONES.length] ?? ''}`}>
+        <span className={styles.waiting} aria-hidden="true">
+          {copy.photo}
+        </span>
+      </span>
+      <h3 className={styles.name}>{city.name.en}</h3>
+      <p className={styles.count}>{count}</p>
+    </Link>
+  );
+}

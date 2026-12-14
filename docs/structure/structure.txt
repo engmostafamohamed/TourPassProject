@@ -1362,11 +1362,13 @@ frontend/ # Standalone project: a workspace with its own package.json and lockfi
           destinations/
             index.ts
             api.ts # GET /cities and GET /places, read by the home page and by this one (TP-440)
+            strings.ts # The page's words, until messages/*.json arrives with TP-39
             pages/
               destinations-page.tsx
               city-guide-page.tsx # Uses ai-chat for place suggestions
               place-page.tsx
             components/
+              city-card.tsx # A city, its tint and its programme count (TP-441). The home page's strip draws the same card
               city-guide.tsx # Replaces TpExplore
               interest-picker.tsx
               place-card.tsx

@@ -469,7 +469,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,811 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,813 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -1840,11 +1840,13 @@ tourpass/
 │  │  │  │  │  ├─ destinations/
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  ├─ api.ts                                    # GET /cities and GET /places, read by the home page and by this one (TP-440)
+│  │  │  │  │  │  ├─ strings.ts                                # The page's words, until messages/*.json arrives with TP-39
 │  │  │  │  │  │  ├─ pages/
 │  │  │  │  │  │  │  ├─ destinations-page.tsx
 │  │  │  │  │  │  │  ├─ city-guide-page.tsx                    # Uses ai-chat for place suggestions
 │  │  │  │  │  │  │  └─ place-page.tsx
 │  │  │  │  │  │  └─ components/
+│  │  │  │  │  │     ├─ city-card.tsx                          # A city, its tint and its programme count (TP-441). The home page's strip draws the same card
 │  │  │  │  │  │     ├─ city-guide.tsx                         # Replaces TpExplore
 │  │  │  │  │  │     ├─ interest-picker.tsx
 │  │  │  │  │  │     ├─ place-card.tsx

@@ -47,6 +47,18 @@ describe('filters in the URL', () => {
     expect(a).toBe('/programs?type=day&city=cairo');
   });
 
+  // UC-W15: "when I pick a city, the programmes list opens filtered to that city with the
+  // type filter cleared". The link a destinations card points at has to read back as exactly
+  // that, so the criterion is checked here, against the pair of functions that decide it.
+  it('opens one city with no type filter, as a destinations card asks (TP-441)', () => {
+    const href = programmesHref({ city: 'luxor' });
+    expect(href).toBe('/programs?city=luxor');
+
+    const back = filtersFromParams(new URL(href, 'https://tourpass.com').searchParams);
+    expect(back).toEqual({ city: 'luxor' });
+    expect(back.type).toBeUndefined();
+  });
+
   it('knows when something is filtered, which is what the empty state asks', () => {
     expect(hasAnyFilter({ city: 'aswan' })).toBe(true);
     expect(hasAnyFilter({ featured: false })).toBe(false);

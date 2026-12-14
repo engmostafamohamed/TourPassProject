@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 402 |
-| Files in the repository | 550 |
-| Files in the plan | 1,811 |
+| Files shown below | 406 |
+| Files in the repository | 554 |
+| Files in the plan | 1,813 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -349,6 +349,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  └─ .gitkeep
 │  │  │  ├─ src/
 │  │  │  │  ├─ app/
+│  │  │  │  │  ├─ destinations/
+│  │  │  │  │  │  └─ page.tsx
 │  │  │  │  │  ├─ programs/
 │  │  │  │  │  │  ├─ [slug]/
 │  │  │  │  │  │  │  └─ page.tsx
@@ -367,13 +369,19 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  ├─ site-shell.module.css
 │  │  │  │  │  │  ├─ site-shell.tsx
 │  │  │  │  │  │  └─ strings.ts
-│  │  │  │  │  ├─ lib/
-│  │  │  │  │  │  └─ api.ts
-│  │  │  │  │  └─ .gitkeep
+│  │  │  │  │  └─ lib/
+│  │  │  │  │     └─ api.ts
 │  │  │  │  └─ features/
 │  │  │  │     ├─ destinations/
+│  │  │  │     │  ├─ components/
+│  │  │  │     │  │  ├─ city-card.module.css
+│  │  │  │     │  │  └─ city-card.tsx
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  ├─ destinations-page.module.css
+│  │  │  │     │  │  └─ destinations-page.tsx
 │  │  │  │     │  ├─ api.ts
-│  │  │  │     │  └─ index.ts
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  └─ strings.ts
 │  │  │  │     ├─ home/
 │  │  │  │     │  ├─ components/
 │  │  │  │     │  │  ├─ countdown.spec.ts
@@ -393,7 +401,6 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │  ├─ places.tsx
 │  │  │  │     │  │  ├─ section.module.css
 │  │  │  │     │  │  ├─ section.tsx
-│  │  │  │     │  │  ├─ strip.module.css
 │  │  │  │     │  │  ├─ strip.tsx
 │  │  │  │     │  │  ├─ text-sections.module.css
 │  │  │  │     │  │  ├─ text-sections.tsx

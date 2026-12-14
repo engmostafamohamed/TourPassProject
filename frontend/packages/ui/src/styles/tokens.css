@@ -45,6 +45,18 @@
   /* A panel inside a card, and a table's header row. */
   --tp-surface-raised: #f2f4f6;
 
+  /*
+   * The five tints a card wears behind its photograph, rotated so a wall of ten does not read
+   * as one colour. `TONES` in the prototype's tourpass.html, in its order. With no photograph
+   * yet in the database the tint is all a card has, which is also how the prototype draws one
+   * whose file is missing.
+   */
+  --tp-tone-1: #cff2ed;
+  --tp-tone-2: #e4f79b;
+  --tp-tone-3: #e7dbf7;
+  --tp-tone-4: #f6dccb;
+  --tp-tone-5: #d8e4f5;
+
   /* ---- lines ------------------------------------------------------------------------- */
 
   --tp-border: #e6e8ec;
