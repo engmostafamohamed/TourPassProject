@@ -1,3 +1,4 @@
+import { apiBase } from '../../core/lib/api';
 import { paramsFromFilters, type ProgrammeFilters } from './filters';
 
 /** One programme as the list endpoint returns it. Mirrors the API's own shape. */
@@ -19,20 +20,6 @@ export interface ProgrammeListItem {
 export interface ProgrammeList {
   items: ProgrammeListItem[];
   total: number;
-}
-
-/**
- * Where the API is, as the server process sees it.
- *
- * This page renders on the server, so the request goes container-to-container inside Docker,
- * not through the browser's `localhost`. `NEXT_PUBLIC_API_URL` is the browser's address and is
- * the wrong one here; `API_URL` is the server's, and falls back to it for a developer running
- * everything on one machine.
- */
-function apiBase(): string {
-  return (
-    process.env['API_URL'] ?? process.env['NEXT_PUBLIC_API_URL'] ?? 'http://localhost:4000/api/v1/website'
-  );
 }
 
 export interface ProgrammeDay {

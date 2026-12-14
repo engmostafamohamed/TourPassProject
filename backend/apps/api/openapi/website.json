@@ -207,6 +207,64 @@
           "programmes"
         ]
       }
+    },
+    "/website/cities": {
+      "get": {
+        "description": "Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it.",
+        "operationId": "CitiesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The cities, in slug order."
+          }
+        },
+        "summary": "Every city, with how many programmes visit it",
+        "tags": [
+          "cities"
+        ]
+      }
+    },
+    "/website/places": {
+      "get": {
+        "description": "Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand.",
+        "operationId": "PlacesController_list",
+        "parameters": [
+          {
+            "name": "city",
+            "required": false,
+            "in": "query",
+            "description": "A city slug. Omit for all of them.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The places, by city then by slug."
+          }
+        },
+        "summary": "The places a visitor can read about",
+        "tags": [
+          "places"
+        ]
+      }
+    },
+    "/website/deals": {
+      "get": {
+        "description": "Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.",
+        "operationId": "DealsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The live deals, newest first."
+          }
+        },
+        "summary": "The deals a visitor can take today",
+        "tags": [
+          "deals"
+        ]
+      }
     }
   },
   "info": {

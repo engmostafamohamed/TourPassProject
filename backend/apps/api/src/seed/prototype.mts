@@ -17,6 +17,10 @@ export interface Translated {
   highlights?: string[];
   includes?: string[];
   plan?: Array<{ d?: string; t?: string; b?: string }>;
+  /** A place's three texts: the line above the name, the paragraph, and the advice. */
+  kicker?: string;
+  body?: string;
+  tip?: string;
 }
 
 export interface ProtoProgramme {
@@ -50,6 +54,10 @@ export interface ProtoLabel {
 export interface ProtoPlace {
   id: string;
   city: string;
+  /** How long to allow for the visit, as written: "3 hrs". The same in both languages. */
+  hours?: string;
+  /** When the gate is open: "08:00 – 17:00". A different question from `hours`. */
+  open?: string;
   en?: Translated;
   ar?: Translated;
 }

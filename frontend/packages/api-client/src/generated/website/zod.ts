@@ -101,3 +101,28 @@ export const QuoteControllerGetQueryParams = zod.object({
 })
 
 export const QuoteControllerGetResponse = zod.unknown()
+
+
+/**
+ * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it.
+ * @summary Every city, with how many programmes visit it
+ */
+export const CitiesControllerListResponse = zod.unknown()
+
+
+/**
+ * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand.
+ * @summary The places a visitor can read about
+ */
+export const PlacesControllerListQueryParams = zod.object({
+  "city": zod.string().optional().describe('A city slug. Omit for all of them.')
+})
+
+export const PlacesControllerListResponse = zod.unknown()
+
+
+/**
+ * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
+ * @summary The deals a visitor can take today
+ */
+export const DealsControllerListResponse = zod.unknown()

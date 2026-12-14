@@ -276,14 +276,22 @@ reproduced field by field** (`test/golden/engine-matches-prototype.spec.ts`), an
 row was then loaded into the database and asked of the running API: 21 of 21 fields identical.
 See `D43` for the four rulings it needed first.
 
+**`TP-439` is on `main` (PR #30, 2026-12-14)** — the API documentation page. Swagger UI at
+`/api/docs/<portal>`, one page per portal, from the same documents `contract-check` compares,
+with the raw JSON beside each page at `/api/docs/<portal>/json`. **Never served in production**
+— the admin document is a map of the whole back office. No new library: `swagger-ui-dist`
+already arrives inside `@nestjs/swagger`. Checked in both modes against a running build: all
+four pages 200 outside production, `/api/docs/website` and `/api/docs/admin` both 404 inside it.
+
 **Built — on a branch, not merged**
 
-- `TP-439` the API documentation page, branch `feat/TP-439-api-docs-page` (PR #30). Swagger UI
-  at `/api/docs/<portal>`, one page per portal, from the same documents `contract-check`
-  compares, with the raw JSON beside each page. **Never served in production** — the admin
-  document is a map of the whole back office. No new library: `swagger-ui-dist` already arrives
-  inside `@nestjs/swagger`. Checked in both modes against a running build: all four pages 200
-  outside production, `/api/docs/website` and `/api/docs/admin` both 404 inside it.
+- `TP-440` the home page and the site shell (`UC-W14`), branch `feat/TP-440-home-and-shell`.
+  Three queries and three endpoints — `GET /cities` (each with how many programmes visit it),
+  `GET /places` (all of them or one city's) and `GET /deals` (every live deal with the price
+  before and after) — then the shell and the prototype's eleven sections, rendered from the
+  real API. Checked running: the API answers 10 cities, 13 places and 5 deals, and the page
+  renders every section from the deal bar through to the footer, with `/`, `/programs`,
+  `/programs/cairo4` all wearing the shell and an unknown path still 404.
 
 **`release-please` is failing on `main`** (run 49171612032): it builds the release branch and the
 commit, then stops with `GitHub Actions is not permitted to create or approve pull requests`. The
@@ -348,6 +356,23 @@ each serving only its own portal's bundle.
   balance a day early. `cairoDay()` in `@tourpass/shared` is now the only way the backend asks
   what today is (`D12`).
 
+**`TP-440` found a fifth seed defect, a gap in the schema, and a check that does not check (2026-12-14)**
+- **The seed stored a place's name and threw the rest away.** `kicker`, `body`, `tip`, the
+  opening hours and how long to allow for the visit were all read from the prototype and
+  dropped, because `Translated` and `ProtoPlace` did not declare them — the same shape of fault
+  as `TP-33`'s empty city names, where a type that lies about the data stops the compiler
+  helping. `visitLength` had no column at all; `20261214210000_place_visit_length` adds it.
+  That is the fifth defect found in `TP-89`, which was verified by counting rows.
+- **`MediaAsset` has no relation to a city or a place**, only to a programme. Neither the
+  destinations strip nor the places section can show a photograph until it does, so both are
+  text today. Not a defect — nothing asked for it — but it is why those sections look plain.
+- **A renamed stylesheet is invisible to the type checker.** Five sections were renamed to the
+  names `structure.txt` gives them, their `*.module.css` imports were not, and `typecheck`,
+  `lint` and all 18 website tests passed. `next build` found it in a second. `*.module.css` is
+  an ambient module declaration, so any path at all type-checks — **build the website before
+  believing a frontend rename**, the same way `app.module.spec.ts` is what catches an erased
+  `import type` on the backend.
+
 **An editor is rewriting injected imports, and it breaks the app silently (three times now: twice on 2026-12-12, again on 2026-12-13)**
 `import { ListProgrammesQuery }` becomes `import type { … }`, which erases the metadata
 `emitDecoratorMetadata` writes. Nest then cannot resolve the constructor and refuses to start —
@@ -363,9 +388,9 @@ with `the argument Function at index [0]`: that message means the metadata holds
 `Function`, which is what an erased import leaves behind.
 
 **Not built**
-- `docs/structure/BUILT.md` has the count: **508 files in the repository of a planned 1,801**.
+- `docs/structure/BUILT.md` has the count: **550 files in the repository of a planned 1,811**.
 - Sprint 1 still open: `TP-85` staging · `TP-92` events and jobs · `TP-93` idempotency and rate limiting.
-  **`TP-87`, `TP-90` and `TP-94` are still In Progress in Jira although their work is on `main`** — they need moving to Done.
+  **`TP-87`, `TP-90`, `TP-94` and `TP-439` are still In Progress in Jira although their work is on `main`** — they need moving to Done.
 - In `TP-4`, after `TP-37`: `TP-39` (UC-W07 language and currency) and `TP-97` (the catalogue and availability domain task).
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
@@ -381,14 +406,13 @@ The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 ope
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order**
-1. **Land `TP-439`**, the API documentation page, so there is a way to look at the API at all.
+1. **Land `TP-440`**, the home page and the site shell, so the site opens on something.
 2. **Decide the artifact's `geoPay`** — payment by the visitor's location (see "Design source" at
    the top). Until it is decided, `design/` stays one version behind on nine files, and nobody
    should build a payment screen from the prototype.
-3. **`TP-440` the home page and the site shell** (`UC-W14`), then `TP-441` the destinations page
-   (`UC-W15`). Modules first — `ListCitiesQuery`, `ListPlacesQuery`, `ListLiveDealsQuery` — then
-   `GET /cities`, `/places`, `/deals`, then the shell and the eleven sections. Seven of those
-   eleven are text; only four need the database.
+3. **`TP-441` the destinations page** (`UC-W15`). It needs no new endpoint: `GET /cities` and
+   `GET /places` already answer, and `features/destinations/api.ts` already asks them. One
+   screen, and the Destinations link goes back in the header.
 4. **Finish `TP-5` pricing**: `TP-46` (the voucher), `TP-98` (the pricing domain task) and
    `TP-369` (the stored quote).
 5. **Finish `TP-4`**: `TP-39` (language and currency) and `TP-97`.

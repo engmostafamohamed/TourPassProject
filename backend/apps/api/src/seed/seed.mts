@@ -129,8 +129,23 @@ async function main(): Promise<void> {
   for (const place of catalog.places) {
     const cityId = cityIds.get(place.city);
     if (!cityId) continue;
+    // Everything the card shows, not only the name. `body` is one jsonb column holding the
+    // three translated texts, which is what the schema's comment on it says; writing only the
+    // name left all thirteen places blank on the page while the row count still looked right.
     await prisma.place.create({
-      data: { cityId, slug: place.id, name: translated(place.en?.name, place.ar?.name) },
+      data: {
+        cityId,
+        slug: place.id,
+        name: translated(place.en?.name, place.ar?.name),
+        body: {
+          kicker: translated(place.en?.kicker, place.ar?.kicker),
+          body: translated(place.en?.body, place.ar?.body),
+          tip: translated(place.en?.tip, place.ar?.tip),
+        },
+        // `open` is when the gate is open; `hours` is how long to allow. Two questions.
+        openingHours: place.open ?? null,
+        visitLength: place.hours ?? null,
+      },
     });
   }
 

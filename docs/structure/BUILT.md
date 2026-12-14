@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 360 |
-| Files in the repository | 508 |
-| Files in the plan | 1,801 |
+| Files shown below | 402 |
+| Files in the repository | 550 |
+| Files in the plan | 1,811 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -53,6 +53,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261214120000_addon_units_and_balance_terms/
 │  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261214210000_place_visit_length/
+│  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
 │  │     │     ├─ _base.prisma
@@ -95,6 +97,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  └─ queries/
 │  │     │  │  │  │     ├─ get-programme.query.ts
+│  │     │  │  │  │     ├─ list-cities.query.spec.ts
+│  │     │  │  │  │     ├─ list-cities.query.ts
+│  │     │  │  │  │     ├─ list-places.query.spec.ts
+│  │     │  │  │  │     ├─ list-places.query.ts
 │  │     │  │  │  │     ├─ list-programmes.query.ts
 │  │     │  │  │  │     └─ programme-reviews.query.ts
 │  │     │  │  │  ├─ domain/
@@ -107,6 +113,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ pricing/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     ├─ deal-offers.query.spec.ts
+│  │     │  │  │  │     ├─ deal-offers.query.ts
 │  │     │  │  │  │     └─ get-quote.query.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ rules/
@@ -204,6 +212,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │     └─ sentry.ts
 │  │     │  ├─ portals/
 │  │     │  │  ├─ website/
+│  │     │  │  │  ├─ destinations/
+│  │     │  │  │  │  ├─ cities.controller.ts
+│  │     │  │  │  │  └─ places.controller.ts
+│  │     │  │  │  ├─ home/
+│  │     │  │  │  │  └─ deals.controller.ts
 │  │     │  │  │  ├─ programmes/
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ programme-list.query.dto.ts
@@ -345,8 +358,50 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  ├─ not-found.tsx
 │  │  │  │  │  └─ page.tsx
 │  │  │  │  ├─ core/
+│  │  │  │  │  ├─ layout/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ site-footer.module.css
+│  │  │  │  │  │  ├─ site-footer.tsx
+│  │  │  │  │  │  ├─ site-header.module.css
+│  │  │  │  │  │  ├─ site-header.tsx
+│  │  │  │  │  │  ├─ site-shell.module.css
+│  │  │  │  │  │  ├─ site-shell.tsx
+│  │  │  │  │  │  └─ strings.ts
+│  │  │  │  │  ├─ lib/
+│  │  │  │  │  │  └─ api.ts
 │  │  │  │  │  └─ .gitkeep
 │  │  │  │  └─ features/
+│  │  │  │     ├─ destinations/
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  └─ index.ts
+│  │  │  │     ├─ home/
+│  │  │  │     │  ├─ components/
+│  │  │  │     │  │  ├─ countdown.spec.ts
+│  │  │  │     │  │  ├─ countdown.ts
+│  │  │  │     │  │  ├─ deal-ticker.module.css
+│  │  │  │     │  │  └─ deal-ticker.tsx
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  └─ home-page.tsx
+│  │  │  │     │  ├─ sections/
+│  │  │  │     │  │  ├─ deals.module.css
+│  │  │  │     │  │  ├─ deals.tsx
+│  │  │  │     │  │  ├─ featured.module.css
+│  │  │  │     │  │  ├─ featured.tsx
+│  │  │  │     │  │  ├─ hero.module.css
+│  │  │  │     │  │  ├─ hero.tsx
+│  │  │  │     │  │  ├─ places.module.css
+│  │  │  │     │  │  ├─ places.tsx
+│  │  │  │     │  │  ├─ section.module.css
+│  │  │  │     │  │  ├─ section.tsx
+│  │  │  │     │  │  ├─ strip.module.css
+│  │  │  │     │  │  ├─ strip.tsx
+│  │  │  │     │  │  ├─ text-sections.module.css
+│  │  │  │     │  │  ├─ text-sections.tsx
+│  │  │  │     │  │  ├─ trust.module.css
+│  │  │  │     │  │  └─ trust.tsx
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  └─ strings.ts
 │  │  │  │     ├─ programmes/
 │  │  │  │     │  ├─ components/
 │  │  │  │     │  │  ├─ departures-list.module.css
@@ -412,6 +467,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     ├─ models/
 │  │  │  │  │     │  ├─ departuresControllerListParams.ts
 │  │  │  │  │     │  ├─ index.ts
+│  │  │  │  │     │  ├─ placesControllerListParams.ts
 │  │  │  │  │     │  ├─ problemDetails.ts
 │  │  │  │  │     │  ├─ problemDetailsCode.ts
 │  │  │  │  │     │  ├─ problemDetailsDetails.ts

@@ -171,6 +171,9 @@ model Place {
   /// kicker, body, tip
   body         Json     @default("{}")
   openingHours String?  @map("opening_hours")
+  /// How long to allow for the visit, as written: "3 hrs". Free text, because the prototype
+  /// writes it by hand per place and nothing computes with it.
+  visitLength  String?  @map("visit_length")
   lat          Decimal? @db.Decimal(9, 6)
   lng          Decimal? @db.Decimal(9, 6)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
