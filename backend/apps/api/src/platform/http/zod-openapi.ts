@@ -1,9 +1,12 @@
 import { applyDecorators } from '@nestjs/common';
 import {
+  ApiBody,
+  ApiConflictResponse,
   ApiInternalServerErrorResponse,
   ApiNotFoundResponse,
   ApiParam,
   ApiQuery,
+  ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { z, type ZodType } from 'zod';
@@ -154,6 +157,30 @@ export function ApiParamFrom(name: string, schema: ZodType): MethodDecorator {
 }
 
 /**
+ * The body an endpoint accepts, described from the schema that validates it.
+ *
+ * The query twin of this reads every property off the schema because `@ApiQuery` is one
+ * decorator per parameter; a body is one schema, so this is the whole of it. Same reason for
+ * existing: without it a `POST` reaches the contract with no body at all, and a generated client
+ * takes `unknown`.
+ *
+ * `io: 'input'` matters here more than anywhere — a sign-in body's `password` is a string going
+ * in and is never anything going out, and a schema with a `.default()` is optional to the sender
+ * and present to the handler.
+ */
+export function ApiBodyFrom(schema: ZodType, description?: string): MethodDecorator {
+  const body = jsonSchema(schema, 'input');
+  const { description: own, ...rest } = body;
+  const sentence = description ?? (typeof own === 'string' ? own : undefined);
+
+  return ApiBody({
+    required: true,
+    ...(sentence === undefined ? {} : { description: sentence }),
+    schema: rest,
+  });
+}
+
+/**
  * The failures an endpoint can answer with, every one of them a `ProblemDetails`.
  *
  * Worth stating because a client has to handle them: a 422 is a request to fix, a 404 is an
@@ -161,9 +188,13 @@ export function ApiParamFrom(name: string, schema: ZodType): MethodDecorator {
  *
  * 422 is on every endpoint that reads anything — `ZodValidationPipe` raises `VALIDATION_FAILED`
  * for a parameter it cannot parse, including one a visitor typed into the address bar. 500 is on
- * all of them, because any of them can fail. 404 only where there is something to look up.
+ * all of them, because any of them can fail. The rest only where they can happen: 404 where
+ * there is something to look up, 401 where a route needs a session or checks a password, 409
+ * where the request was fine and the state was not.
  */
-export function ApiProblemResponses(options: { notFound?: string } = {}): MethodDecorator {
+export function ApiProblemResponses(
+  options: { notFound?: string; unauthorized?: string; conflict?: string } = {},
+): MethodDecorator {
   const problem = { $ref: '#/components/schemas/ProblemDetails' };
 
   return applyDecorators(
@@ -174,6 +205,12 @@ export function ApiProblemResponses(options: { notFound?: string } = {}): Method
     ...(options.notFound === undefined
       ? []
       : [ApiNotFoundResponse({ description: options.notFound, schema: problem })]),
+    ...(options.unauthorized === undefined
+      ? []
+      : [ApiUnauthorizedResponse({ description: options.unauthorized, schema: problem })]),
+    ...(options.conflict === undefined
+      ? []
+      : [ApiConflictResponse({ description: options.conflict, schema: problem })]),
     ApiInternalServerErrorResponse({
       description: 'Ours, not yours. `requestId` is the same id as the log line.',
       schema: problem,
