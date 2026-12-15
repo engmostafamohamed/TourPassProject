@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 443 |
-| Files in the repository | 591 |
-| Files in the plan | 1,820 |
+| Files shown below | 473 |
+| Files in the repository | 621 |
+| Files in the plan | 1,830 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -110,6 +110,22 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ visibility.ts
 │  │     │  │  │  ├─ catalog.module.ts
 │  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ customers/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ create-account.command.spec.ts
+│  │     │  │  │  │  │  ├─ create-account.command.ts
+│  │     │  │  │  │  │  ├─ sign-in.command.spec.ts
+│  │     │  │  │  │  │  └─ sign-in.command.ts
+│  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     └─ me.query.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ email.spec.ts
+│  │     │  │  │  │  ├─ email.ts
+│  │     │  │  │  │  ├─ password.spec.ts
+│  │     │  │  │  │  └─ password.ts
+│  │     │  │  │  ├─ customers.module.ts
+│  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ pricing/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  └─ queries/
@@ -168,6 +184,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ platform/
 │  │     │  │  ├─ auth/
 │  │     │  │  │  ├─ auth.module.ts
+│  │     │  │  │  ├─ current-actor.decorator.ts
 │  │     │  │  │  ├─ current-actor.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ portal-audience.spec.ts
@@ -177,6 +194,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ require-permission.guard.ts
 │  │     │  │  │  ├─ session-cookie.spec.ts
 │  │     │  │  │  ├─ session-cookie.ts
+│  │     │  │  │  ├─ session.middleware.spec.ts
 │  │     │  │  │  ├─ session.middleware.ts
 │  │     │  │  │  ├─ session.service.spec.ts
 │  │     │  │  │  └─ session.service.ts
@@ -185,6 +203,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ config.service.ts
 │  │     │  │  │  ├─ env.schema.ts
 │  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ crypto/
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ password-hash.spec.ts
+│  │     │  │  │  └─ password-hash.ts
 │  │     │  │  ├─ database/
 │  │     │  │  │  ├─ database.module.ts
 │  │     │  │  │  ├─ index.ts
@@ -214,6 +236,19 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │     ├─ index.ts
 │  │     │  │     └─ sentry.ts
 │  │     │  ├─ portals/
+│  │     │  │  ├─ client-dashboard/
+│  │     │  │  │  ├─ auth/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ customer.response.dto.ts
+│  │     │  │  │  │  │  ├─ register.body.dto.ts
+│  │     │  │  │  │  │  └─ sign-in.body.dto.ts
+│  │     │  │  │  │  └─ auth.controller.ts
+│  │     │  │  │  ├─ profile/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  └─ session.response.dto.ts
+│  │     │  │  │  │  └─ sessions.controller.ts
+│  │     │  │  │  ├─ client-dashboard.module.ts
+│  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ website/
 │  │     │  │  │  ├─ destinations/
 │  │     │  │  │  │  ├─ dto/
@@ -480,10 +515,16 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  ├─ client/
 │  │  │  │  │  │  ├─ models/
+│  │  │  │  │  │  │  ├─ customer.ts
 │  │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  │  ├─ problemDetails.ts
 │  │  │  │  │  │  │  ├─ problemDetailsCode.ts
-│  │  │  │  │  │  │  └─ problemDetailsDetails.ts
+│  │  │  │  │  │  │  ├─ problemDetailsDetails.ts
+│  │  │  │  │  │  │  ├─ register.ts
+│  │  │  │  │  │  │  ├─ registerLocale.ts
+│  │  │  │  │  │  │  ├─ session.ts
+│  │  │  │  │  │  │  ├─ sessionsControllerRevokeOthers200.ts
+│  │  │  │  │  │  │  └─ signIn.ts
 │  │  │  │  │  │  ├─ endpoints.ts
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  └─ website/
