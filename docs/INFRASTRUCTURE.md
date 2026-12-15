@@ -483,7 +483,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,830 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,832 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -507,8 +507,8 @@ tourpass/
 │  │     ├─ prisma.config.ts
 │  │     ├─ eslint.config.mjs
 │  │     ├─ .dependency-cruiser.cjs                            # Portals and modules import modules only through index.ts; portals never import Prisma
-│  │     ├─ vitest.config.ts                                   # unit tests
-│  │     ├─ vitest.integration.config.ts                       # Integration tests on a real Postgres
+│  │     ├─ vitest.config.mts                                  # unit tests
+│  │     ├─ vitest.integration.config.mts                      # Integration tests on a real Postgres: the app on a real port, run by pnpm test:int
 │  │     ├─ openapi/
 │  │     │  ├─ website.json                                    # Contract for the website app; generated from code and committed to git
 │  │     │  ├─ client.json                                     # Contract for the client dashboard
@@ -568,6 +568,7 @@ tourpass/
 │  │     │  ├─ worker.ts                                       # Starts the background jobs with the same modules
 │  │     │  ├─ app.module.ts
 │  │     │  ├─ app.module.spec.ts                              # The graph resolves: an injected class written as `import type` breaks DI and passes every other check (TP-35)
+│  │     │  ├─ app.setup.ts                                    # The prefix and the error shape, from one place, so an integration test boots the app main.ts boots (TP-319)
 │  │     │  ├─ worker.module.ts
 │  │     │  ├─ platform/                                       # NestJS technical plumbing, no business logic
 │  │     │  │  ├─ config/
@@ -1626,8 +1627,7 @@ tourpass/
 │  │     │           └─ cleanup-orphans.job.ts
 │  │     └─ test/
 │  │        ├─ setup/
-│  │        │  ├─ global-setup.ts                              # Starts Postgres with Testcontainers and applies the migrations
-│  │        │  ├─ test-app.ts                                  # Starts the app with fake gateways
+│  │        │  ├─ test-app.ts                                  # Starts the real app on a real port and talks to it over fetch; one cookie jar per browser
 │  │        │  └─ factories/
 │  │        │     ├─ programme.factory.ts
 │  │        │     ├─ departure.factory.ts
@@ -1636,6 +1636,8 @@ tourpass/
 │  │        │     ├─ staff.factory.ts
 │  │        │     └─ agent.factory.ts
 │  │        ├─ integration/
+│  │        │  ├─ customer-register.int-spec.ts                # UC-B15: refused before anything is saved, and the consent row (TP-431)
+│  │        │  ├─ customer-sign-in.int-spec.ts                 # UC-B09: the session is a row and revoking it ends that device (TP-319)
 │  │        │  ├─ catalog-publish.int-spec.ts
 │  │        │  ├─ seat-lock.int-spec.ts                        # Two bookings for the last seat at the same moment
 │  │        │  ├─ booking-flow.int-spec.ts

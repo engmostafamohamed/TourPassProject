@@ -229,6 +229,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 | `docker compose --profile backend up` | Database, storage, mail, API and worker only |
 | `docker compose --profile frontend up` | The website and the three dashboards only; they render without the API |
 | `npx newman run infra/postman/tourpass.postman_collection.json -e infra/postman/tourpass.postman_environment.json` | Smoke-tests a running stack: the API answers, the four apps serve their pages, Mailpit and MinIO are alive |
+| `pnpm -C backend test:int` | The integration suite: the real app on a real port against the database in `DATABASE_URL`. Needs a migrated database; `pnpm test` needs nothing |
 | `npx serve design` | Runs the prototype locally |
 
 **Checking Mermaid:** in a scratch folder, run `npm i mermaid jsdom`, then call `mermaid.parse()` on every block in `docs/diagrams/mermaid/*.md`. The last run had all 30 diagrams pass. PlantUML has not been checked (no Java on the first machine).
@@ -436,6 +437,45 @@ only `TP-93` can close.
   holds only a placeholder `app.tsx` with no router and no layout — building it means bringing
   the client dashboard's shell with it. That is a decision, not a detail.
 
+**`TP-319` and `TP-431`: the repository has an integration suite now (2026-12-16)**
+
+`pnpm test:int` — the real app, started by the same `NestFactory.create` call `main.ts` uses, on
+a port the OS picks, talked to over `fetch`. **14 tests, 1 `todo`.** `D29` reserved `.int-spec.ts`
+for tests that need a database on 2026-12-10, `vitest.config.mts` excluded them, `backend-ci.yml`
+said they "run after the migrations step below" and `structure.txt` planned eight of them. Four
+places described a suite that did not exist; this is it.
+
+- **`src/app.setup.ts`** holds the prefix and the error filter, and `main.ts` now calls it. This
+  is the point of the whole exercise: `SessionMiddleware` is mounted at the global prefix, and
+  its defect **only happens when the prefix is there**, so a test that skipped
+  `setGlobalPrefix` would pass against the broken code and the fixed code alike.
+- **No new library.** Not `supertest` (Node has `fetch`), not `@nestjs/testing` (nothing
+  overrides a provider, and `NestFactory.create` is what ships), and **not Testcontainers**,
+  which `structure.txt` and `SDLC.md` had both planned — `backend-ci.yml` already starts a
+  PostgreSQL and already applies every migration to it, and a developer already has one from
+  `docker compose`. Both documents now say so.
+- **Proved by breaking it on purpose.** Each of the two defects of 2026-12-15 was reintroduced
+  and the suite went red — the middleware one failed 4 tests, the Prisma error-shape one failed 3
+  with the same `INTERNAL` that shipped — then both were restored and the suite went green. **A
+  test nobody has watched fail is a test nobody should trust**, and this is cheap to do once.
+- The criteria it covers are the ones a unit test cannot reach: *"refused before anything is
+  saved"* (a claim about rows), *"records when and where the consent was given"* (Law 151 of
+  2020), and *"the session is a row in the database and can be revoked"* — checked by reading
+  `customer_sessions` and watching a withdrawn device get 401 **while still holding its cookie**.
+- `TP-48`'s rate-limiting criterion is an `it.todo` naming `TP-93` and `D19`, not a test
+  asserting six 401s. Asserting the gap would record it as intended and whoever lands `TP-93`
+  would have to delete it.
+
+**And the tests were wrong four times before they were right, each time by guessing a shape
+instead of reading it** — the project's own recurring fault, this time in the test rather than
+the code. `details.fields` is not top-level; `requestId` differs per response by design;
+registering leaves a live session behind. All four were the test, not the app.
+
+**One finding worth acting on: there are two shapes for "which field was wrong".** A validation
+failure answers `details.fields: [{ path, message }]`, a list; a conflict answers
+`details.field: 'email'`, a bare string. A form has to handle both. Asserted as it is rather than
+as it ought to be, and written on `TP-431` — changing it changes the contract.
+
 **`release-please` is failing on `main`** (run 49171612032): it builds the release branch and the
 commit, then stops with `GitHub Actions is not permitted to create or approve pull requests`. The
 fix is a repository setting — *Settings → Actions → General → Allow GitHub Actions to create and
@@ -577,11 +617,12 @@ with `the argument Function at index [0]`: that message means the metadata holds
   (`TP-351`, `TP-446`, `TP-451`) stay To Do: `TP-85` does not exist, so nobody can do them.
   `TP-440` and `TP-441` were closed **with an acceptance criterion open on purpose** — the
   photographs — which is now `TP-452`.
-- **The automated-test sub-tasks ask for a test "named with the issue key", and only `TP-441`'s
-  is.** `filters.spec.ts` names it; the tests covering `TP-36` and `TP-440` exist
-  (`list-cities.query.spec.ts`, `list-places.query.spec.ts`, `deal-offers.query.spec.ts`,
-  `countdown.spec.ts`, the 40 golden rows) but carry no key, so nothing ties a test back to its
-  issue. Worth one small pass over the names.
+- **The automated-test sub-tasks ask for a test "named with the issue key", and three now are.**
+  `filters.spec.ts` (`TP-441`) and both integration specs (`TP-319`, `TP-431`) name theirs. The
+  tests covering `TP-36` and `TP-440` exist (`list-cities.query.spec.ts`,
+  `list-places.query.spec.ts`, `deal-offers.query.spec.ts`, `countdown.spec.ts`, the 40 golden
+  rows) but carry no key, so nothing ties those back to an issue. Worth one small pass over the
+  names.
 - In `TP-4`, after `TP-452`: `TP-39` (UC-W07 language and currency) and `TP-97` (the catalogue and availability domain task).
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
@@ -604,10 +645,10 @@ it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    - **The sign-in screen**, which the prototype does not have (see the finding above). It has to
      be designed, and building it brings the client dashboard's shell — router, layout, form
      components — with it, since `frontend/apps/dashboards` holds a placeholder today.
-2. **Finish what authentication left open:** `TP-319` and `TP-431`, the two integration tests,
-   which need no decision and are the kind of test that would have caught both defects this
-   slice found; then `TP-272` the sign-in page and `TP-430` the register step (which belongs to
-   the booking page, `TP-41`), and `TP-93`.
+2. **Finish what authentication left open.** `TP-319` and `TP-431`, the two integration tests,
+   are **done** (2026-12-16) — see the entry above. What is left is `TP-272` the sign-in page and
+   `TP-430` the register step (which belongs to the booking page, `TP-41`), both waiting on the
+   screen decision, and `TP-93`, waiting on `D19`.
    **Note `TP-424` was closed with two sub-tasks open on purpose** — `TP-430` and `TP-431` — the
    same way `TP-440` and `TP-441` were: the API and the rules are done and verified, the screen
    belongs to a page that does not exist yet.

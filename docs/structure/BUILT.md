@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 473 |
-| Files in the repository | 621 |
-| Files in the plan | 1,830 |
+| Files shown below | 478 |
+| Files in the repository | 626 |
+| Files in the plan | 1,832 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -291,15 +291,21 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  └─ tsconfig.json
 │  │     │  ├─ app.module.spec.ts
 │  │     │  ├─ app.module.ts
+│  │     │  ├─ app.setup.ts
 │  │     │  ├─ main.ts
 │  │     │  ├─ service.controller.ts
 │  │     │  ├─ worker.module.ts
 │  │     │  └─ worker.ts
 │  │     ├─ test/
-│  │     │  └─ golden/
-│  │     │     ├─ engine-matches-prototype.spec.ts
-│  │     │     ├─ prototype-quotes.json
-│  │     │     └─ prototype-quotes.spec.ts
+│  │     │  ├─ golden/
+│  │     │  │  ├─ engine-matches-prototype.spec.ts
+│  │     │  │  ├─ prototype-quotes.json
+│  │     │  │  └─ prototype-quotes.spec.ts
+│  │     │  ├─ integration/
+│  │     │  │  ├─ customer-register.int-spec.ts
+│  │     │  │  └─ customer-sign-in.int-spec.ts
+│  │     │  └─ setup/
+│  │     │     └─ test-app.ts
 │  │     ├─ .dependency-cruiser.cjs
 │  │     ├─ eslint.config.mjs
 │  │     ├─ nest-cli.json
@@ -308,7 +314,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     ├─ tsconfig.build.json
 │  │     ├─ tsconfig.json
 │  │     ├─ tsconfig.tools.json
-│  │     └─ vitest.config.mts
+│  │     ├─ vitest.config.mts
+│  │     └─ vitest.integration.config.mts
 │  ├─ packages/
 │  │  ├─ config/
 │  │  │  ├─ eslint/
