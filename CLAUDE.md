@@ -328,7 +328,11 @@ four pages 200 outside production, `/api/docs/website` and `/api/docs/admin` bot
   to live on the zod schema that enforces it. 23 of 23 described, checked by asking the MCP
   server itself; the generated client carries each one as JSDoc, so it shows in an editor.
 
-**Built — on the working tree, not committed (2026-12-15)**
+**Built — on a branch, PR #35 open, all nine checks green (2026-12-15)**
+
+Branch `feat/TP-48-customer-sign-in`, six commits, based on `main`. The api Docker image
+built in CI, which is what proves `@node-rs/argon2`'s prebuilt binary works on
+`node:22-alpine` — the reason it was chosen over the node-gyp `argon2` (`D29`).
 
 - **Customer sign-in, the account, and sessions you can see and withdraw** — `TP-48` (`UC-B09`),
   `TP-424` (`UC-B15`) and the session half of `TP-102`, built together because none of them can
