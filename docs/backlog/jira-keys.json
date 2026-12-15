@@ -265,7 +265,8 @@
     "T30": "TP-370",
     "T31": "TP-371",
     "T32": "TP-426",
-    "T33": "TP-439"
+    "T33": "TP-439",
+    "T34": "TP-452"
   },
   "subtasks": {
     "UC-W01 · Module command or query": "TP-110",
@@ -634,6 +635,12 @@
       "TP-449",
       "TP-450",
       "TP-451"
+    ]
+  },
+  "newIssues2026-12-15": {
+    "note": "T34, the photographs task. Nothing in the product has a photograph: the seed creates no MediaAsset and MediaAsset has no relation to a city or a place, so UC-W15's first acceptance criterion cannot be met and UC-W14's cards are plain. Found while closing TP-440 and TP-441, which were moved to Done with that criterion open on purpose. Ranked after TP-441 in TP-4.",
+    "task": [
+      "TP-452"
     ]
   }
 }

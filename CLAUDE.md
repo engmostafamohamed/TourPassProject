@@ -175,12 +175,15 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   Every use case is a story in its version from the start; sub-tasks are written when that version is refined (D32).
 
   **A sub-task carries a summary and no description, and that is on purpose (confirmed 2026-12-11).** All 271 have an empty description, while every epic, story and task has a full one. The six layers are defined in `docs/SDLC.md` and the acceptance criteria live on the parent story; the detail of a sub-task is written when its version is refined, as `D32` says. Do not raise this as a gap again.
-- **Status as of 2026-12-14: every version is in Jira.** All 451 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **105 stories** (one per use case: 53 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), 33 tasks (`TP-33`–`TP-109`, `TP-369`–`TP-371`, `TP-426` and `TP-439`) and 281 sub-tasks (`TP-110`–`TP-368`, `TP-427`–`TP-438` and `TP-442`–`TP-451`, MVP only). Verified by JQL: 451 issues.
+- **Status as of 2026-12-15: every version is in Jira.** All 452 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **105 stories** (one per use case: 53 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), 34 tasks (`TP-33`–`TP-109`, `TP-369`–`TP-371`, `TP-426`, `TP-439` and `TP-452`) and 281 sub-tasks (`TP-110`–`TP-368`, `TP-427`–`TP-438` and `TP-442`–`TP-451`, MVP only). Verified by JQL: 451 issues.
   `TP-439`–`TP-451` were added on 2026-12-14, after a check against `docs/SCREENS.md` found three
   screens of the prototype with no issue at all: **the home page, the site shell and the
   destinations page**. They became `UC-W14` (`TP-440`) and `UC-W15` (`TP-441`) with ten sub-tasks,
   both ranked ahead of `TP-39` in `TP-4`, whose description now names the shell. `TP-439` is the
   thirteenth: the API documentation page, which nothing had asked for and nobody could open.
+  `TP-452` was added on 2026-12-15 while closing `TP-440` and `TP-441`: **the photographs**, which
+  nothing had an issue for although two acceptance criteria depend on them. Ranked after `TP-441`
+  in `TP-4`.
   `TP-424`–`TP-438` were added on 2026-12-11: `UC-B15` and `UC-B16` with their 12 sub-tasks, which `D38` created and the import predates, and `TP-426` the design tokens task, which had no issue at all.
 - **The Jira site:** `https://engmostafa155-1795701204047.atlassian.net`, cloudId `46846346-911b-40ad-b048-52ec34a8e549`, project `TP` (company-managed), board id `3`. Every created key, version id, issue-type id and the sprint are in `docs/backlog/jira-keys.json` — **read it first; a rerun must never duplicate.**
 - **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations") is **active since 2026-12-03 and ends 2026-12-17**, holding the 15 Phase 0 tasks `TP-82`–`TP-96`, plus `TP-104` since 2026-12-09. Goal: `pnpm dev` starts everything, CI is green, staging answers `/health` with a version, and `pnpm db:seed` loads the prototype's counts exactly.
@@ -223,7 +226,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 
 ## Status and next steps
 
-*Last checked against Jira, GitHub Actions and the working tree on 2026-12-14.*
+*Last checked against Jira, GitHub Actions and the working tree on 2026-12-15.*
 
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
@@ -315,7 +318,7 @@ four pages 200 outside production, `/api/docs/website` and `/api/docs/admin` bot
 
 **Built — on a branch, not merged**
 
-- **Every parameter now says what it is**, branch `docs/TP-439-describe-every-parameter`. The
+- **Every parameter now says what it is**, PR **#34**, branch `docs/TP-439-describe-every-parameter`. The
   pass above described the *responses* and left 14 of the 23 parameters as bare names: all ten
   `/programmes` filters, because `programme-list.query.dto.ts` kept its knowledge in comments and
   never put it in the contract, and `slug` on four operations, because Nest documents a `@Param`
@@ -457,10 +460,21 @@ with `the argument Function at index [0]`: that message means the metadata holds
 `Function`, which is what an erased import leaves behind.
 
 **Not built**
-- `docs/structure/BUILT.md` has the count: **590 files in the repository of a planned 1,820**.
+- `docs/structure/BUILT.md` has the count: **591 files in the repository of a planned 1,820**.
 - Sprint 1 still open: `TP-85` staging · `TP-92` events and jobs · `TP-93` idempotency and rate limiting.
-  **`TP-87`, `TP-90`, `TP-94` and `TP-439` are still In Progress in Jira although their work is on `main`** — they need moving to Done.
-- In `TP-4`, after `TP-37`: `TP-39` (UC-W07 language and currency) and `TP-97` (the catalogue and availability domain task).
+- **The board was seven issues behind git and was reconciled on 2026-12-15.** `TP-36`, `TP-87`,
+  `TP-90`, `TP-94`, `TP-440` and `TP-441` moved to Done with a verification comment each — four of
+  them had **no comment at all** — plus 13 of their build-layer sub-tasks. `TP-439` stays In
+  Progress because its third pass is PR #34, still open. The three **QA on staging** sub-tasks
+  (`TP-351`, `TP-446`, `TP-451`) stay To Do: `TP-85` does not exist, so nobody can do them.
+  `TP-440` and `TP-441` were closed **with an acceptance criterion open on purpose** — the
+  photographs — which is now `TP-452`.
+- **The automated-test sub-tasks ask for a test "named with the issue key", and only `TP-441`'s
+  is.** `filters.spec.ts` names it; the tests covering `TP-36` and `TP-440` exist
+  (`list-cities.query.spec.ts`, `list-places.query.spec.ts`, `deal-offers.query.spec.ts`,
+  `countdown.spec.ts`, the 40 golden rows) but carry no key, so nothing ties a test back to its
+  issue. Worth one small pass over the names.
+- In `TP-4`, after `TP-452`: `TP-39` (UC-W07 language and currency) and `TP-97` (the catalogue and availability domain task).
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
 **Open decisions — 13, and two of them block work now**
@@ -474,25 +488,26 @@ The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 ope
 
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
-**Next, in this order**
-1. **Approve the `tourpass-contract` MCP server** — one `/mcp` in this project. It is on `main`
-   and nothing else is missing; a project server is never trusted automatically, and only the
-   user can allow it.
+**Next, in this order** — the top of the backlog is `TP-46`.
+1. **`TP-46` the voucher** (`UC-B06`), the second story of `TP-5`. Note before starting: its third
+   acceptance criterion — "the booking is cancelled, the voucher use is released" — **needs a
+   booking**, and `TP-41` is ranked below it. That part will be built without a real booking to
+   release it from, which belongs on the issue before the first line of code.
 2. **Decide the artifact's `geoPay`** — payment by the visitor's location (see "Design source" at
    the top). Until it is decided, `design/` stays one version behind on nine files, and nobody
    should build a payment screen from the prototype.
-3. **Photographs.** Nothing in the product has one: the seed creates no `MediaAsset` at all,
-   so every programme gallery is empty, and `MediaAsset` has no relation to a city or a place
-   so neither could hold one anyway. `TP-441`'s first acceptance criterion — "every city shows
-   with its photo" — is **not met** for that reason, and `TP-440`'s cards are plain for the
-   same one. It needs its own task: relate assets to cities and places, put the prototype's 30
-   photographs in storage, and seed the rows. Until then every card wears the placeholder,
-   which is criterion 3 and is at least the state the prototype draws.
-4. **Finish `TP-5` pricing**: `TP-46` (the voucher), `TP-98` (the pricing domain task) and
-   `TP-369` (the stored quote).
+3. **Finish `TP-5` pricing**: `TP-98` (the rules as separate strategies) and `TP-369` (the stored
+   quote — nothing persists a quote today, so nothing guarantees the price a visitor saw is the
+   price they are charged).
+4. **`TP-452` the photographs**, which unblocks `TP-441`'s first acceptance criterion and makes
+   `TP-440`'s cards look like the design.
 5. **Finish `TP-4`**: `TP-39` (language and currency) and `TP-97`.
-6. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close without it.
+6. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close
+   without it, and so do `TP-351`, `TP-446` and `TP-451`.
 7. **Start the D27 legal track**, which runs for months in parallel.
+
+**Done: the `tourpass-contract` MCP server is approved** (2026-12-15) and answers — three
+read-only tools over `openapi/website.json`.
 
 **On permissions, settled 2026-12-11:** a section's permissions arrive with the module that
 owns it, version by version — not all sixteen at once. Only the features `v1.0.0` builds get
