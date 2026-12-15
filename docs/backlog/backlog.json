@@ -69,9 +69,9 @@
     "epicsMvp": 14,
     "epicsLater": 18,
     "stories": 105,
-    "tasks": 33,
+    "tasks": 34,
     "subtasks": 281,
-    "issues": 451,
+    "issues": 452,
     "storiesByVersion": {
       "v1.0.0": 53,
       "v1.1.0": 15,
@@ -4550,6 +4550,23 @@
         "platform"
       ],
       "description": "**Done when**\nSwagger UI at /api/docs/<portal>, one page per portal, built from the same documents the contract check compares: an endpoint can be read and tried in a browser with no account and nothing installed, which is how most people will ever look at it. Not served in production — the admin document is a map of the whole back office. No new library: swagger-ui-dist already arrives inside @nestjs/swagger (D29).\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T34",
+      "type": "Task",
+      "epic": "E4",
+      "version": "v1.0.0",
+      "summary": "Photographs for cities and places",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "media",
+        "catalog",
+        "website"
+      ],
+      "description": "**Done when**\nNothing in the product has a photograph: the seed creates no MediaAsset at all, and MediaAsset relates only to a programme, a customer document, an invoice and a post — not to a city or a place, so neither could hold one even if the rows existed. Every destination tile and every place card therefore renders the placeholder, which is why UC-W15's first acceptance criterion (\"every city shows with its photo\") is not met and UC-W14's cards are plain. Relate assets to cities and places, put the prototype's 30 photographs in design/photos/ into object storage, seed the rows with their alt text in both languages, and serve a URL the pages can use.\n\n**Definition of Done:** docs/SDLC.md"
     }
   ]
 }

@@ -451,6 +451,10 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 The documents carry a **relative** `servers` URL (`/api/v1/<portal>`), so a client that sends requests needs its own base URL — `http://localhost:4000` in development.
 
+Each operation carries its parameters, a `200` with a named schema and an example, and the failures it answers with: `422` and `500` everywhere, `404` where there is something to look up, each one a `ProblemDetails`. All of it is generated from the zod schemas that validate the request, so a parameter cannot be added to an endpoint and left out of its contract; a parameter with no `.describe()` fails `openapi.contract.spec.ts`.
+
+**An API client caches the document, and a stale cache looks exactly like a correct answer.** The Apidog MCP server kept a copy from before the paths were corrected and went on serving `/website/programmes` while the file on disk said `/programmes` — the mistake is invisible, because what comes back is a valid contract, just not this one. Its `refresh_project_oas_*` tool clears it. **After `pnpm openapi:generate` changes a contract, refresh the client that reads it**, and check a path you know changed rather than that an answer arrived.
+
 ### 6.5 Naming conventions
 
 | What | Convention | Example |

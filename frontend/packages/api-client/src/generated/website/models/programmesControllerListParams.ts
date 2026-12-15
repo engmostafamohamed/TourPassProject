@@ -7,39 +7,55 @@
  */
 
 export type ProgrammesControllerListParams = {
-  /** @pattern ^[a-z0-9-]+$ */
+  /**
+   * A programme type's code: `package`, `route` or `day` today.
+   * @pattern ^[a-z0-9-]+$
+   */
   type?: string;
-  /** @pattern ^[a-z0-9-]+$ */
+  /**
+   * A city slug. Keeps the programmes that visit that city.
+   * @pattern ^[a-z0-9-]+$
+   */
   city?: string;
   /**
+   * Lowest list price to return, in whole units of the listed currency, as a person would type them.
    * @minimum 0
    * @maximum 1000000
    */
   minPrice?: number;
   /**
+   * Highest list price to return. Below `minPrice` it is a 422, not an empty list.
    * @minimum 0
    * @maximum 1000000
    */
   maxPrice?: number;
   /**
+   * Shortest stay to return. A day tour is 0 nights.
    * @minimum 0
    * @maximum 365
    */
   minNights?: number;
   /**
+   * Longest stay to return. Below `minNights` it is a 422.
    * @minimum 0
    * @maximum 365
    */
   maxNights?: number;
-  /** @maxLength 120 */
+  /**
+   * Free text matched against the programme title and summary, in English and Arabic. Long enough for a sentence, short enough not to be a payload.
+   * @maxLength 120
+   */
   search?: string;
+  /** `true` keeps only the programmes the team has featured. Omitted, featured and ordinary programmes are returned alike. */
   featured?: string;
   /**
+   * How many programmes to return, 1 to 60. 12 if omitted.
    * @minimum 1
    * @maximum 60
    */
   limit?: number;
   /**
+   * How many to skip, for the page after the first. `total` says how many there are in all.
    * @minimum 0
    * @maximum 9007199254740991
    */

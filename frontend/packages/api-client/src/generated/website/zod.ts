@@ -36,16 +36,16 @@ export const programmesControllerListQueryOffsetMax = 9007199254740991;
 
 
 export const ProgrammesControllerListQueryParams = zod.object({
-  "type": zod.string().regex(programmesControllerListQueryTypeRegExp).optional(),
-  "city": zod.string().regex(programmesControllerListQueryCityRegExp).optional(),
-  "minPrice": zod.number().min(programmesControllerListQueryMinPriceMin).max(programmesControllerListQueryMinPriceMax).optional(),
-  "maxPrice": zod.number().min(programmesControllerListQueryMaxPriceMin).max(programmesControllerListQueryMaxPriceMax).optional(),
-  "minNights": zod.int().min(programmesControllerListQueryMinNightsMin).max(programmesControllerListQueryMinNightsMax).optional(),
-  "maxNights": zod.int().min(programmesControllerListQueryMaxNightsMin).max(programmesControllerListQueryMaxNightsMax).optional(),
-  "search": zod.string().max(programmesControllerListQuerySearchMax).optional(),
-  "featured": zod.string().optional(),
-  "limit": zod.int().min(programmesControllerListQueryLimitMin).max(programmesControllerListQueryLimitMax).optional(),
-  "offset": zod.int().min(programmesControllerListQueryOffsetMin).max(programmesControllerListQueryOffsetMax).optional()
+  "type": zod.string().regex(programmesControllerListQueryTypeRegExp).optional().describe('A programme type\'s code: `package`, `route` or `day` today.'),
+  "city": zod.string().regex(programmesControllerListQueryCityRegExp).optional().describe('A city slug. Keeps the programmes that visit that city.'),
+  "minPrice": zod.number().min(programmesControllerListQueryMinPriceMin).max(programmesControllerListQueryMinPriceMax).optional().describe('Lowest list price to return, in whole units of the listed currency, as a person would type them.'),
+  "maxPrice": zod.number().min(programmesControllerListQueryMaxPriceMin).max(programmesControllerListQueryMaxPriceMax).optional().describe('Highest list price to return. Below `minPrice` it is a 422, not an empty list.'),
+  "minNights": zod.int().min(programmesControllerListQueryMinNightsMin).max(programmesControllerListQueryMinNightsMax).optional().describe('Shortest stay to return. A day tour is 0 nights.'),
+  "maxNights": zod.int().min(programmesControllerListQueryMaxNightsMin).max(programmesControllerListQueryMaxNightsMax).optional().describe('Longest stay to return. Below `minNights` it is a 422.'),
+  "search": zod.string().max(programmesControllerListQuerySearchMax).optional().describe('Free text matched against the programme title and summary, in English and Arabic. Long enough for a sentence, short enough not to be a payload.'),
+  "featured": zod.string().optional().describe('`true` keeps only the programmes the team has featured. Omitted, featured and ordinary programmes are returned alike.'),
+  "limit": zod.int().min(programmesControllerListQueryLimitMin).max(programmesControllerListQueryLimitMax).optional().describe('How many programmes to return, 1 to 60. 12 if omitted.'),
+  "offset": zod.int().min(programmesControllerListQueryOffsetMin).max(programmesControllerListQueryOffsetMax).optional().describe('How many to skip, for the page after the first. `total` says how many there are in all.')
 })
 
 export const programmesControllerListResponseItemsItemDaysMin = -9007199254740991;
@@ -100,8 +100,15 @@ export const ProgrammesControllerListResponse = zod.object({
  * Returns 404 for an unknown slug and for one that exists but is a draft, archived or scheduled for later — the same answer on purpose, so the endpoint does not reveal which slugs are being prepared.
  * @summary One published programme
  */
+export const programmeControllerReadPathSlugMin = 1;
+export const programmeControllerReadPathSlugMax = 80;
+
+
+export const programmeControllerReadPathSlugRegExp = new RegExp('^[a-z0-9-]+$');
+
+
 export const ProgrammeControllerReadParams = zod.object({
-  "slug": zod.string()
+  "slug": zod.string().min(programmeControllerReadPathSlugMin).max(programmeControllerReadPathSlugMax).regex(programmeControllerReadPathSlugRegExp).describe('The programme\'s slug: lower-case letters, digits and hyphens. Anything else is a 422, not a 404.')
 })
 
 export const programmeControllerReadResponseDaysMin = -9007199254740991;
@@ -203,8 +210,15 @@ export const ProgrammeControllerReadResponse = zod.object({
  * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
  * @summary The next bookable departures
  */
+export const departuresControllerListPathSlugMin = 1;
+export const departuresControllerListPathSlugMax = 80;
+
+
+export const departuresControllerListPathSlugRegExp = new RegExp('^[a-z0-9-]+$');
+
+
 export const DeparturesControllerListParams = zod.object({
-  "slug": zod.string()
+  "slug": zod.string().min(departuresControllerListPathSlugMin).max(departuresControllerListPathSlugMax).regex(departuresControllerListPathSlugRegExp).describe('The programme\'s slug: lower-case letters, digits and hyphens. Anything else is a 422, not a 404.')
 })
 
 export const departuresControllerListQueryLimitMin = 1;
@@ -244,8 +258,15 @@ export const DeparturesControllerListResponse = zod.object({
  * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
  * @summary Reviews and the rating they make
  */
+export const reviewsControllerListPathSlugMin = 1;
+export const reviewsControllerListPathSlugMax = 80;
+
+
+export const reviewsControllerListPathSlugRegExp = new RegExp('^[a-z0-9-]+$');
+
+
 export const ReviewsControllerListParams = zod.object({
-  "slug": zod.string()
+  "slug": zod.string().min(reviewsControllerListPathSlugMin).max(reviewsControllerListPathSlugMax).regex(reviewsControllerListPathSlugRegExp).describe('The programme\'s slug: lower-case letters, digits and hyphens. Anything else is a 422, not a 404.')
 })
 
 export const reviewsControllerListQueryLimitMin = 1;
@@ -296,8 +317,15 @@ export const ReviewsControllerListResponse = zod.object({
  * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
  * @summary The price for chosen dates and travellers
  */
+export const quoteControllerGetPathSlugMin = 1;
+export const quoteControllerGetPathSlugMax = 80;
+
+
+export const quoteControllerGetPathSlugRegExp = new RegExp('^[a-z0-9-]+$');
+
+
 export const QuoteControllerGetParams = zod.object({
-  "slug": zod.string()
+  "slug": zod.string().min(quoteControllerGetPathSlugMin).max(quoteControllerGetPathSlugMax).regex(quoteControllerGetPathSlugRegExp).describe('The programme\'s slug: lower-case letters, digits and hyphens. Anything else is a 422, not a 404.')
 })
 
 export const quoteControllerGetQueryDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');

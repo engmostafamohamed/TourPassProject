@@ -12,4 +12,8 @@ export const programmeSlugSchema = z
   .string()
   .min(1)
   .max(80)
-  .regex(/^[a-z0-9-]+$/, 'A programme slug is lower-case letters, digits and hyphens.');
+  .regex(/^[a-z0-9-]+$/, 'A programme slug is lower-case letters, digits and hyphens.')
+  .describe(
+    "The programme's slug: lower-case letters, digits and hyphens. Anything else is a 422, not a 404.",
+  )
+  .meta({ example: 'cairo4' });
