@@ -2,6 +2,7 @@ import { applyDecorators } from '@nestjs/common';
 import {
   ApiInternalServerErrorResponse,
   ApiNotFoundResponse,
+  ApiParam,
   ApiQuery,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -129,6 +130,27 @@ export function ApiQueriesFrom(schema: ZodType): MethodDecorator {
       });
     }),
   );
+}
+
+/**
+ * A path parameter, described from the schema that validates it.
+ *
+ * Nest documents a `@Param` as a bare name with no type and no sentence, so `slug` reached the
+ * contract four times as nothing at all. The pattern it is checked against is the useful part:
+ * it is what tells a reader that `/programmes/Nile Cruise` is a 422 and not a 404.
+ *
+ * The sentence comes from the schema's own `.describe()`, exactly as a query parameter's does,
+ * so it is written once in the place that also enforces it.
+ */
+export function ApiParamFrom(name: string, schema: ZodType): MethodDecorator {
+  const { description, ...rest } = jsonSchema(schema, 'input');
+
+  return ApiParam({
+    name,
+    required: true,
+    ...(typeof description === 'string' ? { description } : {}),
+    schema: rest,
+  });
 }
 
 /**

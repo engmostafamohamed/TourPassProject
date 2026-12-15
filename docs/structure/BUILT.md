@@ -7,8 +7,8 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 442 |
-| Files in the repository | 590 |
+| Files shown below | 443 |
+| Files in the repository | 591 |
 | Files in the plan | 1,820 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
@@ -591,6 +591,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 ├─ .env.example
 ├─ .gitattributes
 ├─ .gitignore
+├─ .mcp.json
 ├─ .nvmrc
 ├─ .release-please-manifest.json
 ├─ CLAUDE.md

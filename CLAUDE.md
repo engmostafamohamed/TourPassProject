@@ -283,33 +283,47 @@ with the raw JSON beside each page at `/api/docs/<portal>/json`. **Never served 
 already arrives inside `@nestjs/swagger`. Checked in both modes against a running build: all
 four pages 200 outside production, `/api/docs/website` and `/api/docs/admin` both 404 inside it.
 
-**Built — on a branch, not merged**
+**`TP-440`, `TP-441`, the contract and `.mcp.json` are on `main` (2026-12-14)** — PRs `#31`,
+`#32` and `#33`, all merged.
 
-- `TP-440` the home page and the site shell (`UC-W14`), branch `feat/TP-440-home-and-shell`.
+- `TP-440` the home page and the site shell (`UC-W14`).
   Three queries and three endpoints — `GET /cities` (each with how many programmes visit it),
   `GET /places` (all of them or one city's) and `GET /deals` (every live deal with the price
   before and after) — then the shell and the prototype's eleven sections, rendered from the
   real API. Checked running: the API answers 10 cities, 13 places and 5 deals, and the page
   renders every section from the deal bar through to the footer, with `/`, `/programs`,
   `/programs/cairo4` all wearing the shell and an unknown path still 404.
-- `TP-441` the destinations page (`UC-W15`), on the same branch, after `TP-440`. **No new
+- `TP-441` the destinations page (`UC-W15`), after `TP-440`. **No new
   endpoint** — `GET /cities` already answers and `features/destinations/api.ts` already asks it.
   Ten cities, each a tile with one of the prototype's five tints, its name and its count, linking
   to its filtered list; the Destinations link is back in the header and the footer. Checked
   running: `/destinations` 200 with all ten, and `/programmes?city=luxor` narrows 12 to 3 while
   adding a type narrows it to 2, which is the criterion "filtered to that city with the type
   filter cleared".
-- `.mcp.json`, branch `chore/apidog-mcp-contract` (PR #32): the Apidog MCP server over
+- `.mcp.json` (PR #32): the Apidog MCP server over
   `openapi/website.json`, in `--oas` mode so no token is involved. Three read-only tools,
   checked by speaking to it. `INFRASTRUCTURE.md` §6.4 now names the three ways to read a
-  contract.
-- **The contract now describes what it carries**, on the `TP-440` branch (`TP-439`'s third
-  commit). All eight website operations gained every query parameter, a response schema with an
+  contract. **A project `.mcp.json` server needs the user's approval once, from `/mcp`** — that
+  is the security design, not a fault, and nobody but the user can give it.
+- **The contract describes what it carries** (`TP-439`'s second pass).
+  All eight website operations gained every query parameter, a response schema with an
   example, and the failures they answer with — `422` and `500` everywhere, `404` where there is
   something to look up — each one a `ProblemDetails`. Written from the **same zod schemas the
   request is validated against** (`z.toJSONSchema`, no new library), so the two cannot drift.
   The document went from 8 bare paths and 1 schema to 8 described paths and **17 named models**;
   orval now generates 31 typed models where it generated none.
+
+**Built — on a branch, not merged**
+
+- **Every parameter now says what it is**, branch `docs/TP-439-describe-every-parameter`. The
+  pass above described the *responses* and left 14 of the 23 parameters as bare names: all ten
+  `/programmes` filters, because `programme-list.query.dto.ts` kept its knowledge in comments and
+  never put it in the contract, and `slug` on four operations, because Nest documents a `@Param`
+  as a name with no type and no sentence. `ApiParamFrom` is the path-parameter twin of
+  `ApiQueriesFrom`, the slug schema describes itself once for all four, and
+  `openapi.contract.spec.ts` now **fails a parameter with no description**, so the sentence has
+  to live on the zod schema that enforces it. 23 of 23 described, checked by asking the MCP
+  server itself; the generated client carries each one as JSDoc, so it shows in an editor.
 
 **`release-please` is failing on `main`** (run 49171612032): it builds the release branch and the
 commit, then stops with `GitHub Actions is not permitted to create or approve pull requests`. The
@@ -413,6 +427,21 @@ each serving only its own portal's bundle.
   get `City`, `Place` and `Translated` by name. Publishing 3.1 instead would need no translation
   and is a decision, not a detail.
 
+**Actually speaking to the contract through Apidog found two more (2026-12-14)**
+- **An API client caches the document, and a stale cache is indistinguishable from a correct
+  answer.** The Apidog MCP server went on serving `/website/programmes` — the doubled paths, from
+  before they were fixed — while the file on disk said `/programmes`. Nothing looked wrong: what
+  came back was a valid contract, just not this one. `refresh_project_oas_*` clears it. **After
+  `pnpm openapi:generate` changes a contract, refresh whatever reads it**, and check a path you
+  know changed rather than that an answer arrived.
+- **Describing the responses had left 14 of the 23 parameters as bare names.** The first pass
+  added `ApiQueriesFrom`, used it on the endpoints whose DTOs it had just written, and missed the
+  one with the most filters: `programme-list.query.dto.ts` explained all ten in comments and put
+  none of them in the contract. `slug` was worse — four operations, and Nest documents a `@Param`
+  as a name with no type at all. In Apidog and in a generated SDK both read as a bare name, which
+  is the state the whole task was meant to end. The spec now fails a parameter with no
+  description, so the next one cannot be written in a comment instead.
+
 **An editor is rewriting injected imports, and it breaks the app silently (three times now: twice on 2026-12-12, again on 2026-12-13)**
 `import { ListProgrammesQuery }` becomes `import type { … }`, which erases the metadata
 `emitDecoratorMetadata` writes. Nest then cannot resolve the constructor and refuses to start —
@@ -446,7 +475,9 @@ The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 ope
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order**
-1. **Land `TP-440`**, the home page and the site shell, so the site opens on something.
+1. **Approve the `tourpass-contract` MCP server** — one `/mcp` in this project. It is on `main`
+   and nothing else is missing; a project server is never trusted automatically, and only the
+   user can allow it.
 2. **Decide the artifact's `geoPay`** — payment by the visitor's location (see "Design source" at
    the top). Until it is decided, `design/` stays one version behind on nine files, and nobody
    should build a payment screen from the prototype.

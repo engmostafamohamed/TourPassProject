@@ -3,6 +3,7 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { ListDeparturesQuery, type Departures } from '../../../modules/availability/index.js';
 import {
+  ApiParamFrom,
   ApiProblemResponses,
   ApiQueriesFrom,
   jsonSchema,
@@ -37,6 +38,7 @@ export class DeparturesController {
     description: 'The open departures, soonest first.',
     schema: jsonSchema(departuresResponseSchema),
   })
+  @ApiParamFrom('slug', programmeSlugSchema)
   @ApiProblemResponses({ notFound: 'No such published programme.' })
   async list(
     @Param('slug', new ZodValidationPipe(programmeSlugSchema)) slug: string,

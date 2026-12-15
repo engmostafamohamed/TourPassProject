@@ -7,6 +7,7 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 // green — see `src/app.module.spec.ts`, which is the test that catches it.
 import { GetProgrammeReviewsQuery, type ProgrammeReviews } from '../../../modules/catalog/index.js';
 import {
+  ApiParamFrom,
   ApiProblemResponses,
   ApiQueriesFrom,
   jsonSchema,
@@ -46,6 +47,7 @@ export class ReviewsController {
     description: 'One page of reviews, with the rating of all of them.',
     schema: jsonSchema(reviewsResponseSchema),
   })
+  @ApiParamFrom('slug', programmeSlugSchema)
   @ApiProblemResponses({ notFound: 'No such published programme.' })
   async list(
     @Param('slug', new ZodValidationPipe(programmeSlugSchema)) slug: string,

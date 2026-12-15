@@ -7,6 +7,7 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 // green — see `src/app.module.spec.ts`, which is the test that catches it.
 import { GetQuoteQuery, type ProgrammeQuote } from '../../../modules/pricing/index.js';
 import {
+  ApiParamFrom,
   ApiProblemResponses,
   ApiQueriesFrom,
   jsonSchema,
@@ -47,6 +48,7 @@ export class QuoteController {
     description: 'Every number the page shows, and the rules that made them.',
     schema: jsonSchema(quoteResponseSchema),
   })
+  @ApiParamFrom('slug', programmeSlugSchema)
   @ApiProblemResponses({
     notFound:
       'No such published programme, or no departure on that date — a price for a day nobody can travel is worse than no price.',

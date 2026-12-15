@@ -21,7 +21,7 @@ import { describe, expect, it } from 'vitest';
 interface Operation {
   summary?: string;
   description?: string;
-  parameters?: { name: string; required?: boolean; schema?: unknown }[];
+  parameters?: { name: string; description?: string; required?: boolean; schema?: unknown }[];
   responses?: Record<string, { description?: string; content?: Record<string, { schema?: unknown }> }>;
 }
 
@@ -94,6 +94,16 @@ describe('the published contracts', () => {
   it.each(operations())('$where types every parameter it takes', ({ operation }) => {
     for (const parameter of operation.parameters ?? []) {
       expect(parameter.schema, `${parameter.name} has no type`).toBeDefined();
+    }
+  });
+
+  // A typed parameter with no sentence is a bare name in an API client and in a generated SDK:
+  // `featured` says nothing about what `true` keeps, and `slug` reached the contract four times
+  // as nothing at all. The sentence lives on the zod schema, which is also what enforces it, so
+  // this failing means a `.describe()` is missing rather than that a second place needs editing.
+  it.each(operations())('$where describes every parameter it takes', ({ operation }) => {
+    for (const parameter of operation.parameters ?? []) {
+      expect(parameter.description, `${parameter.name} has no description`).toBeTruthy();
     }
   });
 
