@@ -437,7 +437,8 @@ only `TP-93` can close.
   holds only a placeholder `app.tsx` with no router and no layout — building it means bringing
   the client dashboard's shell with it. That is a decision, not a detail.
 
-**`TP-319` and `TP-431`: the repository has an integration suite now (2026-12-16)**
+**`TP-319` and `TP-431` are on `main` (PR #37, merged 2026-12-16): the repository has an
+integration suite now.** Both **Done** in Jira with verification comments.
 
 `pnpm test:int` — the real app, started by the same `NestFactory.create` call `main.ts` uses, on
 a port the OS picks, talked to over `fetch`. **14 tests, 1 `todo`.** `D29` reserved `.int-spec.ts`
@@ -657,9 +658,9 @@ it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    are **done** (2026-12-16) — see the entry above. What is left is `TP-272` the sign-in page and
    `TP-430` the register step (which belongs to the booking page, `TP-41`), both waiting on the
    screen decision, and `TP-93`, waiting on `D19`.
-   **Note `TP-424` was closed with two sub-tasks open on purpose** — `TP-430` and `TP-431` — the
-   same way `TP-440` and `TP-441` were: the API and the rules are done and verified, the screen
-   belongs to a page that does not exist yet.
+   **`TP-424` now has one sub-task open, not two.** It was closed with `TP-430` and `TP-431`
+   open on purpose, the same way `TP-440` and `TP-441` were; `TP-431` landed with PR #37, so only
+   `TP-430` is left, and it waits on the screen.
 3. **`TP-46` the voucher** (`UC-B06`), the second story of `TP-5`. Note before starting: its third
    acceptance criterion — "the booking is cancelled, the voucher use is released" — **needs a
    booking**, and `TP-41` is ranked below it. That part will be built without a real booking to
