@@ -13,8 +13,20 @@ import { SessionService } from './session.service.js';
  */
 function fakePrisma() {
   return {
-    customerSession: { findUnique: vi.fn(), create: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
-    staffSession: { findUnique: vi.fn(), create: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
+    customerSession: {
+      findUnique: vi.fn(),
+      findMany: vi.fn(),
+      create: vi.fn(),
+      updateMany: vi.fn(),
+      deleteMany: vi.fn(),
+    },
+    staffSession: {
+      findUnique: vi.fn(),
+      findMany: vi.fn(),
+      create: vi.fn(),
+      updateMany: vi.fn(),
+      deleteMany: vi.fn(),
+    },
     $transaction: vi.fn(),
   };
 }
@@ -199,5 +211,104 @@ describe('deleteExpired', () => {
     ];
     expect(where.where.OR[0]?.expiresAt?.lte).toEqual(now);
     expect(where.where.OR[1]?.revokedAt?.lte).toEqual(new Date('2026-11-10T00:00:00Z'));
+  });
+});
+
+describe('listing where an account is signed in (TP-102)', () => {
+  const row = (tokenHash: string, id = 's1') => ({
+    id,
+    tokenHash,
+    device: 'Mozilla/5.0',
+    ip: '41.33.0.1',
+    lastSeenAt: null,
+    createdAt: new Date('2026-12-15T10:00:00.000Z'),
+    expiresAt: future,
+  });
+
+  it('marks the session the request came from, and never returns the hash', async () => {
+    prisma.customerSession.findMany.mockResolvedValue([
+      row(hashSessionToken(TOKEN), 'this-one'),
+      row(hashSessionToken('another-device'), 'other'),
+    ]);
+
+    const listed = await sessions.listFor('customer', 'c1', requestWith('customer'));
+
+    expect(listed.map((s) => [s.id, s.current])).toEqual([
+      ['this-one', true],
+      ['other', false],
+    ]);
+    // The hash is what signs somebody in. It must not be in a body sent to a browser.
+    expect(JSON.stringify(listed)).not.toContain(hashSessionToken(TOKEN));
+  });
+
+  it('asks only for rows that can still be used', async () => {
+    prisma.customerSession.findMany.mockResolvedValue([]);
+    await sessions.listFor('customer', 'c1', requestWith('customer'));
+
+    const [args] = prisma.customerSession.findMany.mock.calls[0] as [
+      { where: Record<string, unknown>; orderBy: unknown },
+    ];
+    expect(args.where).toMatchObject({ customerId: 'c1', revokedAt: null });
+    expect(args.where['expiresAt']).toHaveProperty('gt');
+    expect(args.orderBy).toEqual({ createdAt: 'desc' });
+  });
+
+  it("reads the staff table's own column names onto the same shape", async () => {
+    // `staff_sessions` calls the browser `user_agent` and has no `last_seen_at` at all. A page
+    // that lists devices should not have to know which portal it is drawing.
+    prisma.staffSession.findMany.mockResolvedValue([
+      {
+        id: 's1',
+        tokenHash: hashSessionToken(TOKEN),
+        userAgent: 'Mozilla/5.0',
+        ip: '41.33.0.1',
+        createdAt: new Date('2026-12-15T10:00:00.000Z'),
+        expiresAt: future,
+      },
+    ]);
+
+    const [listed] = await sessions.listFor('staff', 'u1', requestWith('staff'));
+
+    expect(listed).toMatchObject({ device: 'Mozilla/5.0', lastSeenAt: null, current: true });
+  });
+
+  it('has nothing to list for the agent portal, which has no table yet', async () => {
+    await expect(sessions.listFor('agent', 'a1', requestWith('agent'))).resolves.toEqual([]);
+  });
+});
+
+describe('signing out of my other devices (TP-102)', () => {
+  it('revokes every live session except the one asking', async () => {
+    prisma.customerSession.updateMany.mockResolvedValue({ count: 2 });
+
+    await expect(sessions.revokeOthersFor('customer', 'c1', requestWith('customer'))).resolves.toBe(2);
+
+    const [args] = prisma.customerSession.updateMany.mock.calls[0] as [
+      { where: Record<string, unknown>; data: { revokedAt: Date } },
+    ];
+    expect(args.where).toMatchObject({
+      customerId: 'c1',
+      revokedAt: null,
+      tokenHash: { not: hashSessionToken(TOKEN) },
+    });
+    expect(args.data.revokedAt).toBeInstanceOf(Date);
+  });
+
+  it('revokes all of them when the request carries no cookie of its own', async () => {
+    // Nothing to keep. Not a reason to refuse: the caller already proved who they are.
+    prisma.customerSession.updateMany.mockResolvedValue({ count: 3 });
+
+    await sessions.revokeOthersFor('customer', 'c1', { headers: {} } as Request);
+
+    const [args] = prisma.customerSession.updateMany.mock.calls[0] as [{ where: Record<string, unknown> }];
+    expect(args.where).not.toHaveProperty('tokenHash');
+  });
+
+  it('leaves the session asking alone, which revokeAllFor would not', async () => {
+    prisma.customerSession.updateMany.mockResolvedValue({ count: 0 });
+    await sessions.revokeAllFor('customer', 'c1');
+
+    const [args] = prisma.customerSession.updateMany.mock.calls[0] as [{ where: Record<string, unknown> }];
+    expect(args.where).not.toHaveProperty('tokenHash');
   });
 });

@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+
+import { CreateAccountCommand } from './application/commands/create-account.command.js';
+import { SignInCommand } from './application/commands/sign-in.command.js';
+import { MeQuery } from './application/queries/me.query.js';
+
+/**
+ * Customers: the `customers` table and every rule about the person behind a booking — their
+ * account, their password, their passport and what they agreed to be contacted about.
+ *
+ * It imports nothing. A customer has bookings, but a booking belongs to the booking module and
+ * asks about a customer rather than the other way round; two modules that call each other are a
+ * cycle, and `.dependency-cruiser.cjs` refuses it.
+ *
+ * Sessions are not here. A session is a cookie and a row that `platform/auth` owns for all three
+ * portals (`D39`), so this module says *who* signed in and the portal starts the session.
+ */
+@Module({
+  providers: [CreateAccountCommand, SignInCommand, MeQuery],
+  exports: [CreateAccountCommand, SignInCommand, MeQuery],
+})
+export class CustomersModule {}
