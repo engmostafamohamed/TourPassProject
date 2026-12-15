@@ -6,6 +6,12 @@
  * OpenAPI spec version: v1
  */
 
+export * from './customer';
 export * from './problemDetails';
 export * from './problemDetailsCode';
 export * from './problemDetailsDetails';
+export * from './register';
+export * from './registerLocale';
+export * from './session';
+export * from './sessionsControllerRevokeOthers200';
+export * from './signIn';

@@ -5,4 +5,771 @@
  * Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.
  * OpenAPI spec version: v1
  */
+import {
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
+import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
+  MutationFunction,
+  QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult
+} from '@tanstack/react-query';
 
+import type {
+  Customer,
+  ProblemDetails,
+  Register,
+  Session,
+  SessionsControllerRevokeOthers200,
+  SignIn
+} from './models';
+
+import { apiFetch } from '../../http';
+type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === 'queryKey') continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
+};
+
+export type authControllerRegisterResponse201 = {
+  data: Customer
+  status: 201
+}
+
+export type authControllerRegisterResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+
+export type authControllerRegisterResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type authControllerRegisterResponse500 = {
+  data: ProblemDetails
+  status: 500
+}
+
+export type authControllerRegisterResponseSuccess = (authControllerRegisterResponse201) & {
+  headers: Headers;
+};
+export type authControllerRegisterResponseError = (authControllerRegisterResponse409 | authControllerRegisterResponse422 | authControllerRegisterResponse500) & {
+  headers: Headers;
+};
+
+export type authControllerRegisterResponse = (authControllerRegisterResponseSuccess | authControllerRegisterResponseError)
+
+export const getAuthControllerRegisterUrl = () => {
+
+
+
+
+  return `/auth/register`
+}
+
+/**
+ * Creates the customer and signs them in, so the page that called this does not have to sign in afterwards. The password must be at least 8 characters (D38). The WhatsApp consent starts false and, when given, is stored with the time and the screen that asked (Law 151 of 2020). 409 when the email or the phone number is already on an account — the client sends them to sign in rather than retrying.
+ * @summary Create an account
+ */
+export const authControllerRegister = async (register: Register, options?: Parameters<typeof apiFetch>[1]): Promise<authControllerRegisterResponse> => {
+
+  return apiFetch<authControllerRegisterResponse>(getAuthControllerRegisterUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(register)
+  }
+);}
+
+
+
+
+
+export const getAuthControllerRegisterMutationKey = () => ['authControllerRegister'] as const;
+
+export const getAuthControllerRegisterMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerRegister>>, TError,AuthControllerRegisterMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerRegister>>, TError,AuthControllerRegisterMutationVariables, TContext> => {
+
+const mutationKey = getAuthControllerRegisterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerRegister>>, AuthControllerRegisterMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authControllerRegister(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerRegisterMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerRegister>>>
+    export type AuthControllerRegisterMutationBody = Register
+    export type AuthControllerRegisterMutationError = ProblemDetails
+    export type AuthControllerRegisterMutationVariables = {data: Register}
+
+    /**
+ * Creates the customer and signs them in, so the page that called this does not have to sign in afterwards. The password must be at least 8 characters (D38). The WhatsApp consent starts false and, when given, is stored with the time and the screen that asked (Law 151 of 2020). 409 when the email or the phone number is already on an account — the client sends them to sign in rather than retrying.
+ * @summary Create an account
+ */
+export const useAuthControllerRegister = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerRegister>>, TError,AuthControllerRegisterMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerRegister>>,
+        TError,
+        AuthControllerRegisterMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthControllerRegisterMutationOptions(options), queryClient);
+    }
+
+export type authControllerSignInWithPasswordResponse200 = {
+  data: Customer
+  status: 200
+}
+
+export type authControllerSignInWithPasswordResponse401 = {
+  data: ProblemDetails
+  status: 401
+}
+
+export type authControllerSignInWithPasswordResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type authControllerSignInWithPasswordResponse500 = {
+  data: ProblemDetails
+  status: 500
+}
+
+export type authControllerSignInWithPasswordResponseSuccess = (authControllerSignInWithPasswordResponse200) & {
+  headers: Headers;
+};
+export type authControllerSignInWithPasswordResponseError = (authControllerSignInWithPasswordResponse401 | authControllerSignInWithPasswordResponse422 | authControllerSignInWithPasswordResponse500) & {
+  headers: Headers;
+};
+
+export type authControllerSignInWithPasswordResponse = (authControllerSignInWithPasswordResponseSuccess | authControllerSignInWithPasswordResponseError)
+
+export const getAuthControllerSignInWithPasswordUrl = () => {
+
+
+
+
+  return `/auth/sign-in`
+}
+
+/**
+ * Answers with the customer and sets the session cookie. **`SIGN_IN_INVALID` is the only refusal, for every reason** — unknown address, wrong password, an account with no password set yet, a blocked account — and it takes the same time to answer in each case. Telling the four apart would turn this form into a way of asking which email addresses have booked a trip to Egypt.
+ * @summary Sign in with email and password
+ */
+export const authControllerSignInWithPassword = async (signIn: SignIn, options?: Parameters<typeof apiFetch>[1]): Promise<authControllerSignInWithPasswordResponse> => {
+
+  return apiFetch<authControllerSignInWithPasswordResponse>(getAuthControllerSignInWithPasswordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(signIn)
+  }
+);}
+
+
+
+
+
+export const getAuthControllerSignInWithPasswordMutationKey = () => ['authControllerSignInWithPassword'] as const;
+
+export const getAuthControllerSignInWithPasswordMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerSignInWithPassword>>, TError,AuthControllerSignInWithPasswordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerSignInWithPassword>>, TError,AuthControllerSignInWithPasswordMutationVariables, TContext> => {
+
+const mutationKey = getAuthControllerSignInWithPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerSignInWithPassword>>, AuthControllerSignInWithPasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authControllerSignInWithPassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerSignInWithPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerSignInWithPassword>>>
+    export type AuthControllerSignInWithPasswordMutationBody = SignIn
+    export type AuthControllerSignInWithPasswordMutationError = ProblemDetails
+    export type AuthControllerSignInWithPasswordMutationVariables = {data: SignIn}
+
+    /**
+ * Answers with the customer and sets the session cookie. **`SIGN_IN_INVALID` is the only refusal, for every reason** — unknown address, wrong password, an account with no password set yet, a blocked account — and it takes the same time to answer in each case. Telling the four apart would turn this form into a way of asking which email addresses have booked a trip to Egypt.
+ * @summary Sign in with email and password
+ */
+export const useAuthControllerSignInWithPassword = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerSignInWithPassword>>, TError,AuthControllerSignInWithPasswordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerSignInWithPassword>>,
+        TError,
+        AuthControllerSignInWithPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthControllerSignInWithPasswordMutationOptions(options), queryClient);
+    }
+
+export type authControllerSignOutResponse204 = {
+  data: void
+  status: 204
+}
+
+export type authControllerSignOutResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type authControllerSignOutResponse500 = {
+  data: ProblemDetails
+  status: 500
+}
+
+export type authControllerSignOutResponseSuccess = (authControllerSignOutResponse204) & {
+  headers: Headers;
+};
+export type authControllerSignOutResponseError = (authControllerSignOutResponse422 | authControllerSignOutResponse500) & {
+  headers: Headers;
+};
+
+export type authControllerSignOutResponse = (authControllerSignOutResponseSuccess | authControllerSignOutResponseError)
+
+export const getAuthControllerSignOutUrl = () => {
+
+
+
+
+  return `/auth/sign-out`
+}
+
+/**
+ * Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish, and "you were not signed in" is not a problem anyone can act on.
+ * @summary Sign out of this device
+ */
+export const authControllerSignOut = async ( options?: Parameters<typeof apiFetch>[1]): Promise<authControllerSignOutResponse> => {
+
+  return apiFetch<authControllerSignOutResponse>(getAuthControllerSignOutUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAuthControllerSignOutMutationKey = () => ['authControllerSignOut'] as const;
+
+export const getAuthControllerSignOutMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerSignOut>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerSignOut>>, TError,void, TContext> => {
+
+const mutationKey = getAuthControllerSignOutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerSignOut>>, void> = () => {
+
+
+          return  authControllerSignOut(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerSignOutMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerSignOut>>>
+
+    export type AuthControllerSignOutMutationError = ProblemDetails
+
+
+    /**
+ * Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish, and "you were not signed in" is not a problem anyone can act on.
+ * @summary Sign out of this device
+ */
+export const useAuthControllerSignOut = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerSignOut>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerSignOut>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAuthControllerSignOutMutationOptions(options), queryClient);
+    }
+
+export type authControllerWhoAmIResponse200 = {
+  data: Customer
+  status: 200
+}
+
+export type authControllerWhoAmIResponse401 = {
+  data: ProblemDetails
+  status: 401
+}
+
+export type authControllerWhoAmIResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type authControllerWhoAmIResponse500 = {
+  data: ProblemDetails
+  status: 500
+}
+
+export type authControllerWhoAmIResponseSuccess = (authControllerWhoAmIResponse200) & {
+  headers: Headers;
+};
+export type authControllerWhoAmIResponseError = (authControllerWhoAmIResponse401 | authControllerWhoAmIResponse422 | authControllerWhoAmIResponse500) & {
+  headers: Headers;
+};
+
+export type authControllerWhoAmIResponse = (authControllerWhoAmIResponseSuccess | authControllerWhoAmIResponseError)
+
+export const getAuthControllerWhoAmIUrl = () => {
+
+
+
+
+  return `/auth/me`
+}
+
+/**
+ * Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.
+ * @summary The signed-in customer
+ */
+export const authControllerWhoAmI = async ( options?: Parameters<typeof apiFetch>[1]): Promise<authControllerWhoAmIResponse> => {
+
+  return apiFetch<authControllerWhoAmIResponse>(getAuthControllerWhoAmIUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAuthControllerWhoAmIQueryKey = () => {
+    return [
+    `/auth/me`
+    ] as const;
+    }
+
+
+export const getAuthControllerWhoAmIQueryOptions = <TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAuthControllerWhoAmIQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof authControllerWhoAmI>>> = ({ signal }) => authControllerWhoAmI({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AuthControllerWhoAmIQueryResult = NonNullable<Awaited<ReturnType<typeof authControllerWhoAmI>>>
+export type AuthControllerWhoAmIQueryError = ProblemDetails
+
+
+/**
+ * Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.
+ * @summary The signed-in customer
+ */
+export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof authControllerWhoAmI>>,
+          TError,
+          Awaited<ReturnType<typeof authControllerWhoAmI>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.
+ * @summary The signed-in customer
+ */
+export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof authControllerWhoAmI>>,
+          TError,
+          Awaited<ReturnType<typeof authControllerWhoAmI>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.
+ * @summary The signed-in customer
+ */
+export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.
+ * @summary The signed-in customer
+ */
+export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAuthControllerWhoAmIQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type sessionsControllerListResponse200 = {
+  data: Session[]
+  status: 200
+}
+
+export type sessionsControllerListResponse401 = {
+  data: ProblemDetails
+  status: 401
+}
+
+export type sessionsControllerListResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type sessionsControllerListResponse500 = {
+  data: ProblemDetails
+  status: 500
+}
+
+export type sessionsControllerListResponseSuccess = (sessionsControllerListResponse200) & {
+  headers: Headers;
+};
+export type sessionsControllerListResponseError = (sessionsControllerListResponse401 | sessionsControllerListResponse422 | sessionsControllerListResponse500) & {
+  headers: Headers;
+};
+
+export type sessionsControllerListResponse = (sessionsControllerListResponseSuccess | sessionsControllerListResponseError)
+
+export const getSessionsControllerListUrl = () => {
+
+
+
+
+  return `/sessions`
+}
+
+/**
+ * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
+ * @summary Where I am signed in
+ */
+export const sessionsControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<sessionsControllerListResponse> => {
+
+  return apiFetch<sessionsControllerListResponse>(getSessionsControllerListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSessionsControllerListQueryKey = () => {
+    return [
+    `/sessions`
+    ] as const;
+    }
+
+
+export const getSessionsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof sessionsControllerList>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sessionsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSessionsControllerListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sessionsControllerList>>> = ({ signal }) => sessionsControllerList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sessionsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SessionsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof sessionsControllerList>>>
+export type SessionsControllerListQueryError = ProblemDetails
+
+
+/**
+ * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
+ * @summary Where I am signed in
+ */
+export function useSessionsControllerList<TData = Awaited<ReturnType<typeof sessionsControllerList>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sessionsControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sessionsControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof sessionsControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
+ * @summary Where I am signed in
+ */
+export function useSessionsControllerList<TData = Awaited<ReturnType<typeof sessionsControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sessionsControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sessionsControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof sessionsControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
+ * @summary Where I am signed in
+ */
+export function useSessionsControllerList<TData = Awaited<ReturnType<typeof sessionsControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sessionsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
+ * @summary Where I am signed in
+ */
+export function useSessionsControllerList<TData = Awaited<ReturnType<typeof sessionsControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sessionsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSessionsControllerListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type sessionsControllerRevokeOthersResponse200 = {
+  data: SessionsControllerRevokeOthers200
+  status: 200
+}
+
+export type sessionsControllerRevokeOthersResponse401 = {
+  data: ProblemDetails
+  status: 401
+}
+
+export type sessionsControllerRevokeOthersResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type sessionsControllerRevokeOthersResponse500 = {
+  data: ProblemDetails
+  status: 500
+}
+
+export type sessionsControllerRevokeOthersResponseSuccess = (sessionsControllerRevokeOthersResponse200) & {
+  headers: Headers;
+};
+export type sessionsControllerRevokeOthersResponseError = (sessionsControllerRevokeOthersResponse401 | sessionsControllerRevokeOthersResponse422 | sessionsControllerRevokeOthersResponse500) & {
+  headers: Headers;
+};
+
+export type sessionsControllerRevokeOthersResponse = (sessionsControllerRevokeOthersResponseSuccess | sessionsControllerRevokeOthersResponseError)
+
+export const getSessionsControllerRevokeOthersUrl = () => {
+
+
+
+
+  return `/sessions`
+}
+
+/**
+ * Revokes every session of this account **except this one**, and answers with how many were ended. The browser that pressed it stays signed in — signing it out too is `POST /auth/sign-out`, and doing both from one button is how someone locks themselves out of the page they are reading.
+ * @summary Sign out of my other devices
+ */
+export const sessionsControllerRevokeOthers = async ( options?: Parameters<typeof apiFetch>[1]): Promise<sessionsControllerRevokeOthersResponse> => {
+
+  return apiFetch<sessionsControllerRevokeOthersResponse>(getSessionsControllerRevokeOthersUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getSessionsControllerRevokeOthersMutationKey = () => ['sessionsControllerRevokeOthers'] as const;
+
+export const getSessionsControllerRevokeOthersMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sessionsControllerRevokeOthers>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sessionsControllerRevokeOthers>>, TError,void, TContext> => {
+
+const mutationKey = getSessionsControllerRevokeOthersMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sessionsControllerRevokeOthers>>, void> = () => {
+
+
+          return  sessionsControllerRevokeOthers(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SessionsControllerRevokeOthersMutationResult = NonNullable<Awaited<ReturnType<typeof sessionsControllerRevokeOthers>>>
+
+    export type SessionsControllerRevokeOthersMutationError = ProblemDetails
+
+
+    /**
+ * Revokes every session of this account **except this one**, and answers with how many were ended. The browser that pressed it stays signed in — signing it out too is `POST /auth/sign-out`, and doing both from one button is how someone locks themselves out of the page they are reading.
+ * @summary Sign out of my other devices
+ */
+export const useSessionsControllerRevokeOthers = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sessionsControllerRevokeOthers>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sessionsControllerRevokeOthers>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSessionsControllerRevokeOthersMutationOptions(options), queryClient);
+    }
