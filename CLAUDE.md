@@ -466,6 +466,14 @@ places described a suite that did not exist; this is it.
   asserting six 401s. Asserting the gap would record it as intended and whoever lands `TP-93`
   would have to delete it.
 
+**Turbo passes a task only the environment variables it is told about, and a local run can miss
+that entirely.** The first CI run of this suite failed with `DATABASE_URL: expected string,
+received undefined` although the step sets it: `turbo.json` had no `env` list for `test:int`, so
+Turbo stripped it. It passed locally because `pnpm test:int` **inside `apps/api`** calls vitest
+directly and never goes through Turbo — the local check was not the check CI runs. Verify a new
+task the way CI invokes it, from `backend/`, with the variables coming only from the shell.
+(`pnpm db:deploy` was unaffected: it is `pnpm --filter`, not `turbo run`.)
+
 **And the tests were wrong four times before they were right, each time by guessing a shape
 instead of reading it** — the project's own recurring fault, this time in the test rather than
 the code. `details.fields` is not top-level; `requestId` differs per response by design;
