@@ -12,6 +12,7 @@
     "start:worker": "node dist/worker.js",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p src/seed/tsconfig.json && tsc -p tsconfig.tools.json",
     "test": "vitest run",
+    "test:int": "vitest run --config vitest.integration.config.mts",
     "lint": "eslint src && depcruise src --config .dependency-cruiser.cjs",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs",
     "db:generate": "prisma generate",

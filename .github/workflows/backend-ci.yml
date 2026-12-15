@@ -63,8 +63,9 @@ jobs:
       - run: pnpm build
       - run: pnpm format:check
 
-      # Unit tests only: they need nothing running. Tests that need the database are
-      # `.int-spec.ts` and run after the migrations step below.
+      # Unit tests only: they need nothing running, so a failure here is a failure in the
+      # code and never in the environment. The tests that need a database are `.int-spec.ts`
+      # and run in the Integration tests step below, after the migrations.
       - run: pnpm test
 
       # Every migration applied to an empty database, the way a deploy applies
@@ -74,3 +75,16 @@ jobs:
         run: pnpm db:deploy
         env:
           DATABASE_URL: postgresql://tourpass:tourpass@localhost:5432/tourpass
+
+      # The real API on a real port against the database the step above just migrated.
+      # This is the suite that catches what a unit test cannot: that a request which has
+      # actually travelled through Express is read correctly, and that a real unique index
+      # raises the error the code thinks it does. Both of those shipped broken once (TP-319).
+      #
+      # No seed: these tests create the accounts they need through the API, so they do not
+      # depend on demo data and cannot be broken by it changing.
+      - name: Integration tests
+        run: pnpm test:int
+        env:
+          DATABASE_URL: postgresql://tourpass:tourpass@localhost:5432/tourpass
+          SESSION_SECRET: integration-tests-only-not-a-real-secret-0123456789

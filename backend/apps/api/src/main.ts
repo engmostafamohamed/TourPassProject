@@ -8,8 +8,9 @@ import { NestFactory } from '@nestjs/core';
 import { BACKEND_VERSION } from '@tourpass/shared';
 
 import { AppModule } from './app.module.js';
+import { configureHttp } from './app.setup.js';
 import { ConfigService } from './platform/config/index.js';
-import { buildDocument, ProblemDetailsFilter, serveDocs } from './platform/http/index.js';
+import { buildDocument, serveDocs } from './platform/http/index.js';
 import { PinoLogger } from './platform/logger/index.js';
 import { flushSentry, initSentry } from './platform/observability/index.js';
 
@@ -43,10 +44,9 @@ async function bootstrap(): Promise<void> {
   // buffered lines are replayed through it, not lost.
   app.useLogger(app.get(PinoLogger));
 
-  // `/health` is not part of any portal's contract and is never versioned: a load balancer
-  // polls the same path for the life of the service (INFRASTRUCTURE.md §3.2).
-  app.setGlobalPrefix('api/v1', { exclude: ['health'] });
-  app.useGlobalFilters(new ProblemDetailsFilter());
+  // The prefix and the error shape, from the one place the integration tests read them too,
+  // so a test cannot boot a different application from the one that ships (app.setup.ts).
+  configureHttp(app);
   app.enableShutdownHooks();
 
   const config = app.get(ConfigService);

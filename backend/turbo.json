@@ -38,6 +38,21 @@
       "dependsOn": ["^build", "db:generate"],
       "outputs": ["coverage/**"]
     },
+    // The integration suite: the real app on a real port against a real PostgreSQL.
+    //
+    // Never cached, because the database is an input turbo cannot see — a restored cache
+    // would report a pass against a database that has since changed, or was never migrated.
+    //
+    // `env` is not optional here. Turbo passes a task only the variables it is told about, so
+    // without this list `DATABASE_URL` and `SESSION_SECRET` are stripped and the application
+    // refuses to start with "the environment is not usable". CI found that and a local run did
+    // not, because running `pnpm test:int` inside apps/api calls vitest directly and never goes
+    // through turbo at all — the local check was not the check CI runs (TP-319).
+    "test:int": {
+      "dependsOn": ["^build", "db:generate"],
+      "cache": false,
+      "env": ["DATABASE_URL", "SESSION_SECRET", "NODE_ENV", "LOG_LEVEL", "SENTRY_DSN", "PORT"]
+    },
     "dev:worker": {
       "dependsOn": ["^build", "db:generate"],
       "cache": false,

@@ -119,7 +119,7 @@ Work-in-progress limit: one story per developer in progress at a time.
 | Unit | Domain rules (pricing, cancellation, seats, permissions) | Vitest | `it('TP-123 refunds 100% more than 24h before start', …)` |
 | Golden | Prices must match the prototype | Vitest + `test/golden/prototype-quotes.json` | per rule |
 | Daylight saving | Rules measured in hours (cut-off, hold, reminders, free cancellation) hold across both Egyptian DST transitions | Vitest, with the clock set to each transition (D12) | per rule |
-| Integration | API + real Postgres (seat lock, webhooks, refunds) | Vitest + Testcontainers | `booking-flow.int-spec.ts` → `describe('TP-130 …')` |
+| Integration | The real app on a real port against a real Postgres (sign-in, seat lock, webhooks, refunds) | Vitest, `pnpm test:int`, against the database `backend-ci.yml` already migrates — **not Testcontainers**, which `TP-319` decided against because CI and `docker compose` each already provide one (`D29`) | `customer-sign-in.int-spec.ts` → `it('… (TP-319)')` |
 | End-to-end | Real user flows, EN desktop and AR phone | Playwright | `test('TP-123 books a trip and pays the deposit', …)` |
 | QA | Acceptance criteria on staging | Manual, by the QA sub-task | the sub-task itself |
 | Load | Booking flow at peak-season load | k6 (release `v1.0.0`) | task in epic E14 |
