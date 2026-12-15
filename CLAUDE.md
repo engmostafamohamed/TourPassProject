@@ -146,8 +146,27 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
     `tour-deals.js`, `tour-i18n.js`, `tour-route.js`, `tour-stops.js`, `tour-places.js`,
     `tour-photos.js`, `site-layout.js`, `route-view.js`, `world-map.js`, `docs-kit.js`,
     `cms-groups.js`, `image-slot.js`, `voice-kit.js`, `qr-lib.js`, `visit-sample.js`.
-  - **`index.html` (217 KB) is a fifth page in the artifact and in `design/`, and nothing says
-    what it is.** Find out before building against it.
+  - **Three more were still unlisted on 2026-12-15**, found by reading `index.html`:
+    `tp-boot.js` and `tp-shell.js` (the entry shell, below) and **`app-lang.js`** — the client
+    app's interface copy in **Spanish, German and French**, which nothing in this file had
+    mentioned.
+  - **`index.html` is the prototype's entry page, answered 2026-12-15** after standing open since
+    the handoff. It is not a fifth design. It is the shell that runs the other four: `tp-boot.js`
+    puts up a loading screen in the look of whichever part is opening, and `tp-shell.js` reads the
+    hash and loads that part's design in place — `#/admin` and `#/agent` → Admin, `#/app` → the
+    client app, `#/search|#/results|#/flow` → Booking, `#/a/CODE` → an agent's referral link
+    (counted, remembered, then the page), `#/stop/TOKEN` → stop WhatsApp messages, anything else
+    → the Website. Shared data is reachable only from this page, which is why the parts are
+    loaded rather than navigated to.
+    **Its 217 KB is a database, not code:** 204 KB of it is one inline
+    `<script type="application/json" id="tp-published">` holding a published snapshot of the whole
+    prototype store — 57 collections, published 2026-11-21T20:01Z. Compared against
+    `seed/seed-db.json` field by field: **52 of 59 collections are byte-identical**, the seed has
+    two collections more (`visits`, `waitlist`) and more rows in `audit` (21 v 18) and `notes`
+    (12 v 9), and `bookings`, `deals` and `staff` differ in fields at the same row counts. So the
+    snapshot is an **older publish of the same data** and `seed/seed-db.json` is the fuller one.
+    **Nothing in the seed or the schema has to change for it**, and nothing should be built
+    against it.
 - **Strings:** `tour-strings.js`, `admin-strings.js`, `app-strings.js`, `booking-strings.js`, `pay-strings.js`.
 - **Staff roles:** 9 roles with section levels 0 Hidden, 1 View, 2 Edit, 3 Full. They are in `seed/seed-db.json` → `roles`, and summarized in `docs/diagrams/USE-CASES.md`.
 - **Large files:** the admin file is huge. Search it (`grep -n "peSave\|peXClean" design/tourpass-admin.html`) instead of reading it whole.
@@ -328,11 +347,14 @@ four pages 200 outside production, `/api/docs/website` and `/api/docs/admin` bot
   to live on the zod schema that enforces it. 23 of 23 described, checked by asking the MCP
   server itself; the generated client carries each one as JSDoc, so it shows in an editor.
 
-**Built — on a branch, PR #35 open, all nine checks green (2026-12-15)**
+**`TP-48`, `TP-424` and `TP-102` are on `main` (PR #35, merged 2026-12-15 21:23 UTC)**
 
-Branch `feat/TP-48-customer-sign-in`, six commits, based on `main`. The api Docker image
-built in CI, which is what proves `@node-rs/argon2`'s prebuilt binary works on
-`node:22-alpine` — the reason it was chosen over the node-gyp `argon2` (`D29`).
+Seven commits on `feat/TP-48-customer-sign-in`, all nine checks green on the head. The api Docker
+image built in CI, which is what proves `@node-rs/argon2`'s prebuilt binary works on
+`node:22-alpine` — the reason it was chosen over the node-gyp `argon2` (`D29`), and until that
+build a claim rather than a measurement. `TP-424` and `TP-102` are **Done** in Jira with
+verification comments; **`TP-48` stays In Progress** for its third acceptance criterion, which
+only `TP-93` can close.
 
 - **Customer sign-in, the account, and sessions you can see and withdraw** — `TP-48` (`UC-B09`),
   `TP-424` (`UC-B15`) and the session half of `TP-102`, built together because none of them can
@@ -384,6 +406,35 @@ built in CI, which is what proves `@node-rs/argon2`'s prebuilt binary works on
   is wrong in the same places the real thing is.** Both fakes were plausible, both were fiction,
   and both made a green suite out of broken code. `app.module.spec.ts` catches an erased
   `import type`; nothing catches a fake that lies, except running the thing.
+
+**Reading `index.html` found two things that change what `TP-39` and `TP-272` are (2026-12-15)**
+
+- **The prototype supports 27 languages beyond English and Arabic, and three of them are
+  switched on in the seed.** `design/tour-i18n.js` — listed since 2026-12-09 and never read —
+  holds a `LANG_CATALOG` of 27, and `seed-db.json` has
+  `settings.langs: [{es, on}, {de, on}, {fr, on}]`. `design/app-lang.js`, which nothing had
+  named at all, holds the client app's whole interface in **Spanish, German and French**.
+  The architecture is written in `tour-i18n.js`'s own header and is worth following: English and
+  Arabic are **written into the data** (every text has `en` and `ar`), while any other language is
+  **a layer over the English** — a flat map keyed by the text's path (`ui.heroTitle`,
+  `prog.eg11.title`, `place.pyramids.body`), kept in `db.i18n[lang]`, written by the team or by
+  the AI in the Admin, with anything missing falling back to English so a half-translated
+  language still reads.
+  **The schema already fits it**: `cms.prisma` is keyed `@@id([textKey, locale])`, which is
+  exactly that overlay. So nothing is broken — but this file's rule says only "English and
+  Arabic", and **four of the catalogue's languages are RTL** (`he`, `fa`, `ur`, besides `ar`), so
+  `dir="rtl"` is not an Arabic-only concern. `db.i18n` is absent from the seed, so the three
+  languages are switched on with no translations behind them. **Read this before `TP-39`**, and
+  decide whether `v1.0.0` ships EN/AR only or carries the overlay.
+- **`TP-272`, the sign-in page, has no screen in the prototype to copy.** `docs/SCREENS.md` lists
+  the client app's views as "dash, trips, program, book, pay, custom, deals, vouchers, wallet,
+  loyalty, invoices, messages, notif, profile" — no sign-in among them — and `tp-shell.js` routes
+  `#/app` straight to the dashboard with no gate. `app-strings.js` has password copy only for
+  *changing* one in the profile (`passwordCard`, `changePw`, `currentPw`, `errWrongPass`) and for
+  the mobile number being "Verified and used to sign in". The prototype never asks who you are.
+  So the sign-in screen has to be designed rather than ported, and `frontend/apps/dashboards`
+  holds only a placeholder `app.tsx` with no router and no layout — building it means bringing
+  the client dashboard's shell with it. That is a decision, not a detail.
 
 **`release-please` is failing on `main`** (run 49171612032): it builds the release branch and the
 commit, then stops with `GitHub Actions is not permitted to create or approve pull requests`. The
@@ -547,26 +598,36 @@ The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 ope
 
 **Next, in this order** — the top of the backlog is `TP-46`, but authentication was built ahead of
 it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
-1. **Finish what authentication left open:** `TP-272` the sign-in page and `TP-430` the register
-   step (which belongs to the booking page, `TP-41`), the two integration tests `TP-319` and
-   `TP-431`, and `TP-93` — which is the only thing that can close `TP-48`'s third acceptance
-   criterion, and which needs **`D19`** decided first.
-2. **`TP-46` the voucher** (`UC-B06`), the second story of `TP-5`. Note before starting: its third
+1. **Two decisions first, because the next three items all wait on one of them.**
+   - **`D19`** the rate limits. `TP-93` is the only thing that can close `TP-48`'s third
+     acceptance criterion, and `TP-93` cannot start until `D19` says what the limits are.
+   - **The sign-in screen**, which the prototype does not have (see the finding above). It has to
+     be designed, and building it brings the client dashboard's shell — router, layout, form
+     components — with it, since `frontend/apps/dashboards` holds a placeholder today.
+2. **Finish what authentication left open:** `TP-319` and `TP-431`, the two integration tests,
+   which need no decision and are the kind of test that would have caught both defects this
+   slice found; then `TP-272` the sign-in page and `TP-430` the register step (which belongs to
+   the booking page, `TP-41`), and `TP-93`.
+   **Note `TP-424` was closed with two sub-tasks open on purpose** — `TP-430` and `TP-431` — the
+   same way `TP-440` and `TP-441` were: the API and the rules are done and verified, the screen
+   belongs to a page that does not exist yet.
+3. **`TP-46` the voucher** (`UC-B06`), the second story of `TP-5`. Note before starting: its third
    acceptance criterion — "the booking is cancelled, the voucher use is released" — **needs a
    booking**, and `TP-41` is ranked below it. That part will be built without a real booking to
    release it from, which belongs on the issue before the first line of code.
-3. **Decide the artifact's `geoPay`** — payment by the visitor's location (see "Design source" at
+4. **Decide the artifact's `geoPay`** — payment by the visitor's location (see "Design source" at
    the top). Until it is decided, `design/` stays one version behind on nine files, and nobody
    should build a payment screen from the prototype.
-4. **Finish `TP-5` pricing**: `TP-98` (the rules as separate strategies) and `TP-369` (the stored
+5. **Finish `TP-5` pricing**: `TP-98` (the rules as separate strategies) and `TP-369` (the stored
    quote — nothing persists a quote today, so nothing guarantees the price a visitor saw is the
    price they are charged).
-5. **`TP-452` the photographs**, which unblocks `TP-441`'s first acceptance criterion and makes
+6. **`TP-452` the photographs**, which unblocks `TP-441`'s first acceptance criterion and makes
    `TP-440`'s cards look like the design.
-6. **Finish `TP-4`**: `TP-39` (language and currency) and `TP-97`.
-7. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close
+7. **Finish `TP-4`**: `TP-39` (language and currency — read the 27-language finding
+   above first; it is bigger than this file's "English and Arabic" rule suggests) and `TP-97`.
+8. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close
    without it, and so do `TP-351`, `TP-446` and `TP-451`.
-8. **Start the D27 legal track**, which runs for months in parallel.
+9. **Start the D27 legal track**, which runs for months in parallel.
 
 **Done: the `tourpass-contract` MCP server is approved** (2026-12-15) and answers — three
 read-only tools over `openapi/website.json`.
@@ -596,5 +657,7 @@ neither is in scope. `TP-1`, `TP-2`, `TP-3` and `TP-14` carry tasks, not stories
 invoice) until 2026-12-15. The fourth is `UC-B16` reset a forgotten password, which `D38` added on
 2026-12-11 and this file was never corrected for.
 
-**One thing to find out, not decide**
-- **What `index.html` is.** 217 KB, a fifth page in the artifact and in `design/`, named nowhere.
+**Nothing is left on the "find out, not decide" list.** `index.html` was the last entry and was
+answered on 2026-12-15 (see "How to read the prototype"): it is the entry shell that runs the
+other four parts, and its bulk is an older published snapshot of the same database the seed
+carries.
