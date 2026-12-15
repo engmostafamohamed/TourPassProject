@@ -19,6 +19,24 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
+ * One row of "where am I signed in", as a person's own security page shows it.
+ *
+ * No token and no hash: this is answered to the browser, and the hash is the only secret the
+ * table holds.
+ */
+export interface SessionSummary {
+  id: string;
+  /** What the browser called itself when the session started. Null for an older row. */
+  device: string | null;
+  ip: string | null;
+  lastSeenAt: Date | null;
+  createdAt: Date;
+  expiresAt: Date;
+  /** True for the session this request is being made from. */
+  current: boolean;
+}
+
+/**
  * Starting, reading and ending a session.
  *
  * The rows already exist in the schema — `CustomerSession` and `StaffSession` — and this is the
@@ -46,7 +64,16 @@ export class SessionService {
 
     if (audience === 'customer') {
       await this.prisma.customerSession.create({
-        data: { customerId: subjectId, tokenHash, expiresAt, ip: context.ip ?? null },
+        data: {
+          customerId: subjectId,
+          tokenHash,
+          expiresAt,
+          ip: context.ip ?? null,
+          // `CustomerSession` calls this column `device` where `StaffSession` calls it
+          // `userAgent`; it is the same string, and it is what "signed in on Chrome on Windows"
+          // is rendered from on their own security page (`TP-102`).
+          device: context.userAgent ?? null,
+        },
       });
     } else if (audience === 'staff') {
       await this.prisma.staffSession.create({
@@ -128,6 +155,96 @@ export class SessionService {
     const token = readSessionToken(req, audience);
     if (token) await this.revokeByHash(audience, hashSessionToken(token));
     clearSessionCookie(res, audience, { isProduction: this.config.isProduction });
+  }
+
+  /**
+   * Every session this person currently has, newest first, with the one they are asking from
+   * marked (`TP-102`).
+   *
+   * The mark is what makes the list usable: a page listing four devices with no sign of which
+   * one is this browser cannot offer "sign out of the others" without the person guessing. It
+   * is computed by hashing the cookie on this request and comparing, so nothing has to be
+   * stored to know it.
+   *
+   * Revoked and expired rows are left out. They are kept in the table on purpose — "this
+   * session ended at 14:02" is worth having during a support call — but a list of devices is a
+   * list of the ones that can still be used.
+   */
+  async listFor(audience: SessionAudience, subjectId: string, req: Request): Promise<SessionSummary[]> {
+    if (audience !== 'customer' && audience !== 'staff') return [];
+
+    const token = readSessionToken(req, audience);
+    const currentHash = token ? hashSessionToken(token) : undefined;
+    const live = { revokedAt: null, expiresAt: { gt: new Date() } };
+
+    // The two tables name the browser differently — `device` here, `user_agent` there — and
+    // only the customer's carries `lastSeenAt`. Mapping both onto one shape here is what lets a
+    // security page be written once instead of per portal.
+    const rows =
+      audience === 'customer'
+        ? await this.prisma.customerSession.findMany({
+            where: { customerId: subjectId, ...live },
+            select: {
+              id: true,
+              tokenHash: true,
+              device: true,
+              ip: true,
+              lastSeenAt: true,
+              createdAt: true,
+              expiresAt: true,
+            },
+            orderBy: { createdAt: 'desc' },
+          })
+        : (
+            await this.prisma.staffSession.findMany({
+              where: { staffId: subjectId, ...live },
+              select: {
+                id: true,
+                tokenHash: true,
+                userAgent: true,
+                ip: true,
+                createdAt: true,
+                expiresAt: true,
+              },
+              orderBy: { createdAt: 'desc' },
+            })
+          ).map(({ userAgent, ...row }) => ({ ...row, device: userAgent, lastSeenAt: null }));
+
+    // The hash never leaves this method: it is the thing that signs somebody in.
+    return rows.map(({ tokenHash, ...row }) => ({ ...row, current: tokenHash === currentHash }));
+  }
+
+  /**
+   * Signs out every session of this person **except** the one asking.
+   *
+   * "Sign out of my other devices" is the one the person themselves presses, and it must not
+   * sign them out of the browser they pressed it in — which `revokeAllFor` would. Returns how
+   * many were ended, so the page can say so.
+   */
+  async revokeOthersFor(audience: SessionAudience, subjectId: string, req: Request): Promise<number> {
+    const token = readSessionToken(req, audience);
+    const keep = token ? hashSessionToken(token) : undefined;
+    const revokedAt = new Date();
+    const others = {
+      revokedAt: null,
+      ...(keep ? { tokenHash: { not: keep } } : {}),
+    };
+
+    if (audience === 'customer') {
+      const { count } = await this.prisma.customerSession.updateMany({
+        where: { customerId: subjectId, ...others },
+        data: { revokedAt },
+      });
+      return count;
+    }
+    if (audience === 'staff') {
+      const { count } = await this.prisma.staffSession.updateMany({
+        where: { staffId: subjectId, ...others },
+        data: { revokedAt },
+      });
+      return count;
+    }
+    return 0;
   }
 
   /**

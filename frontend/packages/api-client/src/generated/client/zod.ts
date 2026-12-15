@@ -7,14 +7,136 @@
  */
 import * as zod from 'zod';
 
-export const ProblemDetails = zod.object({
-  "code": zod.enum(['VALIDATION_FAILED', 'UNAUTHENTICATED', 'FORBIDDEN', 'NOT_FOUND', 'RATE_LIMITED', 'VERSION_CONFLICT', 'DEPARTURE_FULL', 'DEPARTURE_CLOSED', 'HOLD_EXPIRED', 'BOOKING_STATE_INVALID', 'VOUCHER_INVALID', 'SIGN_IN_INVALID', 'RESET_CODE_INVALID', 'EMAIL_TAKEN', 'UPSTREAM_FAILED', 'INTERNAL']).describe('Never renamed and never reused, so a client may depend on it.'),
-  "status": zod.int(),
-  "title": zod.string().describe('For the developer reading it. The text a person sees is the client\'s.'),
-  "details": zod.record(zod.string(), zod.unknown()).optional().describe('Safe extra fields — which field failed, how many seats are left.'),
-  "requestId": zod.string().describe('The same id as the x-request-id header and the log line.')
-}).describe('RFC 9457 problem details, with a stable `code` added — a client branches on the name, not on the sentence. Returned by any endpoint, with the status the code carries.')
+/**
+ * Creates the customer and signs them in, so the page that called this does not have to sign in afterwards. The password must be at least 8 characters (D38). The WhatsApp consent starts false and, when given, is stored with the time and the screen that asked (Law 151 of 2020). 409 when the email or the phone number is already on an account — the client sends them to sign in rather than retrying.
+ * @summary Create an account
+ */
+export const authControllerRegisterBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+export const authControllerRegisterBodyPasswordMin = 8;
+export const authControllerRegisterBodyPasswordMax = 200;
 
-export type ProblemDetails = zod.input<typeof ProblemDetails>;
-export type ProblemDetailsOutput = zod.output<typeof ProblemDetails>;
+export const authControllerRegisterBodyFirstNameMin = 1;
 
+export const authControllerRegisterBodyLastNameMin = 1;
+
+export const authControllerRegisterBodyPhoneMin = 1;
+
+export const authControllerRegisterBodyWhatsappOptInDefault = false;
+export const authControllerRegisterBodyLocaleDefault = `en`;
+export const authControllerRegisterBodyCountryMin = 2;
+
+
+
+export const AuthControllerRegisterBody = zod.object({
+  "email": zod.email().regex(authControllerRegisterBodyEmailRegExp).describe('Where the booking confirmation goes, and the address they sign in with.'),
+  "password": zod.string().min(authControllerRegisterBodyPasswordMin).max(authControllerRegisterBodyPasswordMax).describe('At least 8 characters, and nothing else asked of it — no required digit, no required symbol. Length is the only rule (D38).'),
+  "firstName": zod.string().min(authControllerRegisterBodyFirstNameMin).describe('What to call them.'),
+  "lastName": zod.string().min(authControllerRegisterBodyLastNameMin).describe('For the invoice and the travel documents.'),
+  "phone": zod.string().min(authControllerRegisterBodyPhoneMin).nullish().describe('The WhatsApp number to reach them on, in E.164. One number per account.'),
+  "whatsappOptIn": zod.boolean().default(authControllerRegisterBodyWhatsappOptInDefault).describe('Whether they agreed to be contacted on WhatsApp. **Starts false**: Law 151 of 2020 expects consent to be given rather than assumed, and the prototype ticked this box by default (D38).'),
+  "locale": zod.enum(['en', 'ar']).default(authControllerRegisterBodyLocaleDefault).describe('Which language their emails and invoices are written in.'),
+  "country": zod.string().min(authControllerRegisterBodyCountryMin).nullish().describe('Where they are travelling from, as an ISO 3166-1 alpha-2 code.')
+})
+
+export const authControllerRegisterResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const AuthControllerRegisterResponse = zod.object({
+  "id": zod.uuid().regex(authControllerRegisterResponseIdRegExp).describe('The customer\'s id. Theirs, and the only one this endpoint will ever return.'),
+  "email": zod.string().describe('Lower-cased, which is the one spelling the account is held under.'),
+  "firstName": zod.string().describe('What to call them.'),
+  "lastName": zod.string().describe('For the invoice and the travel documents.'),
+  "phone": zod.string().nullable().describe('The number on the account, or null if they gave none.'),
+  "country": zod.string().nullable().describe('ISO 3166-1 alpha-2, or null.'),
+  "locale": zod.string().describe('The language their emails and invoices are written in.'),
+  "whatsappOptIn": zod.boolean().describe('Whether they agreed to WhatsApp. False when no consent row exists at all.'),
+  "newsletter": zod.boolean().describe('Whether they agreed to the newsletter.')
+})
+
+
+/**
+ * Answers with the customer and sets the session cookie. **`SIGN_IN_INVALID` is the only refusal, for every reason** — unknown address, wrong password, an account with no password set yet, a blocked account — and it takes the same time to answer in each case. Telling the four apart would turn this form into a way of asking which email addresses have booked a trip to Egypt.
+ * @summary Sign in with email and password
+ */
+export const authControllerSignInWithPasswordBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+export const authControllerSignInWithPasswordBodyPasswordMin = 1;
+
+
+
+export const AuthControllerSignInWithPasswordBody = zod.object({
+  "email": zod.email().regex(authControllerSignInWithPasswordBodyEmailRegExp).describe('The address the account was created with. Case does not matter.'),
+  "password": zod.string().min(authControllerSignInWithPasswordBodyPasswordMin).describe('The password, as typed. Never logged and never returned.')
+})
+
+export const authControllerSignInWithPasswordResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const AuthControllerSignInWithPasswordResponse = zod.object({
+  "id": zod.uuid().regex(authControllerSignInWithPasswordResponseIdRegExp).describe('The customer\'s id. Theirs, and the only one this endpoint will ever return.'),
+  "email": zod.string().describe('Lower-cased, which is the one spelling the account is held under.'),
+  "firstName": zod.string().describe('What to call them.'),
+  "lastName": zod.string().describe('For the invoice and the travel documents.'),
+  "phone": zod.string().nullable().describe('The number on the account, or null if they gave none.'),
+  "country": zod.string().nullable().describe('ISO 3166-1 alpha-2, or null.'),
+  "locale": zod.string().describe('The language their emails and invoices are written in.'),
+  "whatsappOptIn": zod.boolean().describe('Whether they agreed to WhatsApp. False when no consent row exists at all.'),
+  "newsletter": zod.boolean().describe('Whether they agreed to the newsletter.')
+})
+
+
+/**
+ * Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish, and "you were not signed in" is not a problem anyone can act on.
+ * @summary Sign out of this device
+ */
+export const AuthControllerSignOutResponse = zod.void()
+
+
+/**
+ * Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.
+ * @summary The signed-in customer
+ */
+export const authControllerWhoAmIResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const AuthControllerWhoAmIResponse = zod.object({
+  "id": zod.uuid().regex(authControllerWhoAmIResponseIdRegExp).describe('The customer\'s id. Theirs, and the only one this endpoint will ever return.'),
+  "email": zod.string().describe('Lower-cased, which is the one spelling the account is held under.'),
+  "firstName": zod.string().describe('What to call them.'),
+  "lastName": zod.string().describe('For the invoice and the travel documents.'),
+  "phone": zod.string().nullable().describe('The number on the account, or null if they gave none.'),
+  "country": zod.string().nullable().describe('ISO 3166-1 alpha-2, or null.'),
+  "locale": zod.string().describe('The language their emails and invoices are written in.'),
+  "whatsappOptIn": zod.boolean().describe('Whether they agreed to WhatsApp. False when no consent row exists at all.'),
+  "newsletter": zod.boolean().describe('Whether they agreed to the newsletter.')
+})
+
+
+/**
+ * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
+ * @summary Where I am signed in
+ */
+export const sessionsControllerListResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const sessionsControllerListResponseLastSeenAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const sessionsControllerListResponseCreatedAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const sessionsControllerListResponseExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const SessionsControllerListResponseItem = zod.object({
+  "id": zod.uuid().regex(sessionsControllerListResponseIdRegExp).describe('The session row, so one device can be named in a later request.'),
+  "device": zod.string().nullable().describe('What the browser called itself when the session started. Null for an older row.'),
+  "ip": zod.string().nullable().describe('The address the session started from, or null.'),
+  "lastSeenAt": zod.iso.datetime({"offset":true}).regex(sessionsControllerListResponseLastSeenAtRegExp).nullable().describe('When this session last made a request, in UTC. Null until a job starts writing it.'),
+  "createdAt": zod.iso.datetime({"offset":true}).regex(sessionsControllerListResponseCreatedAtRegExp).describe('When they signed in on this device, in UTC.'),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(sessionsControllerListResponseExpiresAtRegExp).describe('When this session stops working on its own, in UTC.'),
+  "current": zod.boolean().describe('True for the session this request came from. Without it a list of four devices gives nobody a way to tell which one they are holding.')
+})
+export const SessionsControllerListResponse = zod.array(SessionsControllerListResponseItem)
+
+
+/**
+ * Revokes every session of this account **except this one**, and answers with how many were ended. The browser that pressed it stays signed in — signing it out too is `POST /auth/sign-out`, and doing both from one button is how someone locks themselves out of the page they are reading.
+ * @summary Sign out of my other devices
+ */
+export const SessionsControllerRevokeOthersResponse = zod.object({
+  "ended": zod.int()
+})

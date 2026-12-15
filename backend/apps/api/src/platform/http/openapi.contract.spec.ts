@@ -18,11 +18,17 @@ import { describe, expect, it } from 'vitest';
  * into an API client, and that is what this refuses.
  */
 
+interface Response {
+  description?: string;
+  content?: Record<string, { schema?: unknown }>;
+}
+
 interface Operation {
   summary?: string;
   description?: string;
   parameters?: { name: string; description?: string; required?: boolean; schema?: unknown }[];
-  responses?: Record<string, { description?: string; content?: Record<string, { schema?: unknown }> }>;
+  requestBody?: { required?: boolean; content?: Record<string, { schema?: unknown }> };
+  responses?: Record<string, Response>;
 }
 
 const DOCUMENTS = CONTRACT_PORTALS.map((portal) => ({
@@ -42,6 +48,12 @@ function operations(): { where: string; operation: Operation }[] {
       })),
     ),
   );
+}
+
+/** The one 2xx an operation declares, with its status. */
+function successOf(operation: Operation): [string | undefined, Response | undefined] {
+  const entry = Object.entries(operation.responses ?? {}).find(([status]) => status.startsWith('2'));
+  return entry ?? [undefined, undefined];
 }
 
 describe('the published contracts', () => {
@@ -67,12 +79,22 @@ describe('the published contracts', () => {
   });
 
   it.each(operations())('$where says what it returns', ({ operation }) => {
-    const ok = operation.responses?.['200'];
-    expect(ok?.description, 'a success needs a sentence').toBeTruthy();
-    expect(
-      ok?.content?.['application/json']?.schema,
-      'a success needs a schema — without one a client gets a URL and a guess',
-    ).toBeDefined();
+    // The success status is whichever 2xx the operation declares: a `GET` answers 200, creating
+    // something answers 201, and signing out answers 204. Asking only about 200 passed every
+    // website endpoint and then failed the first `POST` written — which was the check being
+    // narrower than the contract, not the contract being wrong.
+    const [status, success] = successOf(operation);
+    expect(success, 'an operation with no success response at all').toBeDefined();
+    expect(success?.description, 'a success needs a sentence').toBeTruthy();
+
+    // 204 is "nothing came back", so there is nothing to describe the shape of. Every other
+    // success carries a body, and a body with no schema gives a client a URL and a guess.
+    if (status !== '204') {
+      expect(
+        success?.content?.['application/json']?.schema,
+        'a success needs a schema — without one a client gets a URL and a guess',
+      ).toBeDefined();
+    }
   });
 
   it.each(operations())('$where says how it fails', ({ operation }) => {
@@ -84,6 +106,18 @@ describe('the published contracts', () => {
         $ref: '#/components/schemas/ProblemDetails',
       });
     }
+  });
+
+  // The body is the parameter story again, one layer in: without `ApiBodyFrom` a `POST`
+  // reaches the contract with no body at all, and a generated client takes `unknown` for the
+  // one argument that matters. Written from the zod schema that validates it, so the two
+  // cannot drift.
+  it.each(operations())('$where describes the body it takes, if it takes one', ({ operation }) => {
+    if (!operation.requestBody) return;
+    expect(
+      operation.requestBody.content?.['application/json']?.schema,
+      'a request body with no schema',
+    ).toBeDefined();
   });
 
   it.each(operations())('$where is written for someone to read', ({ operation }) => {

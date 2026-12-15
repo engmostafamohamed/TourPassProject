@@ -342,6 +342,7 @@
             "in": "query",
             "description": "How many to skip. `total` says how many there are.",
             "schema": {
+              "example": 0,
               "type": "integer",
               "minimum": 0,
               "maximum": 10000
@@ -443,6 +444,7 @@
             "in": "query",
             "description": "Charged only where the programme has a child rule; otherwise 0 is returned (D43).",
             "schema": {
+              "example": 0,
               "type": "integer",
               "minimum": 0,
               "maximum": 24
@@ -454,6 +456,7 @@
             "in": "query",
             "description": "Carried free, and never counted towards seats.",
             "schema": {
+              "example": 0,
               "type": "integer",
               "minimum": 0,
               "maximum": 24
@@ -465,6 +468,7 @@
             "in": "query",
             "description": "Rooms for travellers not sharing. Never charged beyond the number of adults.",
             "schema": {
+              "example": 0,
               "type": "integer",
               "minimum": 0,
               "maximum": 24
@@ -1778,6 +1782,7 @@
               "SIGN_IN_INVALID",
               "RESET_CODE_INVALID",
               "EMAIL_TAKEN",
+              "PHONE_TAKEN",
               "UPSTREAM_FAILED",
               "INTERNAL"
             ],

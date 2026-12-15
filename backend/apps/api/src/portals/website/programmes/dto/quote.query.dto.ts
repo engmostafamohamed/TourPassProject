@@ -40,21 +40,24 @@ export const quoteQuerySchema = z.object({
     .min(0)
     .max(MAX_TRAVELLERS)
     .optional()
-    .describe('Charged only where the programme has a child rule; otherwise 0 is returned (D43).'),
+    .describe('Charged only where the programme has a child rule; otherwise 0 is returned (D43).')
+    .meta({ example: 0 }),
   infants: z.coerce
     .number()
     .int()
     .min(0)
     .max(MAX_TRAVELLERS)
     .optional()
-    .describe('Carried free, and never counted towards seats.'),
+    .describe('Carried free, and never counted towards seats.')
+    .meta({ example: 0 }),
   singleRooms: z.coerce
     .number()
     .int()
     .min(0)
     .max(MAX_TRAVELLERS)
     .optional()
-    .describe('Rooms for travellers not sharing. Never charged beyond the number of adults.'),
+    .describe('Rooms for travellers not sharing. Never charged beyond the number of adults.')
+    .meta({ example: 0 }),
 });
 
 export type QuoteQueryDto = z.infer<typeof quoteQuerySchema>;

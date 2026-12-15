@@ -43,6 +43,15 @@ export const ERROR_CODES = {
   RESET_CODE_INVALID: 400,
   /** That email already has an account. */
   EMAIL_TAKEN: 409,
+  /**
+   * That phone number is already on another account.
+   *
+   * Added 2026-12-15 with `TP-48`. `Customer.phone` is unique and `D38` asks for the number at
+   * the same step as the password, so this is a path a real person reaches — and without a code
+   * of its own it was a 500, or worse, an `EMAIL_TAKEN` that sends them to sign in with an
+   * address that has no account.
+   */
+  PHONE_TAKEN: 409,
 
   // ---- not the caller's fault -------------------------------------------------
   /** A payment provider, email provider or other outside service failed or timed out. */

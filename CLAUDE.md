@@ -231,7 +231,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D43**. **`D29` names every library** — one that is not listed there is not added without a new entry.
+- `docs/DECISIONS.md` **D1–D43**, plus the `D29` row for `@node-rs/argon2` (2026-12-15). **`D29` names every library** — one that is not listed there is not added without a new entry.
 - **Jira:** 451 issues, Sprint 1 (`id 6`) and Sprint 2 (`id 7`).
 
 **Built — merged into `main`**
@@ -316,9 +316,9 @@ four pages 200 outside production, `/api/docs/website` and `/api/docs/admin` bot
   The document went from 8 bare paths and 1 schema to 8 described paths and **17 named models**;
   orval now generates 31 typed models where it generated none.
 
-**Built — on a branch, not merged**
+**`TP-439` is finished and on `main` (PR #34, merged 2026-12-15)**
 
-- **Every parameter now says what it is**, PR **#34**, branch `docs/TP-439-describe-every-parameter`. The
+- **Every parameter now says what it is.** The
   pass above described the *responses* and left 14 of the 23 parameters as bare names: all ten
   `/programmes` filters, because `programme-list.query.dto.ts` kept its knowledge in comments and
   never put it in the contract, and `slug` on four operations, because Nest documents a `@Param`
@@ -327,6 +327,63 @@ four pages 200 outside production, `/api/docs/website` and `/api/docs/admin` bot
   `openapi.contract.spec.ts` now **fails a parameter with no description**, so the sentence has
   to live on the zod schema that enforces it. 23 of 23 described, checked by asking the MCP
   server itself; the generated client carries each one as JSDoc, so it shows in an editor.
+
+**Built — on a branch, PR #35 open, all nine checks green (2026-12-15)**
+
+Branch `feat/TP-48-customer-sign-in`, six commits, based on `main`. The api Docker image
+built in CI, which is what proves `@node-rs/argon2`'s prebuilt binary works on
+`node:22-alpine` — the reason it was chosen over the node-gyp `argon2` (`D29`).
+
+- **Customer sign-in, the account, and sessions you can see and withdraw** — `TP-48` (`UC-B09`),
+  `TP-424` (`UC-B15`) and the session half of `TP-102`, built together because none of them can
+  be shown working alone: the seed writes `passwordHash = '!'` for all 25 customers on purpose,
+  so without a way to create an account there was nothing to sign in as.
+  - `modules/customers/`, the project's sixth domain module: `domain/password.ts` (eight
+    characters and nothing else asked of it, `D38`), `domain/email.ts` (one spelling per
+    account), `create-account.command.ts`, `sign-in.command.ts`, `me.query.ts`.
+  - `portals/client-dashboard/`, the second portal, at `/api/v1/client`: `POST /auth/register`,
+    `POST /auth/sign-in`, `POST /auth/sign-out`, `GET /auth/me`, `GET /sessions`,
+    `DELETE /sessions`. `client.json` went from 0 paths to 5, and orval generates 6 typed
+    operations with TanStack Query hooks where it generated nothing.
+  - `platform/crypto/password-hash.ts` — argon2id for customers and staff alike, and a new
+    **`D29` row** for `@node-rs/argon2`. The register had named no hashing library at all although
+    `iam.prisma` already promised argon2id; `@node-rs/argon2` is a Rust napi binding with
+    prebuilt binaries for Windows and for `node:22-alpine`, so nothing compiles on install.
+  - `platform/http`: `ApiBodyFrom`, the body twin of `ApiQueriesFrom`, plus 401 and 409 on
+    `ApiProblemResponses`. `openapi.contract.spec.ts` now reads **whichever 2xx an operation
+    declares** instead of only 200 — asking for 200 passed every website endpoint and failed the
+    first `POST` written, which was the check being narrower than the contract — and fails a
+    request body with no schema.
+  - `PHONE_TAKEN` is a new error code. `customers.phone` is unique and `D38` asks for the number
+    at the same step as the password, so it is a path a real person reaches; without a code of
+    its own it was a 500.
+  - **865 tests pass** (up from 778), lint and `depcruise` clean (186 modules, 534 dependencies),
+    and every acceptance criterion was checked against a running API — including the equal-time
+    one, measured over three paired runs.
+  - **`TP-48`'s third acceptance criterion is not met and that is stated on the issue:** six wrong
+    attempts in a row all answered 401 and none answered 429. `@nestjs/throttler` is named in
+    `D29` and not installed, `TP-93` is To Do, and **`D19` is Open**. Guessing a limiter would put
+    the decision in a sign-in controller.
+
+**Two defects found by running it, both the same mistake (2026-12-15)**
+- **`SessionMiddleware` had never read a session, in any portal, since `TP-95` landed on
+  2026-12-11.** It asked `audienceForPath(req.path)`, and Express moves the matched mount path
+  into `req.baseUrl` — Nest mounts this middleware at the global prefix with a wildcard, which
+  matches the whole route. So inside it `req.path` is `/`, the route is in `req.baseUrl`, and
+  `portalOfPath('/')` is `undefined`: **every request looked signed out.** Nothing noticed because
+  no route had ever required a session, and `portal-audience.spec.ts` passed throughout — it hands
+  `audienceForPath` the full path by hand, which is the one thing the middleware never gets.
+  `SessionMiddleware` had **no spec at all**; it now has ten, against a request double shaped the
+  way Express actually hands one over.
+- **A duplicate email answered 500, not `EMAIL_TAKEN`.** The handler read `meta.target`, the shape
+  Prisma's old query engine used. Prisma 7 goes through a driver adapter and reports the
+  database's own constraint name instead — `meta.driverAdapterError.cause.constraint.index` —
+  and `meta.target` is not there at all. It type-checked and passed eight unit tests written
+  against a hand-made error of the wrong shape.
+- The lesson both share, worth more than either fix: **a test double is only worth having if it
+  is wrong in the same places the real thing is.** Both fakes were plausible, both were fiction,
+  and both made a green suite out of broken code. `app.module.spec.ts` catches an erased
+  `import type`; nothing catches a fake that lies, except running the thing.
 
 **`release-please` is failing on `main`** (run 49171612032): it builds the release branch and the
 commit, then stops with `GitHub Actions is not permitted to create or approve pull requests`. The
@@ -460,12 +517,12 @@ with `the argument Function at index [0]`: that message means the metadata holds
 `Function`, which is what an erased import leaves behind.
 
 **Not built**
-- `docs/structure/BUILT.md` has the count: **591 files in the repository of a planned 1,820**.
+- `docs/structure/BUILT.md` has the count: **621 files in the repository of a planned 1,830**.
 - Sprint 1 still open: `TP-85` staging · `TP-92` events and jobs · `TP-93` idempotency and rate limiting.
 - **The board was seven issues behind git and was reconciled on 2026-12-15.** `TP-36`, `TP-87`,
   `TP-90`, `TP-94`, `TP-440` and `TP-441` moved to Done with a verification comment each — four of
-  them had **no comment at all** — plus 13 of their build-layer sub-tasks. `TP-439` stays In
-  Progress because its third pass is PR #34, still open. The three **QA on staging** sub-tasks
+  them had **no comment at all** — plus 13 of their build-layer sub-tasks. `TP-439` was left In
+  Progress for PR #34, which merged later the same day; it is ready to close. The three **QA on staging** sub-tasks
   (`TP-351`, `TP-446`, `TP-451`) stay To Do: `TP-85` does not exist, so nobody can do them.
   `TP-440` and `TP-441` were closed **with an acceptance criterion open on purpose** — the
   photographs — which is now `TP-452`.
@@ -488,23 +545,28 @@ The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 ope
 
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
-**Next, in this order** — the top of the backlog is `TP-46`.
-1. **`TP-46` the voucher** (`UC-B06`), the second story of `TP-5`. Note before starting: its third
+**Next, in this order** — the top of the backlog is `TP-46`, but authentication was built ahead of
+it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
+1. **Finish what authentication left open:** `TP-272` the sign-in page and `TP-430` the register
+   step (which belongs to the booking page, `TP-41`), the two integration tests `TP-319` and
+   `TP-431`, and `TP-93` — which is the only thing that can close `TP-48`'s third acceptance
+   criterion, and which needs **`D19`** decided first.
+2. **`TP-46` the voucher** (`UC-B06`), the second story of `TP-5`. Note before starting: its third
    acceptance criterion — "the booking is cancelled, the voucher use is released" — **needs a
    booking**, and `TP-41` is ranked below it. That part will be built without a real booking to
    release it from, which belongs on the issue before the first line of code.
-2. **Decide the artifact's `geoPay`** — payment by the visitor's location (see "Design source" at
+3. **Decide the artifact's `geoPay`** — payment by the visitor's location (see "Design source" at
    the top). Until it is decided, `design/` stays one version behind on nine files, and nobody
    should build a payment screen from the prototype.
-3. **Finish `TP-5` pricing**: `TP-98` (the rules as separate strategies) and `TP-369` (the stored
+4. **Finish `TP-5` pricing**: `TP-98` (the rules as separate strategies) and `TP-369` (the stored
    quote — nothing persists a quote today, so nothing guarantees the price a visitor saw is the
    price they are charged).
-4. **`TP-452` the photographs**, which unblocks `TP-441`'s first acceptance criterion and makes
+5. **`TP-452` the photographs**, which unblocks `TP-441`'s first acceptance criterion and makes
    `TP-440`'s cards look like the design.
-5. **Finish `TP-4`**: `TP-39` (language and currency) and `TP-97`.
-6. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close
+6. **Finish `TP-4`**: `TP-39` (language and currency) and `TP-97`.
+7. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close
    without it, and so do `TP-351`, `TP-446` and `TP-451`.
-7. **Start the D27 legal track**, which runs for months in parallel.
+8. **Start the D27 legal track**, which runs for months in parallel.
 
 **Done: the `tourpass-contract` MCP server is approved** (2026-12-15) and answers — three
 read-only tools over `openapi/website.json`.
@@ -515,6 +577,24 @@ codes, because a permission no route can ask for is a permission nobody can test
 keeps the full nine-by-sixteen grid, and `pnpm db:seed` projects it onto whatever permissions
 exist through `allows()`, so each module's codes are granted the moment it lands.
 
-**Two things to find out, not decide**
+**`v1.0.0`'s scope was confirmed by the founder on 2026-12-15: the website, the customer
+dashboard and the admin dashboard — and no agent portal.** That is what `v1.0.0` already held, so
+nothing moved between versions. The arithmetic, counted from `docs/backlog/backlog.json`:
+
+| | Epics | Stories |
+|---|---|---|
+| Website | `TP-4` 7, `TP-5` 2, `TP-6` 7, `TP-13` 4 | **20** |
+| Customer dashboard | `TP-7` 4, `TP-8` 6 | **10** |
+| Admin dashboard | `TP-10` 3, `TP-11` 9, `TP-12` 10 | **22** |
+| Shared | `TP-9` email | **1** |
+| | | **53** |
+
+The fuller client dashboard is `v1.1.0` (15 stories) and the agent portal is `v1.2.0` (19) —
+neither is in scope. `TP-1`, `TP-2`, `TP-3` and `TP-14` carry tasks, not stories.
+
+**`TP-7` has four stories, not three.** This file said three (sign in, see the booking, see the
+invoice) until 2026-12-15. The fourth is `UC-B16` reset a forgotten password, which `D38` added on
+2026-12-11 and this file was never corrected for.
+
+**One thing to find out, not decide**
 - **What `index.html` is.** 217 KB, a fifth page in the artifact and in `design/`, named nowhere.
-- **Whether `v1.0.0` matches what you expect**: it already holds a simple customer account (`TP-7`, 3 stories — sign in, see the booking, see the invoice) and a full admin (`TP-10`, `TP-11`, `TP-12` — 22 stories). The fuller client dashboard is `v1.1.0` (15 stories) and the agent portal is `v1.2.0` (19).

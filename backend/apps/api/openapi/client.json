@@ -1,6 +1,339 @@
 {
   "openapi": "3.0.0",
-  "paths": {},
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "description": "Creates the customer and signs them in, so the page that called this does not have to sign in afterwards. The password must be at least 8 characters (D38). The WhatsApp consent starts false and, when given, is stored with the time and the screen that asked (Law 151 of 2020). 409 when the email or the phone number is already on an account — the client sends them to sign in rather than retrying.",
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Register"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The account, and a session cookie. The same body as `GET /auth/me`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`EMAIL_TAKEN` or `PHONE_TAKEN`: that address or number already has an account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create an account",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/sign-in": {
+      "post": {
+        "description": "Answers with the customer and sets the session cookie. **`SIGN_IN_INVALID` is the only refusal, for every reason** — unknown address, wrong password, an account with no password set yet, a blocked account — and it takes the same time to answer in each case. Telling the four apart would turn this form into a way of asking which email addresses have booked a trip to Egypt.",
+        "operationId": "AuthController_signInWithPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account, and a session cookie. The same body as `GET /auth/me`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`SIGN_IN_INVALID`. It never says which half was wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign in with email and password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/sign-out": {
+      "post": {
+        "description": "Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish, and \"you were not signed in\" is not a problem anyone can act on.",
+        "operationId": "AuthController_signOut",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Signed out. The cookie is cleared."
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign out of this device",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "description": "Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.",
+        "operationId": "AuthController_whoAmI",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The account this session belongs to.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The signed-in customer",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/sessions": {
+      "get": {
+        "description": "Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — \"this session ended at 14:02\" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.",
+        "operationId": "SessionsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "This account's live sessions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Session"
+                  },
+                  "description": "Sessions that can still be used, newest first. Revoked and expired rows are left out."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Where I am signed in",
+        "tags": [
+          "profile"
+        ]
+      },
+      "delete": {
+        "description": "Revokes every session of this account **except this one**, and answers with how many were ended. The browser that pressed it stays signed in — signing it out too is `POST /auth/sign-out`, and doing both from one button is how someone locks themselves out of the page they are reading.",
+        "operationId": "SessionsController_revokeOthers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "How many other sessions were ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ended"
+                  ],
+                  "properties": {
+                    "ended": {
+                      "type": "integer",
+                      "example": 2
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign out of my other devices",
+        "tags": [
+          "profile"
+        ]
+      }
+    }
+  },
   "info": {
     "title": "TourPass API — client",
     "description": "Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.",
@@ -33,6 +366,220 @@
       }
     },
     "schemas": {
+      "Register": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "description": "Where the booking confirmation goes, and the address they sign in with.",
+            "example": "nour@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200,
+            "description": "At least 8 characters, and nothing else asked of it — no required digit, no required symbol. Length is the only rule (D38).",
+            "example": "the nile is long"
+          },
+          "firstName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What to call them.",
+            "example": "Nour"
+          },
+          "lastName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "For the invoice and the travel documents.",
+            "example": "Hassan"
+          },
+          "phone": {
+            "description": "The WhatsApp number to reach them on, in E.164. One number per account.",
+            "example": "+201001234567",
+            "nullable": true,
+            "type": "string",
+            "minLength": 1
+          },
+          "whatsappOptIn": {
+            "default": false,
+            "description": "Whether they agreed to be contacted on WhatsApp. **Starts false**: Law 151 of 2020 expects consent to be given rather than assumed, and the prototype ticked this box by default (D38).",
+            "example": false,
+            "type": "boolean"
+          },
+          "locale": {
+            "default": "en",
+            "description": "Which language their emails and invoices are written in.",
+            "example": "en",
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          },
+          "country": {
+            "description": "Where they are travelling from, as an ISO 3166-1 alpha-2 code.",
+            "example": "EG",
+            "nullable": true,
+            "type": "string",
+            "minLength": 2
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "firstName",
+          "lastName"
+        ]
+      },
+      "Customer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The customer's id. Theirs, and the only one this endpoint will ever return."
+          },
+          "email": {
+            "type": "string",
+            "description": "Lower-cased, which is the one spelling the account is held under."
+          },
+          "firstName": {
+            "type": "string",
+            "description": "What to call them."
+          },
+          "lastName": {
+            "type": "string",
+            "description": "For the invoice and the travel documents."
+          },
+          "phone": {
+            "description": "The number on the account, or null if they gave none.",
+            "nullable": true,
+            "type": "string"
+          },
+          "country": {
+            "description": "ISO 3166-1 alpha-2, or null.",
+            "nullable": true,
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "description": "The language their emails and invoices are written in.",
+            "example": "en"
+          },
+          "whatsappOptIn": {
+            "type": "boolean",
+            "description": "Whether they agreed to WhatsApp. False when no consent row exists at all."
+          },
+          "newsletter": {
+            "type": "boolean",
+            "description": "Whether they agreed to the newsletter."
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "firstName",
+          "lastName",
+          "phone",
+          "country",
+          "locale",
+          "whatsappOptIn",
+          "newsletter"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "019396aa-0000-7000-8000-000000000001",
+          "email": "nour@example.com",
+          "firstName": "Nour",
+          "lastName": "Hassan",
+          "phone": "+201001234567",
+          "country": "EG",
+          "locale": "en",
+          "whatsappOptIn": false,
+          "newsletter": false
+        }
+      },
+      "SignIn": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "description": "The address the account was created with. Case does not matter.",
+            "example": "nour@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The password, as typed. Never logged and never returned.",
+            "example": "the nile is long"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The session row, so one device can be named in a later request."
+          },
+          "device": {
+            "description": "What the browser called itself when the session started. Null for an older row.",
+            "example": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+            "nullable": true,
+            "type": "string"
+          },
+          "ip": {
+            "description": "The address the session started from, or null.",
+            "example": "41.33.0.1",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When this session last made a request, in UTC. Null until a job starts writing it."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When they signed in on this device, in UTC."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When this session stops working on its own, in UTC."
+          },
+          "current": {
+            "type": "boolean",
+            "description": "True for the session this request came from. Without it a list of four devices gives nobody a way to tell which one they are holding."
+          }
+        },
+        "required": [
+          "id",
+          "device",
+          "ip",
+          "lastSeenAt",
+          "createdAt",
+          "expiresAt",
+          "current"
+        ],
+        "additionalProperties": false
+      },
       "ProblemDetails": {
         "type": "object",
         "description": "RFC 9457 problem details, with a stable `code` added — a client branches on the name, not on the sentence. Returned by any endpoint, with the status the code carries.",
@@ -60,6 +607,7 @@
               "SIGN_IN_INVALID",
               "RESET_CODE_INVALID",
               "EMAIL_TAKEN",
+              "PHONE_TAKEN",
               "UPSTREAM_FAILED",
               "INTERNAL"
             ],

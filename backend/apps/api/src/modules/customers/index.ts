@@ -1,0 +1,16 @@
+/** Everything outside this module may use, and nothing else. */
+export { CustomersModule } from './customers.module.js';
+export {
+  CreateAccountCommand,
+  type CreatedCustomer,
+  type NewAccount,
+} from './application/commands/create-account.command.js';
+export {
+  type Credentials,
+  type SignedInCustomer,
+  SignInCommand,
+} from './application/commands/sign-in.command.js';
+export { type CustomerProfile, MeQuery } from './application/queries/me.query.js';
+// The password rule, so the DTO that refuses a short password and the command that refuses it
+// read the same number. Two copies of `8` is one copy too many.
+export { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './domain/password.js';

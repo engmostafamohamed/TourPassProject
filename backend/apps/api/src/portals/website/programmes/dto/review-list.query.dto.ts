@@ -21,7 +21,8 @@ export const reviewListQuerySchema = z.object({
     .min(0)
     .max(10_000)
     .optional()
-    .describe('How many to skip. `total` says how many there are.'),
+    .describe('How many to skip. `total` says how many there are.')
+    .meta({ example: 0 }),
 });
 
 export type ReviewListQueryDto = z.infer<typeof reviewListQuerySchema>;

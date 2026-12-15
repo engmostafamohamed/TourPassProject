@@ -451,7 +451,7 @@ frontend/apps/dashboards/src/portals/<portal>/features/<feature>/   (website: ap
 
 The documents carry a **relative** `servers` URL (`/api/v1/<portal>`), so a client that sends requests needs its own base URL — `http://localhost:4000` in development.
 
-Each operation carries its parameters, a `200` with a named schema and an example, and the failures it answers with: `422` and `500` everywhere, `404` where there is something to look up, each one a `ProblemDetails`. All of it is generated from the zod schemas that validate the request, so a parameter cannot be added to an endpoint and left out of its contract; a parameter with no `.describe()` fails `openapi.contract.spec.ts`.
+Each operation carries its parameters, its request body, whichever `2xx` it answers with as a named schema plus an example, and the failures it can return: `422` and `500` everywhere, and `401`, `404` or `409` where each can happen, every one of them a `ProblemDetails`. All of it is generated from the zod schemas that validate the request — `ApiQueriesFrom` for a query, `ApiParamFrom` for a path parameter, `ApiBodyFrom` for a body — so nothing can be added to an endpoint and left out of its contract; a parameter with no `.describe()`, a request body with no schema and a success with no shape each fail `openapi.contract.spec.ts`.
 
 **An API client caches the document, and a stale cache looks exactly like a correct answer.** The Apidog MCP server kept a copy from before the paths were corrected and went on serving `/website/programmes` while the file on disk said `/programmes` — the mistake is invisible, because what comes back is a valid contract, just not this one. Its `refresh_project_oas_*` tool clears it. **After `pnpm openapi:generate` changes a contract, refresh the client that reads it**, and check a path you know changed rather than that an answer arrived.
 
@@ -483,7 +483,7 @@ Each operation carries its parameters, a `200` with a named schema and an exampl
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,820 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,830 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -609,9 +609,13 @@ tourpass/
 │  │     │  │  │  ├─ session-cookie.ts
 │  │     │  │  │  ├─ session.service.ts                        # Starts, reads, revokes and expires the rows behind the cookies (D13)
 │  │     │  │  │  ├─ session.middleware.ts                     # Puts the actor on every request before any guard asks
-│  │     │  │  │  ├─ portal-audience.ts                        # Which cookie a path's portal uses; read from the route, never declared per controller
-│  │     │  │  │  ├─ current-actor.decorator.ts
+│  │     │  │  │  ├─ portal-audience.ts                        # Which cookie a path's portal uses; read from req.originalUrl, never req.path (TP-48)
+│  │     │  │  │  ├─ current-actor.decorator.ts                # @CustomerId(): the signed-in customer's id, from the session and never from the request
+│  │     │  │  │  ├─ session.middleware.spec.ts
 │  │     │  │  │  └─ csrf.middleware.ts
+│  │     │  │  ├─ crypto/                                      # What the application hashes and encrypts itself
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ password-hash.ts +spec                    # argon2id, for customers and staff alike (D29)
 │  │     │  │  ├─ storage/
 │  │     │  │  │  ├─ storage.module.ts
 │  │     │  │  │  └─ s3.client.ts
@@ -715,10 +719,11 @@ tourpass/
 │  │     │  │  ├─ client-dashboard/                            # /api/v1/client/...: signed-in customers
 │  │     │  │  │  ├─ client-dashboard.module.ts
 │  │     │  │  │  ├─ auth/
-│  │     │  │  │  │  ├─ auth.controller.ts                     # POST /auth/link, /auth/otp, /auth/verify, /auth/sign-out
+│  │     │  │  │  │  ├─ auth.controller.ts                     # POST /auth/register, /auth/sign-in, /auth/sign-out, GET /auth/me (D38: no link, no OTP)
 │  │     │  │  │  │  └─ dto/
-│  │     │  │  │  │     ├─ sign-in.dto.ts
-│  │     │  │  │  │     └─ verify.dto.ts
+│  │     │  │  │  │     ├─ sign-in.body.dto.ts
+│  │     │  │  │  │     ├─ register.body.dto.ts
+│  │     │  │  │  │     └─ customer.response.dto.ts
 │  │     │  │  │  ├─ home/
 │  │     │  │  │  │  └─ home.controller.ts                     # GET /home: next trip, amount due, notifications, points
 │  │     │  │  │  ├─ trips/
@@ -765,7 +770,8 @@ tourpass/
 │  │     │  │  │     └─ dto/
 │  │     │  │  │        ├─ profile.dto.ts
 │  │     │  │  │        ├─ consent.dto.ts
-│  │     │  │  │        └─ document.dto.ts
+│  │     │  │  │        ├─ document.dto.ts
+│  │     │  │  │        └─ session.response.dto.ts
 │  │     │  │  ├─ agent-dashboard/                             # /api/v1/agent/...: travel agents and affiliates
 │  │     │  │  │  ├─ agent-dashboard.module.ts
 │  │     │  │  │  ├─ auth/
@@ -1162,14 +1168,16 @@ tourpass/
 │  │     │     │  │  ├─ egyptian-phone.ts +spec                # Normalizes Egyptian mobile numbers
 │  │     │     │  │  ├─ travel-document.ts +spec               # Passport and ID (encrypted)
 │  │     │     │  │  ├─ consent.ts +spec                       # WhatsApp and newsletter consent
-│  │     │     │  │  └─ sign-in-token.ts +spec                 # Sign-in link and OTP
+│  │     │     │  │  ├─ email.ts +spec                         # One spelling per account: the unique index is case-sensitive
+│  │     │     │  │  ├─ password.ts +spec                      # Eight characters and nothing else asked of it (D38)
+│  │     │     │  │  └─ reset-token.ts +spec                   # The six-digit reset code (D36); the sign-in link is not ported (D38)
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
 │  │     │     │  │  │  ├─ find-or-create-customer.command.ts
-│  │     │     │  │  │  ├─ request-sign-in-link.command.ts
-│  │     │     │  │  │  ├─ request-otp.command.ts
-│  │     │     │  │  │  ├─ verify-sign-in.command.ts
-│  │     │     │  │  │  ├─ sign-out.command.ts
+│  │     │     │  │  │  ├─ create-account.command.ts           # Called at the end of booking, and by POST /auth/register
+│  │     │     │  │  │  ├─ sign-in.command.ts                  # Email and password, with one refusal for every reason (UC-B09)
+│  │     │     │  │  │  ├─ request-password-reset.command.ts
+│  │     │     │  │  │  ├─ reset-password.command.ts
 │  │     │     │  │  │  ├─ update-profile.command.ts
 │  │     │     │  │  │  ├─ add-document.command.ts
 │  │     │     │  │  │  ├─ set-consent.command.ts

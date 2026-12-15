@@ -60,6 +60,7 @@
               "SIGN_IN_INVALID",
               "RESET_CODE_INVALID",
               "EMAIL_TAKEN",
+              "PHONE_TAKEN",
               "UPSTREAM_FAILED",
               "INTERNAL"
             ],

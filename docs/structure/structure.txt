@@ -117,9 +117,13 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
             session-cookie.ts
             session.service.ts # Starts, reads, revokes and expires the rows behind the cookies (D13)
             session.middleware.ts # Puts the actor on every request before any guard asks
-            portal-audience.ts # Which cookie a path's portal uses; read from the route, never declared per controller
-            current-actor.decorator.ts
+            portal-audience.ts # Which cookie a path's portal uses; read from req.originalUrl, never req.path (TP-48)
+            current-actor.decorator.ts # @CustomerId(): the signed-in customer's id, from the session and never from the request
+            session.middleware.spec.ts
             csrf.middleware.ts
+          crypto/ # What the application hashes and encrypts itself
+            index.ts
+            password-hash.ts +spec # argon2id, for customers and staff alike (D29)
           storage/
             storage.module.ts
             s3.client.ts
@@ -223,10 +227,11 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
           client-dashboard/ # /api/v1/client/...: signed-in customers
             client-dashboard.module.ts
             auth/
-              auth.controller.ts # POST /auth/link, /auth/otp, /auth/verify, /auth/sign-out
+              auth.controller.ts # POST /auth/register, /auth/sign-in, /auth/sign-out, GET /auth/me (D38: no link, no OTP)
               dto/
-                sign-in.dto.ts
-                verify.dto.ts
+                sign-in.body.dto.ts
+                register.body.dto.ts
+                customer.response.dto.ts
             home/
               home.controller.ts # GET /home: next trip, amount due, notifications, points
             trips/
@@ -274,6 +279,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
                 profile.dto.ts
                 consent.dto.ts
                 document.dto.ts
+                session.response.dto.ts
           agent-dashboard/ # /api/v1/agent/...: travel agents and affiliates
             agent-dashboard.module.ts
             auth/
@@ -670,14 +676,16 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
               egyptian-phone.ts +spec # Normalizes Egyptian mobile numbers
               travel-document.ts +spec # Passport and ID (encrypted)
               consent.ts +spec # WhatsApp and newsletter consent
-              sign-in-token.ts +spec # Sign-in link and OTP
+              email.ts +spec # One spelling per account: the unique index is case-sensitive
+              password.ts +spec # Eight characters and nothing else asked of it (D38)
+              reset-token.ts +spec # The six-digit reset code (D36); the sign-in link is not ported (D38)
             application/
               commands/
                 find-or-create-customer.command.ts
-                request-sign-in-link.command.ts
-                request-otp.command.ts
-                verify-sign-in.command.ts
-                sign-out.command.ts
+                create-account.command.ts # Called at the end of booking, and by POST /auth/register
+                sign-in.command.ts # Email and password, with one refusal for every reason (UC-B09)
+                request-password-reset.command.ts
+                reset-password.command.ts
                 update-profile.command.ts
                 add-document.command.ts
                 set-consent.command.ts
