@@ -15,6 +15,10 @@ out/
 .env
 .env.*
 !.env.example
+# ...and the per-environment ones: `.env.staging.example` does not match the line above, which
+# negates that one exact name, so both were silently excluded until TP-85 noticed. A file has to
+# end in `.example` to come back, so a real `.env.staging` stays ignored.
+!.env.*.example
 *.pem
 *.p12
 *.key

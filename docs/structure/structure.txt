@@ -2184,7 +2184,7 @@ infra/
     .env.staging.example
     .env.production.example
   caddy/
-    Caddyfile # HTTPS and the domains tourpass.com, app., partners., admin. and api.
+    Caddyfile # HTTPS and the domains tourpass.com, app., partners., admin. and api.; the domain comes from SITE_DOMAIN so staging and production share one file
     dashboard.Caddyfile # Inside a dashboard image: static files with a single-page-app fallback
   postman/
     tourpass.postman_collection.json # Smoke test of a running stack: the API, the four apps, Mailpit and MinIO
@@ -2194,9 +2194,9 @@ infra/
     restore.sh
     README.md # Restore test every month
   scripts/
-    deploy.sh
-    rollback.sh
-    healthcheck.sh
+    deploy.sh # Pull, migrate, replace, check, roll back on failure. Run on the server by deploy.yml or by hand
+    rollback.sh # Put the previous tag back. Code only: there are no down migrations
+    healthcheck.sh # Asks the public hostnames over HTTPS, not the containers
 docs/
   backlog/ # Initial Jira backlog; Jira is the source of truth after import
     source.mjs # Versions, epics, acceptance criteria, tasks and sub-task rules
@@ -2306,8 +2306,8 @@ seed/
     backend-ci.yml # Runs only when backend/ changes: lint, tests with Postgres, build
     frontend-ci.yml # Runs only when frontend/ changes: lint, typecheck, tests, build for the four apps
     contract-check.yml # Regenerates every portal client from openapi/*.json and fails if a frontend app is out of date
-    deploy-staging.yml # Auto-deploys to staging on merge to main
-    release.yml # On a tag such as v1.4.0: builds images and deploys production
+    docker-build.yml # Builds the six images on every pull request; pushes them to ghcr tagged with the commit on merge to main
+    deploy.yml # Staging on merge to main, production on a release tag. One file, not two: the steps are identical and only the tag and the environment differ, so two files would be the same script twice (TP-85)
     release-please.yml # Keeps the release pull request open; merging it writes the changelog and the tag
     commit-lint.yml # Checks every commit message on a pull request, where --no-verify cannot reach
   CODEOWNERS # Who reviews backend/ and who reviews frontend/

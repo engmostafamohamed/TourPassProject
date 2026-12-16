@@ -44,12 +44,16 @@ async function bootstrap(): Promise<void> {
   // buffered lines are replayed through it, not lost.
   app.useLogger(app.get(PinoLogger));
 
-  // The prefix and the error shape, from the one place the integration tests read them too,
-  // so a test cannot boot a different application from the one that ships (app.setup.ts).
-  configureHttp(app);
-  app.enableShutdownHooks();
-
   const config = app.get(ConfigService);
+
+  // The prefix, the error shape and the allowed browser origins, from the one place the
+  // integration tests read them too, so a test cannot boot a different application from the
+  // one that ships (app.setup.ts).
+  configureHttp(app, {
+    allowedOrigins: config.allowedOrigins,
+    trustProxyHops: config.trustProxyHops,
+  });
+  app.enableShutdownHooks();
 
   const reporting = initSentry({
     dsn: config.sentryDsn,

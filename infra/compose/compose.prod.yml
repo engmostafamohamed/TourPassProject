@@ -1,0 +1,146 @@
+# A TourPass server: Caddy, the website, the three dashboards, the API, the worker and Postgres.
+#
+# Used for staging and for production. The difference between them is the .env file beside this
+# one and nothing else, so a change that works on staging works the same way in production
+# (TP-85).
+#
+#   docker compose -f compose.prod.yml --env-file .env.staging up -d
+#
+# It **pulls** images, it never builds. The tag is the commit CI already built and tested, so
+# the server runs the exact bytes that passed, and a deploy cannot produce a build the pipeline
+# never saw. `deploy.sh` is what sets IMAGE_TAG.
+#
+# Only Caddy publishes ports. Postgres, the API and the worker are reachable on the Docker
+# network alone — there is no path from the internet to the database.
+
+name: tourpass
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp' # HTTP/3
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN is required, e.g. staging.tourpass.com}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL is required, so a certificate can be issued}
+    volumes:
+      - ../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates survive a restart. Without this volume every `up` asks Let's Encrypt for
+      # new ones and runs into their rate limit within a day of ordinary deploys.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [api, website, client-dashboard, agent-dashboard, admin-dashboard]
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-tourpass}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB:-tourpass}']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # No `ports:`. The database is on the Docker network only; reach it with
+    # `docker compose exec postgres psql`, or over an SSH tunnel.
+
+  api:
+    image: ${REGISTRY:-ghcr.io/engmostafamohamed/tourpassproject}/api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET, at least 32 characters}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      # The dashboards are separate hosts, so every call they make is cross-origin with a
+      # cookie. Without this the browser blocks them while every test still passes (TP-85).
+      ALLOWED_ORIGINS: https://app.${SITE_DOMAIN},https://partners.${SITE_DOMAIN},https://admin.${SITE_DOMAIN}
+      # One proxy in front: Caddy. It verifies Cloudflare's own ranges before it writes the
+      # address, so this value is the visitor's and not a header they sent (D19).
+      TRUST_PROXY_HOPS: 1
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      # The same endpoint Caddy polls, so "the container is healthy" and "the proxy will send
+      # it traffic" mean the same thing, and a deploy cannot be reported green by one and red
+      # by the other.
+      test: ['CMD-SHELL', 'node -e "fetch(''http://127.0.0.1:4000/health'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  # The migration runner, started by hand before the new API and never by `up` (D16).
+  #
+  # Behind a profile so it is not part of the stack: `docker compose up -d` must never start it,
+  # because a migration is a step in a deploy and not a service. `deploy.sh` runs
+  # `compose --profile migrate run --rm migrate`, which gives it this file's network and
+  # environment without the script having to work either out for itself.
+  migrate:
+    image: ${REGISTRY:-ghcr.io/engmostafamohamed/tourpassproject}/api-migrate:${IMAGE_TAG:-latest}
+    profiles: [migrate]
+    restart: 'no'
+    environment:
+      NODE_ENV: production
+      # **A different user from the API's.** This one owns the schema; the app's has no schema
+      # rights, so a compromised API cannot drop a table (D16). The split is only real if the
+      # two URLs name two users — infra/README.md has the grants.
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:?set MIGRATION_DATABASE_URL, the schema owner}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  worker:
+    image: ${REGISTRY:-ghcr.io/engmostafamohamed/tourpassproject}/api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    command: ['node', 'dist/worker.js']
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET, at least 32 characters}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  website:
+    image: ${REGISTRY:-ghcr.io/engmostafamohamed/tourpassproject}/website:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      # Next.js renders on the server, so it reaches the API over the Docker network and never
+      # through Caddy. That is also why the website is not in ALLOWED_ORIGINS: it is not a
+      # browser origin.
+      #
+      # `NEXT_PUBLIC_*` is replaced when the bundle is built, so this value reaches only the
+      # server-side code. Anything the browser does with it carries whatever was set at build
+      # time — which is why nothing in a `NEXT_PUBLIC_` variable may ever be a secret (CLAUDE.md).
+      NEXT_PUBLIC_API_URL: https://api.${SITE_DOMAIN}/api/v1/website
+
+  # The three dashboards are one app built once per portal (D34). Each image carries only its
+  # own portal's bundle and serves it with the Caddy inside it (dashboard.Caddyfile).
+  client-dashboard:
+    image: ${REGISTRY:-ghcr.io/engmostafamohamed/tourpassproject}/client-dashboard:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+
+  agent-dashboard:
+    image: ${REGISTRY:-ghcr.io/engmostafamohamed/tourpassproject}/agent-dashboard:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+
+  admin-dashboard:
+    image: ${REGISTRY:-ghcr.io/engmostafamohamed/tourpassproject}/admin-dashboard:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

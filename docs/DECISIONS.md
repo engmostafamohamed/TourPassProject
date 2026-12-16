@@ -36,7 +36,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D16 | When database migrations run | Decided |
 | D17 | The golden price file | Decided |
 | D18 | Paymob integration scope and webhook verification | Open |
-| D19 | Rate limiting across instances | Open |
+| D19 | Rate limiting across instances | Decided |
 | D20 | Arabic text search | Open |
 | D21 | Passport and KYC file handling | Open |
 | D22 | Admin dashboard network exposure | Open |
@@ -61,6 +61,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D41 | What writes the logs, reports the errors and answers `/health` | Decided |
 | D42 | Which commit messages are refused, and who cuts a release | Decided |
 | D43 | Four rulings before the first price is computed | Decided |
+| D44 | The sign-in screen, which the prototype does not have | Decided |
 
 ---
 
@@ -351,19 +352,45 @@ Also required: a test account and a live account kept strictly apart, a reconcil
 
 ## D19 — Rate limiting across instances
 
-**Status:** Open
+**Status:** Decided — 2026-12-16
+**Raised by:** `TP-48`'s third acceptance criterion, the one thing PR #35 could not meet
+**Related:** D13 (sessions are rows), D29 (`@nestjs/throttler`), `TP-93`, `TP-48` (UC-B09), D15 (the email provider, still open), `TP-425` (UC-B16, reset a forgotten password)
 
-**Context**
+### What this entry said before, and why it was wrong
 
-`rate-limit.module.ts` counts in the process's own memory. That is correct while one API instance runs. With two instances each keeps its own counter and the effective limit doubles; with four it quadruples — silently, because nothing reports it.
+It opened with "`rate-limit.module.ts` counts in the process's own memory", in the present tense. **That file has never existed.** Nothing in this repository counts anything, and `@nestjs/throttler` is named in D29 and not installed. The entry described a state the code never reached, and anyone reading it would have believed a first layer of defence was already there.
 
-**Recommendation: Cloudflare Rate Limiting** for IP-based abuse (sign-in, OTP, booking attempts). Cloudflare is already in front of everything, the counting happens in one place by definition, and abusive traffic never reaches the server at all. In-process limits stay as a second layer for per-user rules.
+It also answered the wrong question. It asked **where** the counting happens and recommended Cloudflare. But `TP-48` already fixes the numbers — "given five wrong attempts, then further attempts are rate-limited **per address and per IP**" — and **Cloudflare cannot count per address.** It sees the IP; the email is in the request body. So the recommendation covered half of one criterion and the other half had no home.
 
-If finer control is needed later, a Redis counter at the Growth stage. A PostgreSQL counter table works but puts a write on the hot path of every request.
+### Decision
 
-**Nothing to change now** — one instance is correct today. This entry exists so the gap is closed deliberately when a second instance is added, not discovered after an incident.
+| | |
+|---|---|
+| Per **email address** | A table in PostgreSQL. Correct across instances from the first day |
+| Per **IP** | Cloudflare Rate Limiting at the edge, as this entry always recommended |
+| Threshold | **5 failed attempts in 15 minutes**, per address and per IP separately |
+| Penalty | **Locked for 15 minutes.** A fixed window, not a growing one |
+| Reset | The counter is cleared the moment a sign-in succeeds |
+| Response | `429` → `RATE_LIMITED`, with `Retry-After` in seconds |
 
-**Follow-ups when a second instance is added:** the Cloudflare configuration, and a note in `INFRASTRUCTURE.md` §3.5.
+**Why PostgreSQL and not the process's memory.** This entry's own objection to a counter table was that it "puts a write on the hot path of every request". That is true of general API rate limiting and false of sign-in: a person signs in a few times a day, not a few times a second. The write is on a cold path, and in exchange the count is right whether one instance runs or four. The alternative — `@nestjs/throttler` in memory — is correct today and **wrong silently** the moment a second instance starts, which is the exact failure this entry was opened to prevent.
+
+**Why a fixed 15 minutes and not a growing lockout.** A growing penalty has to store the lockout's own stage, not just the attempts, and it can hold a real customer out for an hour. **Resetting a forgotten password sends an email, and `D15` is open**, so today a locked-out customer has no way back in but to wait. Fifteen minutes is a wait; an hour is a support ticket for a business with no support desk yet. Revisit when `TP-425` (UC-B16) can actually send.
+
+**Why the response says `Retry-After`.** The form has to be able to say *how long*. Without it the only honest message is "try again later", and a customer who waits 30 seconds and is refused again reads that as broken rather than locked.
+
+### What this does not cover
+
+`TP-93` also rate-limits **OTP, booking and contact**. Those thresholds are set with the features that own them, each one on its own issue, because a booking attempt and a sign-in attempt are not the same risk. This entry fixes the mechanism and sign-in's own numbers.
+
+**Follow-ups**
+
+- A `sign_in_attempts` table owned by the `customers` module, with a pg-boss job that deletes rows past their window. — *`TP-93`*
+- `@nestjs/throttler` installed for the per-IP layer in development and CI, where Cloudflare is not in front of anything. — *`TP-93`*
+- The Cloudflare rule, and a note in `INFRASTRUCTURE.md` §3.5. — *§3.5 done with `TP-85`; the rule itself needs the server*
+- `TP-48`'s `it.todo` in `customer-sign-in.int-spec.ts` becomes a real test. — *`TP-93`*
+- `RATE_LIMITED` gains `Retry-After` on `ApiProblemResponses` and in the contract. — *`TP-93`*
+- Caddy must hand the API the visitor's real address, or a per-IP limit counts the whole internet as one. — *done with `TP-85`: `trusted_proxies` plus `TRUST_PROXY_HOPS=1`*
 
 ## D20 — Arabic text search
 
@@ -632,7 +659,7 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 | Need | Library | Notes |
 |---|---|---|
 | Database driver | `@prisma/adapter-pg` | **Not a choice: Prisma 7 refuses to connect without a driver adapter.** Added 2026-12-09 when `TP-89` became the first code to instantiate a client. It is part of Prisma, which this table already names |
-| Rate limiting | `@nestjs/throttler` | In-process; the edge layer is Cloudflare (D19) |
+| Rate limiting | `@nestjs/throttler` | The per-IP layer in development and CI, where Cloudflare is not in front of anything. **Per-address counting is a PostgreSQL table, not this** (D19, decided 2026-12-16): in-process counters are right with one instance and silently wrong with two. Named here since 2026-11-27 and **still not installed** — it arrives with `TP-93` |
 | Password hashing | `@node-rs/argon2` | Added 2026-12-15 with `TP-48`, the first code to hold a password. **`iam.prisma` had already promised argon2id and this table named nothing**, so the schema described an algorithm the repository did not have. Argon2id is what OWASP recommends and what the comment in the schema says; the default parameters of this package are `m=19456, t=2, p=1`, which is OWASP's floor. Not `argon2` (node-argon2): it is a node-gyp addon that compiles on install, and this repository builds on Windows for development and `node:22-alpine` in Docker — two toolchains to keep working for one hash. `@node-rs/argon2` is a Rust napi binding with prebuilt binaries for both, so nothing compiles anywhere. One hasher serves `customers` and `iam` alike, in `platform/crypto/`, rather than the `iam/infrastructure/argon2.hasher.ts` `structure.txt` planned before D38 gave a customer a password too |
 | 2FA (`totp.ts`) | `otplib` | TOTP, works with any authenticator app |
 | Phone numbers (`egyptian-phone.ts`) | `libphonenumber-js` | Normalizes Egyptian mobile formats to E.164 |
@@ -654,6 +681,7 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 |---|---|---|
 | Server state | **TanStack Query** | orval generates hooks for it directly from the OpenAPI file |
 | Forms | `react-hook-form` | With the zod schemas orval already generates per portal |
+| Routing (the three Vite apps) | `react-router` | Added 2026-12-16 with `D44`. **This table named no router at all** — Refine was named for the admin portal and brings its own, so the client and agent portals had nothing, while `structure.txt` planned a `router.tsx` for each. The declarative `createBrowserRouter` form, so a route's guard is data a test can read rather than a component tree it has to render. Not TanStack Router: its draw is typed route params, and these portals' routes carry ids, not query grammars |
 | Charts | **Recharts** | React-native API, works right-to-left, enough for `clicks-chart` and `funnel-chart` |
 | Maps (`route-map.tsx`) | **MapLibre GL** + OpenStreetMap tiles | Free, no API key, no per-view billing. Not Google Maps |
 | Rich text (`rich-text-editor.tsx`) | **TipTap** | Good RTL support; stores structured JSON, not raw HTML |
@@ -1455,6 +1483,46 @@ resident rate in the planned tree (`resident.rule.ts`) is **not** built: D9 remo
 - A publish checklist item "every programme has a child rule" on `TP-11`. — *open*
 - `docs/ROADMAP.md`'s currency note and `TP-39` inherit ruling 4. — *no change needed*
 
+## D44 — The sign-in screen, which the prototype does not have
+
+**Status:** Decided — 2026-12-16
+**Raised by:** `TP-272` (UC-B09's frontend sub-task), found to have nothing to port
+**Related:** D34 (one app, built once per portal), D36 (email only), D38 (a customer gets a password), D26 (USD only), D15 (the email provider, open), `TP-426` (the design tokens), `TP-430`, `TP-425`
+
+### Why this needed a decision at all
+
+Every screen built so far was ported: the prototype had it, and the work was to rebuild it properly. **This one has no original.** `design/tp-shell.js` routes `#/app` straight to the dashboard with no gate, `docs/SCREENS.md` lists fourteen client views and no sign-in among them, and `app-strings.js` has password copy only for *changing* one inside the profile. The prototype never asks who you are.
+
+Two things follow. The screen is **designed, not ported** — so its copy and layout are ours and have to be written. And it cannot be built alone: `frontend/apps/dashboards/src/portals/client/` holds an `app.tsx` with one paragraph of text, **no router, no components and no dependency on `api-client`**, while `@tourpass/ui` holds the tokens of `TP-426` and **not a single component**. The sign-in form is the first interface this repository has.
+
+### Decision
+
+| | |
+|---|---|
+| Method in `v1.0.0` | **Email and password only** |
+| The magic link and the OTP | Deferred with `D15`. `structure.txt` keeps `verify-page.tsx` and `otp-input.tsx` as planned, unbuilt |
+| Shell built now | **The minimum that proves the flow**: a router, the sign-in route, one protected page, and sign-out |
+| Router | **`react-router`**, a new row in D29 |
+| Form | `react-hook-form` + `zod`, both already in D29, against the schemas orval generates |
+| First components | A field, a button and an error message, in `@tourpass/ui` |
+
+**Why password only.** It is what the API answers today: `POST /auth/sign-in` shipped in PR #35 and `D38` gives every real customer a password at the end of booking. A magic link needs an email to arrive, and `D15` has not chosen a provider, so building that button now means building one that sends nothing — and a sign-in screen whose main path does not work is worse than one with a single path that does. `structure.txt`'s `verify-page.tsx` and `otp-input.tsx` are not deleted; they are simply not this sprint's.
+
+**Why the minimum shell and not `app-shell.tsx`.** The planned shell has a bottom bar on phones and a side menu on desktop, with tabs for trips, documents, payments and messages. **None of those pages exist** — `TP-49` onward are To Do — so the full shell builds navigation to empty rooms, and every tab would be rewritten when its page arrives. The minimum instead closes `TP-48`'s **first** acceptance criterion, "I am returned to the page I wanted", which needs a router and a remembered destination and nothing more. The tab bar is built with the first page that has something to show.
+
+**Why `react-router` needs a D29 row.** D29 names the forms, the server state, the validation, the charts, the maps and the internationalization for these apps, and **names no router at all**. Refine is named for the admin portal and brings its own; the client and agent portals have nothing. Without a row here the next portal picks a different one and both ship.
+
+### Follow-ups
+
+- A D29 row for `react-router`. — *done with this entry*
+- `frontend/apps/dashboards` depends on `@tourpass/api-client`, which nothing has needed yet. — *`TP-272`*
+- A field, a button and an error message in `@tourpass/ui`, on `TP-426`'s tokens. — *`TP-272`*
+- `platform/auth/` and `platform/routing/require-session.tsx` as `structure.txt` plans them. — *`TP-272`*
+- The screen's English and Arabic copy, written rather than ported, at 390px with `dir="rtl"`. — *`TP-272`*
+- A "forgotten password" link that is shown only once `TP-425` can send. — *open, with `D15`*
+- `TP-430` reuses these components for the register step on the booking page. — *`TP-430`*
+- CORS, so the dashboards may call the API at all from their own hosts. — *done with `TP-85`: `ALLOWED_ORIGINS`*
+
 ## Changelog
 
 | Date | Change |
@@ -1481,3 +1549,4 @@ resident rate in the planned tree (`resident.rule.ts`) is **not** built: D9 remo
 | 2026-12-12 | D41 decided while building `TP-94`: `pino` writes the logs, `@sentry/node` reports the errors, and `/health` is a hand-written controller. `nestjs-pino` and `@nestjs/terminus` were both declined, each because the thing it wraps is already here or is ten lines. Sentry is built and inert until a DSN exists (D28's pattern), and `/health` reports storage as not configured rather than pretending to check it. |
 | 2026-12-12 | D42 decided while building `TP-87`: husky, commitlint, lint-staged and release-please, with the issue key required for `feat` and `fix` only — `SDLC.md` §7 asked for it on every commit, which would have rejected thirteen of the repository's own first thirty. One version for the whole platform, written into the constant `/health` reports. |
 | 2026-12-14 | D43 decided before the first line of `TP-36`: add-on units gain the two compound forms the seed had been folding away (31 of 116 add-ons, every hotel and meal plan, quoted without their per-person factor); the balance falls due 14 days before departure, as the settings had always said and the prototype never read; a child on a programme with no child rule still travels free, ported exactly and fenced by a publish-checklist item on `TP-11`; and a quote states its currency and rate with USD alone enabled. |
+| 2026-12-16 | D19 decided, and corrected: its Context described `rate-limit.module.ts` counting in memory, a file that has never existed, and it answered *where* to count while `TP-48` had already fixed *how many* — five per address and per IP, which **Cloudflare cannot do**, since it sees the IP and the address is in the body. Per address is a PostgreSQL table, per IP is Cloudflare, five in fifteen minutes, locked fifteen, cleared on success, `429` with `Retry-After`. D44 decided the same day: the sign-in screen is designed rather than ported because the prototype has none, password only until `D15`, and the minimum shell — a router, one route, one protected page. D29 gained `react-router`, which it had never named for the three Vite apps. |

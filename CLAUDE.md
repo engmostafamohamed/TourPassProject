@@ -251,7 +251,9 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D43**, plus the `D29` row for `@node-rs/argon2` (2026-12-15). **`D29` names every library** — one that is not listed there is not added without a new entry.
+- `docs/DECISIONS.md` **D1–D44**, with `D19` closed and `D44` added on 2026-12-16, plus the `D29`
+  rows for `@node-rs/argon2` (2026-12-15) and `react-router` (2026-12-16). **`D29` names every
+  library** — one that is not listed there is not added without a new entry.
 - **Jira:** 451 issues, Sprint 1 (`id 6`) and Sprint 2 (`id 7`).
 
 **Built — merged into `main`**
@@ -616,9 +618,76 @@ failed both its tests. The contract generator — which builds the whole `AppMod
 with `the argument Function at index [0]`: that message means the metadata holds the global
 `Function`, which is what an erased import leaves behind.
 
+**`TP-85` staging: the server side exists, and writing it found three faults in the API
+(2026-12-16)**
+
+`infra/` now holds what `dashboard.Caddyfile` has been pointing at since `TP-84`:
+`caddy/Caddyfile` (five hostnames, HTTPS, one file for both environments through `SITE_DOMAIN`),
+`compose/compose.prod.yml`, the two `.env.*.example` files, and `scripts/deploy.sh`,
+`rollback.sh`, `healthcheck.sh`. `.github/workflows/deploy.yml` deploys staging on every merge to
+`main` and production on a `v*` tag — **one file, not the two `structure.txt` planned**, because
+the steps are identical and only the tag and the environment differ.
+
+- **Six images now, not five.** `api-migrate` is the same Dockerfile at a new `migrate` target.
+  `prisma` is a devDependency, so `pnpm deploy --prod` strips the CLI and **the runtime image
+  cannot migrate anything**; the two also run as different database users on purpose (`D16`).
+  Proved by building it and running it against a throwaway PostgreSQL: all four migrations
+  applied, 56 tables — the 55 plus Prisma's own.
+- **The deploy order is `D16`'s and is the whole point:** pull everything, migrate, then replace
+  the containers. `deploy.sh` calls `healthcheck.sh` itself and rolls back when it fails, so an
+  unhealthy deploy does not sit waiting to be noticed. The health check asks the **public
+  hostname over HTTPS**, not the container — a container that answers while the certificate is
+  wrong or DNS points elsewhere is not a serving environment.
+- **Rollback restores the code, not the database**, and that is written where someone will read
+  it. There are no down migrations, so every migration must be one the previous release can
+  still run against.
+
+**Three faults in the API, each invisible until something sits in front of it:**
+
+1. **There was no CORS at all.** The dashboards are separate hosts, so every call they make to
+   `api.` is cross-origin **with a cookie**, which a browser refuses outright unless the server
+   names the origin. Nothing had noticed because no dashboard had ever called the API — the
+   website is Next.js and fetches on the server. `ALLOWED_ORIGINS` now says who may, and **an
+   empty value means same-origin only, never everyone**: `origin: true` with credentials lets any
+   site on the internet act as a signed-in customer.
+2. **`req.ip` was the proxy's address.** It fills `customer_sessions.ip`, and Express reports the
+   socket unless told otherwise — so every session row would have recorded Caddy, and `D19`'s
+   per-IP limit would have treated the whole internet as one address: five failures by anyone
+   locking out everyone. `TRUST_PROXY_HOPS` is a **count, not a boolean**, because
+   `X-Forwarded-For` is a header any client can send.
+3. **Every deployed dashboard would have called `http://localhost:4000`** — the visitor's own
+   machine. `VITE_*` is replaced when the bundle is built and `docker-build.yml` builds with no
+   value set, so the fallback was written into all three images. The origin is now derived from
+   the hostname at run time, so one image serves every environment.
+
+**And two things that were not about this task at all:**
+
+- **`.gitignore` negates `.env.example` exactly**, so `.env.staging.example` and
+  `.env.production.example` were silently excluded — the deploy instructions would have named
+  files nobody had. `!.env.*.example` added; a real `.env.staging` is still ignored.
+- **`frontend/apps/dashboards` had no tests at all** — no vitest, no script, no config — which is
+  *why* fault 3 could ship: there was nowhere for a test of it to live. It has both now, and the
+  first test ever written in it immediately failed: `127.0.0.1` has four labels, so counting dots
+  turned it into `https://api.0.0.1`.
+
+**Checked:** Caddy validates its own file (`Valid configuration`, after it rejected
+`client_ip_headers` as a `reverse_proxy` subdirective — it is a server option); `docker compose
+config` validates both compose files and confirms `migrate` appears **only** with its profile;
+`shellcheck` clean on all three scripts; backend 882 tests and `depcruise` clean (188 modules);
+frontend 60 tests across four packages, with `next build` and all three `vite build`s passing.
+**Not checked, and cannot be:** an actual deploy. There is no server — `infra/README.md` lists the
+seven things that must exist first, none of which is code.
+
+**One flake seen once and not reproduced:** a single api test failed under `turbo` with `Could not
+read the customer session: connection refused` in the log, then passed in three full runs and five
+isolated ones. `app.module.spec.ts` builds the real module graph, so it can touch a real database
+connection — which makes it environment-dependent. Recorded rather than called fixed.
+
 **Not built**
 - `docs/structure/BUILT.md` has the count: **621 files in the repository of a planned 1,830**.
-- Sprint 1 still open: `TP-85` staging · `TP-92` events and jobs · `TP-93` idempotency and rate limiting.
+- Sprint 1 still open: `TP-92` events and jobs · `TP-93` idempotency and rate limiting (unblocked
+  by `D19`). **`TP-85` is built and In Progress** — everything that is code exists and is checked;
+  it cannot close until a server exists, which is not something code can do.
 - **The board was seven issues behind git and was reconciled on 2026-12-15.** `TP-36`, `TP-87`,
   `TP-90`, `TP-94`, `TP-440` and `TP-441` moved to Done with a verification comment each — four of
   them had **no comment at all** — plus 13 of their build-layer sub-tasks. `TP-439` was left In
@@ -642,22 +711,30 @@ with `the argument Function at index [0]`: that message means the metadata holds
 | **D15** email provider | `TP-103`, and the three "QA on staging" sub-tasks in Sprint 2. Domain verification takes days, so a late answer costs days |
 | **D35** can one person be a customer and an agent | `customers.prisma` and the agent module. After real bookings exist it becomes a live-data migration |
 
-The rest — D11, D14, D18, D19, D20, D21, D22, D23, D24, D25, D27, plus D26 open item 1 — block nothing today.
+The rest — D11, D14, D18, D20, D21, D22, D23, D24, D25, D27, plus D26 open item 1 — block nothing
+today. **`D19` was decided on 2026-12-16** and is no longer among them.
 
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order** — the top of the backlog is `TP-46`, but authentication was built ahead of
 it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
-1. **Two decisions first, because the next three items all wait on one of them.**
-   - **`D19`** the rate limits. `TP-93` is the only thing that can close `TP-48`'s third
-     acceptance criterion, and `TP-93` cannot start until `D19` says what the limits are.
-   - **The sign-in screen**, which the prototype does not have (see the finding above). It has to
-     be designed, and building it brings the client dashboard's shell — router, layout, form
-     components — with it, since `frontend/apps/dashboards` holds a placeholder today.
-2. **Finish what authentication left open.** `TP-319` and `TP-431`, the two integration tests,
-   are **done** (2026-12-16) — see the entry above. What is left is `TP-272` the sign-in page and
-   `TP-430` the register step (which belongs to the booking page, `TP-41`), both waiting on the
-   screen decision, and `TP-93`, waiting on `D19`.
+1. **Both blocking decisions were taken on 2026-12-16, so nothing here waits on a decision now.**
+   - **`D19` is decided.** Per address a PostgreSQL table, per IP Cloudflare, **five failed
+     attempts in fifteen minutes, locked fifteen**, cleared on success, `429` with `Retry-After`.
+     Two things were wrong with the entry before: it described `rate-limit.module.ts` counting in
+     memory, **a file that has never existed**, and it answered *where* to count while `TP-48`
+     had already fixed *how many* — "five, per address and per IP" — which **Cloudflare cannot
+     do**, because it sees the IP and the address is in the request body. `TP-93` is unblocked.
+   - **`D44` is the sign-in screen.** Email and password only until `D15`; the **minimum shell**
+     — a router, the sign-in route, one protected page, sign-out — not `app-shell.tsx`, whose
+     tabs would lead to pages `TP-49` onward have not built. `D29` gained `react-router`: it
+     named forms, server state, validation, charts, maps and i18n for these apps and **no router
+     at all**. `TP-272` is unblocked.
+2. **Finish what authentication left open — nothing in it is blocked any more.** `TP-319` and
+   `TP-431`, the two integration tests, are **done** (2026-12-16). What is left is `TP-93` (the
+   limits, now that `D19` names them — it is the only thing that can close `TP-48`'s third
+   acceptance criterion and turn its `it.todo` into a test) and `TP-272` the sign-in page (now
+   that `D44` names the method and the shell).
    **`TP-424` now has one sub-task open, not two.** It was closed with `TP-430` and `TP-431`
    open on purpose, the same way `TP-440` and `TP-441` were; `TP-431` landed with PR #37, so only
    `TP-430` is left, and it waits on the screen.
@@ -675,8 +752,11 @@ it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    `TP-440`'s cards look like the design.
 7. **Finish `TP-4`**: `TP-39` (language and currency — read the 27-language finding
    above first; it is bigger than this file's "English and Arabic" rule suggests) and `TP-97`.
-8. **`TP-85` staging** whenever it can start: Sprint 2 has three QA sub-tasks that cannot close
-   without it, and so do `TP-351`, `TP-446` and `TP-451`.
+8. **`TP-85`'s server.** The code half is done (see the entry above); what is left is a VPS, five
+   DNS records, the certificate choice, two database users and five GitHub secrets — the seven
+   steps in `infra/README.md`, none of which is code. Until then Sprint 2's three QA sub-tasks
+   and `TP-351`, `TP-446` and `TP-451` cannot close, and no story can meet the Definition of
+   Done's first line, "every acceptance criterion passes on staging".
 9. **Start the D27 legal track**, which runs for months in parallel.
 
 **Done: the `tourpass-contract` MCP server is approved** (2026-12-15) and answers — three

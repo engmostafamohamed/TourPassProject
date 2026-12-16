@@ -7,8 +7,8 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 478 |
-| Files in the repository | 626 |
+| Files shown below | 489 |
+| Files in the repository | 637 |
 | Files in the plan | 1,832 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
@@ -27,6 +27,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │     ├─ backend-ci.yml
 │     ├─ commit-lint.yml
 │     ├─ contract-check.yml
+│     ├─ deploy.yml
 │     ├─ docker-build.yml
 │     ├─ frontend-ci.yml
 │     ├─ README.md
@@ -201,6 +202,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ config/
 │  │     │  │  │  ├─ config.module.ts
 │  │     │  │  │  ├─ config.service.ts
+│  │     │  │  │  ├─ env.schema.spec.ts
 │  │     │  │  │  ├─ env.schema.ts
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ crypto/
@@ -381,6 +383,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  ├─ modules/
 │  │  │  │  │  └─ .gitkeep
 │  │  │  │  ├─ platform/
+│  │  │  │  │  ├─ api-url.spec.ts
 │  │  │  │  │  └─ api-url.ts
 │  │  │  │  └─ portals/
 │  │  │  │     ├─ admin/
@@ -401,7 +404,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  ├─ index.html
 │  │  │  ├─ package.json
 │  │  │  ├─ tsconfig.json
-│  │  │  └─ vite.config.ts
+│  │  │  ├─ vite.config.ts
+│  │  │  └─ vitest.config.mts
 │  │  ├─ website/
 │  │  │  ├─ public/
 │  │  │  │  └─ .gitkeep
@@ -621,9 +625,13 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  └─ turbo.json
 ├─ infra/
 │  ├─ caddy/
+│  │  ├─ Caddyfile
 │  │  └─ dashboard.Caddyfile
 │  ├─ compose/
-│  │  └─ compose.dev.yml
+│  │  ├─ .env.production.example
+│  │  ├─ .env.staging.example
+│  │  ├─ compose.dev.yml
+│  │  └─ compose.prod.yml
 │  ├─ docker/
 │  │  ├─ api.Dockerfile
 │  │  ├─ dashboard.Dockerfile
@@ -631,6 +639,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  ├─ postman/
 │  │  ├─ tourpass.postman_collection.json
 │  │  └─ tourpass.postman_environment.json
+│  ├─ scripts/
+│  │  ├─ deploy.sh
+│  │  ├─ healthcheck.sh
+│  │  └─ rollback.sh
 │  └─ README.md
 ├─ seed/
 │  ├─ seed-catalog.json

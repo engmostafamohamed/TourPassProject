@@ -1,0 +1,105 @@
+# The public face of a TourPass server: five hostnames, HTTPS, and nothing else exposed.
+#
+# One file serves staging and production. The domain comes from the environment, so
+# SITE_DOMAIN=staging.tourpass.com and SITE_DOMAIN=tourpass.com produce the same five
+# names under different roots, and the two environments cannot drift apart (TP-85).
+#
+# Every other container listens only on the Docker network. Caddy is the only service in
+# compose.prod.yml that publishes a port, so the database, the API and the worker are not
+# reachable from the internet at all.
+{
+	email {$ACME_EMAIL}
+
+	# Caddy obtains and renews certificates by itself. Two things have to be true for that:
+	# ports 80 and 443 reach this machine, and the DNS record is **not** proxied by Cloudflare
+	# (grey cloud). Behind an orange cloud the challenge is answered by Cloudflare instead of
+	# by Caddy and the certificate never issues — see infra/README.md for the two ways round it.
+	admin off
+
+	servers {
+		# Who is allowed to tell Caddy where a request really came from.
+		#
+		# In production Cloudflare is in front, so the address Caddy sees is Cloudflare's. These
+		# are Cloudflare's published ranges: a request arriving from one of them may name its
+		# real visitor in CF-Connecting-IP, and a request from anywhere else may not. Caddy then
+		# writes that address into X-Forwarded-For, which is what makes TRUST_PROXY_HOPS=1
+		# correct in the API — one hop, holding a value this server verified.
+		#
+		# Without it the per-IP half of D19 counts the whole internet as one address, and every
+		# customer_sessions.ip records Cloudflare rather than the visitor. With it trusted too
+		# widely, a visitor declares their own address and the limit means nothing. Hence a
+		# static list and not `trusted_proxies static private_ranges` plus hope.
+		#
+		# These change rarely; they are written out so a reader can check them against
+		# https://www.cloudflare.com/ips/ rather than trust a name.
+		trusted_proxies static \
+ 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 \
+ 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 \
+ 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 \
+ 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 \
+ 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 \
+ 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
+}
+
+# Values repeated on every site. Written once so a header cannot be right on four hosts
+# and missing on the fifth.
+(hardening) {
+	header {
+		# HSTS is deliberately not set here: it is a one-way door on an apex domain, and
+		# turning it on before the real domain is settled can lock out a subdomain that is
+		# not ready. It belongs to the production cut-over, not to staging.
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+	encode gzip zstd
+}
+
+# ---- the website ------------------------------------------------------------
+# Next.js, server-rendered, so it is a running process and not static files.
+{$SITE_DOMAIN}, www.{$SITE_DOMAIN} {
+	import hardening
+	reverse_proxy website:3000
+}
+
+# ---- the three dashboards ---------------------------------------------------
+# Each is a static bundle served by the Caddy inside its own image (dashboard.Caddyfile),
+# built once per portal so no portal ships another portal's code (D34).
+app.{$SITE_DOMAIN} {
+	import hardening
+	reverse_proxy client-dashboard:80
+}
+
+partners.{$SITE_DOMAIN} {
+	import hardening
+	reverse_proxy agent-dashboard:80
+}
+
+# D22 — admin dashboard network exposure — is still open, and this is the host it is about.
+# Until it is decided the admin dashboard is on the public internet behind a sign-in and 2FA,
+# which is the same posture as the other portals. If D22 chooses an allowlist or a VPN, it is
+# two lines here (`@office remote_ip …` / `abort`) and no application change.
+admin.{$SITE_DOMAIN} {
+	import hardening
+	reverse_proxy admin-dashboard:80
+}
+
+# ---- the API ----------------------------------------------------------------
+api.{$SITE_DOMAIN} {
+	import hardening
+
+	# The dashboards call this host from another origin with their session cookie, so the
+	# answer has to carry the CORS headers the API itself sets. Caddy passes them through
+	# untouched; ALLOWED_ORIGINS in the API's environment is what decides them (TP-85).
+	reverse_proxy api:4000 {
+		# A deploy replaces the container. These let an in-flight request finish against the
+		# old one instead of becoming a 502 a customer sees.
+		lb_try_duration 10s
+		health_uri /health
+		health_interval 10s
+		health_timeout 3s
+	}
+}

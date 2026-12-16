@@ -34,19 +34,35 @@ jobs:
           - image: api
             dockerfile: infra/docker/api.Dockerfile
             portal: ''
+            target: runtime
+          # The migration runner: the same Dockerfile, a different target. `prisma` is a
+          # devDependency, so the runtime image above cannot migrate anything, and the two run
+          # as different database users on purpose (D16). It reuses every cached layer of `api`,
+          # so it costs a push and almost no build time (TP-85).
+          - image: api-migrate
+            dockerfile: infra/docker/api.Dockerfile
+            portal: ''
+            target: migrate
+            # Shares `api`'s cache: the two targets are the same build up to `build`, so a
+            # scope of its own would install every dependency a second time.
+            cache_scope: api
           - image: website
             dockerfile: infra/docker/website.Dockerfile
             portal: ''
+            target: runtime
           # One app, apps/dashboards, built once per portal so each image carries only its own.
           - image: client-dashboard
             dockerfile: infra/docker/dashboard.Dockerfile
             portal: client
+            target: runtime
           - image: agent-dashboard
             dockerfile: infra/docker/dashboard.Dockerfile
             portal: agent
+            target: runtime
           - image: admin-dashboard
             dockerfile: infra/docker/dashboard.Dockerfile
             portal: admin
+            target: runtime
 
     steps:
       - uses: actions/checkout@v4
@@ -74,7 +90,7 @@ jobs:
         with:
           context: .
           file: ${{ matrix.dockerfile }}
-          target: runtime
+          target: ${{ matrix.target }}
           build-args: ${{ matrix.portal && format('PORTAL={0}', matrix.portal) || '' }}
           push: ${{ github.event_name == 'push' }}
           tags: |
@@ -82,5 +98,5 @@ jobs:
             ${{ env.image_path }}:latest
           # The layer cache lives in the registry's own cache scope, so a rebuild
           # reuses the dependency layers instead of installing from scratch.
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+          cache-from: type=gha,scope=${{ matrix.cache_scope || matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.cache_scope || matrix.image }}

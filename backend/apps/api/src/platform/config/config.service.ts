@@ -50,4 +50,14 @@ export class ConfigService {
   get sentryDsn(): string | undefined {
     return this.env.SENTRY_DSN;
   }
+
+  /** The browser origins allowed to call this API with a cookie. Empty means same-origin only. */
+  get allowedOrigins(): readonly string[] {
+    return this.env.ALLOWED_ORIGINS;
+  }
+
+  /** How many proxies are in front, so `req.ip` is the visitor and not the proxy (`TP-85`). */
+  get trustProxyHops(): number {
+    return this.env.TRUST_PROXY_HOPS;
+  }
 }

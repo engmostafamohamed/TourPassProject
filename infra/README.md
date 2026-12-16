@@ -151,12 +151,106 @@ To see which portal an image really holds:
 docker run --rm --entrypoint sh <image> -c 'head -12 /srv/index.html'
 ```
 
-## From here to a server
+## A server (`TP-85`)
 
-`docker-build.yml` builds all five images on every pull request and pushes them to
+`docker-build.yml` builds **six** images on every pull request and pushes them to
 `ghcr.io/<owner>/tourpassproject/<image>` on merge to `main`, tagged with the commit. The server
-then pulls that exact tag rather than building its own copy.
+pulls that exact tag and never builds, so it cannot run a build the pipeline never saw. The sixth
+is `api-migrate`: the same Dockerfile at its `migrate` target, carrying the Prisma CLI, which the
+runtime image deliberately does not — `prisma` is a devDependency and `pnpm deploy --prod` strips
+it out.
 
-Still to come: `compose/compose.prod.yml`, `caddy/Caddyfile` for the real hostnames and HTTPS, the
-backup scripts and the deploy script — all of it `TP-85`, which also adds the migration step that
-D16 requires **before** the new containers start.
+| Environment | Deployed from | By |
+|---|---|---|
+| staging | every merge to `main` | `deploy.yml`, automatically |
+| production | a release tag `v*` | `deploy.yml`, after the environment's approval |
+
+Both run `infra/scripts/deploy.sh <environment> <tag>` on the server, which is also what you run by
+hand. The order is from `D16` and is the whole point: **pull everything, migrate, then replace the
+containers.** A migration beside the old code has the old code reading a schema it was not written
+for; a migration after it has the new code reading a schema that is not there yet.
+
+```bash
+./infra/scripts/deploy.sh staging 3f9a1c2     # a commit
+./infra/scripts/deploy.sh production v1.0.0   # a release tag
+./infra/scripts/healthcheck.sh staging        # ask whether it is serving, any time
+./infra/scripts/rollback.sh staging           # put the previous tag back
+```
+
+`deploy.sh` calls `healthcheck.sh` itself and rolls back when it fails, so an unhealthy deploy does
+not sit there waiting to be noticed. The health check asks the **public hostname over HTTPS**, not
+the container: a container that answers while the certificate is wrong or DNS points elsewhere is
+not a serving environment.
+
+**Rollback puts the code back, not the database.** `prisma migrate deploy` only goes forward and
+this project has no down migrations. So write every migration so the previous release can still
+run against it — add a column before using it, stop reading one before dropping it, never both in
+the same release. A migration that cannot be written that way needs a restore from backup, which is
+`D23` and still open.
+
+### What has to exist before the first deploy
+
+None of this is code, and nobody but the owner can do it.
+
+1. **A VPS.** 2 vCPU and 4 GB is enough for staging; Docker and Compose installed, ports 80, 443
+   and 22 open. Everything else listens on the Docker network only — `compose.prod.yml` publishes
+   no port but Caddy's, so there is no route from the internet to the database.
+2. **DNS**, five records pointing at it: the apex (or `staging`), then `app`, `partners`, `admin`
+   and `api`.
+3. **The certificate decision.** Caddy issues and renews Let's Encrypt certificates by itself, but
+   only if it can answer the challenge. **Behind Cloudflare's orange cloud it cannot** — Cloudflare
+   terminates TLS and answers instead, and the certificate never issues. Two ways round it:
+   - **Grey cloud (DNS only)** for these records. Caddy gets real certificates and everything works
+     as written. Simplest, and the right choice for staging.
+   - **Orange cloud** with a Cloudflare Origin certificate, set with a `tls` directive in the
+     Caddyfile, and Cloudflare's SSL mode on *Full (strict)*. Keeps Cloudflare's caching and DDoS
+     protection, and is the production shape.
+4. **The repository on the server**, for `infra/` only — no application source and no build:
+
+   ```bash
+   git clone --filter=blob:none --no-checkout <repo> /srv/tourpass && cd /srv/tourpass
+   git checkout main -- infra/
+   ```
+
+5. **`.env.staging`**, copied from `.env.staging.example` and filled in, `chmod 600`, owned by root.
+   It is the only place the secrets exist.
+6. **Two database users**, because `D16`'s split is decoration unless they really are two. Run once,
+   as the superuser:
+
+   ```sql
+   CREATE USER tourpass_owner WITH PASSWORD '...';   -- migrations only
+   CREATE USER tourpass_app   WITH PASSWORD '...';   -- the API and the worker
+   ALTER SCHEMA public OWNER TO tourpass_owner;
+   REVOKE CREATE ON SCHEMA public FROM tourpass_app; -- no DDL: it cannot drop a table
+   GRANT USAGE ON SCHEMA public TO tourpass_app;
+   ALTER DEFAULT PRIVILEGES FOR ROLE tourpass_owner IN SCHEMA public
+     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO tourpass_app;
+   ALTER DEFAULT PRIVILEGES FOR ROLE tourpass_owner IN SCHEMA public
+     GRANT USAGE, SELECT ON SEQUENCES TO tourpass_app;
+   ```
+
+   `MIGRATION_DATABASE_URL` is the owner; `DATABASE_URL` is the app.
+7. **Five GitHub secrets** on the `staging` environment, and again on `production`: `DEPLOY_HOST`,
+   `DEPLOY_USER`, `DEPLOY_PATH`, `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS` from
+   `ssh-keyscan <host>`. The host key is pinned rather than trusted on first use: a fresh runner
+   trusting whatever answers is how a deploy reaches the wrong machine.
+
+### Three things the API needed before it could sit behind a proxy
+
+Found while writing this, each one invisible until something is in front of the API:
+
+- **CORS did not exist.** The dashboards are separate hosts, so every call they make to `api.` is
+  cross-origin *with a cookie*, which a browser refuses unless the server names the origin. Nothing
+  had noticed because no dashboard had ever called the API. `ALLOWED_ORIGINS` now says who may, and
+  an empty value means same-origin only — never "everyone", which with credentials would let any
+  site on the internet act as a signed-in customer.
+- **`req.ip` was the proxy's address.** Express reports the socket unless told otherwise, so every
+  `customer_sessions.ip` would have recorded Caddy, and `D19`'s per-IP limit would have treated the
+  whole internet as one address — five failures by anyone locking out everyone.
+  `TRUST_PROXY_HOPS=1` fixes it, and Caddy verifies Cloudflare's own ranges before writing the
+  address, so the value is not a header a visitor sent.
+- **Every dashboard would have called `http://localhost:4000`.** `VITE_*` is replaced when the
+  bundle is built and CI builds with no value set, so each image shipped with the fallback written
+  into it — a customer's browser calling their own machine. The origin is now derived from the
+  hostname at run time, so one image serves every environment and the bytes on production are the
+  bytes CI tested.
