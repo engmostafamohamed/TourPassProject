@@ -150,7 +150,9 @@ Users never see these as features, but they decide whether the system is fast, s
 
 | Property | Example (TourPass) |
 |---|---|
-| **Rate limiting** | Per-IP and per-user limits on sign-in, OTP, booking and AI |
+| **Rate limiting** | Per-IP and per-user limits on sign-in, OTP, booking and AI. **Where each is counted is `D19`, decided 2026-12-16:** per address in a PostgreSQL table, because Cloudflare sees the IP and the address is in the request body; per IP at Cloudflare, with `@nestjs/throttler` as the layer that works in development and CI where Cloudflare is not in front of anything. Sign-in is five failures in fifteen minutes, locked fifteen, cleared on success, `429` with `Retry-After` |
+| **The visitor's real address** | Caddy trusts Cloudflare's published ranges and only then writes `X-Forwarded-For`; the API trusts exactly one hop (`TRUST_PROXY_HOPS=1`). Both halves are needed: Express reports the socket unless told otherwise, so without this every session row records the proxy and a per-IP limit treats the whole internet as one address — five failures by anyone locking out everyone (`TP-85`) |
+| **Who may call the API from a browser** | `ALLOWED_ORIGINS`, a list, empty by default. The three dashboards are separate hosts, so every call they make carries a cookie cross-origin; `origin: true` with credentials would let any site act as a signed-in customer, so an unset value means same-origin only rather than everyone (`TP-85`) |
 | **WAF and DDoS protection** | Cloudflare in front of everything |
 | **Budget for paid services** | Daily AI usage limits per visitor and for the whole platform |
 | **Backpressure** | Slow sending down when the queue fills, e.g. WhatsApp campaigns |
@@ -171,9 +173,10 @@ Users never see these as features, but they decide whether the system is fast, s
 | Property | Example (TourPass) |
 |---|---|
 | **Config in environment variables** | `env.schema.ts` validates them at startup; the app refuses to start if one is missing |
-| **Environment parity** | local, staging and production use the same Docker images and settings |
-| **Immutable images** | The same image moves from staging to production without a rebuild |
-| **Rollback** | Back to the previous release with one command: `infra/scripts/rollback.sh` |
+| **Environment parity** | local, staging and production use the same Docker images and settings. Staging and production differ by their `.env` file and nothing else: one `compose.prod.yml` and one `Caddyfile`, with `SITE_DOMAIN` deciding the hostnames |
+| **Immutable images** | The same image moves from staging to production without a rebuild. **Six images, not five** — `api-migrate` is the same Dockerfile at its `migrate` target, because `prisma` is a devDependency and the runtime image cannot migrate anything; the two also run as different database users on purpose (`D16`) |
+| **Deploy order** | Pull, **migrate, then replace the containers** (`D16`). A migration beside the old code has the old code reading a schema it was not written for; after it, the new code reads a schema that is not there yet |
+| **Rollback** | Back to the previous release with one command: `infra/scripts/rollback.sh`, which `deploy.sh` calls by itself when the health check fails. **It rolls back the code and not the database:** `prisma migrate deploy` only goes forward and there are no down migrations, so every migration is written so the previous release can still run against it — add a column before using it, stop reading one before dropping it, never both in one release |
 | **Feature flags** | Turn a feature on for some users, or off at once, without a deploy |
 | **Runbooks** | Written steps for deploy, restore and incidents in `docs/runbooks/` |
 
@@ -2676,7 +2679,7 @@ tourpass/
 │  │  ├─ .env.staging.example
 │  │  └─ .env.production.example
 │  ├─ caddy/
-│  │  ├─ Caddyfile                                             # HTTPS and the domains tourpass.com, app., partners., admin. and api.
+│  │  ├─ Caddyfile                                             # HTTPS and the domains tourpass.com, app., partners., admin. and api.; the domain comes from SITE_DOMAIN so staging and production share one file
 │  │  └─ dashboard.Caddyfile                                   # Inside a dashboard image: static files with a single-page-app fallback
 │  ├─ postman/
 │  │  ├─ tourpass.postman_collection.json                      # Smoke test of a running stack: the API, the four apps, Mailpit and MinIO
@@ -2686,9 +2689,9 @@ tourpass/
 │  │  ├─ restore.sh
 │  │  └─ README.md                                             # Restore test every month
 │  └─ scripts/
-│     ├─ deploy.sh
-│     ├─ rollback.sh
-│     └─ healthcheck.sh
+│     ├─ deploy.sh                                             # Pull, migrate, replace, check, roll back on failure. Run on the server by deploy.yml or by hand
+│     ├─ rollback.sh                                           # Put the previous tag back. Code only: there are no down migrations
+│     └─ healthcheck.sh                                        # Asks the public hostnames over HTTPS, not the containers
 ├─ docs/
 │  ├─ backlog/                                                 # Initial Jira backlog; Jira is the source of truth after import
 │  │  ├─ source.mjs                                            # Versions, epics, acceptance criteria, tasks and sub-task rules
@@ -2798,8 +2801,8 @@ tourpass/
 │  │  ├─ backend-ci.yml                                        # Runs only when backend/ changes: lint, tests with Postgres, build
 │  │  ├─ frontend-ci.yml                                       # Runs only when frontend/ changes: lint, typecheck, tests, build for the four apps
 │  │  ├─ contract-check.yml                                    # Regenerates every portal client from openapi/*.json and fails if a frontend app is out of date
-│  │  ├─ deploy-staging.yml                                    # Auto-deploys to staging on merge to main
-│  │  ├─ release.yml                                           # On a tag such as v1.4.0: builds images and deploys production
+│  │  ├─ docker-build.yml                                      # Builds the six images on every pull request; pushes them to ghcr tagged with the commit on merge to main
+│  │  ├─ deploy.yml                                            # Staging on merge to main, production on a release tag. One file, not two: the steps are identical and only the tag and the environment differ, so two files would be the same script twice (TP-85)
 │  │  ├─ release-please.yml                                    # Keeps the release pull request open; merging it writes the changelog and the tag
 │  │  └─ commit-lint.yml                                       # Checks every commit message on a pull request, where --no-verify cannot reach
 │  ├─ CODEOWNERS                                               # Who reviews backend/ and who reviews frontend/

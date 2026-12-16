@@ -30,6 +30,20 @@ FROM deps AS build
 COPY backend/ ./
 RUN pnpm build
 
+# ---- migrate ----------------------------------------------------------------
+# The migration runner, built as its own target and run as a one-off container before the new
+# API starts (D16). It is not the runtime image and must not be: `prisma` is a devDependency, so
+# `pnpm deploy --prod` below strips the CLI out, and the runtime image cannot migrate anything.
+#
+# A separate target rather than adding the CLI to the runtime image, because the two run as
+# different database users on purpose: this one owns the schema, the API's user has no schema
+# rights at all, so a compromised API cannot drop a table (D16). The image is large and
+# short-lived — it runs once per deploy and is removed.
+FROM build AS migrate
+WORKDIR /app/apps/api
+# DATABASE_URL is supplied at run time and is the **migration** user's, not the app's.
+CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
+
 # ---- runtime ----------------------------------------------------------------
 # pnpm deploy resolves the workspace links into one self-contained folder,
 # with production dependencies only.

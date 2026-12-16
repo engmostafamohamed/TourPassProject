@@ -1,0 +1,93 @@
+name: deploy
+
+# Staging deploys on every merge to main; production deploys on a release tag (SDLC.md §8).
+#
+# It waits for docker-build rather than running beside it, because a deploy before the images
+# are pushed would pull a tag that does not exist. `workflow_run` is how one workflow waits for
+# another, and the `conclusion == success` guard is what stops a failed build from deploying.
+on:
+  workflow_run:
+    workflows: [docker-build]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ['v*']
+  # So a known-good commit can be put back on a server by hand without opening a terminal.
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Which server
+        required: true
+        default: staging
+        type: choice
+        options: [staging, production]
+      image_tag:
+        description: The commit sha or release tag to deploy
+        required: true
+
+concurrency:
+  # One deploy at a time per environment. Two at once would race on the same migration.
+  group: deploy-${{ github.event.inputs.environment || (startsWith(github.ref, 'refs/tags/') && 'production' || 'staging') }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # A docker-build that failed must not deploy. Without this guard `workflow_run` fires on
+    # failure too, and the server would pull a tag that was never pushed.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+
+    runs-on: ubuntu-latest
+
+    # The GitHub Environment holds the SSH secrets and can require an approval before
+    # production. Staging has none, so a merge reaches it with nothing to click.
+    environment:
+      name: ${{ github.event.inputs.environment || (startsWith(github.ref, 'refs/tags/') && 'production' || 'staging') }}
+      url: ${{ vars.SITE_URL }}
+
+    steps:
+      - name: Work out what is being deployed, and where
+        run: |
+          if [[ -n "${{ github.event.inputs.image_tag }}" ]]; then
+            tag="${{ github.event.inputs.image_tag }}"
+            env_name="${{ github.event.inputs.environment }}"
+          elif [[ "${{ github.ref_type }}" == "tag" ]]; then
+            tag="${{ github.ref_name }}"
+            env_name=production
+          else
+            # The sha of the commit docker-build built, not of this workflow's own checkout:
+            # a workflow_run event runs against the default branch, which may have moved on.
+            tag="${{ github.event.workflow_run.head_sha }}"
+            env_name=staging
+          fi
+          echo "tag=$tag" >> "$GITHUB_ENV"
+          echo "env_name=$env_name" >> "$GITHUB_ENV"
+          echo "Deploying $tag to $env_name"
+
+      # A key file rather than a third-party SSH action: it is five lines, it adds no dependency
+      # to audit, and `StrictHostKeyChecking` is handled explicitly instead of by somebody
+      # else's default (D29 names every library; this needed none).
+      - name: Prepare the SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          # Pinned, not trusted on first use: TOFU on a fresh runner trusts whatever answers.
+          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      # The server holds the repository only for infra/: the compose file, the Caddyfile and
+      # these scripts. No application source and no build ever happens there.
+      - name: Update infra/ on the server and deploy
+        run: |
+          ssh -o BatchMode=yes "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            "set -euo pipefail
+             cd ${{ secrets.DEPLOY_PATH }}
+             git fetch --depth 1 origin ${{ github.sha }}
+             git checkout --force FETCH_HEAD -- infra/
+             chmod +x infra/scripts/*.sh
+             ./infra/scripts/deploy.sh '${{ env.env_name }}' '${{ env.tag }}'"
+
+      # Says plainly which build is live, so the Jira issue's QA sub-task can name it.
+      - name: Report
+        if: always()
+        run: echo "::notice title=Deployed::${{ env.tag }} → ${{ env.env_name }} (${{ job.status }})"

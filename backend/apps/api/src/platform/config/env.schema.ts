@@ -36,6 +36,50 @@ export const envSchema = z.object({
    * secret in the sense a password is, but it still only ever arrives from the server.
    */
   SENTRY_DSN: z.string().url().optional(),
+
+  /**
+   * The browser origins allowed to call this API with their session cookie, comma-separated.
+   *
+   * **Nothing here needed this until a dashboard called the API**, and no dashboard had. The
+   * website is Next.js and fetches on the server, so it is not a browser origin at all; the
+   * three dashboards are separate hosts (`app.`, `partners.`, `admin.`) and every call they
+   * make is cross-origin *with credentials*, which a browser blocks outright unless the server
+   * names the origin and allows them. `TP-272` is the first screen that will try.
+   *
+   * Empty by default, which means same-origin only — correct for a machine running nothing but
+   * the API, and the honest default for a value that must list real hostnames.
+   */
+  /**
+   * How many reverse proxies sit in front of this API, counted from the API outwards.
+   *
+   * **Express reports `req.ip` as the socket's address unless it is told otherwise**, so behind
+   * Caddy every session row would record the proxy's container address instead of the visitor's,
+   * and `D19`'s per-IP limit would count the whole internet as one address. Both are failures
+   * that only appear once something is in front of the API, which is why `TP-85` is where they
+   * surface.
+   *
+   * It is a count and not a boolean because trusting blindly is a vulnerability: `X-Forwarded-For`
+   * is a header any client can send, and `trust proxy: true` makes a visitor's own claim about
+   * their address authoritative. Trusting exactly the hops that really exist means the value is
+   * read from the right end of the list and a forged prefix is ignored.
+   *
+   * `0` by default — nothing in front, which is true locally and in CI.
+   */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+
+  ALLOWED_ORIGINS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    )
+    .refine((origins) => origins.every((origin) => /^https?:\/\/[^/]+$/.test(origin)), {
+      message:
+        'ALLOWED_ORIGINS must be a comma-separated list of origins, e.g. https://app.tourpass.com,http://localhost:5173 — scheme and host only, no path.',
+    }),
 });
 
 export type Env = z.infer<typeof envSchema>;

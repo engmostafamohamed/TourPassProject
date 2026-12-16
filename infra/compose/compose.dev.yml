@@ -68,6 +68,10 @@ services:
       PORT: 4000
       DATABASE_URL: postgresql://tourpass:tourpass@postgres:5432/tourpass
       SESSION_SECRET: local-development-only
+      # The three dashboards run on their own ports, so every call they make to the API is
+      # cross-origin with a cookie. Without this a browser blocks them here exactly as it
+      # would on a server (TP-85).
+      ALLOWED_ORIGINS: http://localhost:${CLIENT_PORT:-5173},http://localhost:${AGENT_PORT:-5174},http://localhost:${ADMIN_PORT:-5175}
     ports: ['${API_PORT:-4000}:4000']
     depends_on:
       postgres: { condition: service_healthy }

@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 
 import { AppModule } from '../../src/app.module.js';
 import { configureHttp } from '../../src/app.setup.js';
+import { ConfigService } from '../../src/platform/config/index.js';
 import { PrismaService } from '../../src/platform/database/index.js';
 import { PinoLogger } from '../../src/platform/logger/index.js';
 
@@ -61,7 +62,14 @@ export async function startApi(): Promise<TestApi> {
   // The same logger the process uses, so a log line written during a request is exercised here
   // too. `LOG_LEVEL=warn` in the integration config is what keeps the output readable.
   app.useLogger(app.get(PinoLogger));
-  configureHttp(app);
+
+  // The settings come from the environment here exactly as they do in `main.ts`, so a
+  // misconfigured origin list or proxy count fails the same way in both (`TP-85`).
+  const config = app.get(ConfigService);
+  configureHttp(app, {
+    allowedOrigins: config.allowedOrigins,
+    trustProxyHops: config.trustProxyHops,
+  });
 
   // Port 0: the operating system hands out a free one, so a developer running the API and these
   // tests at the same time does not get a confusing EADDRINUSE from the wrong process.
