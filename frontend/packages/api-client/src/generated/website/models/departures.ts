@@ -6,11 +6,19 @@
  * OpenAPI spec version: v1
  */
 import type { Departure } from './departure';
+import type { DeparturesGroupProblem } from './departuresGroupProblem';
+import type { GroupLimits } from './groupLimits';
 
 export interface Departures {
   /** The dates are arranged by hand, so a page asks rather than lists. `items` is then empty. */
   onRequest: boolean;
   /** Dates exist but none is being sold. */
   paused: boolean;
+  limits: GroupLimits;
+  /**
+     * Why the `travellers` asked about may not book at all, whatever date they pick. Null when they may, and when no group was named. Separate from a date being full: this belongs beside the traveller counts, and sending them to try the next date would never end.
+     * @nullable
+     */
+  groupProblem: DeparturesGroupProblem;
   items: Departure[];
 }

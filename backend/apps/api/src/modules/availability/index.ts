@@ -12,3 +12,10 @@ export {
   type Schedule,
 } from './domain/schedule.js';
 export { availabilityOf, seatsLeft, waitlistAvailable } from './domain/seat-capacity.js';
+export {
+  dateHasRoomFor,
+  groupSizeProblem,
+  largestGroupFor,
+  type GroupLimits,
+  type GroupSizeProblem,
+} from './domain/group-size.js';

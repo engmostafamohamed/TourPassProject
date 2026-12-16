@@ -7,7 +7,12 @@ import { z } from 'zod';
  * instead of written beside it. The bare schema it replaces was published as a **required**
  * parameter, which it never was — a reader of the contract was told to send a `limit` the
  * endpoint is happy without.
+ *
+ * The traveller ceiling is the quote's, for the same reason: the prototype's largest group of
+ * 12, doubled, so a school party gets an answer and a script asking for 10,000 does not.
  */
+
+const MAX_TRAVELLERS = 24;
 export const departureListQuerySchema = z.object({
   limit: z.coerce
     .number()
@@ -17,6 +22,18 @@ export const departureListQuerySchema = z.object({
     .optional()
     .describe('How many dates to return. Twelve if omitted, and sixty however much more is asked for.')
     .meta({ example: 12 }),
+  travellers: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_TRAVELLERS)
+    .optional()
+    .describe(
+      'Everyone who takes a seat: adults and charged children, never infants. Given it, each ' +
+        'date says whether it has room for them and `groupProblem` says whether the group may ' +
+        'book at all. Omitted, both are null — the list is the raw one.',
+    )
+    .meta({ example: 2 }),
 });
 
 export type DepartureListQueryDto = z.infer<typeof departureListQuerySchema>;

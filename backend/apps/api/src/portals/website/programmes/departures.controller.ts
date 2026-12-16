@@ -31,7 +31,9 @@ export class DeparturesController {
     description:
       'Dates still inside their booking window, with seats left. A date past its cut-off is ' +
       'not returned at all, and `onRequest` is true for a programme whose dates are arranged ' +
-      'by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.',
+      'by hand. Ask with `travellers` and each date also says whether it has room for them, ' +
+      'while `groupProblem` says whether that many may book at all. 404 for an unknown or ' +
+      'unpublished programme, as the programme endpoint does.',
   })
   @ApiQueriesFrom(departureListQuerySchema)
   @ApiOkResponse({
@@ -44,6 +46,6 @@ export class DeparturesController {
     @Param('slug', new ZodValidationPipe(programmeSlugSchema)) slug: string,
     @Query(new ZodValidationPipe(departureListQuerySchema)) query: DepartureListQueryDto,
   ): Promise<Departures> {
-    return this.listDepartures.run(slug, query.limit);
+    return this.listDepartures.run(slug, query.limit, query.travellers ?? null);
   }
 }

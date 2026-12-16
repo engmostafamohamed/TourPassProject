@@ -1,0 +1,95 @@
+.summary {
+  padding: var(--tp-space-4);
+  background: var(--tp-surface-raised);
+  border: 1px solid var(--tp-border-subtle);
+  border-radius: var(--tp-radius-md);
+}
+
+@media (min-width: 56rem) {
+  .summary {
+    position: sticky;
+    inset-block-start: var(--tp-space-4);
+  }
+}
+
+.heading {
+  margin: 0 0 var(--tp-space-3);
+  font-size: var(--tp-heading-sm);
+  font-weight: var(--tp-weight-bold);
+}
+
+.lines {
+  margin: 0;
+}
+
+/* Dimmed, never blanked: a price that disappears on every click is harder to read than one
+   that is a moment out of date. */
+.stale {
+  opacity: 0.55;
+}
+
+.line {
+  display: flex;
+  gap: var(--tp-space-3);
+  justify-content: space-between;
+  padding-block: var(--tp-space-2);
+  border-block-start: 1px solid var(--tp-border-subtle);
+}
+
+.line dt {
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-sm);
+}
+
+.line dd {
+  margin: 0;
+  font-weight: var(--tp-weight-semibold);
+  text-align: end;
+}
+
+.total dd {
+  font-size: var(--tp-text-lg);
+  font-weight: var(--tp-weight-heavy);
+}
+
+.lineNote {
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-medium);
+}
+
+.continue {
+  width: 100%;
+  margin-block-start: var(--tp-space-4);
+  padding: var(--tp-space-3) var(--tp-space-4);
+  background: var(--tp-accent);
+  border: 1px solid var(--tp-accent-deep);
+  border-radius: var(--tp-radius-sm);
+  color: var(--tp-ink);
+  font-family: inherit;
+  font-size: var(--tp-text-base);
+  font-weight: var(--tp-weight-bold);
+  cursor: pointer;
+}
+
+.continue:disabled {
+  background: var(--tp-surface-sunken);
+  border-color: var(--tp-border);
+  color: var(--tp-text-subtle);
+  cursor: not-allowed;
+}
+
+.hint,
+.error {
+  margin: var(--tp-space-2) 0 0;
+  font-size: var(--tp-text-sm);
+}
+
+.hint {
+  color: var(--tp-text-muted);
+}
+
+.error {
+  color: var(--tp-danger);
+  font-weight: var(--tp-weight-semibold);
+}

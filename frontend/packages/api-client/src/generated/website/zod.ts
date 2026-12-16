@@ -207,7 +207,7 @@ export const ProgrammeControllerReadResponse = zod.object({
 
 
 /**
- * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. Ask with `travellers` and each date also says whether it has room for them, while `groupProblem` says whether that many may book at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
  * @summary The next bookable departures
  */
 export const departuresControllerListPathSlugMin = 1;
@@ -224,11 +224,21 @@ export const DeparturesControllerListParams = zod.object({
 export const departuresControllerListQueryLimitMin = 1;
 export const departuresControllerListQueryLimitMax = 60;
 
+export const departuresControllerListQueryTravellersMin = 0;
+export const departuresControllerListQueryTravellersMax = 24;
+
 
 
 export const DeparturesControllerListQueryParams = zod.object({
-  "limit": zod.int().min(departuresControllerListQueryLimitMin).max(departuresControllerListQueryLimitMax).optional().describe('How many dates to return. Twelve if omitted, and sixty however much more is asked for.')
+  "limit": zod.int().min(departuresControllerListQueryLimitMin).max(departuresControllerListQueryLimitMax).optional().describe('How many dates to return. Twelve if omitted, and sixty however much more is asked for.'),
+  "travellers": zod.int().min(departuresControllerListQueryTravellersMin).max(departuresControllerListQueryTravellersMax).optional().describe('Everyone who takes a seat: adults and charged children, never infants. Given it, each date says whether it has room for them and `groupProblem` says whether the group may book at all. Omitted, both are null — the list is the raw one.')
 })
+
+export const departuresControllerListResponseLimitsMinPaxMin = -9007199254740991;
+export const departuresControllerListResponseLimitsMinPaxMax = 9007199254740991;
+
+export const departuresControllerListResponseLimitsMaxPaxMin = -9007199254740991;
+export const departuresControllerListResponseLimitsMaxPaxMax = 9007199254740991;
 
 export const departuresControllerListResponseItemsItemDateRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
 export const departuresControllerListResponseItemsItemSeatsLeftMin = -9007199254740991;
@@ -242,6 +252,11 @@ export const departuresControllerListResponseItemsItemPriceOverrideMinorMax = 90
 export const DeparturesControllerListResponse = zod.object({
   "onRequest": zod.boolean().describe('The dates are arranged by hand, so a page asks rather than lists. `items` is then empty.'),
   "paused": zod.boolean().describe('Dates exist but none is being sold.'),
+  "limits": zod.object({
+  "minPax": zod.int().min(departuresControllerListResponseLimitsMinPaxMin).max(departuresControllerListResponseLimitsMinPaxMax).describe('The smallest group the trip runs for.'),
+  "maxPax": zod.int().min(departuresControllerListResponseLimitsMaxPaxMin).max(departuresControllerListResponseLimitsMaxPaxMax).describe('The largest group one booking may hold.')
+}).describe('How large a booking may be, so the traveller counts stop in the right place.'),
+  "groupProblem": zod.union([zod.literal('below_minimum'),zod.literal('above_maximum'),zod.literal(null)]).nullable().describe('Why the `travellers` asked about may not book at all, whatever date they pick. Null when they may, and when no group was named. Separate from a date being full: this belongs beside the traveller counts, and sending them to try the next date would never end.'),
   "items": zod.array(zod.object({
   "date": zod.iso.date().regex(departuresControllerListResponseItemsItemDateRegExp).describe('A calendar day, not an instant: a trip date is a date (D12).'),
   "seatsLeft": zod.int().min(departuresControllerListResponseItemsItemSeatsLeftMin).max(departuresControllerListResponseItemsItemSeatsLeftMax),
@@ -249,6 +264,7 @@ export const DeparturesControllerListResponse = zod.object({
   "guaranteed": zod.boolean().describe('Enough people have booked that it runs whatever happens next.'),
   "bookable": zod.boolean().describe('Still inside the booking window. Past the cut-off this is false and nothing is offered.'),
   "waitlistOpen": zod.boolean(),
+  "fitsGroup": zod.boolean().nullable().describe('Room for the `travellers` asked about, and null when none was. The ceiling is the lower of the seats left and `limits.maxPax`, which is why the server answers it rather than the page.'),
   "priceOverrideMinor": zod.int().min(departuresControllerListResponseItemsItemPriceOverrideMinorMin).max(departuresControllerListResponseItemsItemPriceOverrideMinorMax).nullable().describe('Minor units, when this date costs something other than the programme\'s base price.')
 }))
 })
@@ -382,6 +398,12 @@ export const quoteControllerGetResponseChildFullMinorMax = 9007199254740991;
 export const quoteControllerGetResponseChildMinorMin = -9007199254740991;
 export const quoteControllerGetResponseChildMinorMax = 9007199254740991;
 
+export const quoteControllerGetResponseChildAgesFromMin = -9007199254740991;
+export const quoteControllerGetResponseChildAgesFromMax = 9007199254740991;
+
+export const quoteControllerGetResponseChildAgesToMin = -9007199254740991;
+export const quoteControllerGetResponseChildAgesToMax = 9007199254740991;
+
 export const quoteControllerGetResponseVehiclesMin = -9007199254740991;
 export const quoteControllerGetResponseVehiclesMax = 9007199254740991;
 
@@ -430,6 +452,10 @@ export const QuoteControllerGetResponse = zod.object({
   "adultMinor": zod.int().min(quoteControllerGetResponseAdultMinorMin).max(quoteControllerGetResponseAdultMinorMax).describe('One adult, after them.'),
   "childFullMinor": zod.int().min(quoteControllerGetResponseChildFullMinorMin).max(quoteControllerGetResponseChildFullMinorMax),
   "childMinor": zod.int().min(quoteControllerGetResponseChildMinorMin).max(quoteControllerGetResponseChildMinorMax),
+  "childAges": zod.object({
+  "from": zod.int().min(quoteControllerGetResponseChildAgesFromMin).max(quoteControllerGetResponseChildAgesFromMax),
+  "to": zod.int().min(quoteControllerGetResponseChildAgesToMin).max(quoteControllerGetResponseChildAgesToMax)
+}).nullable().describe('The ages a child falls between, inclusive, and null on a programme that charges no child price. A page cannot ask a child\'s age without knowing which ages make a child here; below `from` a traveller is an infant and travels free.'),
   "seasonPct": zod.number().describe('Per cent the season added or took off.'),
   "tierPct": zod.number().describe('Per cent the group size took off.'),
   "dealOffPct": zod.number().describe('Per cent the running deal took off.'),

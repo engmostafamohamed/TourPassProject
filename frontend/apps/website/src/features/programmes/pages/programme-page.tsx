@@ -97,7 +97,7 @@ export function ProgrammePage({
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Next departures</h2>
         {departures ? (
-          <DeparturesList departures={departures} />
+          <DeparturesList departures={departures} slug={programme.slug} />
         ) : (
           <p className={styles.failed}>We could not load the dates just now. Please try again in a moment.</p>
         )}

@@ -229,7 +229,7 @@
     },
     "/programmes/{slug}/departures": {
       "get": {
-        "description": "Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.",
+        "description": "Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. Ask with `travellers` and each date also says whether it has room for them, while `groupProblem` says whether that many may book at all. 404 for an unknown or unpublished programme, as the programme endpoint does.",
         "operationId": "DeparturesController_list",
         "parameters": [
           {
@@ -255,6 +255,18 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 60
+            }
+          },
+          {
+            "name": "travellers",
+            "required": false,
+            "in": "query",
+            "description": "Everyone who takes a seat: adults and charged children, never infants. Given it, each date says whether it has room for them and `groupProblem` says whether the group may book at all. Omitted, both are null — the list is the raw one.",
+            "schema": {
+              "example": 2,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24
             }
           }
         ],
@@ -1137,6 +1149,18 @@
             "type": "boolean",
             "description": "Dates exist but none is being sold."
           },
+          "limits": {
+            "$ref": "#/components/schemas/GroupLimits"
+          },
+          "groupProblem": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "below_minimum",
+              "above_maximum"
+            ],
+            "description": "Why the `travellers` asked about may not book at all, whatever date they pick. Null when they may, and when no group was named. Separate from a date being full: this belongs beside the traveller counts, and sending them to try the next date would never end."
+          },
           "items": {
             "type": "array",
             "items": {
@@ -1147,12 +1171,19 @@
         "required": [
           "onRequest",
           "paused",
+          "limits",
+          "groupProblem",
           "items"
         ],
         "additionalProperties": false,
         "example": {
           "onRequest": false,
           "paused": false,
+          "limits": {
+            "minPax": 1,
+            "maxPax": 12
+          },
+          "groupProblem": null,
           "items": [
             {
               "date": "2027-03-06",
@@ -1161,10 +1192,36 @@
               "guaranteed": true,
               "bookable": true,
               "waitlistOpen": false,
+              "fitsGroup": true,
               "priceOverrideMinor": null
             }
           ]
         }
+      },
+      "GroupLimits": {
+        "type": "object",
+        "properties": {
+          "minPax": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The smallest group the trip runs for.",
+            "example": 1
+          },
+          "maxPax": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The largest group one booking may hold.",
+            "example": 12
+          }
+        },
+        "required": [
+          "minPax",
+          "maxPax"
+        ],
+        "additionalProperties": false,
+        "description": "How large a booking may be, so the traveller counts stop in the right place."
       },
       "Departure": {
         "type": "object",
@@ -1196,6 +1253,11 @@
           "waitlistOpen": {
             "type": "boolean"
           },
+          "fitsGroup": {
+            "description": "Room for the `travellers` asked about, and null when none was. The ceiling is the lower of the seats left and `limits.maxPax`, which is why the server answers it rather than the page.",
+            "nullable": true,
+            "type": "boolean"
+          },
           "priceOverrideMinor": {
             "nullable": true,
             "type": "integer",
@@ -1211,6 +1273,7 @@
           "guaranteed",
           "bookable",
           "waitlistOpen",
+          "fitsGroup",
           "priceOverrideMinor"
         ],
         "additionalProperties": false
@@ -1390,6 +1453,30 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "childAges": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "example": 2
+              },
+              "to": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "example": 11
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false,
+            "description": "The ages a child falls between, inclusive, and null on a programme that charges no child price. A page cannot ask a child's age without knowing which ages make a child here; below `from` a traveller is an infant and travels free."
+          },
           "seasonPct": {
             "type": "number",
             "description": "Per cent the season added or took off."
@@ -1528,6 +1615,7 @@
           "adultMinor",
           "childFullMinor",
           "childMinor",
+          "childAges",
           "seasonPct",
           "tierPct",
           "dealOffPct",

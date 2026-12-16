@@ -24,6 +24,11 @@ export interface Departure {
   bookable: boolean;
   waitlistOpen: boolean;
   /**
+     * Room for the `travellers` asked about, and null when none was. The ceiling is the lower of the seats left and `limits.maxPax`, which is why the server answers it rather than the page.
+     * @nullable
+     */
+  fitsGroup: boolean | null;
+  /**
      * Minor units, when this date costs something other than the programme's base price.
      * @minimum -9007199254740991
      * @maximum 9007199254740991

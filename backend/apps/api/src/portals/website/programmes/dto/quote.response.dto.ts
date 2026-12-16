@@ -36,6 +36,14 @@ export const quoteResponseSchema = z
     adultMinor: z.int().describe('One adult, after them.'),
     childFullMinor: z.int(),
     childMinor: z.int(),
+    childAges: z
+      .object({ from: z.int().meta({ example: 2 }), to: z.int().meta({ example: 11 }) })
+      .nullable()
+      .describe(
+        'The ages a child falls between, inclusive, and null on a programme that charges no ' +
+          "child price. A page cannot ask a child's age without knowing which ages make a " +
+          'child here; below `from` a traveller is an infant and travels free.',
+      ),
 
     seasonPct: z.number().describe('Per cent the season added or took off.'),
     tierPct: z.number().describe('Per cent the group size took off.'),

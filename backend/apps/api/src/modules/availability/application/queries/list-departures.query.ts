@@ -3,6 +3,12 @@ import { DomainError } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { visibleToVisitorsWhere } from '../../../catalog/index.js';
+import {
+  dateHasRoomFor,
+  groupSizeProblem,
+  type GroupLimits,
+  type GroupSizeProblem,
+} from '../../domain/group-size.js';
 import { availabilityOf, waitlistAvailable } from '../../domain/seat-capacity.js';
 import { bookingClosesAt, isBookable, startOfUtcDay } from '../../domain/schedule.js';
 
@@ -15,6 +21,12 @@ export interface DepartureOption {
   /** Still inside the booking window: past the cut-off this is false and nothing is offered. */
   bookable: boolean;
   waitlistOpen: boolean;
+  /**
+   * Room for the group that was asked about, and null when none was. Answered here rather than
+   * left to the page: the ceiling is the lower of the seats left and the booking maximum, and a
+   * page checking only the seats would offer a date it cannot sell.
+   */
+  fitsGroup: boolean | null;
   /** Minor units, when this date costs something other than the programme's base price. */
   priceOverrideMinor: number | null;
 }
@@ -24,12 +36,23 @@ export interface Departures {
   onRequest: boolean;
   /** True when the programme is paused: dates exist but none is being sold. */
   paused: boolean;
+  /** How large a booking may be. The page needs both to stop the traveller counts in the right place. */
+  limits: GroupLimits;
+  /**
+   * Why the group asked about may not book at all, whatever date it picks, and null when it may
+   * or when no group was named. Separate from `fitsGroup` because it belongs beside the
+   * traveller counts and not beside a date.
+   */
+  groupProblem: GroupSizeProblem | null;
   items: DepartureOption[];
 }
 
 /** Enough to choose from without turning the page into a calendar. */
 const DEFAULT_LIMIT = 12;
 const MAX_LIMIT = 60;
+
+/** The prototype's own ceiling for a programme with no schedule row to read one from. */
+const FALLBACK_MAX_PAX = 12;
 
 /**
  * The next departures a visitor can pick from.
@@ -46,7 +69,12 @@ const MAX_LIMIT = 60;
 export class ListDeparturesQuery {
   constructor(private readonly prisma: PrismaService) {}
 
-  async run(slug: string, limit = DEFAULT_LIMIT, now: Date = new Date()): Promise<Departures> {
+  async run(
+    slug: string,
+    limit = DEFAULT_LIMIT,
+    travellers: number | null = null,
+    now: Date = new Date(),
+  ): Promise<Departures> {
     const take = Math.min(Math.max(limit, 1), MAX_LIMIT);
 
     const programme = await this.prisma.programme.findFirst({
@@ -59,8 +87,17 @@ export class ListDeparturesQuery {
     if (!programme) throw new DomainError('NOT_FOUND', 'No such programme.', { slug });
 
     const schedule = programme.schedule;
+
+    // Without a schedule row there is nothing to read the limits from, and the prototype's `+`
+    // buttons fall back to 12 — `s.pax + 1` capped at `sch ? … : 12` — so that is the fallback.
+    const limits: GroupLimits = {
+      minPax: schedule?.minPax ?? 1,
+      maxPax: schedule?.maxPax ?? FALLBACK_MAX_PAX,
+    };
+    const groupProblem = travellers === null ? null : groupSizeProblem(limits, travellers);
+
     if (!schedule || schedule.mode === 'request') {
-      return { onRequest: true, paused: schedule?.paused ?? false, items: [] };
+      return { onRequest: true, paused: schedule?.paused ?? false, limits, groupProblem, items: [] };
     }
 
     const rows = await this.prisma.departure.findMany({
@@ -105,13 +142,14 @@ export class ListDeparturesQuery {
           guaranteed: seats.guaranteed,
           bookable,
           waitlistOpen: waitlistAvailable(row, bookable),
+          fitsGroup: travellers === null ? null : dateHasRoomFor(limits, seats.seatsLeft, travellers),
           priceOverrideMinor: row.priceOverrideMinor,
         };
       })
       .filter((option) => option.bookable)
       .slice(0, take);
 
-    return { onRequest: false, paused: schedule.paused, items };
+    return { onRequest: false, paused: schedule.paused, limits, groupProblem, items };
   }
 }
 

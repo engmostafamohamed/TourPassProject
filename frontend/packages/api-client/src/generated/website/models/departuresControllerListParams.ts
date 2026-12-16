@@ -13,4 +13,10 @@ export type DeparturesControllerListParams = {
    * @maximum 60
    */
   limit?: number;
+  /**
+   * Everyone who takes a seat: adults and charged children, never infants. Given it, each date says whether it has room for them and `groupProblem` says whether the group may book at all. Omitted, both are null — the list is the raw one.
+   * @minimum 0
+   * @maximum 24
+   */
+  travellers?: number;
 };

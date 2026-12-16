@@ -391,7 +391,7 @@ export const getDeparturesControllerListUrl = (slug: string,
 }
 
 /**
- * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. Ask with `travellers` and each date also says whether it has room for them, while `groupProblem` says whether that many may book at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
  * @summary The next bookable departures
  */
 export const departuresControllerList = async (slug: string,
@@ -442,7 +442,7 @@ export type DeparturesControllerListQueryError = ProblemDetails
 
 
 /**
- * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. Ask with `travellers` and each date also says whether it has room for them, while `groupProblem` says whether that many may book at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
  * @summary The next bookable departures
  */
 export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(
@@ -457,7 +457,7 @@ export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof de
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. Ask with `travellers` and each date also says whether it has room for them, while `groupProblem` says whether that many may book at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
  * @summary The next bookable departures
  */
 export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(
@@ -472,7 +472,7 @@ export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof de
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. Ask with `travellers` and each date also says whether it has room for them, while `groupProblem` says whether that many may book at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
  * @summary The next bookable departures
  */
 export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(
@@ -481,7 +481,7 @@ export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof de
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. Ask with `travellers` and each date also says whether it has room for them, while `groupProblem` says whether that many may book at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
  * @summary The next bookable departures
  */
 export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(

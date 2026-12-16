@@ -30,6 +30,12 @@ export interface ProgrammeQuote {
   adultMinor: number;
   childFullMinor: number;
   childMinor: number;
+  /**
+   * The ages a child falls between, inclusive, and null on a programme that charges no child
+   * price. A page cannot ask for a child's age without knowing which ages make a child here,
+   * and below `from` a traveller is an infant who travels free.
+   */
+  childAges: { from: number; to: number } | null;
 
   seasonPct: number;
   tierPct: number;
@@ -127,12 +133,13 @@ export class GetQuoteQuery {
 
     const deal = await this.activeDeal.run(programme.id, now);
     const terms = bookingTermsOf(programme);
+    const pricing = pricingRulesOf(asRows(programme.pricingRules), programme.type.code);
 
     const priced = quote(
       request,
       {
         listPriceMinor: departure?.priceOverrideMinor ?? programme.basePriceMinor,
-        pricing: pricingRulesOf(asRows(programme.pricingRules), programme.type.code),
+        pricing,
         dealOffPct: deal.offPct,
       },
       request.date,
@@ -165,6 +172,7 @@ export class GetQuoteQuery {
       adultMinor: convert(priced.adultMinor, rate),
       childFullMinor: convert(priced.childFullMinor, rate),
       childMinor: convert(priced.childMinor, rate),
+      childAges: pricing.child ? { from: pricing.child.ageFrom, to: pricing.child.ageTo } : null,
 
       seasonPct: priced.seasonPct,
       tierPct: priced.tierPct,

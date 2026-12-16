@@ -66,12 +66,20 @@ export interface DepartureOption {
   guaranteed: boolean;
   bookable: boolean;
   waitlistOpen: boolean;
+  /** Room for the group asked about, and null when none was. The server decides it, not us. */
+  fitsGroup: boolean | null;
   priceOverrideMinor: number | null;
 }
+
+/** Why a group may not book at all, whatever date it picks. */
+export type GroupProblem = 'below_minimum' | 'above_maximum';
 
 export interface Departures {
   onRequest: boolean;
   paused: boolean;
+  /** How large a booking may be, so the traveller counts stop in the right place. */
+  limits: { minPax: number; maxPax: number };
+  groupProblem: GroupProblem | null;
   items: DepartureOption[];
 }
 
@@ -80,12 +88,16 @@ export interface Departures {
  *
  * Asked for separately from the programme itself: seats change while somebody reads the page
  * and the itinerary does not, so this is the half that will be refreshed on its own.
+ *
+ * Given `travellers`, the answer also says which dates have room for that many and whether that
+ * many may book at all. Both are the server's rulings: the ceiling is the lower of the seats
+ * left and the booking maximum, and a page checking only the seats would offer a date it
+ * cannot sell.
  */
-export async function fetchDepartures(slug: string): Promise<Departures> {
-  const response = await fetch(`${apiBase()}/programmes/${encodeURIComponent(slug)}/departures`, {
-    cache: 'no-store',
-    headers: { accept: 'application/json' },
-  });
+export async function fetchDepartures(slug: string, travellers?: number): Promise<Departures> {
+  const suffix = travellers === undefined ? '' : `?travellers=${String(travellers)}`;
+  const url = `${apiBase()}/programmes/${encodeURIComponent(slug)}/departures${suffix}`;
+  const response = await fetch(url, { cache: 'no-store', headers: { accept: 'application/json' } });
 
   if (!response.ok) {
     throw new Error(`The departures could not be loaded (${String(response.status)}).`);
@@ -172,6 +184,8 @@ export interface ProgrammeQuote {
   adultMinor: number;
   childFullMinor: number;
   childMinor: number;
+  /** The ages a child falls between, and null where no child price is charged at all. */
+  childAges: { from: number; to: number } | null;
 
   seasonPct: number;
   tierPct: number;

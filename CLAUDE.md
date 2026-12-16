@@ -725,6 +725,42 @@ yet** — `TP-41` and `TP-45` will — and that is on the issue.
 - Checked: 910 api tests (+28) and 14 shared, `depcruise` clean (193 modules, 550 dependencies),
   `typecheck` 5/5, `format:check` clean, and the integration suite still 14 passed 1 todo.
 
+**`TP-42` the date and the travellers (2026-12-17), the first visible step of `TP-6`**
+
+`UC-B02`, built as the full slice its six sub-tasks ask for: a domain rule, a query, a contract,
+a page, and an integration test named with the key. **`/book/<slug>` exists** — the website could
+browse, filter and quote and had nowhere for a visitor to go.
+
+- **`domain/group-size.ts`**: `groupSizeProblem` (the trip's own minimum and the booking maximum,
+  date-independent) and `dateHasRoomFor` (`min(maxPax, seatsLeft)`), ported from `submitDate` and
+  the `+` buttons in `design/tourpass-booking.html`. Kept apart on purpose: a visitor meets both
+  ceilings at the same moment and has to be told **which** one stopped them. Telling a group of
+  twenty that "that date is full" sends them to try every other date for nothing.
+- `GET /programmes/:slug/departures` gained **`travellers`**, and answers `limits`, `groupProblem`
+  and per-date `fitsGroup`. The quote gained **`childAges`** — a page cannot ask a child's age
+  without knowing which ages make a child here, and it is null on all twelve seeded programmes
+  (`D43` ruling 3), so the form shows no children row at all rather than asking an age it would
+  then ignore.
+- **`fitsGroup` is the server's ruling, not the page's.** `seatsLeft` was already in the response,
+  so a page could have compared it — and would have been wrong, because the real ceiling is the
+  lower of the seats left and the booking maximum. Checked running: a date with **16 free seats
+  refuses a group of 13**, and 21 Dec with 10 left is refused for 11 and allowed for 10.
+- **A child takes a seat even when nothing is charged for them.** The quote zeroes a child on a
+  programme with no child rule (`D43`), so `quote.pax` would have booked a coach with nowhere to
+  put half a family. `seatsFor()` counts adults + children, which is also what the prototype's own
+  seat check does.
+- **Watched failing in both directions.** Dropping `maxPax` from the ceiling failed 2 unit tests
+  and 1 integration test; ignoring the seats failed 1 integration test. Both restored, both green.
+- **Seen running, not only tested.** The page renders twelve dates, the traveller counts and a
+  real server-computed total ($190, $38 deposit at 20%, $152 rest) **before any JavaScript**; one
+  seat left on 21 Dec renders that date `disabled` with "Only 1 seat left" while 20 Dec stays
+  enabled. The row was put back afterwards and the seed is byte-for-byte as it was.
+- The programme page's "Book" button now goes to `/book/<slug>` instead of `#book`. The waitlist
+  link became plain text until `TP-47` writes it: a link to a form nobody wrote collects nothing.
+- Checked: 926 api tests (+16), 26 website tests (+7), **21 integration tests (+7)**, `depcruise`
+  clean (195 modules, 554 dependencies), `typecheck` 5/5 both sides, `format:check` clean, and
+  `next build` passes with `/book/[slug]` as a dynamic route.
+
 **Not built**
 - `docs/structure/BUILT.md` has the count: **621 files in the repository of a planned 1,830**.
 - Sprint 1 still open: `TP-92` events and jobs · `TP-93` idempotency and rate limiting (unblocked
@@ -785,12 +821,15 @@ it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    `TP-44` traveller details, `TP-41` create the booking, `TP-45` pay, `TP-47` the waitlist) and
    four tasks (`TP-370` state machines — **done 2026-12-17**, `TP-99` seat locking, `TP-100`
    Paymob behind the port, `TP-101` the webhook), then `TP-53` the confirmation email in `TP-9`.
+   **`TP-42` is done (2026-12-17)**; `TP-43` add-ons is next.
    The website can browse, filter and quote and **cannot book** — the visitor reaches the end of
    the road and stops. Everything in `TP-5` was built for this.
    - **What exists and what does not.** The read side is there: eight website endpoints including
      `GET /programmes/:slug/departures` and `/quote`, 487 stored departures (472 open, 7,540 free
-     seats). There is **no write endpoint at all**, no `booking` or `payments` module beyond
-     `TP-370`'s two domain files, and **no booking page** — `/book` does not exist.
+     seats), and since `TP-42` the first booking page at **`/book/<slug>`**, which asks the date
+     and the travellers. There is still **no write endpoint at all** and no `booking` or
+     `payments` module beyond `TP-370`'s two domain files, so the page's "Continue" leads
+     nowhere until `TP-44`.
    - **`TP-369` the stored quote is effectively a prerequisite of `TP-41`** (`D31 §1` and `D7`:
      the browser never sends a total) and sits in `TP-5`, ranked after it. Same shape as `TP-46`.
    - **`TP-46` the voucher moved to after `TP-41`** (2026-12-17). It was the top of the backlog,

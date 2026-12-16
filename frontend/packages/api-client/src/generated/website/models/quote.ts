@@ -5,6 +5,7 @@
  * Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.
  * OpenAPI spec version: v1
  */
+import type { QuoteChildAges } from './quoteChildAges';
 import type { QuoteDeal } from './quoteDeal';
 import type { QuoteDeparture } from './quoteDeparture';
 
@@ -73,6 +74,11 @@ export interface Quote {
      * @maximum 9007199254740991
      */
   childMinor: number;
+  /**
+     * The ages a child falls between, inclusive, and null on a programme that charges no child price. A page cannot ask a child's age without knowing which ages make a child here; below `from` a traveller is an infant and travels free.
+     * @nullable
+     */
+  childAges: QuoteChildAges;
   /** Per cent the season added or took off. */
   seasonPct: number;
   /** Per cent the group size took off. */

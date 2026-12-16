@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import type { Departures } from '../api';
 import styles from './departures-list.module.css';
 
@@ -25,7 +27,7 @@ const FEW_SEATS = 4;
  * Dates are rendered in UTC on purpose. A trip date is a calendar day, not an instant (D12) —
  * formatting it in the reader's zone would show the day before to anyone west of London.
  */
-export function DeparturesList({ departures }: { departures: Departures }) {
+export function DeparturesList({ departures, slug }: { departures: Departures; slug: string }) {
   if (departures.onRequest) {
     return (
       <p className={styles.note}>
@@ -65,13 +67,13 @@ export function DeparturesList({ departures }: { departures: Departures }) {
           </span>
 
           {departure.waitlistOpen ? (
-            <a className={`${styles.action} ${styles.waitlist}`} href="#waitlist">
-              Join the waitlist
-            </a>
+            // `TP-47` builds the waitlist. Until then the date is shown as full and offers
+            // nothing, which is honest: a link to a form nobody wrote collects nothing.
+            <span className={`${styles.action} ${styles.waitlist}`}>Full — ask us</span>
           ) : departure.full ? null : (
-            <a className={`${styles.action} ${styles.book}`} href="#book">
+            <Link className={`${styles.action} ${styles.book}`} href={`/book/${slug}`}>
               Book
-            </a>
+            </Link>
           )}
         </div>
       ))}
