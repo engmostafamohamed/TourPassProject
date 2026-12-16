@@ -45,47 +45,102 @@ jobs:
       url: ${{ vars.SITE_URL }}
 
     steps:
+      # Every ${{ }} here would be pasted into the script *as text* before bash parsed it, so a
+      # workflow_dispatch input could carry shell. They come through `env` instead and stay data.
       - name: Work out what is being deployed, and where
+        env:
+          input_tag: ${{ github.event.inputs.image_tag }}
+          input_env: ${{ github.event.inputs.environment }}
+          ref_type: ${{ github.ref_type }}
+          ref_name: ${{ github.ref_name }}
+          built_sha: ${{ github.event.workflow_run.head_sha }}
         run: |
-          if [[ -n "${{ github.event.inputs.image_tag }}" ]]; then
-            tag="${{ github.event.inputs.image_tag }}"
-            env_name="${{ github.event.inputs.environment }}"
-          elif [[ "${{ github.ref_type }}" == "tag" ]]; then
-            tag="${{ github.ref_name }}"
+          if [[ -n "$input_tag" ]]; then
+            tag="$input_tag"
+            env_name="$input_env"
+          elif [[ "$ref_type" == "tag" ]]; then
+            tag="$ref_name"
             env_name=production
           else
             # The sha of the commit docker-build built, not of this workflow's own checkout:
             # a workflow_run event runs against the default branch, which may have moved on.
-            tag="${{ github.event.workflow_run.head_sha }}"
+            tag="$built_sha"
             env_name=staging
           fi
+          # `tag` reaches a remote shell inside quotes, so it is checked against the only two
+          # shapes it is ever allowed to have: a commit sha, or a release tag. Without this, a
+          # quote in a workflow_dispatch input escapes the quoting on the server side.
+          if [[ ! "$tag" =~ ^([0-9a-f]{7,40}|v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error title=Refusing to deploy::'$tag' is not a commit sha or a vMAJOR.MINOR.PATCH tag."
+            exit 1
+          fi
+          if [[ "$env_name" != staging && "$env_name" != production ]]; then
+            echo "::error title=Refusing to deploy::'$env_name' is not staging or production."
+            exit 1
+          fi
+
           echo "tag=$tag" >> "$GITHUB_ENV"
           echo "env_name=$env_name" >> "$GITHUB_ENV"
           echo "Deploying $tag to $env_name"
 
+      # Without this the first failure is `ssh "@"` printing its usage, which says nothing about
+      # what is actually missing. There is no server yet (infra/README.md lists the seven things
+      # that must exist), so this is the message a reader gets today and it should be the useful one.
+      - name: Check the environment has its secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          missing=()
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            [[ -n "${!name}" ]] || missing+=("$name")
+          done
+          if (( ${#missing[@]} )); then
+            echo "::error title=No server for ${{ env.env_name }}::Missing secret(s): ${missing[*]}. See infra/README.md, 'What has to exist before the first deploy'."
+            exit 1
+          fi
+
       # A key file rather than a third-party SSH action: it is five lines, it adds no dependency
       # to audit, and `StrictHostKeyChecking` is handled explicitly instead of by somebody
-      # else's default (D29 names every library; this needed none).
+      # else's default (D29 names every library; this needed none). The secrets arrive through
+      # `env` rather than being interpolated into the script, so nothing in their contents can
+      # be read as shell.
       - name: Prepare the SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           # Pinned, not trusted on first use: TOFU on a fresh runner trusts whatever answers.
-          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
       # The server holds the repository only for infra/: the compose file, the Caddyfile and
       # these scripts. No application source and no build ever happens there.
+      #
+      # It fetches `tag`, not `github.sha`. On a `workflow_run` event `github.sha` is the head of
+      # the default branch when the event fired, which is not necessarily the commit docker-build
+      # built — two merges a minute apart are enough to separate them, which is how three pull
+      # requests were lost on 2026-12-14. Taking both the images and the scripts from one commit
+      # is the whole point of computing `tag` above.
       - name: Update infra/ on the server and deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
-          ssh -o BatchMode=yes "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+          ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" \
             "set -euo pipefail
-             cd ${{ secrets.DEPLOY_PATH }}
-             git fetch --depth 1 origin ${{ github.sha }}
+             cd '$DEPLOY_PATH'
+             git fetch --depth 1 origin '$tag'
              git checkout --force FETCH_HEAD -- infra/
              chmod +x infra/scripts/*.sh
-             ./infra/scripts/deploy.sh '${{ env.env_name }}' '${{ env.tag }}'"
+             ./infra/scripts/deploy.sh '$env_name' '$tag'"
 
       # Says plainly which build is live, so the Jira issue's QA sub-task can name it.
       - name: Report
