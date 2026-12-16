@@ -35,6 +35,15 @@ export const ERROR_CODES = {
   HOLD_EXPIRED: 409,
   /** The booking is not in a state where this is allowed — cancelling a cancelled trip. */
   BOOKING_STATE_INVALID: 409,
+  /**
+   * The payment cannot move the way something just tried to move it — a refund of a payment that
+   * never succeeded, or a provider reporting success after it reported failure.
+   *
+   * Added 2026-12-17 with `TP-370`. A **repeated** event is not this: `providerEventId` is unique
+   * and a duplicate is ignored rather than refused (`TP-101`). This is for a sequence that
+   * contradicts itself, which is worth a 409 and a look rather than a silent correction.
+   */
+  PAYMENT_STATE_INVALID: 409,
   /** The code does not exist, has expired, or has been used as often as it may be. */
   VOUCHER_INVALID: 409,
   /** The email or password did not match. Never says which. */
