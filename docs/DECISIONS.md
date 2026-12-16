@@ -780,8 +780,34 @@ customer to accept, never charged silently.
 
 ### 2. Booking and payment status live in a state machine
 
-**Decision:** the allowed transitions for booking (`draft`, `held`, `confirmed`, `completed`,
-`cancelled`) and payment (`initiated`, `pending`, `succeeded`, `failed`, `refunded`) are declared in
+> **Correction (2026-12-17, while building `TP-370`). The two lists below are wrong, and the
+> schema is right.** This entry was written on 2026-12-02; `TP-88` shipped the schema afterwards.
+>
+> | | This entry said | The schema has, since `TP-88` |
+> |---|---|---|
+> | Booking | `draft`, held, confirmed, completed, cancelled | held, **`pending_payment`**, confirmed, completed, cancelled |
+> | Payment | `initiated`, pending, succeeded, failed, refunded | pending, succeeded, failed, refunded, **`expired`** |
+>
+> `draft` and `initiated` have never existed. `pending_payment` and `expired` do, and 73 bookings
+> and 75 payments in the database carry those values. `docs/structure/structure.txt` also already
+> wrote the real chain — `held → pending_payment → confirmed → completed | cancelled` — so this
+> entry was the only place that disagreed. **The decision this section makes is unaffected; only
+> its examples were stale.** What is built follows the schema, and `booking.spec.ts` and
+> `payment.spec.ts` each assert their list equals the database enum, so the two cannot drift again.
+>
+> Two rulings came with the real lists:
+> - **There is no way back from `pending_payment` to `held`.** A failed card does not un-ask for
+>   the money; a retry is a new `Payment` row against a booking that is still waiting for one. The
+>   seeded data agrees — all four bookings with a failed payment sit in `pending_payment`, with
+>   their hold already lapsed.
+> - **`expired` is not `failed`.** A kiosk code nobody paid before its time ran out is a different
+>   thing from a card that was declined, and the schema has carried that distinction all along.
+>
+> A new error code came with it too: `PAYMENT_STATE_INVALID`. An illegal payment move means the
+> provider is contradicting itself, which is worth a 409 and a look — a **repeated** event is not
+> this, and `providerEventId` already ignores those (`TP-101`).
+
+**Decision:** the allowed transitions for booking and payment are declared in
 one table and applied by one function, which throws on an illegal move. Status is never assigned by
 an arbitrary `if` in a command.
 
@@ -1656,3 +1682,4 @@ was written on 2026-12-13 from a direct comparison. Confirm the file list before
 | 2026-12-14 | D43 decided before the first line of `TP-36`: add-on units gain the two compound forms the seed had been folding away (31 of 116 add-ons, every hotel and meal plan, quoted without their per-person factor); the balance falls due 14 days before departure, as the settings had always said and the prototype never read; a child on a programme with no child rule still travels free, ported exactly and fenced by a publish-checklist item on `TP-11`; and a quote states its currency and rate with USD alone enabled. |
 | 2026-12-16 | D19 decided, and corrected: its Context described `rate-limit.module.ts` counting in memory, a file that has never existed, and it answered *where* to count while `TP-48` had already fixed *how many* — five per address and per IP, which **Cloudflare cannot do**, since it sees the IP and the address is in the body. Per address is a PostgreSQL table, per IP is Cloudflare, five in fifteen minutes, locked fifteen, cleared on success, `429` with `Retry-After`. D44 decided the same day: the sign-in screen is designed rather than ported because the prototype has none, password only until `D15`, and the minimum shell — a router, one route, one protected page. D29 gained `react-router`, which it had never named for the three Vite apps. |
 | 2026-12-17 | D15 decided: **Resend** in production and **Mailpit in staging**, which `CLAUDE.md`'s "staging never holds real personal data" already required and Resend's one-domain free tier independently makes cheapest — staging cannot email a real person at all. The `resend` package is declined for one `fetch` POST, D41's ruling applied again, while `nodemailer` is taken because SMTP is a protocol and not a POST. Noted: a Resend domain cannot be verified behind Cloudflare's proxy, the same trap as `TP-85`'s certificate. D45 decided the same day: `geoPay`, the artifact's payment-by-location feature, is **deferred and not rejected** — it contradicts D26, D9 and D31 §2 at once, it removes the deposit from the international visitor specifically, and it is most likely a workaround for D26's own open item 1, which cannot be asked until D27. It is revisited before `TP-45`, not after. |
+| 2026-12-17 | `TP-370` built the two state machines and found D31 section 2's own lists stale: it named a booking `draft` and a payment `initiated`, neither of which has ever existed, and omitted `pending_payment` and `expired`, which the schema has carried since `TP-88`. Corrected in place rather than in a new entry, because a reader of D31 has to see it. Two rulings came with the real lists — no way back from `pending_payment` to `held` (a retry is a new payment row, which is what the seeded data shows), and `expired` is not `failed` — plus the error code `PAYMENT_STATE_INVALID`. |

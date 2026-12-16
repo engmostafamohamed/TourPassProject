@@ -603,6 +603,7 @@
               "DEPARTURE_CLOSED",
               "HOLD_EXPIRED",
               "BOOKING_STATE_INVALID",
+              "PAYMENT_STATE_INVALID",
               "VOUCHER_INVALID",
               "SIGN_IN_INVALID",
               "RESET_CODE_INVALID",

@@ -695,6 +695,36 @@ read the customer session: connection refused` in the log, then passed in three 
 isolated ones. `app.module.spec.ts` builds the real module graph, so it can touch a real database
 connection — which makes it environment-dependent. Recorded rather than called fixed.
 
+**`TP-370` the booking and payment state machines (2026-12-17), the first piece of `TP-6`**
+
+`modules/booking/domain/booking.ts` and `modules/payments/domain/payment.ts`: one declared table of
+allowed moves each, one function that throws on anything else, and 28 tests. **Nothing calls them
+yet** — `TP-41` and `TP-45` will — and that is on the issue.
+
+- **`D31 §2`'s own status lists were stale and are corrected.** It named a booking `draft` and a
+  payment `initiated`, **neither of which has ever existed**, and omitted `pending_payment` and
+  `expired`, which `booking.prisma` and `payments.prisma` have carried since `TP-88` and which 73
+  bookings and 75 payments hold. `structure.txt` had written the real chain all along, so D31 was
+  the only place that disagreed. Corrected inside D31 rather than in a new entry, because a reader
+  of D31 has to see it.
+- **Two rulings came out of reading the data rather than guessing.** There is **no way back from
+  `pending_payment` to `held`**: all four bookings with a failed payment sit in `pending_payment`
+  with their hold already lapsed, so a failed card does not un-ask for the money and a retry is a
+  new `Payment` row. And **`expired` is not `failed`** — a kiosk code nobody paid is not a declined
+  card.
+- **A domain file that copies a database enum is the `TP-33` fault waiting to happen**, so each
+  spec asserts its list *equals* `Object.values(PrismaEnum)`. **Both directions were watched
+  failing**: adding a status the database lacks failed 2 tests, removing one it has failed 4 and 7.
+  It then caught a mistake in my own restore, which is the best evidence it works.
+- `PAYMENT_STATE_INVALID` is a new error code. A repeated webhook is **not** this — `providerEventId`
+  already ignores those (`TP-101`); this is a provider reporting success after reporting failure.
+- **A spec read a stale `@tourpass/shared`.** The new error code was in the source and not in
+  `dist/`, so `error.status` came back `undefined` while `error.code` was right. `apps/api` resolves
+  the package through `dist`, so **adding anything to `@tourpass/shared` needs
+  `pnpm --filter @tourpass/shared build` before a spec in `apps/api` can see it.**
+- Checked: 910 api tests (+28) and 14 shared, `depcruise` clean (193 modules, 550 dependencies),
+  `typecheck` 5/5, `format:check` clean, and the integration suite still 14 passed 1 todo.
+
 **Not built**
 - `docs/structure/BUILT.md` has the count: **621 files in the repository of a planned 1,830**.
 - Sprint 1 still open: `TP-92` events and jobs · `TP-93` idempotency and rate limiting (unblocked
@@ -750,11 +780,19 @@ it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    **`TP-424` now has one sub-task open, not two.** It was closed with `TP-430` and `TP-431`
    open on purpose, the same way `TP-440` and `TP-441` were; `TP-431` landed with PR #37, so only
    `TP-430` is left, and it waits on the screen.
-3. **`TP-6` the booking flow**, which is the next slice and the reason the rest exists. Seven
-   stories: `TP-42` date and travellers, `TP-43` add-ons, `TP-44` traveller details, `TP-41`
-   create the booking, `TP-45` pay, `TP-47` the waitlist, then `TP-53` the confirmation email
-   (which is in `TP-9`). The website can browse, filter and quote and **cannot book** — the
-   visitor reaches the end of the road and stops. Everything in `TP-5` was built for this.
+3. **`TP-6` the booking flow**, which is the next slice and the reason the rest exists. It is
+   **eleven issues, not seven**: six stories (`TP-42` date and travellers, `TP-43` add-ons,
+   `TP-44` traveller details, `TP-41` create the booking, `TP-45` pay, `TP-47` the waitlist) and
+   four tasks (`TP-370` state machines — **done 2026-12-17**, `TP-99` seat locking, `TP-100`
+   Paymob behind the port, `TP-101` the webhook), then `TP-53` the confirmation email in `TP-9`.
+   The website can browse, filter and quote and **cannot book** — the visitor reaches the end of
+   the road and stops. Everything in `TP-5` was built for this.
+   - **What exists and what does not.** The read side is there: eight website endpoints including
+     `GET /programmes/:slug/departures` and `/quote`, 487 stored departures (472 open, 7,540 free
+     seats). There is **no write endpoint at all**, no `booking` or `payments` module beyond
+     `TP-370`'s two domain files, and **no booking page** — `/book` does not exist.
+   - **`TP-369` the stored quote is effectively a prerequisite of `TP-41`** (`D31 §1` and `D7`:
+     the browser never sends a total) and sits in `TP-5`, ranked after it. Same shape as `TP-46`.
    - **`TP-46` the voucher moved to after `TP-41`** (2026-12-17). It was the top of the backlog,
      but its third acceptance criterion — "the booking is cancelled, the voucher use is released"
      — **needs a booking**, and `TP-41` was ranked below it. Building the release path with
