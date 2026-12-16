@@ -234,6 +234,13 @@ None of this is code, and nobody but the owner can do it.
    `DEPLOY_USER`, `DEPLOY_PATH`, `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS` from
    `ssh-keyscan <host>`. The host key is pinned rather than trusted on first use: a fresh runner
    trusting whatever answers is how a deploy reaches the wrong machine.
+8. **Three more DNS records, for email** (`D15`): SPF, DKIM and DMARC on the sending domain.
+   Without them booking confirmations land in spam, which looks like "the email never arrived" and
+   is the hardest kind of launch bug to recognise. Add the domain to Resend the day the domain
+   exists, not the day the first email is written — Resend allows 72 hours of propagation before it
+   marks a domain failed. **These records must be DNS-only too**, for the same reason as item 3: a
+   proxied record does not resolve to what the verification check reads. Staging needs none of
+   this — it sends to Mailpit and can reach nobody, which is deliberate (`D15`).
 
 ### Three things the API needed before it could sit behind a proxy
 

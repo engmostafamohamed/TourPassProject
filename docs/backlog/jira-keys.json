@@ -642,5 +642,17 @@
     "task": [
       "TP-452"
     ]
+  },
+  "rankExceptions": {
+    "note": "Places where backlog rank deliberately departs from backlogRankOrder's epic-by-epic phase order. Each one has a reason on the Jira issue. A rerun must not put these back.",
+    "exceptions": [
+      {
+        "issue": "TP-46",
+        "epic": "TP-5",
+        "rankedAfter": "TP-41",
+        "date": "2026-12-17",
+        "why": "UC-B06's third acceptance criterion releases a voucher use when a booking is cancelled, and TP-41 (UC-B01 Book a trip) creates the booking. Ranked by epic order, TP-46 came first and the criterion could only have been shown met by a test that builds a voucher_use row by hand and cancels nothing. Comment 10060 on TP-46."
+      }
+    ]
   }
 }

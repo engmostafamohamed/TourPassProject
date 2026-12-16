@@ -32,7 +32,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D12 | Time zone and daylight saving | Decided |
 | D13 | Where the session is stored | Decided |
 | D14 | Server location and cross-border data transfer | Needs outside advice |
-| D15 | Transactional email provider | Open |
+| D15 | Transactional email provider | Decided |
 | D16 | When database migrations run | Decided |
 | D17 | The golden price file | Decided |
 | D18 | Paymob integration scope and webhook verification | Open |
@@ -62,6 +62,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D42 | Which commit messages are refused, and who cuts a release | Decided |
 | D43 | Four rulings before the first price is computed | Decided |
 | D44 | The sign-in screen, which the prototype does not have | Decided |
+| D45 | `geoPay`: payment by the visitor's location | **Decided — deferred, revisit with D26** |
 
 ---
 
@@ -294,15 +295,40 @@ Most answers are workable with the right consent text and contracts; the point i
 
 ## D15 — Transactional email provider
 
-**Status:** Open
+**Status:** Decided — 2026-12-17, as recommended below.
+**Decided by:** the founder
+**Related:** D36 (email is the only channel at launch), D38 (a customer gets a password at the end of booking), D44 (the sign-in screen is password-only until this entry), D19 (a locked-out customer's only way back in is a reset email), `TP-103` (the email outbox), `TP-53` (UC-B14), `TP-425` (UC-B16)
 
-`INFRASTRUCTURE.md` lists "Resend, Brevo or Amazon SES" without choosing.
+**Decision: Resend in production. Staging sends to Mailpit and can reach nobody.**
 
-**Recommendation: Resend.** Simple API, good deliverability, and no approval queue. Amazon SES is cheaper at volume but new accounts start in a sandbox and leaving it needs a review that can take days — a poor thing to discover during launch week.
+`INFRASTRUCTURE.md` listed "Resend, Brevo or Amazon SES" without choosing.
 
-Email goes behind a thin client (`platform/mail/mail.client.ts`) so the provider can be changed later without touching any module.
+Resend, because the thing that actually costs days here is an approval queue and it has none. Amazon SES is roughly twenty times cheaper per message and starts every new account in a **sandbox that sends only to addresses already verified**; leaving it needs a review that takes days. At this volume the whole saving is a few dollars a month and the risk is discovering that review in launch week. Brevo's free tier is more generous — 300 a day against Resend's 100 — but its API is mixed in with marketing tooling we do not want and its deliverability reputation is the weaker of the two.
 
-**Also required, whichever provider is chosen:** SPF, DKIM and DMARC records on the sending domain before the first real email. Without them, booking confirmations land in spam.
+**Staging never sends through a provider, and that is two reasons agreeing.** `CLAUDE.md` requires that staging never holds real personal data, so staging must not be *able* to email a real person — a test booking that mails a real customer is exactly the accident this prevents. Independently, Resend's free tier verifies **one** domain, so putting a second environment on a real provider would cost the Pro plan by itself. `docker compose` already runs Mailpit; staging points at it and every message it "sends" is readable in a web page. This also means the three **QA on staging** sub-tasks can check *that* an email was produced and what it said, which is what they are for, without a domain existing.
+
+**The port and its two adapters**
+
+`platform/mail/mail.client.ts` declares `MailClient`, and the adapter is chosen by configuration:
+
+| Adapter | Where | How |
+|---|---|---|
+| `ResendMailClient` | production | One `POST https://api.resend.com/emails` with `fetch` |
+| `SmtpMailClient` | development, CI, staging | `nodemailer` to Mailpit |
+
+**No `resend` package.** Sending is a single POST with a JSON body and a bearer token; the package wraps that in a dependency to keep current. This is D41's ruling applied again — `nestjs-pino` and `@nestjs/terminus` were both declined because the thing each wrapped was already here or was ten lines. `nodemailer` **is** taken, because Node has no SMTP client and that is not ten lines. Both rows are in D29.
+
+**What this entry does not decide, and what will still catch us**
+
+- **The sending domain's DNS.** SPF, DKIM and DMARC must exist before the first real email or booking confirmations land in spam. That is work on a real domain, not code.
+- **Resend cannot verify a domain behind Cloudflare's proxy.** A proxied record does not resolve to what the check reads, so verification simply never completes. This is the same trap as `TP-85`'s certificate, where Caddy cannot finish an ACME challenge behind the orange cloud — in both cases the records involved must be DNS-only.
+- Resend allows 72 hours of propagation before it marks a domain failed, so **the domain is added the day the domain exists**, not the day the first email is written.
+
+**Follow-ups**
+
+1. D29 gains `nodemailer`, and records the `resend` package as declined. — *applied 2026-12-17*
+2. `infra/README.md`'s prerequisite list gains the sending domain's three DNS records, beside the five it already names. — *applied 2026-12-17*
+3. `TP-103`'s "done when" names the port, the two adapters and the Mailpit rule, and the mail variables (`MAIL_TRANSPORT`, `MAIL_FROM`, `RESEND_API_KEY`, `SMTP_URL`) arrive with it. They are deliberately **not** added to `env.schema.ts` now: a validated variable nothing reads is a setting that can rot without a test noticing. — *open, with `TP-103`*
 
 ## D16 — When database migrations run
 
@@ -666,6 +692,7 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 | Images (`image-processor.ts`) | `sharp` | Several sizes plus WebP |
 | Invoice PDF (`invoice.template.tsx`) | `@react-pdf/renderer` | The planned file is already `.tsx`. **Arabic needs an embedded Arabic font** (Noto Naskh Arabic or Cairo) or the text renders as boxes — this is a known failure, not a surprise to discover at launch |
 | Email templates | **React Email** | Already named in `structure.txt` |
+| Sending the email | **None** for Resend, `nodemailer` for SMTP | Added 2026-12-17 with `D15`. **This table had named how an email is written and never how it is sent.** Resend's send endpoint is one `POST` with a JSON body and a bearer token, so `ResendMailClient` uses `fetch` and the `resend` package is declined below — D41's ruling again. `nodemailer` is taken because the other adapter talks SMTP to Mailpit in development, CI and **staging**, where D15 forbids a real provider, and Node has no SMTP client |
 | Dates and time zones | `date-fns` + `date-fns-tz` | All arithmetic in UTC (D12); Cairo only for display |
 | CSV export | `papaparse` | Bookings, reports, bank payout file |
 | Virus scanning | **ClamAV** in its own container | For passport and KYC uploads (D21) |
@@ -698,6 +725,7 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 | Moment.js | Unmaintained and large |
 | An ORM other than Prisma, or a query builder alongside it | One way to reach the database |
 | Elasticsearch | `INFRASTRUCTURE.md` is explicit: Postgres full-text first (D20) |
+| The `resend` package | Added 2026-12-17 with `D15`. It wraps one HTTP POST. A dependency earns its place by doing something we would otherwise have to write; this one would save about fifteen lines and add a version to track, an API surface to learn and a release to follow. `nodemailer` above is the contrast — SMTP is a protocol, not a POST |
 
 **Follow-ups:** the dependency lists in `backend/package.json` and `frontend/packages/*`, and the task under epic `TP-1` that sets up the workspaces (`TP-82`).
 
@@ -1523,6 +1551,83 @@ Two things follow. The screen is **designed, not ported** — so its copy and la
 - `TP-430` reuses these components for the register step on the booking page. — *`TP-430`*
 - CORS, so the dashboards may call the API at all from their own hosts. — *done with `TP-85`: `ALLOWED_ORIGINS`*
 
+## D45 — `geoPay`: the artifact's payment-by-location feature is deferred
+
+**Status:** Decided — 2026-12-17. **Deferred, not rejected.** Revisit when D26 open item 1 is answered.
+**Decided by:** the founder
+**Related:** D26 (USD only — open item 1), D9 (no `resident` flag on a customer), D31 §2 (the booking state machine), D18 (Paymob scope), D27 (the launch blocker), `TP-6`, `TP-8`
+
+**What it is**
+
+The design artifact moved on 2026-12-13 and nine files of `design/` have not been updated. They are
+one coherent feature: **payment by the visitor's location**.
+
+| The visitor is | What happens |
+|---|---|
+| **Outside Egypt** | Confirms the booking **without paying** and settles on arrival. No pending payment row, its own notification, the customer saved with `resident: false` |
+| **In Egypt** | Pays in USD, EUR or EGP at the day's rate plus a margin of 0–10 % |
+
+The admin gains a "Booked from" filter, "mark as contacted" and "record an amount received". The
+changed files are `tp-store.js` (`TPData.geo`: `info/cfg/where/quote`), `tourpass-booking.html`,
+`tourpass-app.html`, `tourpass-admin.html`, `admin-strings.js`, the three compiled `logic-*.js`, and
+`handoff/DATA-MODEL.md` (new fields `geo`, `abroad`, `payOnArrival`, `contacted`/`contactedAt`,
+`payCur` on a booking; `paidCur`, `paidAmt`, `rate` on a payment; `geoPay` in settings).
+
+**It contradicts three decisions that are already closed**
+
+| | What it says | What `geoPay` does |
+|---|---|---|
+| **D26** | USD is the only currency enabled at launch | Offers USD, EUR and EGP, each at the day's rate plus a margin |
+| **D9**, as narrowed by D26 | "The `nid` field on `Customer` and the `resident` flag are **not built**" | Saves `resident: false` on the customer |
+| **D31 §2** | A held booking becomes confirmed **only through a payment event** | Confirms a booking with no payment at all |
+
+Any one of those is a decision to reopen. All three at once is a different product.
+
+**And the commercial shape is the wrong way round**
+
+`TP-6` is called *Booking and deposit payment*, and the deposit is what every cancellation rule in
+`progx` is computed against. `geoPay` removes it from **the international visitor specifically** —
+the one who is furthest away, hardest to reach, and whose trip has hotels, guides and vehicles
+booked and paid for before they arrive. A no-show then costs the full cost of the trip with nothing
+held against it. The visitor in Egypt, who is the easiest to reach and the cheapest to replace, is
+the one who pays up front.
+
+**Why it is deferred and not rejected: it is probably an answer to a question we have not asked yet**
+
+Pay-on-arrival for foreigners is what a business does when it **cannot charge a foreign card**. That
+is precisely D26's open item 1 — *can Paymob process in USD?* — which cannot even be asked until
+D27 produces a company. So `geoPay` reads less like a product decision and more like the prototype's
+workaround for a constraint we have not yet confirmed we have.
+
+Adopting it now would mean rebuilding the booking and payment state machines around a constraint
+that may not exist. Rejecting it outright would throw away the fallback we would need if it does.
+So it waits for the fact.
+
+**What is true in the meantime**
+
+- **Nothing in `design/`, `docs/`, the schema or the backlog changes for it.** `tourpass.html`,
+  `tour-data.js`, `tour-strings.js`, `index.html`, `seed/*.json` and `docs/SCREENS.md` were never
+  part of the change, so every story built so far is unaffected.
+- **`design/` stays one version behind on those nine files, and that is now a recorded state rather
+  than an open question.** It is updated when the artifact is next reachable; the nine files are
+  listed above and in `CLAUDE.md` so nobody ports a rule out of them by accident. **No payment
+  screen is built from the prototype without reading this entry first** — the artifact now holds two
+  payment flows where `design/` holds one.
+- The two **admin** additions — "mark as contacted" and "record an amount received" — break none of
+  the three decisions above and are useful whatever happens. They are not adopted here either,
+  because a payment recorded by hand needs the state machine to have a legal transition for it, and
+  that is the same `D31 §2` question. They are the cheapest part to revisit first.
+
+**This entry was written without re-reading the artifact.** It is not reachable from the session that
+decided it — a different claude.ai account context — so the description above is `CLAUDE.md`'s, which
+was written on 2026-12-13 from a direct comparison. Confirm the file list before copying anything.
+
+**Follow-ups**
+
+1. `CLAUDE.md`'s "Design source" section stops asking for a decision and names this one. — *applied 2026-12-17*
+2. `docs/ROADMAP.md` gains `geoPay` as a candidate, so the feature study holds it rather than only this register. — *open*
+3. When D26 open item 1 is answered, this entry is revisited **before** `TP-45` (UC-B05) is built, not after. — *open, with D26*
+
 ## Changelog
 
 | Date | Change |
@@ -1550,3 +1655,4 @@ Two things follow. The screen is **designed, not ported** — so its copy and la
 | 2026-12-12 | D42 decided while building `TP-87`: husky, commitlint, lint-staged and release-please, with the issue key required for `feat` and `fix` only — `SDLC.md` §7 asked for it on every commit, which would have rejected thirteen of the repository's own first thirty. One version for the whole platform, written into the constant `/health` reports. |
 | 2026-12-14 | D43 decided before the first line of `TP-36`: add-on units gain the two compound forms the seed had been folding away (31 of 116 add-ons, every hotel and meal plan, quoted without their per-person factor); the balance falls due 14 days before departure, as the settings had always said and the prototype never read; a child on a programme with no child rule still travels free, ported exactly and fenced by a publish-checklist item on `TP-11`; and a quote states its currency and rate with USD alone enabled. |
 | 2026-12-16 | D19 decided, and corrected: its Context described `rate-limit.module.ts` counting in memory, a file that has never existed, and it answered *where* to count while `TP-48` had already fixed *how many* — five per address and per IP, which **Cloudflare cannot do**, since it sees the IP and the address is in the body. Per address is a PostgreSQL table, per IP is Cloudflare, five in fifteen minutes, locked fifteen, cleared on success, `429` with `Retry-After`. D44 decided the same day: the sign-in screen is designed rather than ported because the prototype has none, password only until `D15`, and the minimum shell — a router, one route, one protected page. D29 gained `react-router`, which it had never named for the three Vite apps. |
+| 2026-12-17 | D15 decided: **Resend** in production and **Mailpit in staging**, which `CLAUDE.md`'s "staging never holds real personal data" already required and Resend's one-domain free tier independently makes cheapest — staging cannot email a real person at all. The `resend` package is declined for one `fetch` POST, D41's ruling applied again, while `nodemailer` is taken because SMTP is a protocol and not a POST. Noted: a Resend domain cannot be verified behind Cloudflare's proxy, the same trap as `TP-85`'s certificate. D45 decided the same day: `geoPay`, the artifact's payment-by-location feature, is **deferred and not rejected** — it contradicts D26, D9 and D31 §2 at once, it removes the deposit from the international visitor specifically, and it is most likely a workaround for D26's own open item 1, which cannot be asked until D27. It is revisited before `TP-45`, not after. |

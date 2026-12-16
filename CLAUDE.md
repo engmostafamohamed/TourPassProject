@@ -14,11 +14,22 @@ and tell me what changed since the last copy before writing any code.
   `tourpass-admin.html`, `admin-strings.js`, the three compiled `logic-*.js`, and
   `handoff/DATA-MODEL.md` (new fields `geo`, `abroad`, `payOnArrival`, `contacted`/`contactedAt`,
   `payCur` on a booking; `paidCur`, `paidAmt`, `rate` on a payment; `geoPay` in settings).
-  **It needs a decision before any of it is copied:** it reaches into `D26` (USD only at launch),
-  `D9`, `D18` and the booking and payment state machines of `D31`. Nothing in `design/`, `docs/`
-  or the schema has been changed for it. `tourpass.html`, `tour-data.js`, `tour-strings.js`,
-  `index.html`, `seed/*.json` and `docs/SCREENS.md` are **unchanged**, so the website work built
-  so far is unaffected.
+  **Decided on 2026-12-17 as `D45`: deferred, not rejected.** It contradicts three closed decisions
+  at once — `D26` (USD only at launch, against its USD/EUR/EGP), `D9` (which says in those words
+  that the `resident` flag is *not built*) and `D31 §2` (a held booking becomes confirmed **only**
+  through a payment event, against its confirm-with-no-payment) — and it removes the deposit from
+  the international visitor specifically, who is the hardest to recover a no-show from. It is kept
+  because it is most likely a **workaround for `D26`'s own open item 1**, *can Paymob process in
+  USD?*, which cannot be asked until `D27`. It is revisited **before `TP-45`** is built, not after.
+  Read `D45` before any payment screen: the artifact now holds two payment flows where `design/`
+  holds one. Nothing in `design/`, `docs/` or the schema has been changed for it. `tourpass.html`,
+  `tour-data.js`, `tour-strings.js`, `index.html`, `seed/*.json` and `docs/SCREENS.md` are
+  **unchanged**, so the website work built so far is unaffected.
+- **The artifact is not reachable from every session.** `get_artifact` on the slug above answered
+  `not found` on 2026-12-15 and again on 2026-12-17 — it is private to the owner's claude.ai
+  account and a session in another account context cannot read it. So "re-read it at the start of
+  every task" is a step that can simply fail, and when it does, **say so rather than reporting the
+  last known comparison as a fresh one**.
 - **Checked 2026-12-11 (now superseded by the line above):** all 81 files of `design/` matched the artifact byte for byte — the 50 text files, the 30 photos and `handoff/README.md` — and so do `seed/*.json`, `docs/DATA-MODEL.md` and `docs/SCREENS.md`. The artifact's own `handoff/CLAUDE.md` is deliberately not copied; this file replaces it. `docs/PLAN.md` differs on purpose — it was rewritten as vertical slices on 2026-11-27. Compare by hashing with `tr -d '\r'` first: the working tree is CRLF on Windows and the artifact is LF.
 
 # TourPass: build the real product from the prototype
@@ -206,7 +217,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   `TP-424`–`TP-438` were added on 2026-12-11: `UC-B15` and `UC-B16` with their 12 sub-tasks, which `D38` created and the import predates, and `TP-426` the design tokens task, which had no issue at all.
 - **The Jira site:** `https://engmostafa155-1795701204047.atlassian.net`, cloudId `46846346-911b-40ad-b048-52ec34a8e549`, project `TP` (company-managed), board id `3`. Every created key, version id, issue-type id and the sprint are in `docs/backlog/jira-keys.json` — **read it first; a rerun must never duplicate.**
 - **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations") is **active since 2026-12-03 and ends 2026-12-17**, holding the 15 Phase 0 tasks `TP-82`–`TP-96`, plus `TP-104` since 2026-12-09. Goal: `pnpm dev` starts everything, CI is green, staging answers `/health` with a version, and `pnpm db:seed` loads the prototype's counts exactly.
-- **Sprint 2** (`id 7`, "TP Sprint 2 — Full auth") is **planned for 2026-12-17 to 2026-12-31**, holding `TP-102`, `TP-103`, `TP-48`, `TP-54`, `TP-72` and `TP-426` with their 18 sub-tasks — 24 issues. (`TP-426`, the design tokens, joined on 2026-12-11: this is the first sprint with screens, so its frontend sub-tasks need them. Not Sprint 1, which had six days and six open items left and a goal that says nothing about the interface.) (`TP-104` moved to Sprint 1 on 2026-12-09: `D37` made it the task `TP-95` and `TP-96` depend on.) Goal: a customer signs in with an email link or OTP, a staff member signs in with 2FA, and every admin route enforces its permission. It depends on `TP-91`, `TP-95` and `TP-96` finishing in Sprint 1, and its QA sub-tasks need `TP-85` (staging) and `D15` (the email provider), which is still open.
+- **Sprint 2** (`id 7`, "TP Sprint 2 — Full auth") is **planned for 2026-12-17 to 2026-12-31**, holding `TP-102`, `TP-103`, `TP-48`, `TP-54`, `TP-72` and `TP-426` with their 18 sub-tasks — 24 issues. (`TP-426`, the design tokens, joined on 2026-12-11: this is the first sprint with screens, so its frontend sub-tasks need them. Not Sprint 1, which had six days and six open items left and a goal that says nothing about the interface.) (`TP-104` moved to Sprint 1 on 2026-12-09: `D37` made it the task `TP-95` and `TP-96` depend on.) Goal: a customer signs in with an email link or OTP, a staff member signs in with 2FA, and every admin route enforces its permission. It depends on `TP-91`, `TP-95` and `TP-96` finishing in Sprint 1. Its QA sub-tasks needed `TP-85` (staging) and `D15` (the email provider); **`D15` was decided on 2026-12-17 — Resend in production, Mailpit in staging — so those sub-tasks can check what an email said without a domain existing**, and only the server is still missing.
 - **Within an epic, the later-version stories are ranked by dependency** — the order is in `storyRankOrder` in `jira-keys.json`, verified in Jira. Re-rank with `editJiraIssue` + `rankAfterIssue` if it changes.
 - **Backlog rank = the phase order in `docs/PLAN.md`** (epics `TP-5`, `TP-4`, `TP-6`, `TP-9`, `TP-7`, `TP-8`, `TP-10`, `TP-11`, `TP-12`, `TP-13`, `TP-14`). The top of the backlog is always what to build next. If `PLAN.md` changes, re-rank with `editJiraIssue` + `rankAfterIssue` and update `backlogRankOrder` in `jira-keys.json`.
 - **If a new issue has to be added:** edit `docs/backlog/source.mjs`, run `node docs/backlog/build.mjs`, then create only the new issue and save its key to `jira-keys.json`. Never re-run a full import.
@@ -251,9 +262,10 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D44**, with `D19` closed and `D44` added on 2026-12-16, plus the `D29`
-  rows for `@node-rs/argon2` (2026-12-15) and `react-router` (2026-12-16). **`D29` names every
-  library** — one that is not listed there is not added without a new entry.
+- `docs/DECISIONS.md` **D1–D45**, with `D19` closed and `D44` added on 2026-12-16, and `D15`
+  closed and `D45` added on 2026-12-17, plus the `D29` rows for `@node-rs/argon2` (2026-12-15),
+  `react-router` (2026-12-16) and `nodemailer` (2026-12-17). **`D29` names every library** — one
+  that is not listed there is not added without a new entry.
 - **Jira:** 451 issues, Sprint 1 (`id 6`) and Sprint 2 (`id 7`).
 
 **Built — merged into `main`**
@@ -704,15 +716,15 @@ connection — which makes it environment-dependent. Recorded rather than called
 - In `TP-4`, after `TP-452`: `TP-39` (UC-W07 language and currency) and `TP-97` (the catalogue and availability domain task).
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
-**Open decisions — 13, and two of them block work now**
+**Open decisions — 12, and one of them blocks work now**
 
 | | Blocks |
 |---|---|
-| **D15** email provider | `TP-103`, and the three "QA on staging" sub-tasks in Sprint 2. Domain verification takes days, so a late answer costs days |
 | **D35** can one person be a customer and an agent | `customers.prisma` and the agent module. After real bookings exist it becomes a live-data migration |
 
 The rest — D11, D14, D18, D20, D21, D22, D23, D24, D25, D27, plus D26 open item 1 — block nothing
-today. **`D19` was decided on 2026-12-16** and is no longer among them.
+today. **`D19` was decided on 2026-12-16; `D15` and `D45` on 2026-12-17**, so none of those three
+is among them any more.
 
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
@@ -738,26 +750,31 @@ it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    **`TP-424` now has one sub-task open, not two.** It was closed with `TP-430` and `TP-431`
    open on purpose, the same way `TP-440` and `TP-441` were; `TP-431` landed with PR #37, so only
    `TP-430` is left, and it waits on the screen.
-3. **`TP-46` the voucher** (`UC-B06`), the second story of `TP-5`. Note before starting: its third
-   acceptance criterion — "the booking is cancelled, the voucher use is released" — **needs a
-   booking**, and `TP-41` is ranked below it. That part will be built without a real booking to
-   release it from, which belongs on the issue before the first line of code.
-4. **Decide the artifact's `geoPay`** — payment by the visitor's location (see "Design source" at
-   the top). Until it is decided, `design/` stays one version behind on nine files, and nobody
-   should build a payment screen from the prototype.
-5. **Finish `TP-5` pricing**: `TP-98` (the rules as separate strategies) and `TP-369` (the stored
+3. **`TP-6` the booking flow**, which is the next slice and the reason the rest exists. Seven
+   stories: `TP-42` date and travellers, `TP-43` add-ons, `TP-44` traveller details, `TP-41`
+   create the booking, `TP-45` pay, `TP-47` the waitlist, then `TP-53` the confirmation email
+   (which is in `TP-9`). The website can browse, filter and quote and **cannot book** — the
+   visitor reaches the end of the road and stops. Everything in `TP-5` was built for this.
+   - **`TP-46` the voucher moved to after `TP-41`** (2026-12-17). It was the top of the backlog,
+     but its third acceptance criterion — "the booking is cancelled, the voucher use is released"
+     — **needs a booking**, and `TP-41` was ranked below it. Building the release path with
+     nothing to release it from is how a criterion gets marked met by a test of itself.
+   - **Read `D45` before `TP-45`.** The artifact holds two payment flows and `design/` holds one.
+4. **Finish `TP-5` pricing**: `TP-98` (the rules as separate strategies) and `TP-369` (the stored
    quote — nothing persists a quote today, so nothing guarantees the price a visitor saw is the
    price they are charged).
-6. **`TP-452` the photographs**, which unblocks `TP-441`'s first acceptance criterion and makes
+5. **`TP-452` the photographs**, which unblocks `TP-441`'s first acceptance criterion and makes
    `TP-440`'s cards look like the design.
-7. **Finish `TP-4`**: `TP-39` (language and currency — read the 27-language finding
+6. **Finish `TP-4`**: `TP-39` (language and currency — read the 27-language finding
    above first; it is bigger than this file's "English and Arabic" rule suggests) and `TP-97`.
-8. **`TP-85`'s server.** The code half is done (see the entry above); what is left is a VPS, five
-   DNS records, the certificate choice, two database users and five GitHub secrets — the seven
-   steps in `infra/README.md`, none of which is code. Until then Sprint 2's three QA sub-tasks
+7. **`TP-85`'s server.** The code is **on `main`** (PR #39); what is left is a VPS, five DNS
+   records for the hosts plus **three more for email** (`D15`), the certificate choice, two
+   database users and five GitHub secrets — the eight steps in `infra/README.md`, none of which
+   is code. The `deploy` workflow runs on every merge today and **fails at its first step with a
+   message naming the missing secrets**, which is the intended behaviour until a server exists. Until then Sprint 2's three QA sub-tasks
    and `TP-351`, `TP-446` and `TP-451` cannot close, and no story can meet the Definition of
    Done's first line, "every acceptance criterion passes on staging".
-9. **Start the D27 legal track**, which runs for months in parallel.
+8. **Start the D27 legal track**, which runs for months in parallel.
 
 **Done: the `tourpass-contract` MCP server is approved** (2026-12-15) and answers — three
 read-only tools over `openapi/website.json`.
