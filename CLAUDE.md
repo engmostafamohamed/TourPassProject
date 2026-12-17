@@ -515,6 +515,14 @@ UTC with the same permission error. A second release branch,
 it, and **`deploy` never ran for production**, which fires on a `v*` tag. Merging a release PR by
 hand does not finish a release. Enable the setting, or tag `v1.0.0` by hand to make the two agree.
 
+**Tagged by hand on 2026-12-17 and the two now agree.** `v1.0.0` points at `204990a`, the merge
+commit of PR #42, which is where `release-please` would have put it — everything `CHANGELOG.md`
+lists under 1.0.0 is in that tree and nothing after it, `TP-42` (`60d0646`) included. The GitHub
+release was created from the changelog's own 1.0.0 section. **The setting is still off**, so the
+next release needs the same two manual steps, and the stale
+`release-please--branches--main--components--tourpass` branch is still sitting on the remote
+without a pull request.
+
 **`docker-build` had never passed — 20 runs, every one red, from the day `TP-84` created it.**
 Found on 2026-12-11, two faults, one hiding the other:
 1. The tag was `ghcr.io/${{ github.repository }}/<image>`, and the repository is `TourPassProject`.
@@ -855,8 +863,18 @@ it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
      and the travellers. There is still **no write endpoint at all** and no `booking` or
      `payments` module beyond `TP-370`'s two domain files, so the page's "Continue" leads
      nowhere until `TP-44`.
-   - **`TP-369` the stored quote is effectively a prerequisite of `TP-41`** (`D31 §1` and `D7`:
-     the browser never sends a total) and sits in `TP-5`, ranked after it. Same shape as `TP-46`.
+   - **`TP-369` the stored quote is a prerequisite of `TP-41`** (`D31 §1` and `D7`: the browser
+     never sends a total). **This file said it was "ranked after `TP-41`" and that was simply
+     wrong** — checked in Jira on 2026-12-17, the order was and is `TP-98` → `TP-369` → `TP-452`
+     → `TP-39` → `TP-97` → `TP-41`, so it is already ahead of the thing that needs it. Nothing
+     had to move.
+   - **Three issues really were in the wrong order, and were re-ranked on 2026-12-17.** `TP-41`
+     creates the booking at the *end* of the flow, and it sat ahead of the two steps that come
+     before it and the lock it takes hold of: the order was `TP-41` → `TP-46` → `TP-43` → `TP-44`
+     → `TP-45` → `TP-47` → `TP-99` → `TP-100` → `TP-101`. It is now the dependency order —
+     **`TP-97` → `TP-43` → `TP-44` → `TP-99` → `TP-41` → `TP-46` → `TP-100` → `TP-101` → `TP-45`
+     → `TP-47`** — which is the order this file's own next-steps list already described. Recorded
+     in `rankExceptions` in `jira-keys.json`; a rerun must not put them back.
    - **`TP-46` the voucher moved to after `TP-41`** (2026-12-17). It was the top of the backlog,
      but its third acceptance criterion — "the booking is cancelled, the voucher use is released"
      — **needs a booking**, and `TP-41` was ranked below it. Building the release path with
