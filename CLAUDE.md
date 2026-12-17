@@ -505,6 +505,16 @@ fix is a repository setting — *Settings → Actions → General → Allow GitH
 approve pull requests* — or a PAT. Nothing in the code is wrong. The "commit could not be parsed"
 lines in the same log are harmless: they are the history from before commitlint existed.
 
+**It still fails, and on 2026-12-17 that left the repository half-released.** `CHANGELOG.md` on
+`main` says `## 1.0.0 (2026-12-17)` and `.release-please-manifest.json` was bumped — PR #42 was
+created by hand from the branch the action had pushed, and merged — but **no `v1.0.0` tag and no
+GitHub release exist**, because the tag is the action's job and the action failed again at 04:51
+UTC with the same permission error. A second release branch,
+`release-please--branches--main--components--tourpass` at `e32c04e`, now sits on the remote with
+**no pull request** for the same reason. So: the changelog says 1.0.0 shipped, git has no tag for
+it, and **`deploy` never ran for production**, which fires on a `v*` tag. Merging a release PR by
+hand does not finish a release. Enable the setting, or tag `v1.0.0` by hand to make the two agree.
+
 **`docker-build` had never passed — 20 runs, every one red, from the day `TP-84` created it.**
 Found on 2026-12-11, two faults, one hiding the other:
 1. The tag was `ghcr.io/${{ github.repository }}/<image>`, and the repository is `TourPassProject`.
@@ -757,9 +767,24 @@ browse, filter and quote and had nowhere for a visitor to go.
   enabled. The row was put back afterwards and the seed is byte-for-byte as it was.
 - The programme page's "Book" button now goes to `/book/<slug>` instead of `#book`. The waitlist
   link became plain text until `TP-47` writes it: a link to a form nobody wrote collects nothing.
-- Checked: 926 api tests (+16), 26 website tests (+7), **21 integration tests (+7)**, `depcruise`
+- Checked: 926 api tests (+16), 26 website tests (+7), **22 integration tests (+8)**, `depcruise`
   clean (195 modules, 554 dependencies), `typecheck` 5/5 both sides, `format:check` clean, and
   `next build` passes with `/book/[slug]` as a dynamic route.
+- **It landed on `main` red, and the reason is this file's own recurring fault.** The integration
+  test read a *seeded* programme, so it passed on a machine where `pnpm db:seed` has been run and
+  failed in CI with `P2025` on `Programme`: no record. **`backend-ci.yml` migrates an empty
+  database and never seeds it**, and says so in a comment — *"these tests create the accounts they
+  need through the API, so they do not depend on demo data and cannot be broken by it changing"*.
+  The rule was written in the file the check runs from, and the local run was not the run CI does.
+  Fixed by building the programme, its schedule and four departures in `beforeAll` and deleting
+  them in `afterAll`, which also made every assertion exact — three dates with every seat free and
+  one with two left says what it is testing, while "whichever date the seed lists first" does not,
+  and had to be put back afterwards.
+  **Verified the only way it can be:** a throwaway `tp_int_empty` database, `pnpm db:deploy` into
+  it, and the suite run against it — 22 passed. Then run again against the seeded database, also
+  22, with nothing left behind in either.
+  **An integration test may not read a seeded row.** It builds what it needs, or it is green only
+  on the machine it was written on.
 
 **Not built**
 - `docs/structure/BUILT.md` has the count: **621 files in the repository of a planned 1,830**.
