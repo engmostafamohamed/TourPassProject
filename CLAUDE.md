@@ -505,6 +505,16 @@ fix is a repository setting — *Settings → Actions → General → Allow GitH
 approve pull requests* — or a PAT. Nothing in the code is wrong. The "commit could not be parsed"
 lines in the same log are harmless: they are the history from before commitlint existed.
 
+**It still fails, and on 2026-12-17 that left the repository half-released.** `CHANGELOG.md` on
+`main` says `## 1.0.0 (2026-12-17)` and `.release-please-manifest.json` was bumped — PR #42 was
+created by hand from the branch the action had pushed, and merged — but **no `v1.0.0` tag and no
+GitHub release exist**, because the tag is the action's job and the action failed again at 04:51
+UTC with the same permission error. A second release branch,
+`release-please--branches--main--components--tourpass` at `e32c04e`, now sits on the remote with
+**no pull request** for the same reason. So: the changelog says 1.0.0 shipped, git has no tag for
+it, and **`deploy` never ran for production**, which fires on a `v*` tag. Merging a release PR by
+hand does not finish a release. Enable the setting, or tag `v1.0.0` by hand to make the two agree.
+
 **`docker-build` had never passed — 20 runs, every one red, from the day `TP-84` created it.**
 Found on 2026-12-11, two faults, one hiding the other:
 1. The tag was `ghcr.io/${{ github.repository }}/<image>`, and the repository is `TourPassProject`.
