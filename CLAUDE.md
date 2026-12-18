@@ -917,6 +917,47 @@ tested.
   column is encrypted (Law 151 of 2020); the most sensitive thing on the form has no business
   being collected for a booking nobody has paid for yet.
 
+**Reviewing `#45` and `#46` found six things, two of them money or privacy (2026-12-18)**
+
+Both were already merged, so these are follow-ups rather than blocking comments. Every finding was
+checked against the prototype before being acted on, and one of them changed what the fix is.
+
+- **The public quote published TourPass's own cost on every extra.** `AddonLine.costMinor` says in
+  its own description "What it costs TourPass. Never shown to a traveller", and
+  `GET /programmes/:slug/quote` — public, unauthenticated — returned the domain's line verbatim.
+  Anybody, competitors included, could read the margin on the whole catalogue. The DTO schema is
+  documentation, not a serializer, so stripping it needed a `PublicAddonLine` shape the query maps
+  to. An integration test now asserts the field is absent.
+- **Every night-priced extra was billed one night too many**, and `addon-quote.ts`'s own unit test
+  asserted the wrong figure, so the suite could not catch it. The quote passed `programme.days`
+  and `addonQuote` used that one number for `per_day`, `per_night`, `per_person_per_day` and
+  `per_person_per_night` alike. **The prototype states the right rule outright** in `compQty` —
+  `personnight` is `pax * n`, `personday` is `pax * d` — while its *other* path, `addonQuote`,
+  handles only the day units and multiplies a night unit by nothing at all. `compQty` is the
+  intended rule and is what is ported; the picker's silence was the gap. On a 3-day, 2-night trip
+  a $50/person/night hotel for two charged $300 and now charges $200.
+  **The golden file did not catch it either, because no golden case picks a night-unit add-on** —
+  all 242 pass before and after. A reference that does not exercise a unit cannot defend it.
+- **`test/` is excluded from `tsconfig.json`**, so no spec is typechecked. The golden spec went on
+  passing a bare number to `addonQuote` after its signature changed to an object, and only failed
+  at run time with `NaN`. Worth a pass of its own; not fixed here.
+- **`locked` did not mean what the contract said it meant.** The description claimed the add-on is
+  "part of the trip… what the price already includes", and the code charges it — correctly, since
+  `ProgrammeAddon.locked` only says a traveller cannot remove it. **The prototype has two flags
+  where the schema has one**: `it.on` for an item the trip includes and `it.lock` for one that
+  cannot be changed. The wording is corrected rather than the pricing, and an add-on that should
+  cost nothing needs a price of 0 until there is a column for "included".
+- **Asking for the same extra twice charged for it twice**, and gave the summary two rows with one
+  React key. `addonPicksFrom` now keeps the first mention of a code and caps the list at 40.
+- **A reply to a stale question could overwrite the price.** `requote` fired one unsequenced fetch
+  per change and `setQuote` wrote whichever landed last, so ticking two add-ons quickly could
+  leave the price for one of them under both ticks, with nothing marking it stale. A request
+  counter now drops any reply that has been overtaken.
+- `#45`'s own rank exception **listed three of the five issues it moved** while its reason named
+  all five, so a rerun reading the list would have put the Paymob gateway and its webhook back
+  behind the pay story — the one thing the entry exists to prevent. It now carries the full
+  `order` and the anchor to replay it from.
+
 **Not built**
 - `docs/structure/BUILT.md` has the count: **621 files in the repository of a planned 1,830**.
 - Sprint 1 still open: `TP-92` events and jobs · `TP-93` idempotency and rate limiting (unblocked
@@ -950,8 +991,12 @@ is among them any more.
 
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
-**Next, in this order** — the top of the backlog is `TP-46`, but authentication was built ahead of
-it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
+**Next, in this order** — the top of the backlog is **`TP-98`**, and the first unbuilt thing in
+the booking flow is **`TP-99`** the seat lock, then `TP-41` itself. This line said "`TP-46`" until
+2026-12-18 and had been wrong since `TP-46` was re-ranked on 2026-12-17: a session reading the
+heading instead of the bullets forty lines down would have built the voucher next and hit the
+no-booking-to-cancel problem that re-rank exists to avoid. Authentication was built ahead of the
+backlog on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
 1. **Both blocking decisions were taken on 2026-12-16, so nothing here waits on a decision now.**
    - **`D19` is decided.** Per address a PostgreSQL table, per IP Cloudflare, **five failed
      attempts in fifteen minutes, locked fifteen**, cleared on success, `429` with `Retry-After`.
@@ -991,8 +1036,9 @@ it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    - **`TP-369` the stored quote is a prerequisite of `TP-41`** (`D31 §1` and `D7`: the browser
      never sends a total). **This file said it was "ranked after `TP-41`" and that was simply
      wrong** — checked in Jira on 2026-12-17, the order was and is `TP-98` → `TP-369` → `TP-452`
-     → `TP-39` → `TP-97` → `TP-41`, so it is already ahead of the thing that needs it. Nothing
-     had to move.
+     → `TP-39` → `TP-97` → … → `TP-41`, so it is already ahead of the thing that needs it.
+     Nothing had to move. (The `…` is `TP-43` → `TP-44` → `TP-99`, which the next bullet put
+     there the same day.)
    - **Three issues really were in the wrong order, and were re-ranked on 2026-12-17.** `TP-41`
      creates the booking at the *end* of the flow, and it sat ahead of the two steps that come
      before it and the lock it takes hold of: the order was `TP-41` → `TP-46` → `TP-43` → `TP-44`

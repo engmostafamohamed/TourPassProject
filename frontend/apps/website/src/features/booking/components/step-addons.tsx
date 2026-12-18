@@ -72,18 +72,33 @@ export function StepAddons({
       return;
     }
 
-    // One of a group replaces the others: a vehicle upgrade stands instead of the included
-    // sedan, it does not come with it. The server enforces this too — `addonQuote` drops the
-    // second pick in an exclusive group — but a page that let both look chosen would be lying
-    // about a price it is showing.
+    // One of a group replaces the others: a vehicle upgrade stands instead of the sedan, it does
+    // not come with it. The server enforces this too — `addonQuote` drops the second pick in an
+    // exclusive group — but a page that let both look chosen would be lying about a price it is
+    // showing.
+    //
+    // **Locked members are included.** They used to be excluded, on the reasoning that a locked
+    // add-on cannot be removed — but that left the new choice appended beside it, and the server
+    // then kept whichever sorted first and priced that one. The box was ticked and the total
+    // never moved, which is precisely the lie the paragraph above warns about. If a group holds
+    // a locked member, no alternative to it may be chosen at all, and the honest way to say so
+    // is to clear the pick rather than take it.
     const competing =
       addon.exclusiveGroup === null
         ? new Set<string>()
         : new Set(
             addons
-              .filter((other) => other.exclusiveGroup === addon.exclusiveGroup && !other.locked)
+              .filter((other) => other.exclusiveGroup === addon.exclusiveGroup)
               .map((other) => other.code),
           );
+
+    const lockedInGroup = addons.some(
+      (other) =>
+        other.locked && other.exclusiveGroup !== null && other.exclusiveGroup === addon.exclusiveGroup,
+    );
+
+    // Nothing to do: the locked member of this group is the one that is being taken.
+    if (lockedInGroup) return;
 
     onPicks([...picks.filter((pick) => !competing.has(codeOf(pick))), addon.code]);
   }

@@ -198,7 +198,11 @@ describe('the engine reproduces the prototype', () => {
       addons.map((pick) => ({ code: pick.id, ...(pick.qty === undefined ? {} : { qty: pick.qty }) })),
       CATALOGUE,
       result.pax,
-      days,
+      // `{ days, nights }` since PR #46's review: `addonQuote` used one number for day units and
+      // night units alike, billing every night-priced extra one night more than the trip has.
+      // This file passed a bare number and **nothing caught it** — `tsconfig.json` excludes
+      // `test`, so no spec here is typechecked and the wrong argument only failed at run time.
+      { days, nights: Math.max(days - 1, 0) },
     );
 
     const totalMinor = result.totalMinor + extras.totalMinor;

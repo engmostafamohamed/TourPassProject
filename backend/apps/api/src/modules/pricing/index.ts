@@ -10,6 +10,7 @@ export { DealOffersQuery, type DealOffer } from './application/queries/deal-offe
 export {
   GetQuoteQuery,
   type ProgrammeQuote,
+  type PublicAddonLine,
   type QuoteRequest,
 } from './application/queries/get-quote.query.js';
 export { quote, type Quote, type QuoteBasis, type Travellers } from './domain/quote.js';

@@ -24,8 +24,9 @@ const run = Date.now().toString(36);
 const slug = `tp43-addons-${run}`;
 const code = (name: string): string => `tp43-${name}-${run}`;
 
-/** Three days, so a per-day add-on multiplies by something a test can see. */
+/** Three days and two nights, so a day unit and a night unit cannot be the same number. */
 const TRIP_DAYS = 3;
+const TRIP_NIGHTS = TRIP_DAYS - 1;
 const ADULTS = 2;
 
 let api: TestApi;
@@ -58,7 +59,7 @@ beforeAll(async () => {
       status: 'published',
       title: { en: 'A trip that exists only for this test', ar: 'رحلة للاختبار' },
       days: TRIP_DAYS,
-      nights: TRIP_DAYS - 1,
+      nights: TRIP_NIGHTS,
       basePriceMinor: 10_000,
       currency: 'USD',
     },
@@ -161,7 +162,7 @@ interface Addon {
 }
 
 interface Quote {
-  addons: { code: string; qty: number; days: number; totalMinor: number }[];
+  addons: { code: string; qty: number; days: number; totalMinor: number; costMinor?: number }[];
   addonsMinor: number;
   totalMinor: number;
   tripMinor: number;
@@ -253,13 +254,42 @@ describe('TP-43 the total once the extras change', () => {
     expect(reply.body.addonsMinor).toBe(24_000);
   });
 
-  it('TP-43 multiplies a per-person-per-night add-on by both', async () => {
+  it('TP-43 multiplies a per-person-per-night add-on by the travellers and the nights', async () => {
     const reply = await api.browser().call<Quote>(quote(slug, `${group}&addons=${code('hotel5')}`));
 
-    // 5,000 × 2 travellers × 3 days. Folding this unit onto `per_night` is what billed a
-    // four-person Nile cabin once instead of four times (`D43` ruling 1).
-    expect(reply.body.addons[0]).toMatchObject({ qty: ADULTS, days: TRIP_DAYS });
-    expect(reply.body.addonsMinor).toBe(5_000 * ADULTS * TRIP_DAYS);
+    // 5,000 x 2 travellers x **2 nights**, not 3 days. This test asserted `TRIP_DAYS` until the
+    // review of PR #46 caught it, which is how the off-by-one survived its own test: the quote
+    // passed one number and `addonQuote` used it for day units and night units alike.
+    expect(reply.body.addons[0]).toMatchObject({ qty: ADULTS, days: TRIP_NIGHTS });
+    expect(reply.body.addonsMinor).toBe(5_000 * ADULTS * TRIP_NIGHTS);
+  });
+
+  it('TP-43 bills a day unit by the days and a night unit by the nights, on one trip', async () => {
+    const reply = await api
+      .browser()
+      .call<Quote>(quote(slug, `${group}&addons=${code('guide')},${code('hotel5')}`));
+
+    // The pair that makes it impossible to fold the two back onto one number.
+    expect(reply.body.addons.find((line) => line.code === code('guide'))?.days).toBe(TRIP_DAYS);
+    expect(reply.body.addons.find((line) => line.code === code('hotel5'))?.days).toBe(TRIP_NIGHTS);
+  });
+
+  it('TP-43 charges an extra once however many times it is asked for', async () => {
+    const reply = await api
+      .browser()
+      .call<Quote>(quote(slug, `${group}&addons=${code('balloon')},${code('balloon')}`));
+
+    // Two identical lines charged the balloon twice and gave the page two rows with the same key.
+    expect(reply.body.addons).toHaveLength(1);
+    expect(reply.body.addonsMinor).toBe(12_000 * ADULTS);
+  });
+
+  it('TP-43 never reports what an extra costs TourPass', async () => {
+    const reply = await api.browser().call<Quote>(quote(slug, `${group}&addons=${code('balloon')}`));
+
+    // This endpoint is public and unauthenticated. The domain's line carries `costMinor` and was
+    // returned verbatim, publishing the margin on every extra to anybody who asked.
+    expect(reply.body.addons[0]).not.toHaveProperty('costMinor');
   });
 
   it('TP-43 takes a quantity for fewer travellers than the whole group', async () => {

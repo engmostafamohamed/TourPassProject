@@ -176,6 +176,7 @@ export interface ProgrammeAddon {
   priceMinor: number;
   stars: number | null;
   selectedByDefault: boolean;
+  /** Cannot be removed. **Not** the same as already being in the base price — see the API's note. */
   locked: boolean;
   /** Add-ons sharing a group are one-of. Null for one that competes with nothing. */
   exclusiveGroup: string | null;
@@ -206,9 +207,9 @@ export interface AddonLine {
   code: string;
   unit: string;
   qty: number;
+  /** Days **or** nights, whichever the unit is priced by, and 1 for a unit priced by neither. */
   days: number;
   totalMinor: number;
-  costMinor: number;
 }
 
 export interface ProgrammeQuote {

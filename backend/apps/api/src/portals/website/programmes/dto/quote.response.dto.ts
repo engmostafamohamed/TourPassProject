@@ -72,7 +72,6 @@ export const quoteResponseSchema = z
             qty: z.int().describe('Travellers charged for. 1 for anything not priced per person.'),
             days: z.int().describe('Days or nights charged for. 1 for anything not priced by time.'),
             totalMinor: z.int(),
-            costMinor: z.int().describe('What it costs TourPass. Never shown to a traveller.'),
           })
           .meta({ id: 'AddonLine' }),
       )

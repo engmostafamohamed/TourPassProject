@@ -27,10 +27,4 @@ export interface AddonLine {
      * @maximum 9007199254740991
      */
   totalMinor: number;
-  /**
-     * What it costs TourPass. Never shown to a traveller.
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
-     */
-  costMinor: number;
 }

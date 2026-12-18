@@ -657,12 +657,26 @@
         "issues": [
           "TP-43",
           "TP-44",
-          "TP-99"
+          "TP-99",
+          "TP-100",
+          "TP-101"
         ],
         "epic": "TP-6",
-        "rankedBefore": "TP-41",
         "date": "2026-12-17",
-        "why": "TP-41 (UC-B01 Book a trip) creates the booking at the end of the flow and was ranked ahead of the two steps a visitor takes before it (TP-43 add-ons, TP-44 traveller details) and of the seat lock it takes hold of (TP-99). The order is now TP-97, TP-43, TP-44, TP-99, TP-41, TP-46, TP-100, TP-101, TP-45, TP-47 - the dependency order, and the one CLAUDE.md's next-steps list already described. TP-100 and TP-101 moved ahead of TP-45 for the same reason: UC-B05 cannot take a payment before the gateway and its webhook exist."
+        "why": "TP-41 (UC-B01 Book a trip) creates the booking at the end of the flow and was ranked ahead of the two steps a visitor takes before it (TP-43 add-ons, TP-44 traveller details) and of the seat lock it takes hold of (TP-99). TP-100 and TP-101 likewise sat behind TP-45, which cannot take a payment before the gateway and its webhook exist. `order` is the full sequence to restore, anchored after TP-97 (which is in TP-4, not TP-6) with rankAfterIssue, one call per issue in that order - the only operation the connector offers. The first draft of this entry listed only the first three issues while its own reason named five, so a rerun driven by the list would have put the gateway and the webhook back behind the pay story: exactly what the entry exists to prevent.",
+        "order": [
+          "TP-97",
+          "TP-43",
+          "TP-44",
+          "TP-99",
+          "TP-41",
+          "TP-46",
+          "TP-100",
+          "TP-101",
+          "TP-45",
+          "TP-47"
+        ],
+        "rankedAfter": "TP-97"
       }
     ]
   }
