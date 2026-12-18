@@ -1,0 +1,54 @@
+.heading {
+  margin: 0 0 var(--tp-space-2);
+  font-size: var(--tp-heading-sm);
+  font-weight: var(--tp-weight-bold);
+}
+
+.blurb {
+  margin: 0 0 var(--tp-space-4);
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-sm);
+}
+
+.field {
+  margin-block-end: var(--tp-space-4);
+}
+
+.label {
+  display: block;
+  margin-block-end: var(--tp-space-1);
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-semibold);
+}
+
+.hint {
+  margin: 0 0 var(--tp-space-2);
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-sm);
+}
+
+.input {
+  width: 100%;
+  padding: var(--tp-space-3);
+  background: var(--tp-surface);
+  border: 1px solid var(--tp-border);
+  border-radius: var(--tp-radius-sm);
+  color: var(--tp-text);
+  font-family: inherit;
+  font-size: var(--tp-text-base);
+}
+
+.input:focus-visible {
+  border-color: var(--tp-ink);
+}
+
+.inputWrong {
+  border-color: var(--tp-danger);
+}
+
+.error {
+  margin: var(--tp-space-1) 0 0;
+  color: var(--tp-danger);
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-semibold);
+}

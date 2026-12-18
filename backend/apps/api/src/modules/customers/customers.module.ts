@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { CreateAccountCommand } from './application/commands/create-account.command.js';
 import { SignInCommand } from './application/commands/sign-in.command.js';
+import { FindCustomerByContactQuery } from './application/queries/find-by-contact.query.js';
 import { MeQuery } from './application/queries/me.query.js';
 
 /**
@@ -16,7 +17,7 @@ import { MeQuery } from './application/queries/me.query.js';
  * portals (`D39`), so this module says *who* signed in and the portal starts the session.
  */
 @Module({
-  providers: [CreateAccountCommand, SignInCommand, MeQuery],
-  exports: [CreateAccountCommand, SignInCommand, MeQuery],
+  providers: [CreateAccountCommand, SignInCommand, MeQuery, FindCustomerByContactQuery],
+  exports: [CreateAccountCommand, SignInCommand, MeQuery, FindCustomerByContactQuery],
 })
 export class CustomersModule {}

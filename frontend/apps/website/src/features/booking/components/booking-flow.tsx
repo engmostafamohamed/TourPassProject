@@ -11,9 +11,11 @@ import {
 } from '../../programmes';
 import { lockedAndDefault, seatsFor, type Group } from '../group';
 import { BOOKING_STEPS } from '../steps';
+import { keepNames, openingParty, partyIsReady, type Lead, type Traveller } from '../travellers';
 import { BookingSummary } from './booking-summary';
 import { StepAddons } from './step-addons';
 import { StepDateAndTravellers } from './step-date-travellers';
+import { StepTravellers } from './step-travellers';
 import styles from './booking-flow.module.css';
 
 /**
@@ -24,8 +26,8 @@ import styles from './booking-flow.module.css';
  * asks the server again and renders what comes back (`D7`, and CLAUDE.md's "the frontend never
  * decides money, permissions or status").
  *
- * Two of the four steps are built. `TP-44` writes the traveller step and `TP-45` the deposit, so
- * "Continue" stops at the end of step two.
+ * Three of the four steps are built. `TP-45` writes the deposit, so "Continue" stops at the end
+ * of step three.
  */
 export function BookingFlow({
   slug,
@@ -45,6 +47,9 @@ export function BookingFlow({
   const [group, setGroup] = useState<Group>(initialGroup);
   const [date, setDate] = useState('');
   const [picks, setPicks] = useState<string[]>(() => lockedAndDefault(initialAddons));
+  const [lead, setLead] = useState<Lead>({ fullName: '', email: '', phone: '' });
+  const [travellers, setTravellers] = useState<Traveller[]>(() => openingParty('', initialGroup));
+  const [showProblems, setShowProblems] = useState(false);
   const [departures, setDepartures] = useState<Departures>(initialDepartures);
   const [quote, setQuote] = useState<ProgrammeQuote>(initialQuote);
   const [failed, setFailed] = useState(false);
@@ -70,6 +75,12 @@ export function BookingFlow({
 
   function changeGroup(next: Group): void {
     setGroup(next);
+
+    // The party is one row per traveller, so changing the group changes the rows. Names already
+    // typed are kept where the age group still matches — raising the adults from two to three
+    // must not blank the two names somebody has just entered.
+    setTravellers((current) => keepNames(current, openingParty(lead.fullName, next)));
+
     // The group changed, so which dates have room for it changed too.
     requote({ group: next, date, picks, withDepartures: true });
   }
@@ -84,9 +95,30 @@ export function BookingFlow({
     requote({ group, date, picks: next, withDepartures: false });
   }
 
+  function changeLead(next: Lead): void {
+    setLead(next);
+    // Traveller one is the lead traveller, so their name follows the field above.
+    setTravellers((current) =>
+      current.map((traveller, index) =>
+        index === 0 ? { ...traveller, fullName: next.fullName } : traveller,
+      ),
+    );
+  }
+
   const chosen = departures.items.find((item) => item.date === date) ?? null;
   const dateIsSettled = departures.groupProblem === null && chosen !== null && chosen.fitsGroup === true;
-  const canContinue = step === 1 ? dateIsSettled : false;
+  const travellersReady = partyIsReady(lead, travellers);
+  const canContinue = step === 1 ? dateIsSettled : step === 2 ? true : travellersReady;
+
+  /** Step three is the first one a visitor can fail, so Continue has to say why rather than sulk. */
+  function onContinue(): void {
+    if (step === 3 && !travellersReady) {
+      setShowProblems(true);
+      return;
+    }
+
+    setStep(step + 1);
+  }
 
   return (
     <>
@@ -113,8 +145,18 @@ export function BookingFlow({
               onGroup={changeGroup}
               onDate={changeDate}
             />
-          ) : (
+          ) : step === 2 ? (
             <StepAddons addons={initialAddons} picks={picks} quote={quote} onPicks={changePicks} />
+          ) : (
+            <StepTravellers
+              lead={lead}
+              travellers={travellers}
+              showProblems={showProblems}
+              onLead={changeLead}
+              onTraveller={(index, traveller) => {
+                setTravellers(travellers.map((row, at) => (at === index ? traveller : row)));
+              }}
+            />
           )}
         </div>
 
@@ -127,14 +169,12 @@ export function BookingFlow({
           failed={failed}
           canContinue={canContinue}
           canGoBack={step > 1}
-          onContinue={() => {
-            setStep(step + 1);
-          }}
+          onContinue={onContinue}
           onBack={() => {
             setStep(step - 1);
           }}
           hint={step === 1 ? 'Choose a departure with room for your group to carry on.' : null}
-          note={step === 2 ? 'The next step asks who is travelling. It is not built yet (TP-44).' : null}
+          note={step === 3 ? 'The next step takes the deposit. It is not built yet (TP-45).' : null}
         />
       </div>
     </>
