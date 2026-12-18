@@ -318,6 +318,76 @@
         ]
       }
     },
+    "/programmes/{slug}/addons": {
+      "get": {
+        "description": "Every active add-on the programme sells, with the unit its price is per, whether it is preselected, whether it can be removed, and which other add-ons it competes with. An add-on sold by the night carries the nights still worth offering; one sold by the night with none left is not returned at all. 404 for an unknown or unpublished programme, as the programme endpoint does.",
+        "operationId": "AddonsController_list",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "description": "The programme's slug: lower-case letters, digits and hyphens. Anything else is a 422, not a 404.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[a-z0-9-]+$",
+              "example": "cairo4"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The add-ons, by code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProgrammeAddon"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such published programme.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The extras this trip offers",
+        "tags": [
+          "programmes"
+        ]
+      }
+    },
     "/programmes/{slug}/reviews": {
       "get": {
         "description": "Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as \"New\" rather than as nought stars.",
@@ -484,6 +554,16 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 24
+            }
+          },
+          {
+            "name": "addons",
+            "required": false,
+            "in": "query",
+            "description": "The extras picked, as codes separated by commas, each optionally with how many travellers it is for: `soundlight:2,insurance`. Omit the number and it is taken for the whole group, which is what the prototype does. A code this programme does not sell is ignored. The *night* an event add-on is for is not sent here — it does not change the price, and the booking is what records it.",
+            "schema": {
+              "example": "soundlight:2,insurance",
+              "type": "string"
             }
           }
         ],
@@ -1278,6 +1358,119 @@
         ],
         "additionalProperties": false
       },
+      "ProgrammeAddon": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "soundlight"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Translated"
+          },
+          "description": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              }
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ticket",
+              "activity",
+              "hotel",
+              "transfer",
+              "flight",
+              "meal",
+              "guide",
+              "vehicle"
+            ],
+            "description": "What sort of extra it is, which is what the page groups them by."
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "per_person",
+              "per_group",
+              "per_day",
+              "per_night",
+              "per_person_per_day",
+              "per_person_per_night"
+            ],
+            "description": "What the price is per, and the only thing that says how to multiply it. The quote does the multiplying; a page showing a price must show this beside it or the figure means nothing."
+          },
+          "priceMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Minor units, in the programme's currency.",
+            "example": 3000
+          },
+          "stars": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Hotel stars, 3 to 5. Null for everything that is not a hotel."
+          },
+          "selectedByDefault": {
+            "type": "boolean",
+            "description": "Preselected when the form opens."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Preselected and not removable — part of the trip. Returned rather than hidden: a visitor is entitled to see what the price already includes."
+          },
+          "exclusiveGroup": {
+            "description": "Add-ons sharing a group are one-of — two Cairo hotels, two ways to reach Abu Simbel. Null for an add-on that competes with nothing.",
+            "nullable": true,
+            "type": "string"
+          },
+          "nights": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "example": "2027-03-06"
+                },
+                "seatsLeft": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "date",
+                "seatsLeft"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The nights still worth offering, for an add-on sold by the night, and **null** for one that is not. An add-on with nights but none left is not returned at all: it cannot be bought, and listing it invites the one question the page cannot answer."
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description",
+          "kind",
+          "unit",
+          "priceMinor",
+          "stars",
+          "selectedByDefault",
+          "locked",
+          "exclusiveGroup",
+          "nights"
+        ],
+        "additionalProperties": false
+      },
       "Reviews": {
         "type": "object",
         "properties": {
@@ -1513,13 +1706,26 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "The total before the deal came off."
+            "description": "The trip total before the deal came off."
+          },
+          "addons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddonLine"
+            },
+            "description": "The extras picked, priced line by line, in the order they were picked."
+          },
+          "addonsMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the extras come to. **The deal does not come off them** — the prototype adds the extras after the per-head price has had every discount, because a discount is on the trip and not on somebody's hotel room."
           },
           "totalMinor": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "What the booking will charge.",
+            "description": "Everything, extras included — what the booking will charge, and what the deposit is of.",
             "example": 76000
           },
           "depositPct": {
@@ -1624,6 +1830,8 @@
           "tripMinor",
           "singleSupplementMinor",
           "beforeDiscountMinor",
+          "addons",
+          "addonsMinor",
           "totalMinor",
           "depositPct",
           "depositMinor",
@@ -1632,6 +1840,58 @@
           "balanceDueNow",
           "deal",
           "departure"
+        ],
+        "additionalProperties": false
+      },
+      "AddonLine": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "soundlight"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "per_person",
+              "per_group",
+              "per_day",
+              "per_night",
+              "per_person_per_day",
+              "per_person_per_night"
+            ]
+          },
+          "qty": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Travellers charged for. 1 for anything not priced per person."
+          },
+          "days": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Days or nights charged for. 1 for anything not priced by time."
+          },
+          "totalMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "costMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What it costs TourPass. Never shown to a traveller."
+          }
+        },
+        "required": [
+          "code",
+          "unit",
+          "qty",
+          "days",
+          "totalMinor",
+          "costMinor"
         ],
         "additionalProperties": false
       },

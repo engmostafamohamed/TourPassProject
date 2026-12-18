@@ -1,6 +1,6 @@
 import { formatMoney } from '@tourpass/shared';
 
-import type { ProgrammeQuote } from '../../programmes';
+import type { ProgrammeAddon, ProgrammeQuote } from '../../programmes';
 import type { Group } from '../group';
 import styles from './booking-summary.module.css';
 
@@ -45,18 +45,35 @@ export function BookingSummary({
   quote,
   group,
   date,
+  addons,
   stale,
   failed,
   canContinue,
+  canGoBack,
+  onContinue,
+  onBack,
+  hint,
+  note,
 }: {
   quote: ProgrammeQuote;
   group: Group;
   /** Empty until a departure is chosen. */
   date: string;
+  /** The catalogue, for turning a priced line's code into the name a visitor chose. */
+  addons: readonly ProgrammeAddon[];
   stale: boolean;
   failed: boolean;
   canContinue: boolean;
+  canGoBack: boolean;
+  onContinue: () => void;
+  onBack: () => void;
+  /** Why "Continue" is closed, when it is. */
+  hint: string | null;
+  /** Anything else this step has to say. */
+  note: string | null;
 }) {
+  const nameOf = (code: string): string => addons.find((addon) => addon.code === code)?.name.en ?? code;
+
   return (
     <aside className={styles.summary} aria-label="Your booking">
       <h2 className={styles.heading}>Your booking</h2>
@@ -71,6 +88,18 @@ export function BookingSummary({
           <dt>Travellers</dt>
           <dd>{who(group)}</dd>
         </div>
+
+        {quote.addons.map((line) => (
+          <div className={`${styles.line} ${styles.addon}`} key={line.code}>
+            <dt>
+              {nameOf(line.code)}
+              {line.qty > 1 || line.days > 1 ? (
+                <span className={styles.lineNote}> × {String(line.qty * line.days)}</span>
+              ) : null}
+            </dt>
+            <dd>{formatMoney(line.totalMinor, quote.currency)}</dd>
+          </div>
+        ))}
 
         <div className={`${styles.line} ${styles.total}`}>
           <dt>Total</dt>
@@ -109,14 +138,18 @@ export function BookingSummary({
         </p>
       ) : null}
 
-      {/* `TP-44` builds the traveller step this leads to, so there is nowhere to go yet. */}
-      <button type="button" className={styles.continue} disabled={!canContinue || stale}>
+      <button type="button" className={styles.continue} disabled={!canContinue || stale} onClick={onContinue}>
         Continue
       </button>
 
-      {canContinue ? null : (
-        <p className={styles.hint}>Choose a departure with room for your group to carry on.</p>
-      )}
+      {canGoBack ? (
+        <button type="button" className={styles.back} onClick={onBack}>
+          Back
+        </button>
+      ) : null}
+
+      {canContinue || hint === null ? null : <p className={styles.hint}>{hint}</p>}
+      {note === null ? null : <p className={styles.hint}>{note}</p>}
     </aside>
   );
 }

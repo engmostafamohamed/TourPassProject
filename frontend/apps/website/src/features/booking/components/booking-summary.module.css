@@ -47,6 +47,29 @@
   text-align: end;
 }
 
+.addon dt {
+  padding-inline-start: var(--tp-space-3);
+}
+
+.back {
+  width: 100%;
+  margin-block-start: var(--tp-space-2);
+  padding: var(--tp-space-2) var(--tp-space-4);
+  background: transparent;
+  border: 1px solid var(--tp-border);
+  border-radius: var(--tp-radius-sm);
+  color: var(--tp-text-muted);
+  font-family: inherit;
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-semibold);
+  cursor: pointer;
+}
+
+.back:hover {
+  border-color: var(--tp-ink);
+  color: var(--tp-text);
+}
+
 .total dd {
   font-size: var(--tp-text-lg);
   font-weight: var(--tp-weight-heavy);

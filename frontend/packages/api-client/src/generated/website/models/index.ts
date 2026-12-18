@@ -6,6 +6,8 @@
  * OpenAPI spec version: v1
  */
 
+export * from './addonLine';
+export * from './addonLineUnit';
 export * from './bookingTerms';
 export * from './city';
 export * from './cityRef';
@@ -22,6 +24,10 @@ export * from './problemDetails';
 export * from './problemDetailsCode';
 export * from './problemDetailsDetails';
 export * from './programme';
+export * from './programmeAddon';
+export * from './programmeAddonKind';
+export * from './programmeAddonNightsItem';
+export * from './programmeAddonUnit';
 export * from './programmeDay';
 export * from './programmeGalleryItem';
 export * from './programmeGuide';

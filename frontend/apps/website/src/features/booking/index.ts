@@ -6,5 +6,6 @@
  * abstraction before its second use. It arrives with `TP-41`, which has a `POST` of its own.
  */
 export { BookingPage } from './pages/booking-page';
+export { lockedAndDefault } from './group';
 export { openingGroup, seatsFor, type Group } from './group';
 export { BOOKING_STEPS, type BookingStep } from './steps';

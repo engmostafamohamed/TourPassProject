@@ -271,6 +271,58 @@ export const DeparturesControllerListResponse = zod.object({
 
 
 /**
+ * Every active add-on the programme sells, with the unit its price is per, whether it is preselected, whether it can be removed, and which other add-ons it competes with. An add-on sold by the night carries the nights still worth offering; one sold by the night with none left is not returned at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * @summary The extras this trip offers
+ */
+export const addonsControllerListPathSlugMin = 1;
+export const addonsControllerListPathSlugMax = 80;
+
+
+export const addonsControllerListPathSlugRegExp = new RegExp('^[a-z0-9-]+$');
+
+
+export const AddonsControllerListParams = zod.object({
+  "slug": zod.string().min(addonsControllerListPathSlugMin).max(addonsControllerListPathSlugMax).regex(addonsControllerListPathSlugRegExp).describe('The programme\'s slug: lower-case letters, digits and hyphens. Anything else is a 422, not a 404.')
+})
+
+export const addonsControllerListResponsePriceMinorMin = -9007199254740991;
+export const addonsControllerListResponsePriceMinorMax = 9007199254740991;
+
+export const addonsControllerListResponseStarsMin = -9007199254740991;
+export const addonsControllerListResponseStarsMax = 9007199254740991;
+
+export const addonsControllerListResponseNightsItemDateRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const addonsControllerListResponseNightsItemSeatsLeftMin = -9007199254740991;
+export const addonsControllerListResponseNightsItemSeatsLeftMax = 9007199254740991;
+
+
+
+export const AddonsControllerListResponseItem = zod.object({
+  "code": zod.string(),
+  "name": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),
+  "description": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()]),
+  "kind": zod.enum(['ticket', 'activity', 'hotel', 'transfer', 'flight', 'meal', 'guide', 'vehicle']).describe('What sort of extra it is, which is what the page groups them by.'),
+  "unit": zod.enum(['per_person', 'per_group', 'per_day', 'per_night', 'per_person_per_day', 'per_person_per_night']).describe('What the price is per, and the only thing that says how to multiply it. The quote does the multiplying; a page showing a price must show this beside it or the figure means nothing.'),
+  "priceMinor": zod.int().min(addonsControllerListResponsePriceMinorMin).max(addonsControllerListResponsePriceMinorMax).describe('Minor units, in the programme\'s currency.'),
+  "stars": zod.int().min(addonsControllerListResponseStarsMin).max(addonsControllerListResponseStarsMax).nullable().describe('Hotel stars, 3 to 5. Null for everything that is not a hotel.'),
+  "selectedByDefault": zod.boolean().describe('Preselected when the form opens.'),
+  "locked": zod.boolean().describe('Preselected and not removable — part of the trip. Returned rather than hidden: a visitor is entitled to see what the price already includes.'),
+  "exclusiveGroup": zod.string().nullable().describe('Add-ons sharing a group are one-of — two Cairo hotels, two ways to reach Abu Simbel. Null for an add-on that competes with nothing.'),
+  "nights": zod.array(zod.object({
+  "date": zod.iso.date().regex(addonsControllerListResponseNightsItemDateRegExp),
+  "seatsLeft": zod.int().min(addonsControllerListResponseNightsItemSeatsLeftMin).max(addonsControllerListResponseNightsItemSeatsLeftMax)
+})).nullable().describe('The nights still worth offering, for an add-on sold by the night, and **null** for one that is not. An add-on with nights but none left is not returned at all: it cannot be bought, and listing it invites the one question the page cannot answer.')
+})
+export const AddonsControllerListResponse = zod.array(AddonsControllerListResponseItem)
+
+
+/**
  * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
  * @summary Reviews and the rating they make
  */
@@ -364,7 +416,8 @@ export const QuoteControllerGetQueryParams = zod.object({
   "adults": zod.int().min(quoteControllerGetQueryAdultsMin).max(quoteControllerGetQueryAdultsMax).optional().describe('Travellers aged 12 and over. One if omitted.'),
   "children": zod.int().min(quoteControllerGetQueryChildrenMin).max(quoteControllerGetQueryChildrenMax).optional().describe('Charged only where the programme has a child rule; otherwise 0 is returned (D43).'),
   "infants": zod.int().min(quoteControllerGetQueryInfantsMin).max(quoteControllerGetQueryInfantsMax).optional().describe('Carried free, and never counted towards seats.'),
-  "singleRooms": zod.int().min(quoteControllerGetQuerySingleRoomsMin).max(quoteControllerGetQuerySingleRoomsMax).optional().describe('Rooms for travellers not sharing. Never charged beyond the number of adults.')
+  "singleRooms": zod.int().min(quoteControllerGetQuerySingleRoomsMin).max(quoteControllerGetQuerySingleRoomsMax).optional().describe('Rooms for travellers not sharing. Never charged beyond the number of adults.'),
+  "addons": zod.string().optional().describe('The extras picked, as codes separated by commas, each optionally with how many travellers it is for: `soundlight:2,insurance`. Omit the number and it is taken for the whole group, which is what the prototype does. A code this programme does not sell is ignored. The *night* an event add-on is for is not sent here — it does not change the price, and the booking is what records it.')
 })
 
 export const quoteControllerGetResponseDateRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
@@ -416,6 +469,21 @@ export const quoteControllerGetResponseSingleSupplementMinorMax = 90071992547409
 export const quoteControllerGetResponseBeforeDiscountMinorMin = -9007199254740991;
 export const quoteControllerGetResponseBeforeDiscountMinorMax = 9007199254740991;
 
+export const quoteControllerGetResponseAddonsItemQtyMin = -9007199254740991;
+export const quoteControllerGetResponseAddonsItemQtyMax = 9007199254740991;
+
+export const quoteControllerGetResponseAddonsItemDaysMin = -9007199254740991;
+export const quoteControllerGetResponseAddonsItemDaysMax = 9007199254740991;
+
+export const quoteControllerGetResponseAddonsItemTotalMinorMin = -9007199254740991;
+export const quoteControllerGetResponseAddonsItemTotalMinorMax = 9007199254740991;
+
+export const quoteControllerGetResponseAddonsItemCostMinorMin = -9007199254740991;
+export const quoteControllerGetResponseAddonsItemCostMinorMax = 9007199254740991;
+
+export const quoteControllerGetResponseAddonsMinorMin = -9007199254740991;
+export const quoteControllerGetResponseAddonsMinorMax = 9007199254740991;
+
 export const quoteControllerGetResponseTotalMinorMin = -9007199254740991;
 export const quoteControllerGetResponseTotalMinorMax = 9007199254740991;
 
@@ -463,8 +531,17 @@ export const QuoteControllerGetResponse = zod.object({
   "vehicles": zod.int().min(quoteControllerGetResponseVehiclesMin).max(quoteControllerGetResponseVehiclesMax),
   "tripMinor": zod.int().min(quoteControllerGetResponseTripMinorMin).max(quoteControllerGetResponseTripMinorMax).describe('Everyone, before the single supplement.'),
   "singleSupplementMinor": zod.int().min(quoteControllerGetResponseSingleSupplementMinorMin).max(quoteControllerGetResponseSingleSupplementMinorMax),
-  "beforeDiscountMinor": zod.int().min(quoteControllerGetResponseBeforeDiscountMinorMin).max(quoteControllerGetResponseBeforeDiscountMinorMax).describe('The total before the deal came off.'),
-  "totalMinor": zod.int().min(quoteControllerGetResponseTotalMinorMin).max(quoteControllerGetResponseTotalMinorMax).describe('What the booking will charge.'),
+  "beforeDiscountMinor": zod.int().min(quoteControllerGetResponseBeforeDiscountMinorMin).max(quoteControllerGetResponseBeforeDiscountMinorMax).describe('The trip total before the deal came off.'),
+  "addons": zod.array(zod.object({
+  "code": zod.string(),
+  "unit": zod.enum(['per_person', 'per_group', 'per_day', 'per_night', 'per_person_per_day', 'per_person_per_night']),
+  "qty": zod.int().min(quoteControllerGetResponseAddonsItemQtyMin).max(quoteControllerGetResponseAddonsItemQtyMax).describe('Travellers charged for. 1 for anything not priced per person.'),
+  "days": zod.int().min(quoteControllerGetResponseAddonsItemDaysMin).max(quoteControllerGetResponseAddonsItemDaysMax).describe('Days or nights charged for. 1 for anything not priced by time.'),
+  "totalMinor": zod.int().min(quoteControllerGetResponseAddonsItemTotalMinorMin).max(quoteControllerGetResponseAddonsItemTotalMinorMax),
+  "costMinor": zod.int().min(quoteControllerGetResponseAddonsItemCostMinorMin).max(quoteControllerGetResponseAddonsItemCostMinorMax).describe('What it costs TourPass. Never shown to a traveller.')
+})).describe('The extras picked, priced line by line, in the order they were picked.'),
+  "addonsMinor": zod.int().min(quoteControllerGetResponseAddonsMinorMin).max(quoteControllerGetResponseAddonsMinorMax).describe('What the extras come to. **The deal does not come off them** — the prototype adds the extras after the per-head price has had every discount, because a discount is on the trip and not on somebody\'s hotel room.'),
+  "totalMinor": zod.int().min(quoteControllerGetResponseTotalMinorMin).max(quoteControllerGetResponseTotalMinorMax).describe('Everything, extras included — what the booking will charge, and what the deposit is of.'),
   "depositPct": zod.int().min(quoteControllerGetResponseDepositPctMin).max(quoteControllerGetResponseDepositPctMax),
   "depositMinor": zod.int().min(quoteControllerGetResponseDepositMinorMin).max(quoteControllerGetResponseDepositMinorMax).describe('What confirms the seats.'),
   "balanceMinor": zod.int().min(quoteControllerGetResponseBalanceMinorMin).max(quoteControllerGetResponseBalanceMinorMax),

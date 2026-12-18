@@ -1,22 +1,22 @@
 import Link from 'next/link';
 
-import type { Departures, ProgrammeDetail, ProgrammeQuote } from '../../programmes';
-import { StepDateAndTravellers } from '../components/step-date-travellers';
+import type { Departures, ProgrammeAddon, ProgrammeDetail, ProgrammeQuote } from '../../programmes';
+import { BookingFlow } from '../components/booking-flow';
 import type { Group } from '../group';
-import { BOOKING_STEPS } from '../steps';
 import styles from './booking-page.module.css';
 
 /**
- * The booking flow: step one of four.
+ * The booking flow, steps one and two of four.
  *
- * Everything it shows is server-rendered, so a visitor sees the dates and a price before any
- * JavaScript has run, and the step inside takes over from there. The route does the asking, as
- * every other page here does.
+ * Everything it shows is server-rendered, so a visitor sees the dates, the extras and a price
+ * before any JavaScript has run, and the flow inside takes over from there. The route does the
+ * asking, as every other page here does.
  */
 export function BookingPage({
   programme,
   group,
   departures,
+  addons,
   quote,
 }: {
   programme: ProgrammeDetail;
@@ -24,6 +24,7 @@ export function BookingPage({
   group: Group;
   /** Already asked with `group`'s seats, so each date's `fitsGroup` is right on the first paint. */
   departures: Departures;
+  addons: ProgrammeAddon[];
   quote: ProgrammeQuote;
 }) {
   return (
@@ -33,19 +34,13 @@ export function BookingPage({
           ← Back to the trip
         </Link>
         <h1 className={styles.title}>{programme.title.en}</h1>
-        <ol className={styles.steps}>
-          {BOOKING_STEPS.map((step, index) => (
-            <li key={step} className={index === 0 ? styles.stepNow : styles.step}>
-              <span className={styles.stepNo}>{index + 1}</span> {step}
-            </li>
-          ))}
-        </ol>
       </header>
 
-      <StepDateAndTravellers
+      <BookingFlow
         slug={programme.slug}
         initialGroup={group}
         initialDepartures={departures}
+        initialAddons={addons}
         initialQuote={quote}
       />
     </div>

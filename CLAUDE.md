@@ -794,6 +794,81 @@ browse, filter and quote and had nowhere for a visitor to go.
   **An integration test may not read a seeded row.** It builds what it needs, or it is green only
   on the machine it was written on.
 
+**`TP-43` the add-ons (2026-12-18), step two of the booking flow**
+
+`UC-B03`, the full slice again: a domain rule, a query, an endpoint, the quote, a page and an
+integration test named with the key. `/book/<slug>` now has two steps of four, and the step bar
+moved into `booking-flow.tsx` — the state is held once and both steps are given it, because they
+ask different questions and all of them change the same price.
+
+- **`domain/addon-nights.ts`**: `offerableNights` (future, active, seats left, soonest first) and
+  `isSoldByNight`. Two things disqualify a night and they are the same answer to a visitor — it is
+  full, or it has already been. `AddonKind` has no `event` member (the prototype's thirteen kinds
+  fold onto the schema's eight), so **having nights is what makes an add-on an event add-on**.
+- `GET /programmes/:slug/addons` answers every active add-on with its **unit** — the only thing
+  that says how to multiply the price — plus `selectedByDefault`, `locked`, `exclusiveGroup` and
+  `nights`. **`nights: null` and `nights: []` are different answers**, so an add-on sold by the
+  night with nothing left is not returned at all: it cannot be bought, and listing it invites the
+  one question the page cannot answer.
+- The quote takes `addons=code:qty,code` and prices them through `addonQuote`, **which nothing
+  had ever called** — it was written for `TP-36` and exported into silence, like `TP-370`'s state
+  machines. **The deal does not come off the extras**: `tp-store.js` computes
+  `total = unit * pax + addons - credit`, so the per-head price has had every discount before the
+  extras are added. Read out of the prototype, not guessed. The deposit is of the inclusive total,
+  because the prototype's is.
+- **Watched failing in both directions.** Dropping the past-night filter failed 2 unit and 2
+  integration tests; dropping the exclusive-group rule failed 2 unit and 1 integration test. Both
+  restored, both green.
+- **Seen running.** `luxaswan5` offers four add-ons with their units; `cairo4` correctly does
+  **not** offer `soundlight`, because all 21 of its nights ended on 2026-11-18. The quote moves
+  `$1,380 → $1,620 → $1,895` as the balloon and the guide are picked, with the deposit tracking it
+  (`$276 → $324 → $379`), and `balloon:1` charges one traveller instead of two. Step two renders
+  grouped under "Things to do" with each price, its unit and "One of these only." on the guide.
+- Checked: 943 api tests (+17), 26 website tests, **36 integration tests (+14)**, `depcruise`
+  clean (200 modules, 576 dependencies), `typecheck` 5/5 both sides, `format:check` clean, and
+  `next build` passes.
+
+**`TP-43` found the sixth seed defect, and it is three things at once (2026-12-18)**
+
+`ProtoAddon` declared none of `stars`, `cities`, `events`, `dflt` or `lock`, so the seed read a
+116-add-on catalogue and threw four of its five extras away. **Third time for this exact fault** —
+`TP-33`'s empty city names and `TP-440`'s dropped place fields were the same: *a type that does
+not declare the data stops the compiler helping.*
+
+| The prototype has | Belongs in | The seed wrote | Now |
+|---|---|---|---|
+| `stars` on 20 add-ons | `addons.stars` | **0** | 20 |
+| `cities`, 139 links | `addon_cities` | **0 rows** | 139 |
+| `events`, 21 nights on `soundlight` | `addon_events` | **0 rows** | 21 |
+
+Until this, **nothing in the database knew which city an add-on was sold in**, and `UC-B03`'s
+third acceptance criterion had no data to meet at all. `dflt` and `lock` are a different case and
+were *not* a defect: of the 20 programme links, none carries either flag in the prototype either,
+so 0 and 0 was right — but `seed.mts` wrote neither field, so they would have been dropped the day
+one was set. Both are passed through now. **Checked before claiming**, which is the only reason
+this says three and not five.
+
+The 21 nights are all in the past (the demo data was written in October 2026), so the seed
+honestly offers none. **The seed is a copy of the prototype's database, not a fresher version of
+it** — a test that needs a future night builds one.
+
+**And two more about the tests themselves**
+
+- **`frontend/apps/website` has never had a single test of rendering, and said it did.**
+  `vitest.config.mts` read "Rendering is covered by the Playwright suite, which runs against a
+  real server". There is no Playwright suite — no config, no spec, and the library is in no
+  `package.json`. The sentence is why nobody looked; it is corrected in the file. Writing even a
+  `renderToStaticMarkup` spec is blocked: `tsconfig.json` sets `jsx: "preserve"` for Next, Vite
+  will not parse that, and overriding it through `esbuild` does nothing now Vitest is on rolldown.
+  The ways out are `@vitejs/plugin-react` or the browser suite that was claimed, and **both are
+  `D29` entries nobody has written**, so `TP-43` stopped rather than add a library on its own
+  account. Step two was verified by rendering it from a running build instead.
+- **A comment of mine lied in exactly the way this file keeps warning about.** `afterAll` deleted
+  the add-ons first, saying "`ProgrammeAddon` and `AddonEvent` both cascade from the add-on".
+  Only `AddonEvent` does; `ProgrammeAddon` cascades from the *programme*. The cleanup failed on
+  `programme_addons_addon_id_fkey` and left 32 add-ons and 4 programmes behind across four runs.
+  Order corrected, rows cleared, and the comment now says which end actually cascades.
+
 **Not built**
 - `docs/structure/BUILT.md` has the count: **621 files in the repository of a planned 1,830**.
 - Sprint 1 still open: `TP-92` events and jobs · `TP-93` idempotency and rate limiting (unblocked
@@ -854,7 +929,8 @@ it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    `TP-44` traveller details, `TP-41` create the booking, `TP-45` pay, `TP-47` the waitlist) and
    four tasks (`TP-370` state machines — **done 2026-12-17**, `TP-99` seat locking, `TP-100`
    Paymob behind the port, `TP-101` the webhook), then `TP-53` the confirmation email in `TP-9`.
-   **`TP-42` is done (2026-12-17)**; `TP-43` add-ons is next.
+   **`TP-42` is done (2026-12-17) and `TP-43` on 2026-12-18**; `TP-44` traveller details is next.
+   The epic's rank was wrong and was corrected on 2026-12-17 — see the ordering note below.
    The website can browse, filter and quote and **cannot book** — the visitor reaches the end of
    the road and stops. Everything in `TP-5` was built for this.
    - **What exists and what does not.** The read side is there: eight website endpoints including

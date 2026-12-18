@@ -4,6 +4,7 @@ import { ReviewsModule } from '../reviews/index.js';
 import { GetProgrammeQuery } from './application/queries/get-programme.query.js';
 import { ListCitiesQuery } from './application/queries/list-cities.query.js';
 import { ListPlacesQuery } from './application/queries/list-places.query.js';
+import { ListProgrammeAddonsQuery } from './application/queries/list-programme-addons.query.js';
 import { GetProgrammeReviewsQuery } from './application/queries/programme-reviews.query.js';
 import { ListProgrammesQuery } from './application/queries/list-programmes.query.js';
 
@@ -25,6 +26,7 @@ import { ListProgrammesQuery } from './application/queries/list-programmes.query
     GetProgrammeReviewsQuery,
     ListCitiesQuery,
     ListPlacesQuery,
+    ListProgrammeAddonsQuery,
   ],
   exports: [
     ListProgrammesQuery,
@@ -32,6 +34,7 @@ import { ListProgrammesQuery } from './application/queries/list-programmes.query
     GetProgrammeReviewsQuery,
     ListCitiesQuery,
     ListPlacesQuery,
+    ListProgrammeAddonsQuery,
   ],
 })
 export class CatalogModule {}

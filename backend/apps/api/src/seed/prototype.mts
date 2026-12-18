@@ -92,6 +92,23 @@ export interface ProtoAddon {
   ar?: string;
   dEn?: string;
   dAr?: string;
+  /** Hotel stars, 3 to 5. On 20 of the 116. */
+  stars?: number;
+  /** City slugs the add-on is sold in. Empty when `all` is true. */
+  cities?: string[];
+  /** The nights an event add-on is sold for, each with its own seats. Only `soundlight` has any. */
+  events?: ProtoAddonEvent[];
+  /** Preselected when the booking form opens. */
+  dflt?: boolean;
+  /** Preselected and not removable. */
+  lock?: boolean;
+}
+
+export interface ProtoAddonEvent {
+  /** `2026-10-29`, a calendar day. */
+  d: string;
+  seats: number;
+  sold?: number;
 }
 
 export interface ProtoRole {

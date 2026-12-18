@@ -165,6 +165,52 @@ export async function fetchProgrammeReviews(slug: string): Promise<ProgrammeRevi
   return (await response.json()) as ProgrammeReviews;
 }
 
+/** One extra a visitor may add to the trip. Mirrors the API's own shape. */
+export interface ProgrammeAddon {
+  code: string;
+  name: { en: string; ar: string };
+  description: { en: string; ar: string } | null;
+  kind: string;
+  /** What the price is per: the only thing that says how to multiply it. */
+  unit: string;
+  priceMinor: number;
+  stars: number | null;
+  selectedByDefault: boolean;
+  locked: boolean;
+  /** Add-ons sharing a group are one-of. Null for one that competes with nothing. */
+  exclusiveGroup: string | null;
+  /** The nights still on offer, for an add-on sold by the night, and null for one that is not. */
+  nights: { date: string; seatsLeft: number }[] | null;
+}
+
+/**
+ * The extras one programme offers.
+ *
+ * Its own request, like the departures: an event add-on's nights sell out while somebody is
+ * reading the page. An add-on sold by the night with none left is not returned at all.
+ */
+export async function fetchProgrammeAddons(slug: string): Promise<ProgrammeAddon[]> {
+  const response = await fetch(`${apiBase()}/programmes/${encodeURIComponent(slug)}/addons`, {
+    cache: 'no-store',
+    headers: { accept: 'application/json' },
+  });
+
+  if (!response.ok) {
+    throw new Error(`The extras could not be loaded (${String(response.status)}).`);
+  }
+
+  return (await response.json()) as ProgrammeAddon[];
+}
+
+export interface AddonLine {
+  code: string;
+  unit: string;
+  qty: number;
+  days: number;
+  totalMinor: number;
+  costMinor: number;
+}
+
 export interface ProgrammeQuote {
   /** The departure quoted, or null for the standard price. */
   date: string | null;
@@ -197,6 +243,10 @@ export interface ProgrammeQuote {
   tripMinor: number;
   singleSupplementMinor: number;
   beforeDiscountMinor: number;
+  /** The extras picked, priced line by line. The deal does not come off them. */
+  addons: AddonLine[];
+  addonsMinor: number;
+  /** Everything, extras included — what the booking will charge. */
   totalMinor: number;
 
   depositPct: number;
@@ -217,6 +267,8 @@ export interface QuoteRequest {
   children?: number;
   infants?: number;
   singleRooms?: number;
+  /** Codes, each optionally with how many travellers it is for: `['soundlight:2', 'insurance']`. */
+  addons?: string[];
 }
 
 /**
@@ -233,6 +285,9 @@ export async function fetchQuote(slug: string, request: QuoteRequest = {}): Prom
   if (request.children !== undefined) query.set('children', String(request.children));
   if (request.infants !== undefined) query.set('infants', String(request.infants));
   if (request.singleRooms !== undefined) query.set('singleRooms', String(request.singleRooms));
+  if (request.addons !== undefined && request.addons.length > 0) {
+    query.set('addons', request.addons.join(','));
+  }
 
   const suffix = query.size > 0 ? `?${query.toString()}` : '';
   const response = await fetch(`${apiBase()}/programmes/${encodeURIComponent(slug)}/quote${suffix}`, {

@@ -58,6 +58,42 @@ export const quoteQuerySchema = z.object({
     .optional()
     .describe('Rooms for travellers not sharing. Never charged beyond the number of adults.')
     .meta({ example: 0 }),
+  addons: z
+    .string()
+    .optional()
+    .describe(
+      'The extras picked, as codes separated by commas, each optionally with how many ' +
+        'travellers it is for: `soundlight:2,insurance`. Omit the number and it is taken for ' +
+        'the whole group, which is what the prototype does. A code this programme does not ' +
+        'sell is ignored. The *night* an event add-on is for is not sent here — it does not ' +
+        'change the price, and the booking is what records it.',
+    )
+    .meta({ example: 'soundlight:2,insurance' }),
 });
+
+/**
+ * `soundlight:2,insurance` into picks.
+ *
+ * Kept out of the schema's own `transform` so the contract still publishes a plain string, which
+ * is what a reader has to send. A pick with an unreadable quantity keeps the code and drops the
+ * number: the group size is a better guess than refusing the whole request over a typo in one
+ * extra.
+ */
+export function addonPicksFrom(value: string | undefined): { code: string; qty?: number }[] {
+  if (!value) return [];
+
+  return value
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part !== '')
+    .map((part) => {
+      const [code, qty] = part.split(':', 2);
+      const parsed = Number(qty);
+
+      return Number.isInteger(parsed) && parsed > 0
+        ? { code: code as string, qty: parsed }
+        : { code: code as string };
+    });
+}
 
 export type QuoteQueryDto = z.infer<typeof quoteQuerySchema>;

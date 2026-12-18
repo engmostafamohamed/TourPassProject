@@ -20,10 +20,20 @@ export {
 export { GetProgrammeReviewsQuery } from './application/queries/programme-reviews.query.js';
 export { ListCitiesQuery, type CityListItem } from './application/queries/list-cities.query.js';
 export { ListPlacesQuery, type PlaceListItem } from './application/queries/list-places.query.js';
+export {
+  ListProgrammeAddonsQuery,
+  type ProgrammeAddon,
+} from './application/queries/list-programme-addons.query.js';
 // Re-exported so a portal gets the shape it will answer with from the module it calls, rather
 // than reaching past the catalogue into the reviews module for a type.
 export type { ProgrammeReview, ProgrammeReviews } from '../reviews/index.js';
 export { bookingTermsOf, type BookingTerms } from './domain/booking-terms.js';
+export {
+  isSoldByNight,
+  offerableNights,
+  type AddonNight,
+  type OfferableNight,
+} from './domain/addon-nights.js';
 export {
   isVisibleToVisitors,
   // Exported so another module can ask the same question of the database without writing the

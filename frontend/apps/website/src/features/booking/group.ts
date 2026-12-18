@@ -6,6 +6,25 @@
  * `'use client'` file to call two functions.
  */
 
+/** The part of an add-on this module needs. The feature's own type carries the rest. */
+interface Pickable {
+  code: string;
+  selectedByDefault: boolean;
+  locked: boolean;
+}
+
+/**
+ * What the form opens with picked.
+ *
+ * A locked add-on is part of the trip, so it is picked whether or not it is also marked default:
+ * leaving it out would quote a price the booking will not charge. Used by the route, to ask for
+ * the first quote, and by the flow, to set its own opening state — the two must agree, or the
+ * price on the first paint is not the price the form is showing.
+ */
+export function lockedAndDefault(addons: readonly Pickable[]): string[] {
+  return addons.filter((addon) => addon.locked || addon.selectedByDefault).map((addon) => addon.code);
+}
+
 export interface Group {
   adults: number;
   children: number;

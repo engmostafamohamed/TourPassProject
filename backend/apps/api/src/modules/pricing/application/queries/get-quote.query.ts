@@ -5,6 +5,7 @@ import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { startOfUtcDay } from '../../../availability/index.js';
 import { bookingTermsOf, visibleToVisitorsWhere } from '../../../catalog/index.js';
 import { ActiveDealQuery } from '../../../promotions/index.js';
+import { addonQuote, type AddonLine, type AddonPick } from '../../domain/addon-quote.js';
 import { convert, isEnabled } from '../../domain/currency.js';
 import { amountsDue } from '../../domain/deposit.js';
 import { pricingRulesOf, type PricingRuleRow } from '../../domain/pricing-rules.js';
@@ -46,6 +47,17 @@ export interface ProgrammeQuote {
   tripMinor: number;
   singleSupplementMinor: number;
   beforeDiscountMinor: number;
+  /**
+   * The extras picked, priced line by line, and what they come to.
+   *
+   * **The deal does not come off them.** The prototype computes
+   * `total = unit * pax + addons - credit`, so the per-head price has already had the season,
+   * the tier and the deal applied and the add-ons are added after: a discount is on the trip,
+   * not on somebody's hotel room. Read out of `tp-store.js`, not guessed.
+   */
+  addons: AddonLine[];
+  addonsMinor: number;
+  /** Everything, extras included — what the booking will charge, and what the deposit is of. */
   totalMinor: number;
 
   depositPct: number;
@@ -65,6 +77,15 @@ export interface ProgrammeQuote {
 /** What a quote may be asked for, before the DTO has had its say. */
 export interface QuoteRequest extends Travellers {
   date: string | null;
+  /**
+   * The extras picked. A code the programme does not sell is dropped in silence, as the
+   * prototype drops one that is inactive — whoever built the list has already decided what may
+   * be offered.
+   *
+   * Not the *night* an event add-on was picked for: the night does not change the price, and
+   * the booking is what has to record it (`BookingAddon.onDate`, `TP-41`).
+   */
+  addons?: readonly AddonPick[];
 }
 
 /**
@@ -95,7 +116,16 @@ export class GetQuoteQuery {
         depositPct: true,
         balanceDueDays: true,
         policy: true,
+        days: true,
         type: { select: { code: true } },
+        addons: {
+          where: { addon: { active: true } },
+          select: {
+            addon: {
+              select: { code: true, priceMinor: true, costMinor: true, unit: true, groupName: true },
+            },
+          },
+        },
         pricingRules: {
           select: {
             kind: true,
@@ -148,13 +178,24 @@ export class GetQuoteQuery {
     // One currency is enabled, so the rate is 1 and nothing moves. When a second one is turned
     // on, the day's rate arrives here and every amount below goes through `convert` (D10).
     const rate = 1;
-    const due = amountsDue(
-      convert(priced.totalMinor, rate),
-      terms.depositPct,
-      terms.balanceDueDays,
-      request.date,
-      now,
+
+    const extras = addonQuote(
+      request.addons ?? [],
+      programme.addons.map((link) => ({
+        code: link.addon.code,
+        priceMinor: link.addon.priceMinor,
+        costMinor: link.addon.costMinor,
+        unit: link.addon.unit,
+        exclusiveGroup: link.addon.groupName === '' ? null : link.addon.groupName,
+      })),
+      priced.pax,
+      programme.days,
     );
+
+    const addonsMinor = convert(extras.totalMinor, rate);
+    const total = convert(priced.totalMinor, rate) + addonsMinor;
+
+    const due = amountsDue(total, terms.depositPct, terms.balanceDueDays, request.date, now);
 
     return {
       date: request.date,
@@ -183,7 +224,9 @@ export class GetQuoteQuery {
       tripMinor: convert(priced.tripMinor, rate),
       singleSupplementMinor: convert(priced.singleSupplementMinor, rate),
       beforeDiscountMinor: convert(priced.beforeDiscountMinor, rate),
-      totalMinor: convert(priced.totalMinor, rate),
+      addons: extras.lines,
+      addonsMinor,
+      totalMinor: total,
 
       depositPct: terms.depositPct,
       depositMinor: due.depositMinor,
