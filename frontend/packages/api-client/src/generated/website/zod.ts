@@ -312,7 +312,7 @@ export const AddonsControllerListResponseItem = zod.object({
   "priceMinor": zod.int().min(addonsControllerListResponsePriceMinorMin).max(addonsControllerListResponsePriceMinorMax).describe('Minor units, in the programme\'s currency.'),
   "stars": zod.int().min(addonsControllerListResponseStarsMin).max(addonsControllerListResponseStarsMax).nullable().describe('Hotel stars, 3 to 5. Null for everything that is not a hotel.'),
   "selectedByDefault": zod.boolean().describe('Preselected when the form opens.'),
-  "locked": zod.boolean().describe('Preselected and not removable — part of the trip. Returned rather than hidden: a visitor is entitled to see what the price already includes.'),
+  "locked": zod.boolean().describe('Preselected and **not removable** — a compulsory extra, such as the insurance a programme will not run without. It is still charged: this flag says the traveller cannot take it off, not that the base price already covers it. The prototype has two flags where the schema has one — `it.on` for an item the trip includes and `it.lock` for one that cannot be changed — and `ProgrammeAddon` carries only the second. An add-on that should cost nothing needs a price of 0 until there is a column for "included". Returned rather than hidden either way: a visitor is entitled to see what they are being charged for and cannot decline.'),
   "exclusiveGroup": zod.string().nullable().describe('Add-ons sharing a group are one-of — two Cairo hotels, two ways to reach Abu Simbel. Null for an add-on that competes with nothing.'),
   "nights": zod.array(zod.object({
   "date": zod.iso.date().regex(addonsControllerListResponseNightsItemDateRegExp),
@@ -478,9 +478,6 @@ export const quoteControllerGetResponseAddonsItemDaysMax = 9007199254740991;
 export const quoteControllerGetResponseAddonsItemTotalMinorMin = -9007199254740991;
 export const quoteControllerGetResponseAddonsItemTotalMinorMax = 9007199254740991;
 
-export const quoteControllerGetResponseAddonsItemCostMinorMin = -9007199254740991;
-export const quoteControllerGetResponseAddonsItemCostMinorMax = 9007199254740991;
-
 export const quoteControllerGetResponseAddonsMinorMin = -9007199254740991;
 export const quoteControllerGetResponseAddonsMinorMax = 9007199254740991;
 
@@ -537,8 +534,7 @@ export const QuoteControllerGetResponse = zod.object({
   "unit": zod.enum(['per_person', 'per_group', 'per_day', 'per_night', 'per_person_per_day', 'per_person_per_night']),
   "qty": zod.int().min(quoteControllerGetResponseAddonsItemQtyMin).max(quoteControllerGetResponseAddonsItemQtyMax).describe('Travellers charged for. 1 for anything not priced per person.'),
   "days": zod.int().min(quoteControllerGetResponseAddonsItemDaysMin).max(quoteControllerGetResponseAddonsItemDaysMax).describe('Days or nights charged for. 1 for anything not priced by time.'),
-  "totalMinor": zod.int().min(quoteControllerGetResponseAddonsItemTotalMinorMin).max(quoteControllerGetResponseAddonsItemTotalMinorMax),
-  "costMinor": zod.int().min(quoteControllerGetResponseAddonsItemCostMinorMin).max(quoteControllerGetResponseAddonsItemCostMinorMax).describe('What it costs TourPass. Never shown to a traveller.')
+  "totalMinor": zod.int().min(quoteControllerGetResponseAddonsItemTotalMinorMin).max(quoteControllerGetResponseAddonsItemTotalMinorMax)
 })).describe('The extras picked, priced line by line, in the order they were picked.'),
   "addonsMinor": zod.int().min(quoteControllerGetResponseAddonsMinorMin).max(quoteControllerGetResponseAddonsMinorMax).describe('What the extras come to. **The deal does not come off them** — the prototype adds the extras after the per-head price has had every discount, because a discount is on the trip and not on somebody\'s hotel room.'),
   "totalMinor": zod.int().min(quoteControllerGetResponseTotalMinorMin).max(quoteControllerGetResponseTotalMinorMax).describe('Everything, extras included — what the booking will charge, and what the deposit is of.'),

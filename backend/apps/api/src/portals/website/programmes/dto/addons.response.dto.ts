@@ -38,8 +38,14 @@ export const addonsResponseSchema = z.array(
       locked: z
         .boolean()
         .describe(
-          'Preselected and not removable — part of the trip. Returned rather than hidden: a ' +
-            'visitor is entitled to see what the price already includes.',
+          'Preselected and **not removable** — a compulsory extra, such as the insurance a ' +
+            'programme will not run without. It is still charged: this flag says the traveller ' +
+            'cannot take it off, not that the base price already covers it. The prototype has ' +
+            'two flags where the schema has one — `it.on` for an item the trip includes and ' +
+            '`it.lock` for one that cannot be changed — and `ProgrammeAddon` carries only the ' +
+            'second. An add-on that should cost nothing needs a price of 0 until there is a ' +
+            'column for "included". Returned rather than hidden either way: a visitor is ' +
+            'entitled to see what they are being charged for and cannot decline.',
         ),
       exclusiveGroup: z
         .string()

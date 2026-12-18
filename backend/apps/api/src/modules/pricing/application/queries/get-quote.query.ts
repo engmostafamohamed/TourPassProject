@@ -5,7 +5,7 @@ import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { startOfUtcDay } from '../../../availability/index.js';
 import { bookingTermsOf, visibleToVisitorsWhere } from '../../../catalog/index.js';
 import { ActiveDealQuery } from '../../../promotions/index.js';
-import { addonQuote, type AddonLine, type AddonPick } from '../../domain/addon-quote.js';
+import { addonQuote, type AddonPick, type AddonUnit } from '../../domain/addon-quote.js';
 import { convert, isEnabled } from '../../domain/currency.js';
 import { amountsDue } from '../../domain/deposit.js';
 import { pricingRulesOf, type PricingRuleRow } from '../../domain/pricing-rules.js';
@@ -54,8 +54,13 @@ export interface ProgrammeQuote {
    * `total = unit * pax + addons - credit`, so the per-head price has already had the season,
    * the tier and the deal applied and the add-ons are added after: a discount is on the trip,
    * not on somebody's hotel room. Read out of `tp-store.js`, not guessed.
+   *
+   * **`costMinor` is deliberately absent.** `AddonLine` carries what an extra costs TourPass, and
+   * this endpoint is public and unauthenticated — returning the domain's line verbatim published
+   * the margin on every extra to anybody who asked. The field's own description said "Never shown
+   * to a traveller" while the endpoint showed it.
    */
-  addons: AddonLine[];
+  addons: PublicAddonLine[];
   addonsMinor: number;
   /** Everything, extras included — what the booking will charge, and what the deposit is of. */
   totalMinor: number;
@@ -72,6 +77,16 @@ export interface ProgrammeQuote {
   deal: { offPct: number; endsAt: string | null; seatsLeft: number | null } | null;
   /** Null when no date was asked about. */
   departure: { seatsLeft: number; guaranteed: boolean } | null;
+}
+
+/** One priced extra, as a visitor may see it: everything but what it cost TourPass. */
+export interface PublicAddonLine {
+  code: string;
+  /** The database's own enum, so the contract's hand-written list cannot drift from it. */
+  unit: AddonUnit;
+  qty: number;
+  days: number;
+  totalMinor: number;
 }
 
 /** What a quote may be asked for, before the DTO has had its say. */
@@ -117,6 +132,7 @@ export class GetQuoteQuery {
         balanceDueDays: true,
         policy: true,
         days: true,
+        nights: true,
         type: { select: { code: true } },
         addons: {
           where: { addon: { active: true } },
@@ -189,7 +205,9 @@ export class GetQuoteQuery {
         exclusiveGroup: link.addon.groupName === '' ? null : link.addon.groupName,
       })),
       priced.pax,
-      programme.days,
+      // Both: a hotel is charged by the night and a guide by the day, and they are not the same
+      // number. Passing `days` for everything billed every night-priced extra one night too many.
+      { days: programme.days, nights: programme.nights },
     );
 
     const addonsMinor = convert(extras.totalMinor, rate);
@@ -224,7 +242,13 @@ export class GetQuoteQuery {
       tripMinor: convert(priced.tripMinor, rate),
       singleSupplementMinor: convert(priced.singleSupplementMinor, rate),
       beforeDiscountMinor: convert(priced.beforeDiscountMinor, rate),
-      addons: extras.lines,
+      addons: extras.lines.map(({ code, unit, qty, days, totalMinor }) => ({
+        code,
+        unit,
+        qty,
+        days,
+        totalMinor,
+      })),
       addonsMinor,
       totalMinor: total,
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 
 import {
   fetchDepartures,
@@ -55,8 +55,21 @@ export function BookingFlow({
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
 
+  /**
+   * Which question the price on screen is the answer to.
+   *
+   * Without it, `setQuote` writes whichever reply arrives last. Tick the balloon and then the
+   * guide a moment later on a slow connection, the balloon's reply lands second, and the summary
+   * shows the price for one extra while both boxes are ticked — with nothing to say it is stale.
+   * Ticking two boxes quickly is the normal way to use this step, so this is not a rare race.
+   */
+  const asked = useRef(0);
+
   /** Ask for the price again. Everything the server needs is passed, never remembered. */
   function requote(next: { group: Group; date: string; picks: string[]; withDepartures: boolean }): void {
+    asked.current += 1;
+    const mine = asked.current;
+
     startTransition(async () => {
       try {
         const [nextQuote, nextDepartures] = await Promise.all([
@@ -64,11 +77,15 @@ export function BookingFlow({
           next.withDepartures ? fetchDepartures(slug, seatsFor(next.group)) : Promise.resolve(null),
         ]);
 
+        // A reply to a question that has since been asked again is thrown away. Showing it would
+        // put yesterday's price under today's choices.
+        if (mine !== asked.current) return;
+
         setQuote(nextQuote);
         if (nextDepartures) setDepartures(nextDepartures);
         setFailed(false);
       } catch {
-        setFailed(true);
+        if (mine === asked.current) setFailed(true);
       }
     });
   }

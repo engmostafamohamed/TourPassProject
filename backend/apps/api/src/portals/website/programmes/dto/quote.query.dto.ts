@@ -78,22 +78,38 @@ export const quoteQuerySchema = z.object({
  * is what a reader has to send. A pick with an unreadable quantity keeps the code and drops the
  * number: the group size is a better guess than refusing the whole request over a typo in one
  * extra.
+ *
+ * **The first mention of a code wins and the rest are dropped.** `?addons=balloon,balloon` used to
+ * return two identical lines and charge the balloon twice — `addonQuote` de-duplicates only
+ * inside an exclusive group — and the page rendered two rows with the same React key. Nobody can
+ * take the same extra twice: the quantity is what says how many people it is for.
+ *
+ * The list is also bounded. A thousand repeats would have produced a thousand lines in one
+ * response, which is a cheap way to make the server do arithmetic all day.
  */
+const MAX_PICKS = 40;
+
 export function addonPicksFrom(value: string | undefined): { code: string; qty?: number }[] {
   if (!value) return [];
 
-  return value
-    .split(',')
-    .map((part) => part.trim())
-    .filter((part) => part !== '')
-    .map((part) => {
-      const [code, qty] = part.split(':', 2);
-      const parsed = Number(qty);
+  const seen = new Set<string>();
+  const picks: { code: string; qty?: number }[] = [];
 
-      return Number.isInteger(parsed) && parsed > 0
-        ? { code: code as string, qty: parsed }
-        : { code: code as string };
-    });
+  for (const part of value.split(',')) {
+    const trimmed = part.trim();
+    if (trimmed === '') continue;
+
+    const [code, qty] = trimmed.split(':', 2);
+    if (code === undefined || code === '' || seen.has(code)) continue;
+    seen.add(code);
+
+    const parsed = Number(qty);
+    picks.push(Number.isInteger(parsed) && parsed > 0 ? { code, qty: parsed } : { code });
+
+    if (picks.length === MAX_PICKS) break;
+  }
+
+  return picks;
 }
 
 export type QuoteQueryDto = z.infer<typeof quoteQuerySchema>;
