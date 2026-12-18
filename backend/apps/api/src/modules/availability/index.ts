@@ -19,3 +19,4 @@ export {
   type GroupLimits,
   type GroupSizeProblem,
 } from './domain/group-size.js';
+export { TakeSeatsCommand } from './application/commands/take-seats.command.js';

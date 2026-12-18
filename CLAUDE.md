@@ -917,6 +917,35 @@ tested.
   column is encrypted (Law 151 of 2020); the most sensitive thing on the form has no business
   being collected for a booking nobody has paid for yet.
 
+**`TP-99` seat locking (2026-12-18), and the test the issue asked for would have passed a broken one**
+
+`SELECT … FOR UPDATE` on the departure row, in `modules/availability/application/commands/take-seats.command.ts`,
+with a concurrency suite of 12 integration tests. **This is the defect the whole stored-`Departure`
+design exists to prevent**: the prototype computes its dates on every page load and has no row to
+lock, so two people can book the last seat at the same moment and both succeed, and nobody finds
+out until a guide counts heads at the airport.
+
+- **A lock, not the `version` column**, although `Departure` has one. Optimistic locking answers
+  "did this change under me" by failing the loser, which is right for an editor saving a form and
+  wrong for a checkout: the second booker would be told to try again at the exact moment the seat
+  they wanted went. A lock makes the second transaction **wait**, then read the truth.
+- **It takes the transaction rather than opening one.** Seats and the booking row have to move
+  together — a lock released before the booking is written is a seat sold to nobody — so `TP-41`
+  is what wraps both. `platform/database/transaction.ts` names `Prisma.TransactionClient` so a
+  command can ask for one in its signature.
+- **No new error code.** `DEPARTURE_FULL` and `DEPARTURE_CLOSED` have been in `@tourpass/shared`
+  since the start and say exactly this. Closed is checked before the seats, because a visitor told
+  "full" asks when the next one is while one told the date is closed knows it is not running.
+- **The criterion as written would have passed a command with no lock in it.** The issue says
+  *"an integration test books the last seat twice at once and only one succeeds"* — so that test
+  was written, and then `FOR UPDATE` was deleted to watch it fail. **It passed, three runs out of
+  three.** Two racers is a narrow window, and `increment` takes a write lock of its own, so the
+  *count* survives even when the *check* does not. The test now runs the race **twelve times** and
+  fails every time without the lock; a second test puts six bookings on a coach of three and
+  catches it on its own. **A concurrency test that has not been watched failing is decorative.**
+- Checked: 989 api tests, **59 integration tests (+12)**, `depcruise` clean (207 modules, 596
+  dependencies), `typecheck` 5/5, `format:check` clean.
+- **Nothing calls it yet** — `TP-41` is the booking — and that is on the issue.
 **Reviewing `#45` and `#46` found six things, two of them money or privacy (2026-12-18)**
 
 Both were already merged, so these are follow-ups rather than blocking comments. Every finding was
@@ -1020,10 +1049,11 @@ backlog on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
 3. **`TP-6` the booking flow**, which is the next slice and the reason the rest exists. It is
    **eleven issues, not seven**: six stories (`TP-42` date and travellers, `TP-43` add-ons,
    `TP-44` traveller details, `TP-41` create the booking, `TP-45` pay, `TP-47` the waitlist) and
-   four tasks (`TP-370` state machines — **done 2026-12-17**, `TP-99` seat locking, `TP-100`
+   four tasks (`TP-370` state machines — **done 2026-12-17**, `TP-99` seat locking — **done
+   2026-12-18**, `TP-100`
    Paymob behind the port, `TP-101` the webhook), then `TP-53` the confirmation email in `TP-9`.
-   **`TP-42` is done (2026-12-17), `TP-43` and `TP-44` on 2026-12-18**; `TP-99` the seat lock is
-   next, then `TP-41` itself.
+   **`TP-42` is done (2026-12-17); `TP-43`, `TP-44` and `TP-99` on 2026-12-18.** Next is `TP-41`
+   itself — the write the other four were built for.
    The epic's rank was wrong and was corrected on 2026-12-17 — see the ordering note below.
    The website can browse, filter and quote and **cannot book** — the visitor reaches the end of
    the road and stops. Everything in `TP-5` was built for this.
