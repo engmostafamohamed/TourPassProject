@@ -1131,6 +1131,49 @@ still correct, because the catch is still there. A break has to remove the thing
 - **`TP-45` is what creates the `Payment` row this consumes.** Until it lands, the tests build
   one directly, which is why they can exist at all.
 
+**`TP-45` pay the deposit (2026-12-18) — and `TP-41`'s first criterion is closed**
+
+`POST /bookings/:ref/payments` and `GET` the same path, plus the pay step and the return page.
+A booking now goes **held → pending_payment → confirmed**, end to end, with the confirmation
+coming only from a signed webhook. **107 integration tests.**
+
+- **The body says `deposit` or `full` and nothing else.** What that comes to is read from the
+  booking's `policySnapshot` — the percentage as it was *agreed*, not as the programme reads
+  today, which is what `TP-41` snapshotted it for. A request carrying a figure changes nothing,
+  and a test sends one to prove it (`D7`).
+- **The deposit is offered once.** A second one is not a smaller payment, it is a
+  misunderstanding that would leave a booking permanently short of its own total; after it, the
+  rest is the **balance** — the same money, a different line on an accountant's report.
+- **`notificationUrl` is built from configuration, never from the request.** A caller who could
+  choose it is a caller who can point our payment callbacks at their own server. `PUBLIC_API_URL`
+  and `PUBLIC_WEBSITE_URL` are new for exactly this, and cannot be derived from a request:
+  the callback URL is sent to the provider *before* any request from it exists.
+- **The return page believes nothing it was sent with.** Paymob redirects the browser back with
+  the result in the query string and their own documentation says *"Don't use the transaction
+  response callback to update your order status"* — anybody can open that URL with
+  `?success=true`. The page reads only the reference and **polls the API** for what the webhook
+  made true, then after fifteen seconds says where the answer will be instead of spinning. The
+  redirect usually beats the callback, so "still pending" is the normal first answer and not a
+  failure.
+- **A retry is a new `Payment` row.** `failed` is final (`TP-370`) and a declined card does not
+  un-ask for the money, so the history of what was tried survives.
+- **Watched failing:** letting the deposit be taken twice turned 1 unit test and 1 integration
+  test red.
+- **Seen running** on the Docker stack: `TP-ABUS-9178` booked, deposit started at $19 of $95,
+  `pending_payment` → webhook → **`confirmed`, `deposit_paid`, $76 outstanding**; the same
+  webhook again answered 200 and changed nothing.
+- **Not built, and said on the issue:** criterion 2's *"an invoice is issued"*. `D31 §3` made
+  that `TP-371` — an invoicing module with a submission port and a locked counter row, because
+  `D11` may require every sales invoice to go to the ETA portal. Half an invoice now would be
+  the rewrite that decision exists to avoid.
+
+**A check of mine that was not a check.** Several times I ran `npx tsc … | grep -E "error TS"`
+and read silence as success. **tsc colours its output**, so the bytes are
+`…[91merror[0m[90m TS2339…` and that pattern never matches. It surfaced when
+`config.service.ts` read two environment variables the schema did not define and the grep said
+nothing; `pnpm typecheck` then reported 2 errors at once. **Use `pnpm typecheck`** — it goes by
+exit code — and never a grep for a word a tool may colour.
+
 **Not built**
 - `docs/structure/BUILT.md` has the count: **621 files in the repository of a planned 1,830**.
 - Sprint 1 still open: `TP-92` events and jobs · `TP-93` idempotency and rate limiting (unblocked
@@ -1198,8 +1241,10 @@ backlog on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    Paymob behind the port, `TP-101` the webhook), then `TP-53` the confirmation email in `TP-9`.
    **`TP-42` is done (2026-12-17); `TP-43`, `TP-44`, `TP-99`, `TP-41` and `TP-100` on
    2026-12-18.** The website can book, and the payment port exists with a fake behind it. Next
-   `TP-101` landed the same day. Next is **`TP-45` the deposit**, which creates the `Payment`
-   row the webhook consumes and closes `TP-41`'s first acceptance criterion with it.
+   `TP-101` and `TP-45` landed the same day, so **`TP-41`'s first acceptance criterion is
+   closed**: a booking is created and confirmed after the payment webhook. What is left in
+   `TP-6` is `TP-46` the voucher and `TP-47` the waitlist, and `UC-J01` — the job that releases
+   an expired hold — which is `TP-41`'s fourth criterion and belongs to `TP-92`.
    The epic's rank was wrong and was corrected on 2026-12-17 — see the ordering note below.
    The website can browse, filter and quote and **cannot book** — the visitor reaches the end of
    the road and stops. Everything in `TP-5` was built for this.

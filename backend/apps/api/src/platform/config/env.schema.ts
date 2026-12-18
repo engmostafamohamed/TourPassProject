@@ -89,6 +89,19 @@ export const envSchema = z
      * demonstrated with until `D27` produces a company and `D18` a merchant account. It is
      * **refused in production** below.
      */
+    /**
+     * Where this API answers from, as the outside world reaches it.
+     *
+     * Not derivable from a request: a provider's callback URL is sent **before** any request
+     * from that provider exists, and behind a proxy `req.host` is whatever a caller put in a
+     * header. It is also the one value a caller must never choose — a `notification_url` taken
+     * from a request body is a caller pointing our payment callbacks at their own server.
+     */
+    PUBLIC_API_URL: z.url().default('http://localhost:4000'),
+
+    /** Where a visitor's browser is sent back to after paying. */
+    PUBLIC_WEBSITE_URL: z.url().default('http://localhost:3000'),
+
     PAYMENT_GATEWAY: z.enum(['fake', 'paymob']).default('fake'),
 
     /** Paymob's regional host. The same host serves test and live; the keys decide which. */

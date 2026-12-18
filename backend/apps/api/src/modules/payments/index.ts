@@ -1,5 +1,12 @@
 /** Everything outside this module may use, and nothing else. */
 export { PaymentsModule } from './payments.module.js';
+export {
+  CreatePaymentIntentCommand,
+  type StartedPayment,
+  type StartPayment,
+} from './application/commands/create-payment-intent.command.js';
+export { PaymentStatusQuery, type BookingPaymentStatus } from './application/queries/payment-status.query.js';
+export { amountFor, depositOf, outstandingOf, type PayableChoice } from './domain/payable.js';
 export { HandleWebhookCommand, type WebhookOutcome } from './application/commands/handle-webhook.command.js';
 export {
   PAYMENT_GATEWAY,
