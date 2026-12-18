@@ -23,7 +23,7 @@ export class CitiesController {
 
   @Get()
   @ApiOperation({
-    summary: 'Every city, with how many programmes visit it',
+    summary: 'List cities',
     description:
       'Active cities in slug order, each with the number of programmes a visitor can see in ' +
       'it. A city with none is still listed — the screen decides whether to show it, and the ' +

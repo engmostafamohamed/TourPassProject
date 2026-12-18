@@ -34,7 +34,7 @@ export class QuoteController {
 
   @Get()
   @ApiOperation({
-    summary: 'The price for chosen dates and travellers',
+    summary: 'Get a price quote',
     description:
       'Returns the list price, what each rule took off, the trip total, the deposit and the ' +
       'day the balance falls due. 404 for an unknown or unpublished programme, and for a date ' +

@@ -35,7 +35,7 @@ export class BookingsController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
-    summary: 'Book a trip',
+    summary: 'Create a booking',
     description:
       'Takes the seats under a row lock, attaches the booking to an existing customer where ' +
       'the email or phone matches one, and writes it `held` with the quote and the ' +
