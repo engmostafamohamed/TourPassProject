@@ -9,11 +9,13 @@ import {
   type ProgrammeAddon,
   type ProgrammeQuote,
 } from '../../programmes';
+import { bookingMessage, createBooking, type CreatedBooking } from '../api';
 import { lockedAndDefault, seatsFor, type Group } from '../group';
 import { BOOKING_STEPS } from '../steps';
 import { keepNames, openingParty, partyIsReady, type Lead, type Traveller } from '../travellers';
 import { BookingSummary } from './booking-summary';
 import { StepAddons } from './step-addons';
+import { StepConfirmed } from './step-confirmed';
 import { StepDateAndTravellers } from './step-date-travellers';
 import { StepTravellers } from './step-travellers';
 import styles from './booking-flow.module.css';
@@ -26,8 +28,8 @@ import styles from './booking-flow.module.css';
  * asks the server again and renders what comes back (`D7`, and CLAUDE.md's "the frontend never
  * decides money, permissions or status").
  *
- * Three of the four steps are built. `TP-45` writes the deposit, so "Continue" stops at the end
- * of step three.
+ * All four steps exist. Step four is the booking, held — not paid: `D31 §2` says a held booking
+ * becomes confirmed only through a payment event, and `TP-45` is the deposit.
  */
 export function BookingFlow({
   slug,
@@ -50,6 +52,17 @@ export function BookingFlow({
   const [lead, setLead] = useState<Lead>({ fullName: '', email: '', phone: '' });
   const [travellers, setTravellers] = useState<Traveller[]>(() => openingParty('', initialGroup));
   const [showProblems, setShowProblems] = useState(false);
+  const [booking, setBooking] = useState<CreatedBooking | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
+
+  /**
+   * One key per attempt, made when the flow opens and reused on every retry of it.
+   *
+   * Pressing "Book" twice sends the same key, so the second press returns the first booking
+   * instead of taking more seats. It is made here and not on the server, because a key the
+   * server invented could not match the retry of a request the server never saw.
+   */
+  const attempt = useRef(`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
   const [departures, setDepartures] = useState<Departures>(initialDepartures);
   const [quote, setQuote] = useState<ProgrammeQuote>(initialQuote);
   const [failed, setFailed] = useState(false);
@@ -125,16 +138,41 @@ export function BookingFlow({
   const chosen = departures.items.find((item) => item.date === date) ?? null;
   const dateIsSettled = departures.groupProblem === null && chosen !== null && chosen.fitsGroup === true;
   const travellersReady = partyIsReady(lead, travellers);
-  const canContinue = step === 1 ? dateIsSettled : step === 2 ? true : travellersReady;
+  const canContinue = step === 1 ? dateIsSettled : step === 2 ? true : step === 3 ? travellersReady : false;
 
-  /** Step three is the first one a visitor can fail, so Continue has to say why rather than sulk. */
+  /**
+   * Step three is the first one a visitor can fail, so Continue has to say why rather than sulk —
+   * and it is also the one that writes. Everything before it only asked questions.
+   */
   function onContinue(): void {
-    if (step === 3 && !travellersReady) {
+    if (step !== 3) {
+      setStep(step + 1);
+      return;
+    }
+
+    if (!travellersReady) {
       setShowProblems(true);
       return;
     }
 
-    setStep(step + 1);
+    startTransition(async () => {
+      const made = await createBooking(
+        slug,
+        { date, group, addons: picks, lead, travellers },
+        attempt.current,
+      );
+
+      if ('ref' in made) {
+        setBooking(made);
+        setRefused(null);
+        setStep(4);
+        return;
+      }
+
+      // A refusal is an answer, not a failure: the seats going while somebody filled the form in
+      // is a thing that happens, and the page says which thing it was.
+      setRefused(bookingMessage(made));
+    });
   }
 
   return (
@@ -164,7 +202,7 @@ export function BookingFlow({
             />
           ) : step === 2 ? (
             <StepAddons addons={initialAddons} picks={picks} quote={quote} onPicks={changePicks} />
-          ) : (
+          ) : step === 3 ? (
             <StepTravellers
               lead={lead}
               travellers={travellers}
@@ -174,25 +212,30 @@ export function BookingFlow({
                 setTravellers(travellers.map((row, at) => (at === index ? traveller : row)));
               }}
             />
+          ) : booking === null ? null : (
+            <StepConfirmed booking={booking} slug={slug} />
           )}
         </div>
 
-        <BookingSummary
-          quote={quote}
-          group={group}
-          date={date}
-          addons={initialAddons}
-          stale={pending}
-          failed={failed}
-          canContinue={canContinue}
-          canGoBack={step > 1}
-          onContinue={onContinue}
-          onBack={() => {
-            setStep(step - 1);
-          }}
-          hint={step === 1 ? 'Choose a departure with room for your group to carry on.' : null}
-          note={step === 3 ? 'The next step takes the deposit. It is not built yet (TP-45).' : null}
-        />
+        {step === 4 ? null : (
+          <BookingSummary
+            quote={quote}
+            group={group}
+            date={date}
+            addons={initialAddons}
+            stale={pending}
+            failed={failed}
+            canContinue={canContinue}
+            canGoBack={step > 1}
+            onContinue={onContinue}
+            onBack={() => {
+              setStep(step - 1);
+            }}
+            hint={step === 1 ? 'Choose a departure with room for your group to carry on.' : null}
+            continueLabel={step === 3 ? 'Book these seats' : 'Continue'}
+            note={refused}
+          />
+        )}
       </div>
     </>
   );
