@@ -652,6 +652,17 @@
         "rankedAfter": "TP-41",
         "date": "2026-12-17",
         "why": "UC-B06's third acceptance criterion releases a voucher use when a booking is cancelled, and TP-41 (UC-B01 Book a trip) creates the booking. Ranked by epic order, TP-46 came first and the criterion could only have been shown met by a test that builds a voucher_use row by hand and cancels nothing. Comment 10060 on TP-46."
+      },
+      {
+        "issues": [
+          "TP-43",
+          "TP-44",
+          "TP-99"
+        ],
+        "epic": "TP-6",
+        "rankedBefore": "TP-41",
+        "date": "2026-12-17",
+        "why": "TP-41 (UC-B01 Book a trip) creates the booking at the end of the flow and was ranked ahead of the two steps a visitor takes before it (TP-43 add-ons, TP-44 traveller details) and of the seat lock it takes hold of (TP-99). The order is now TP-97, TP-43, TP-44, TP-99, TP-41, TP-46, TP-100, TP-101, TP-45, TP-47 - the dependency order, and the one CLAUDE.md's next-steps list already described. TP-100 and TP-101 moved ahead of TP-45 for the same reason: UC-B05 cannot take a payment before the gateway and its webhook exist."
       }
     ]
   }
