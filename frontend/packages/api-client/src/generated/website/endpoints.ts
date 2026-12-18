@@ -6,22 +6,28 @@
  * OpenAPI spec version: v1
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
+  BookingsControllerCreateBody,
   City,
+  CreatedBooking,
   Deal,
   Departures,
   DeparturesControllerListParams,
@@ -41,6 +47,26 @@ import type {
 import { apiFetch } from '../../http';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -646,6 +672,116 @@ export function useAddonsControllerList<TData = Awaited<ReturnType<typeof addons
 
 
 
+
+export type bookingsControllerCreateResponse201 = {
+  data: CreatedBooking
+  status: 201
+}
+
+export type bookingsControllerCreateResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type bookingsControllerCreateResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+
+export type bookingsControllerCreateResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type bookingsControllerCreateResponse500 = {
+  data: ProblemDetails
+  status: 500
+}
+
+export type bookingsControllerCreateResponseSuccess = (bookingsControllerCreateResponse201) & {
+  headers: Headers;
+};
+export type bookingsControllerCreateResponseError = (bookingsControllerCreateResponse404 | bookingsControllerCreateResponse409 | bookingsControllerCreateResponse422 | bookingsControllerCreateResponse500) & {
+  headers: Headers;
+};
+
+export type bookingsControllerCreateResponse = (bookingsControllerCreateResponseSuccess | bookingsControllerCreateResponseError)
+
+export const getBookingsControllerCreateUrl = () => {
+
+
+
+
+  return `/bookings`
+}
+
+/**
+ * Takes the seats under a row lock, attaches the booking to an existing customer where the email or phone matches one, and writes it `held` with the quote and the cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the same request returns the same booking rather than taking more seats; the same key with a different body is refused. 404 for an unknown programme or a date with no departure, 409 when the seats went while the request was in flight.
+ * @summary Book a trip
+ */
+export const bookingsControllerCreate = async (bookingsControllerCreateBody: BookingsControllerCreateBody, options?: Parameters<typeof apiFetch>[1]): Promise<bookingsControllerCreateResponse> => {
+
+  return apiFetch<bookingsControllerCreateResponse>(getBookingsControllerCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(bookingsControllerCreateBody)
+  }
+);}
+
+
+
+
+
+export const getBookingsControllerCreateMutationKey = () => ['bookingsControllerCreate'] as const;
+
+export const getBookingsControllerCreateMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookingsControllerCreate>>, TError,BookingsControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bookingsControllerCreate>>, TError,BookingsControllerCreateMutationVariables, TContext> => {
+
+const mutationKey = getBookingsControllerCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bookingsControllerCreate>>, BookingsControllerCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  bookingsControllerCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BookingsControllerCreateMutationResult = NonNullable<Awaited<ReturnType<typeof bookingsControllerCreate>>>
+    export type BookingsControllerCreateMutationBody = BookingsControllerCreateBody
+    export type BookingsControllerCreateMutationError = ProblemDetails
+    export type BookingsControllerCreateMutationVariables = {data: BookingsControllerCreateBody}
+
+    /**
+ * Takes the seats under a row lock, attaches the booking to an existing customer where the email or phone matches one, and writes it `held` with the quote and the cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the same request returns the same booking rather than taking more seats; the same key with a different body is refused. 404 for an unknown programme or a date with no departure, 409 when the seats went while the request was in flight.
+ * @summary Book a trip
+ */
+export const useBookingsControllerCreate = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookingsControllerCreate>>, TError,BookingsControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bookingsControllerCreate>>,
+        TError,
+        BookingsControllerCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBookingsControllerCreateMutationOptions(options), queryClient);
+    }
 
 export type reviewsControllerListResponse200 = {
   data: Reviews

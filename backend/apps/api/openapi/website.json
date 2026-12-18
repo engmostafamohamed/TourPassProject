@@ -388,6 +388,194 @@
         ]
       }
     },
+    "/bookings": {
+      "post": {
+        "description": "Takes the seats under a row lock, attaches the booking to an existing customer where the email or phone matches one, and writes it `held` with the quote and the cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the same request returns the same booking rather than taking more seats; the same key with a different body is refused. 404 for an unknown programme or a date with no departure, 409 when the seats went while the request was in flight.",
+        "operationId": "BookingsController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "description": "A value the browser makes once per attempt and reuses on every retry of it. Pressing \"Pay\" twice sends the same key, and the second press returns the first booking.",
+            "schema": {
+              "type": "string",
+              "example": "0f8c3a2e-7b1d-4a9f-8c6e-2d5a1b3c4d5e"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "programme": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]+$",
+                    "description": "The programme's slug, as the catalogue lists it.",
+                    "example": "luxaswan5"
+                  },
+                  "date": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "The departure day. Null only for a programme whose dates are arranged by hand; any other programme needs a date that has a departure, or the booking is refused.",
+                    "example": "2027-03-06"
+                  },
+                  "adults": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 24,
+                    "description": "Travellers aged 12 and over.",
+                    "example": 2
+                  },
+                  "children": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 24
+                  },
+                  "infants": {
+                    "default": 0,
+                    "description": "Carried free, and never counted towards seats.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 24
+                  },
+                  "singleRooms": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 24
+                  },
+                  "addons": {
+                    "default": [],
+                    "description": "The extras picked. A code this programme does not sell is ignored, as the quote ignores it.",
+                    "maxItems": 40,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1,
+                          "example": "balloon"
+                        },
+                        "qty": {
+                          "description": "Travellers it is for. The whole group if omitted.",
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 24
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "lead": {
+                    "$ref": "#/components/schemas/LeadTraveller"
+                  },
+                  "travellers": {
+                    "minItems": 1,
+                    "maxItems": 48,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "fullName": {
+                          "type": "string",
+                          "minLength": 1,
+                          "example": "Mark Whitfield"
+                        },
+                        "ageGroup": {
+                          "type": "string",
+                          "enum": [
+                            "adult",
+                            "child",
+                            "infant"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "fullName",
+                        "ageGroup"
+                      ]
+                    },
+                    "description": "One per traveller, including the lead. The age groups must add up to `adults`, `children` and `infants`: a party of the right size with the wrong ages has been priced wrongly, and nothing further down would notice."
+                  }
+                },
+                "required": [
+                  "programme",
+                  "date",
+                  "adults",
+                  "lead",
+                  "travellers"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The booking, held.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedBooking"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such published programme, or no departure on that date.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The seats went while this request was in flight (`DEPARTURE_FULL`), the departure is closed (`DEPARTURE_CLOSED`), or the same idempotency key is still being processed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Book a trip",
+        "tags": [
+          "booking"
+        ]
+      }
+    },
     "/programmes/{slug}/reviews": {
       "get": {
         "description": "Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as \"New\" rather than as nought stars.",
@@ -1468,6 +1656,85 @@
           "locked",
           "exclusiveGroup",
           "nights"
+        ],
+        "additionalProperties": false
+      },
+      "LeadTraveller": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name a guide will greet them by.",
+            "example": "Sarah Whitfield"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "description": "Where the confirmation and the invoice go.",
+            "example": "sarah@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "description": "An Egyptian mobile in any form a person writes it, or an international number with its country code. Stored in E.164, which is also how an existing account is found.",
+            "example": "01001234567"
+          }
+        },
+        "required": [
+          "fullName",
+          "email",
+          "phone"
+        ],
+        "description": "The person we write to and call. Everything about the booking goes to these details."
+      },
+      "CreatedBooking": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "The human reference, on the invoice and in every email about this trip.",
+            "example": "TP-EG11-3201"
+          },
+          "status": {
+            "type": "string",
+            "description": "`held` — the seats are reserved and nothing is paid. A booking becomes `confirmed` only through a payment event (`D31 §2`), which is `TP-45` and `TP-101`.",
+            "example": "held"
+          },
+          "totalMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Everything, extras included.",
+            "example": 189500
+          },
+          "depositMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What confirms the seats.",
+            "example": 37900
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "heldUntil": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the seats go back if nobody pays. From the schedule, 24 hours in the seed."
+          }
+        },
+        "required": [
+          "ref",
+          "status",
+          "totalMinor",
+          "depositMinor",
+          "currency",
+          "heldUntil"
         ],
         "additionalProperties": false
       },

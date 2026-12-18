@@ -1,0 +1,301 @@
+import { Injectable } from '@nestjs/common';
+import { DomainError } from '@tourpass/shared';
+
+import { PrismaService } from '../../../../platform/database/prisma.service.js';
+import type { PrismaTransaction } from '../../../../platform/database/index.js';
+import { TakeSeatsCommand } from '../../../availability/index.js';
+import { bookingTermsOf, visibleToVisitorsWhere } from '../../../catalog/index.js';
+import { FindCustomerByContactQuery, normalizePhone } from '../../../customers/index.js';
+import { GetQuoteQuery, type ProgrammeQuote } from '../../../pricing/index.js';
+import { bookingRefFor } from '../../domain/booking-ref.js';
+import {
+  leadTravellerProblem,
+  partyProblem,
+  type LeadTraveller,
+  type Traveller,
+} from '../../domain/travellers.js';
+
+/** What a visitor asks for. **No price, no total, no discount** — the server works those out (`D7`). */
+export interface NewBooking {
+  programmeSlug: string;
+  /** The departure day, `2027-03-06`. Null only for a programme whose dates are arranged by hand. */
+  date: string | null;
+  adults: number;
+  children: number;
+  infants: number;
+  singleRooms: number;
+  /** Extras, as codes with an optional quantity. The same shape the quote takes. */
+  addons: { code: string; qty?: number }[];
+  lead: LeadTraveller;
+  travellers: Traveller[];
+}
+
+export interface CreatedBooking {
+  ref: string;
+  status: string;
+  totalMinor: number;
+  depositMinor: number;
+  currency: string;
+  /** When the seats go back if nobody pays. */
+  heldUntil: string | null;
+}
+
+/** A reference collides about once in nine thousand; three throws is plenty and bounds the loop. */
+const REF_ATTEMPTS = 3;
+
+/**
+ * Creates a booking and holds its seats.
+ *
+ * **One transaction**, and the order inside it is the point: the seats are locked and taken
+ * first, so a booking row never exists for seats somebody else got. Everything the visitor sent
+ * is re-checked and every number is recomputed — the browser sends who is travelling and when,
+ * and never a price (`D7`).
+ *
+ * The booking is created **`held`**, not confirmed. `D31 §2` is explicit that a held booking
+ * becomes confirmed only through a payment event, so `TP-45` and `TP-101` are what move it on;
+ * `heldUntil` is set from the schedule so `UC-J01` can put the seats back if nobody pays.
+ *
+ * It does not ask for a password. `D38` puts that at the end of booking and `TP-424` built it:
+ * a visitor who has never booked gets a customer row with no usable hash, exactly as the seed
+ * writes for all 25 of its customers, and turns it into an account afterwards if they want one.
+ */
+@Injectable()
+export class CreateBookingCommand {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly takeSeats: TakeSeatsCommand,
+    private readonly getQuote: GetQuoteQuery,
+    private readonly findCustomer: FindCustomerByContactQuery,
+  ) {}
+
+  async run(request: NewBooking, now: Date = new Date()): Promise<CreatedBooking> {
+    const lead = leadTravellerProblem(request.lead);
+    if (lead) throw new DomainError('VALIDATION_FAILED', 'The lead traveller is incomplete.', { lead });
+
+    const party = partyProblem(request.travellers, {
+      adults: request.adults,
+      children: request.children,
+      infants: request.infants,
+    });
+    if (party) {
+      throw new DomainError('VALIDATION_FAILED', 'The travellers do not match the booking.', { party });
+    }
+
+    const programme = await this.prisma.programme.findFirst({
+      where: { slug: request.programmeSlug, ...visibleToVisitorsWhere(now) },
+      select: {
+        id: true,
+        days: true,
+        policy: true,
+        depositPct: true,
+        balanceDueDays: true,
+        schedule: { select: { holdHours: true } },
+        // Code to id and price, so a `BookingAddon` row can name the real add-on and keep the
+        // price it was sold at. The quote's lines carry the code; the row needs the id.
+        addons: { select: { addon: { select: { id: true, code: true, priceMinor: true } } } },
+      },
+    });
+
+    if (!programme) throw new DomainError('NOT_FOUND', 'No such programme.', { slug: request.programmeSlug });
+
+    // Priced before the transaction opens, and **snapshotted** onto the row inside it. The lock
+    // protects the one thing that races — the seats — while a price is a function of rows that do
+    // not change in the milliseconds between. Criterion 3 is met by the snapshot, not by the
+    // reading: once written, the booking's price does not move when the programme does.
+    const quote = await this.getQuote.run(
+      request.programmeSlug,
+      {
+        date: request.date,
+        adults: request.adults,
+        children: request.children,
+        infants: request.infants,
+        singleRooms: request.singleRooms,
+        addons: request.addons,
+      },
+      now,
+    );
+
+    const departure = request.date
+      ? await this.prisma.departure.findFirst({
+          where: { programmeId: programme.id, startDate: new Date(`${request.date}T00:00:00.000Z`) },
+          select: { id: true },
+        })
+      : null;
+
+    if (request.date && !departure) {
+      throw new DomainError('NOT_FOUND', 'No departure on that date.', { date: request.date });
+    }
+
+    const customerId = await this.customerFor(request.lead);
+    const terms = bookingTermsOf(programme);
+    const holdHours = programme.schedule?.holdHours ?? 24;
+
+    return this.prisma.$transaction(async (tx) => {
+      // First, always. A booking row for seats somebody else took is worse than no booking.
+      if (departure) await this.takeSeats.run(tx, departure.id, quote.pax);
+
+      const ref = await this.writeBooking(tx, {
+        request,
+        quote,
+        catalogue: new Map(
+          programme.addons.map((link) => [
+            link.addon.code,
+            { id: link.addon.id, priceMinor: link.addon.priceMinor },
+          ]),
+        ),
+        customerId,
+        programmeId: programme.id,
+        departureId: departure?.id ?? null,
+        days: programme.days,
+        terms,
+        heldUntil: new Date(now.getTime() + holdHours * 3_600_000),
+      });
+
+      return {
+        ref,
+        status: 'held',
+        totalMinor: quote.totalMinor,
+        depositMinor: quote.depositMinor,
+        currency: quote.currency,
+        heldUntil: new Date(now.getTime() + holdHours * 3_600_000).toISOString(),
+      };
+    });
+  }
+
+  /**
+   * The customer this booking belongs to.
+   *
+   * An email or phone that matches an existing customer attaches the booking to them and creates
+   * no duplicate (`UC-B04`'s third criterion). Outside the transaction on purpose: a visitor who
+   * books twice should land on the same row, and holding a customer row locked for the length of
+   * a booking would serialise every booking that person ever makes.
+   */
+  private async customerFor(lead: LeadTraveller): Promise<string> {
+    const match = await this.findCustomer.run({ email: lead.email, phone: lead.phone });
+    if (match) return match.id;
+
+    const [firstName, ...rest] = lead.fullName.trim().split(/\s+/);
+    const created = await this.prisma.customer.create({
+      data: {
+        email: lead.email.trim().toLowerCase(),
+        firstName: firstName ?? lead.fullName.trim(),
+        lastName: rest.join(' '),
+        phone: normalizePhone(lead.phone),
+        // Not a hash of anything: argon2 output never looks like this, so nothing can match it.
+        // `D38` gives a password at the *end* of booking and `TP-424` is what sets one.
+        passwordHash: '!',
+      },
+      select: { id: true },
+    });
+
+    return created.id;
+  }
+
+  /** Writes the booking, its travellers and its extras, retrying only a reference collision. */
+  private async writeBooking(
+    tx: PrismaTransaction,
+    input: {
+      request: NewBooking;
+      quote: ProgrammeQuote;
+      /** The programme's own add-ons, by code: what the quote priced, with its id and list price. */
+      catalogue: Map<string, { id: string; priceMinor: number }>;
+      customerId: string;
+      programmeId: string;
+      departureId: string | null;
+      days: number;
+      terms: { depositPct: number; balanceDueDays: number; freeCancellationHours: number };
+      heldUntil: Date;
+    },
+  ): Promise<string> {
+    const { request, quote } = input;
+    const start = new Date(`${request.date ?? quote.date ?? todayIso(input.heldUntil)}T00:00:00.000Z`);
+    const end = new Date(start.getTime() + Math.max(input.days - 1, 0) * 86_400_000);
+
+    for (let attempt = 0; attempt < REF_ATTEMPTS; attempt += 1) {
+      const ref = bookingRefFor(request.programmeSlug);
+
+      try {
+        await tx.booking.create({
+          data: {
+            ref,
+            customerId: input.customerId,
+            programmeId: input.programmeId,
+            departureId: input.departureId,
+            startDate: start,
+            endDate: end,
+            adults: quote.adults,
+            children: quote.children,
+            infants: quote.infants,
+            singleRooms: quote.singleRooms,
+            status: 'held',
+            paymentStatus: 'awaiting',
+            totalMinor: quote.totalMinor,
+            currency: quote.currency,
+            balanceDueOn: quote.balanceDueOn ? new Date(`${quote.balanceDueOn}T00:00:00.000Z`) : null,
+            // Criterion 3. The whole quote, as agreed, so a later change to the programme's
+            // pricing rules cannot rewrite what this traveller was charged.
+            priceSnapshot: quote as unknown as object,
+            policySnapshot: input.terms,
+            heldUntil: input.heldUntil,
+            travellers: {
+              create: request.travellers.map((traveller) => ({
+                fullName: traveller.fullName.trim(),
+                ageGroup: traveller.ageGroup,
+              })),
+            },
+            addons: {
+              // The quote only prices what the programme sells, so every code should be in the
+              // map — but a line with no entry is **dropped**, not written with a blank id. The
+              // first draft fell back to `addonId: ''`, which is not a UUID: PostgreSQL would
+              // have refused the insert and taken the whole booking down with it, long after the
+              // seats were locked. A missing row is a reconciliation job's problem; a failed
+              // booking is the traveller's.
+              //
+              // `unitPriceMinor` is the catalogue's own figure rather than the total divided back
+              // out: dividing would turn a per-group price into a fraction of itself.
+              create: quote.addons.flatMap((line) => {
+                const addon = input.catalogue.get(line.code);
+                if (!addon) return [];
+
+                return [
+                  {
+                    addonId: addon.id,
+                    qty: line.qty,
+                    unitPriceMinor: addon.priceMinor,
+                    totalMinor: line.totalMinor,
+                  },
+                ];
+              }),
+            },
+          },
+          select: { id: true },
+        });
+
+        return ref;
+      } catch (error) {
+        if (!isRefCollision(error)) throw error;
+      }
+    }
+
+    // Nine thousand references and three throws: reaching here means a programme is far enough
+    // along that four digits is no longer enough, which `REFS_PER_PROGRAMME` warns about.
+    throw new DomainError('INTERNAL', 'Could not find an unused booking reference.', {
+      slug: request.programmeSlug,
+    });
+  }
+}
+
+/** `2027-03-06` out of an instant, for a programme with no departure to take a date from. */
+const todayIso = (moment: Date): string => moment.toISOString().slice(0, 10);
+
+/** A unique violation on `bookings.ref`, as Prisma 7 reports it through the driver adapter. */
+function isRefCollision(error: unknown): boolean {
+  const code = (error as { code?: string }).code;
+  if (code !== 'P2002') return false;
+
+  const constraint = (
+    error as { meta?: { driverAdapterError?: { cause?: { constraint?: { index?: string } } } } }
+  ).meta?.driverAdapterError?.cause?.constraint?.index;
+
+  return constraint === undefined || constraint.includes('ref');
+}
