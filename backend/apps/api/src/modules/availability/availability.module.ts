@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { CatalogModule } from '../catalog/index.js';
+import { TakeSeatsCommand } from './application/commands/take-seats.command.js';
 import { ListDeparturesQuery } from './application/queries/list-departures.query.js';
 
 /**
@@ -12,7 +13,7 @@ import { ListDeparturesQuery } from './application/queries/list-departures.query
  */
 @Module({
   imports: [CatalogModule],
-  providers: [ListDeparturesQuery],
-  exports: [ListDeparturesQuery],
+  providers: [ListDeparturesQuery, TakeSeatsCommand],
+  exports: [ListDeparturesQuery, TakeSeatsCommand],
 })
 export class AvailabilityModule {}
