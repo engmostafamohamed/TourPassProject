@@ -56,13 +56,18 @@ export function BookingFlow({
   const [refused, setRefused] = useState<string | null>(null);
 
   /**
-   * One key per attempt, made when the flow opens and reused on every retry of it.
+   * One key per attempt, made the first time Book is pressed and reused on every retry of it.
    *
    * Pressing "Book" twice sends the same key, so the second press returns the first booking
-   * instead of taking more seats. It is made here and not on the server, because a key the
-   * server invented could not match the retry of a request the server never saw.
+   * instead of taking more seats. It is made here and not on the server, because a key the server
+   * invented could not match the retry of a request the server never saw.
+   *
+   * **Made in the handler, not in the initialiser.** `useRef(Date.now() + Math.random())` reads
+   * the clock during render, which `react-hooks/purity` refuses and is right to: a render can run
+   * twice and the second value would differ — which for an idempotency key is the exact bug the
+   * key exists to prevent. `null` until the first press, then fixed.
    */
-  const attempt = useRef(`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+  const attempt = useRef<string | null>(null);
   const [departures, setDepartures] = useState<Departures>(initialDepartures);
   const [quote, setQuote] = useState<ProgrammeQuote>(initialQuote);
   const [failed, setFailed] = useState(false);
@@ -155,12 +160,11 @@ export function BookingFlow({
       return;
     }
 
+    attempt.current ??= `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    const key = attempt.current;
+
     startTransition(async () => {
-      const made = await createBooking(
-        slug,
-        { date, group, addons: picks, lead, travellers },
-        attempt.current,
-      );
+      const made = await createBooking(slug, { date, group, addons: picks, lead, travellers }, key);
 
       if ('ref' in made) {
         setBooking(made);
