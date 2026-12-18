@@ -9,78 +9,153 @@ import { z } from 'zod';
  * Secrets live only here, as values passed in by the server. Never in the database, never in a
  * file in this repository, never in anything a browser receives (CLAUDE.md).
  */
-export const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 
-  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
 
-  DATABASE_URL: z
-    .string()
-    .min(1, 'DATABASE_URL is required. Copy backend/.env.example to backend/.env.')
-    .refine((url) => url.startsWith('postgres://') || url.startsWith('postgresql://'), {
-      message: 'DATABASE_URL must be a PostgreSQL connection string.',
-    }),
+    DATABASE_URL: z
+      .string()
+      .min(1, 'DATABASE_URL is required. Copy backend/.env.example to backend/.env.')
+      .refine((url) => url.startsWith('postgres://') || url.startsWith('postgresql://'), {
+        message: 'DATABASE_URL must be a PostgreSQL connection string.',
+      }),
 
-  /**
-   * Long enough that guessing it is not worth trying. Sessions are rows in the database (D13),
-   * so this signs the cookie that names the row; it does not carry the session itself.
-   */
-  SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters.'),
+    /**
+     * Long enough that guessing it is not worth trying. Sessions are rows in the database (D13),
+     * so this signs the cookie that names the row; it does not carry the session itself.
+     */
+    SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters.'),
 
-  /** How much is written. `debug` while working on something; `info` everywhere else. */
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+    /** How much is written. `debug` while working on something; `info` everywhere else. */
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 
-  /**
-   * Where errors are reported. Optional on purpose: there is no Sentry account yet (D27), and
-   * without this the reporting path is built, tested and silent (D41). It is a URL, not a
-   * secret in the sense a password is, but it still only ever arrives from the server.
-   */
-  SENTRY_DSN: z.string().url().optional(),
+    /**
+     * Where errors are reported. Optional on purpose: there is no Sentry account yet (D27), and
+     * without this the reporting path is built, tested and silent (D41). It is a URL, not a
+     * secret in the sense a password is, but it still only ever arrives from the server.
+     */
+    SENTRY_DSN: z.string().url().optional(),
 
-  /**
-   * The browser origins allowed to call this API with their session cookie, comma-separated.
-   *
-   * **Nothing here needed this until a dashboard called the API**, and no dashboard had. The
-   * website is Next.js and fetches on the server, so it is not a browser origin at all; the
-   * three dashboards are separate hosts (`app.`, `partners.`, `admin.`) and every call they
-   * make is cross-origin *with credentials*, which a browser blocks outright unless the server
-   * names the origin and allows them. `TP-272` is the first screen that will try.
-   *
-   * Empty by default, which means same-origin only — correct for a machine running nothing but
-   * the API, and the honest default for a value that must list real hostnames.
-   */
-  /**
-   * How many reverse proxies sit in front of this API, counted from the API outwards.
-   *
-   * **Express reports `req.ip` as the socket's address unless it is told otherwise**, so behind
-   * Caddy every session row would record the proxy's container address instead of the visitor's,
-   * and `D19`'s per-IP limit would count the whole internet as one address. Both are failures
-   * that only appear once something is in front of the API, which is why `TP-85` is where they
-   * surface.
-   *
-   * It is a count and not a boolean because trusting blindly is a vulnerability: `X-Forwarded-For`
-   * is a header any client can send, and `trust proxy: true` makes a visitor's own claim about
-   * their address authoritative. Trusting exactly the hops that really exist means the value is
-   * read from the right end of the list and a forged prefix is ignored.
-   *
-   * `0` by default — nothing in front, which is true locally and in CI.
-   */
-  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+    /**
+     * The browser origins allowed to call this API with their session cookie, comma-separated.
+     *
+     * **Nothing here needed this until a dashboard called the API**, and no dashboard had. The
+     * website is Next.js and fetches on the server, so it is not a browser origin at all; the
+     * three dashboards are separate hosts (`app.`, `partners.`, `admin.`) and every call they
+     * make is cross-origin *with credentials*, which a browser blocks outright unless the server
+     * names the origin and allows them. `TP-272` is the first screen that will try.
+     *
+     * Empty by default, which means same-origin only — correct for a machine running nothing but
+     * the API, and the honest default for a value that must list real hostnames.
+     */
+    /**
+     * How many reverse proxies sit in front of this API, counted from the API outwards.
+     *
+     * **Express reports `req.ip` as the socket's address unless it is told otherwise**, so behind
+     * Caddy every session row would record the proxy's container address instead of the visitor's,
+     * and `D19`'s per-IP limit would count the whole internet as one address. Both are failures
+     * that only appear once something is in front of the API, which is why `TP-85` is where they
+     * surface.
+     *
+     * It is a count and not a boolean because trusting blindly is a vulnerability: `X-Forwarded-For`
+     * is a header any client can send, and `trust proxy: true` makes a visitor's own claim about
+     * their address authoritative. Trusting exactly the hops that really exist means the value is
+     * read from the right end of the list and a forged prefix is ignored.
+     *
+     * `0` by default — nothing in front, which is true locally and in CI.
+     */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
 
-  ALLOWED_ORIGINS: z
-    .string()
-    .default('')
-    .transform((value) =>
-      value
-        .split(',')
-        .map((origin) => origin.trim())
-        .filter(Boolean),
-    )
-    .refine((origins) => origins.every((origin) => /^https?:\/\/[^/]+$/.test(origin)), {
-      message:
-        'ALLOWED_ORIGINS must be a comma-separated list of origins, e.g. https://app.tourpass.com,http://localhost:5173 — scheme and host only, no path.',
-    }),
-});
+    ALLOWED_ORIGINS: z
+      .string()
+      .default('')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((origin) => origin.trim())
+          .filter(Boolean),
+      )
+      .refine((origins) => origins.every((origin) => /^https?:\/\/[^/]+$/.test(origin)), {
+        message:
+          'ALLOWED_ORIGINS must be a comma-separated list of origins, e.g. https://app.tourpass.com,http://localhost:5173 — scheme and host only, no path.',
+      }),
+
+    /**
+     * Which payment provider the API talks to (`D28`).
+     *
+     * `fake` is the deterministic one every test uses and the one the whole booking flow is
+     * demonstrated with until `D27` produces a company and `D18` a merchant account. It is
+     * **refused in production** below.
+     */
+    PAYMENT_GATEWAY: z.enum(['fake', 'paymob']).default('fake'),
+
+    /** Paymob's regional host. The same host serves test and live; the keys decide which. */
+    PAYMOB_BASE_URL: z.url().default('https://accept.paymob.com'),
+
+    /** `Authorization: Token <this>`. Required only when the gateway is `paymob`. */
+    PAYMOB_SECRET_KEY: z.string().optional(),
+
+    /** Goes in the checkout URL the visitor is sent to, so it is public by design. */
+    PAYMOB_PUBLIC_KEY: z.string().optional(),
+
+    /** Signs the callbacks. The one secret here that an attacker would most like to have. */
+    PAYMOB_HMAC_SECRET: z.string().optional(),
+
+    /**
+     * Which of Paymob's integrations to offer — card, wallet, kiosk. Integers from the merchant
+     * account, comma separated. Their Live/Test status has to match the secret key's.
+     */
+    PAYMOB_INTEGRATION_IDS: z
+      .string()
+      .default('')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((id) => id.trim())
+          .filter((id) => id !== '')
+          .map(Number),
+      )
+      .refine((ids) => ids.every((id) => Number.isInteger(id) && id > 0), {
+        message: 'PAYMOB_INTEGRATION_IDS must be comma-separated integers, e.g. 1256,1257.',
+      }),
+  })
+  .superRefine((env, ctx) => {
+    // `D28`'s own rule, in the place that can enforce it: "`FakeGateway` must never be
+    // selectable in production. The env schema rejects it when the environment is production
+    // and the application **refuses to start**, rather than quietly accepting fake payments."
+    if (env.NODE_ENV === 'production' && env.PAYMENT_GATEWAY === 'fake') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYMENT_GATEWAY'],
+        message:
+          'PAYMENT_GATEWAY must not be `fake` in production: it accepts every payment without taking any money (D28).',
+      });
+    }
+
+    // Asked for at startup rather than on the first booking somebody tries to pay for.
+    if (env.PAYMENT_GATEWAY === 'paymob') {
+      for (const name of ['PAYMOB_SECRET_KEY', 'PAYMOB_PUBLIC_KEY', 'PAYMOB_HMAC_SECRET'] as const) {
+        if (!env[name]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [name],
+            message: `${name} is required when PAYMENT_GATEWAY is \`paymob\`.`,
+          });
+        }
+      }
+
+      if (env.PAYMOB_INTEGRATION_IDS.length === 0) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['PAYMOB_INTEGRATION_IDS'],
+          message:
+            'PAYMOB_INTEGRATION_IDS is required when PAYMENT_GATEWAY is `paymob`: with none, Paymob has no payment method to offer.',
+        });
+      }
+    }
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

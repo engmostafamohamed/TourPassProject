@@ -1043,6 +1043,51 @@ All four steps of `/book/<slug>` now exist. **1,010 api tests, 84 integration te
   now. Clean up a demo booking with `pnpm db:seed` rather than by hand: it is deterministic, and
   guessing which rows to restore is how `seats_sold` ended up looking wrong above.
 
+**`TP-100` Paymob behind the port (2026-12-18), and what is honestly unverified in it**
+
+`D28`'s four parts: the `PaymentGateway` port, a scriptable `FakeGateway`, a `PaymobGateway`,
+and the environment switch with the rule that the fake **must never be selectable in
+production**. 52 tests in `modules/payments`, 8 more on the switch.
+
+- **The port carries no Paymob vocabulary** — no intention, no integration id, no client secret.
+  The day Paymob renames something, the change stops at the adapter. `verifyAndParse` takes the
+  raw request rather than a parsed body, because a signature is over bytes and anything that
+  re-serialises JSON before checking it has already changed what was signed.
+- **`FakeGateway` does the four things `D28` names in the words it names them**: succeed, fail,
+  time out, and send the same webhook twice. The fourth matters most — `TP-101` must ignore a
+  repeat, and it can only prove that if the repeat is genuinely identical. Each of the four has
+  a test, because a fake whose own behaviour is untested is a fake nobody should test against.
+- **The production guard is the rule with money attached**, and it is in `env.schema.ts` where
+  it can stop the process. `PAYMENT_GATEWAY=fake` with `NODE_ENV=production` refuses to start —
+  including the dangerous case where nobody set the variable at all, since `fake` is the
+  default. Watched failing: disabling the guard turned 2 tests red, disabling the signature
+  check turned 2 more.
+
+**The honest part, and it is the point of this entry.** `PaymobGateway` is written from
+Paymob's **own Postman collection** and their Create Intention page (read 2026-12-18) —
+`POST https://accept.paymob.com/v1/intention/`, `Authorization: Token <key>`, amount in cents,
+`billing_data` with `phone_number` required, `special_reference` coming back as
+`order.merchant_order_id`. **Nothing in it has been run against Paymob**, because `D27` has
+produced no company, so `D18` has produced no merchant account, so there are not even sandbox
+credentials. An adapter written from a published contract and checked against nothing is a
+different thing from a working integration.
+
+Three gaps are written down rather than filled in:
+
+| | |
+|---|---|
+| **The HMAC field order** | **Not published by Paymob.** Four official pages tried; the one the navigation points at serves the docs overview. The 20 fields, their order, SHA-512 and lower-case hex come from **two independent third-party SDKs that agree exactly** — `SENESO/Paymob.Net` and `some-of-cs/some-paymob`. Agreement between two readers of the same unreachable spec is consistency, **not confirmation**. The first real sandbox callback settles it. |
+| **Where the signature arrives** | Paymob's one sentence says "query parameter"; one of the two SDKs reads it from the body. **Both are accepted and both are verified** — refusing a real callback over that disagreement is the costlier mistake. |
+| **Refund, void, transaction inquiry** | **Not built.** Their pages were not reachable. An invented refund endpoint is worse than none, because it would look finished. |
+
+A missing field is reported in the refusal (`missingFields`), because a callback that will not
+verify is the first thing to look at when `D27` finally clears and a real one arrives.
+
+- Checked: **1,057 api tests (+47)**, 84 integration tests, `depcruise` clean (227 modules, 670
+  dependencies), `typecheck` 5/5, `format:check` clean.
+- **Nothing calls the port yet** — `TP-45` creates the intent and `TP-101` handles the webhook.
+  `backend/.env.example` documents all five variables.
+
 **Not built**
 - `docs/structure/BUILT.md` has the count: **621 files in the repository of a planned 1,830**.
 - Sprint 1 still open: `TP-92` events and jobs · `TP-93` idempotency and rate limiting (unblocked
@@ -1108,9 +1153,10 @@ backlog on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    four tasks (`TP-370` state machines — **done 2026-12-17**, `TP-99` seat locking — **done
    2026-12-18**, `TP-100`
    Paymob behind the port, `TP-101` the webhook), then `TP-53` the confirmation email in `TP-9`.
-   **`TP-42` is done (2026-12-17); `TP-43`, `TP-44`, `TP-99` and `TP-41` on 2026-12-18.** The
-   website can book. Next is `TP-100` Paymob behind the port, then `TP-101` the webhook, then
-   `TP-45` the deposit — the order the rank was corrected to on 2026-12-17.
+   **`TP-42` is done (2026-12-17); `TP-43`, `TP-44`, `TP-99`, `TP-41` and `TP-100` on
+   2026-12-18.** The website can book, and the payment port exists with a fake behind it. Next
+   is `TP-101` the webhook, then `TP-45` the deposit — which together close `TP-41`'s first
+   acceptance criterion.
    The epic's rank was wrong and was corrected on 2026-12-17 — see the ordering note below.
    The website can browse, filter and quote and **cannot book** — the visitor reaches the end of
    the road and stops. Everything in `TP-5` was built for this.

@@ -52,3 +52,78 @@ describe('ALLOWED_ORIGINS (TP-85)', () => {
     expect(() => readEnv({ ...base, ALLOWED_ORIGINS: value })).toThrowError(/scheme and host only, no path/);
   });
 });
+
+describe('choosing a payment gateway', () => {
+  /**
+   * `D28`'s own words: "`FakeGateway` must never be selectable in production. The env schema
+   * rejects it when the environment is production and the application **refuses to start**,
+   * rather than quietly accepting fake payments."
+   *
+   * It is the one rule in that decision with a number attached to it — a production API on the
+   * fake takes every booking and no money.
+   */
+  it('TP-100 refuses the fake gateway in production', () => {
+    expect(() => readEnv({ ...base, NODE_ENV: 'production', PAYMENT_GATEWAY: 'fake' })).toThrowError(
+      /PAYMENT_GATEWAY must not be `fake` in production/,
+    );
+  });
+
+  it('TP-100 refuses it even when nobody chose one, because fake is the default', () => {
+    // The dangerous case: a production deployment that simply never set the variable.
+    expect(() => readEnv({ ...base, NODE_ENV: 'production' })).toThrowError(/PAYMENT_GATEWAY/);
+  });
+
+  it('TP-100 allows the fake outside production', () => {
+    expect(readEnv({ ...base, NODE_ENV: 'development' }).PAYMENT_GATEWAY).toBe('fake');
+    expect(readEnv({ ...base, NODE_ENV: 'test', PAYMENT_GATEWAY: 'fake' }).PAYMENT_GATEWAY).toBe('fake');
+  });
+
+  it('TP-100 demands every Paymob secret before it will start', () => {
+    // At startup, not on the first booking somebody tries to pay for.
+    expect(() => readEnv({ ...base, PAYMENT_GATEWAY: 'paymob' })).toThrowError(/PAYMOB_SECRET_KEY/);
+  });
+
+  it('TP-100 demands an integration id, since without one Paymob offers no way to pay', () => {
+    expect(() =>
+      readEnv({
+        ...base,
+        PAYMENT_GATEWAY: 'paymob',
+        PAYMOB_SECRET_KEY: 'sk_test_x',
+        PAYMOB_PUBLIC_KEY: 'pk_test_x',
+        PAYMOB_HMAC_SECRET: 'hmac-secret',
+      }),
+    ).toThrowError(/PAYMOB_INTEGRATION_IDS/);
+  });
+
+  it('TP-100 accepts a complete Paymob configuration, in production too', () => {
+    const env = readEnv({
+      ...base,
+      NODE_ENV: 'production',
+      PAYMENT_GATEWAY: 'paymob',
+      PAYMOB_SECRET_KEY: 'sk_live_x',
+      PAYMOB_PUBLIC_KEY: 'pk_live_x',
+      PAYMOB_HMAC_SECRET: 'hmac-secret',
+      PAYMOB_INTEGRATION_IDS: '1256, 1257',
+    });
+
+    expect(env.PAYMENT_GATEWAY).toBe('paymob');
+    expect(env.PAYMOB_INTEGRATION_IDS).toEqual([1256, 1257]);
+  });
+
+  it('TP-100 refuses an integration id that is not a number', () => {
+    expect(() =>
+      readEnv({
+        ...base,
+        PAYMENT_GATEWAY: 'paymob',
+        PAYMOB_SECRET_KEY: 'sk_test_x',
+        PAYMOB_PUBLIC_KEY: 'pk_test_x',
+        PAYMOB_HMAC_SECRET: 'hmac-secret',
+        PAYMOB_INTEGRATION_IDS: 'card',
+      }),
+    ).toThrowError(/PAYMOB_INTEGRATION_IDS/);
+  });
+
+  it('TP-100 defaults to the Egyptian host, which serves test and live alike', () => {
+    expect(readEnv(base).PAYMOB_BASE_URL).toBe('https://accept.paymob.com');
+  });
+});
