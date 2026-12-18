@@ -26,7 +26,7 @@ export class SessionsController {
 
   @Get()
   @ApiOperation({
-    summary: 'Where I am signed in',
+    summary: 'List my sessions',
     description:
       'Every session of this account that can still be used, newest first, with the one this ' +
       'request came from marked `current`. Revoked and expired rows are kept in the table — ' +
@@ -44,7 +44,7 @@ export class SessionsController {
 
   @Delete()
   @ApiOperation({
-    summary: 'Sign out of my other devices',
+    summary: 'Sign out my other devices',
     description:
       'Revokes every session of this account **except this one**, and answers with how many were ' +
       'ended. The browser that pressed it stays signed in — signing it out too is `POST ' +

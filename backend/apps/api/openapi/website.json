@@ -154,7 +154,7 @@
             }
           }
         },
-        "summary": "List published programmes",
+        "summary": "List programmes",
         "tags": [
           "programmes"
         ]
@@ -221,7 +221,7 @@
             }
           }
         },
-        "summary": "One published programme",
+        "summary": "Get a programme",
         "tags": [
           "programmes"
         ]
@@ -312,7 +312,7 @@
             }
           }
         },
-        "summary": "The next bookable departures",
+        "summary": "List departures",
         "tags": [
           "programmes"
         ]
@@ -382,7 +382,7 @@
             }
           }
         },
-        "summary": "The extras this trip offers",
+        "summary": "List add-ons",
         "tags": [
           "programmes"
         ]
@@ -570,7 +570,7 @@
             }
           }
         },
-        "summary": "Book a trip",
+        "summary": "Create a booking",
         "tags": [
           "booking"
         ]
@@ -661,7 +661,7 @@
             }
           }
         },
-        "summary": "Reviews and the rating they make",
+        "summary": "List reviews",
         "tags": [
           "programmes"
         ]
@@ -797,7 +797,7 @@
             }
           }
         },
-        "summary": "The price for chosen dates and travellers",
+        "summary": "Get a price quote",
         "tags": [
           "programmes"
         ]
@@ -844,7 +844,7 @@
             }
           }
         },
-        "summary": "Every city, with how many programmes visit it",
+        "summary": "List cities",
         "tags": [
           "cities"
         ]
@@ -905,7 +905,7 @@
             }
           }
         },
-        "summary": "The places a visitor can read about",
+        "summary": "List places",
         "tags": [
           "places"
         ]
@@ -952,7 +952,7 @@
             }
           }
         },
-        "summary": "The deals a visitor can take today",
+        "summary": "List deals",
         "tags": [
           "deals"
         ]

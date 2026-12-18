@@ -2,17 +2,58 @@
   "info": {
     "_postman_id": "0f1d7c2a-6b4e-4a91-9c3e-2a5f8d1b7e40",
     "name": "TourPass — local stack",
-    "description": "A smoke test of a running local stack: the API answers, each of the four frontend apps serves its page, and the local stand-ins for the paid services are alive.\n\nStart the stack first (repository root):\n\n    docker compose up\n\nThen run this collection against the `TourPass local` environment. From a terminal:\n\n    npx newman run infra/postman/tourpass.postman_collection.json -e infra/postman/tourpass.postman_environment.json\n\nThe environment carries the default ports. If your .env overrides any of them, change the matching value in the environment.\n\nThe API has one endpoint today. The five portal prefixes — /api/v1/website, /client, /agent, /admin and /webhooks — get their requests when TP-96 generates the OpenAPI contract per portal.",
+    "description": "Two things in one collection.\n\n**Smoke test** — Backend, Frontend and Dev services: the API answers, each of the four frontend apps serves its page, and the local stand-ins for the paid services are alive. This is what `newman` runs in CI.\n\n**The API itself** — Website API and Client API hold every endpoint of those two portals, generated from the same controllers as `openapi/*.json`. They are not a contract: the contract is `backend/apps/api/openapi/`, and Swagger UI serves it at `/api/docs/<portal>`. This collection is for poking at a running stack by hand.\n\nStart the stack from the repository root:\n\n    docker compose up\n    pnpm -C backend db:seed\n\nThen run against the `TourPass local` environment. **`Create a booking` writes rows** — put the database back with `pnpm -C backend db:seed` afterwards.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "apiUrl", "value": "http://localhost:4000" },
-    { "key": "websiteUrl", "value": "http://localhost:3000" },
-    { "key": "clientUrl", "value": "http://localhost:5173" },
-    { "key": "agentUrl", "value": "http://localhost:5174" },
-    { "key": "adminUrl", "value": "http://localhost:5175" },
-    { "key": "mailpitUrl", "value": "http://localhost:8025" },
-    { "key": "minioUrl", "value": "http://localhost:9000" }
+    {
+      "key": "apiUrl",
+      "value": "http://localhost:4000"
+    },
+    {
+      "key": "websiteUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "clientUrl",
+      "value": "http://localhost:5173"
+    },
+    {
+      "key": "agentUrl",
+      "value": "http://localhost:5174"
+    },
+    {
+      "key": "adminUrl",
+      "value": "http://localhost:5175"
+    },
+    {
+      "key": "mailpitUrl",
+      "value": "http://localhost:8025"
+    },
+    {
+      "key": "minioUrl",
+      "value": "http://localhost:9000"
+    },
+    {
+      "key": "slug",
+      "value": ""
+    },
+    {
+      "key": "departureDate",
+      "value": ""
+    },
+    {
+      "key": "bookingRef",
+      "value": ""
+    },
+    {
+      "key": "accountEmail",
+      "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": ""
+    }
   ],
   "item": [
     {
@@ -46,8 +87,13 @@
             "header": [],
             "url": {
               "raw": "{{apiUrl}}/api/v1",
-              "host": ["{{apiUrl}}"],
-              "path": ["api", "v1"]
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1"
+              ]
             },
             "description": "Proof that the process serves traffic. The real /health — database, storage and the deployed version — is TP-94."
           }
@@ -84,7 +130,15 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": { "raw": "{{websiteUrl}}/", "host": ["{{websiteUrl}}"], "path": [""] },
+            "url": {
+              "raw": "{{websiteUrl}}/",
+              "host": [
+                "{{websiteUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
             "description": "Next.js renders on the server, so this response carries the real page — including the constant imported from the shared workspace package."
           }
         },
@@ -110,7 +164,15 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": { "raw": "{{clientUrl}}/", "host": ["{{clientUrl}}"], "path": [""] },
+            "url": {
+              "raw": "{{clientUrl}}/",
+              "host": [
+                "{{clientUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
             "description": "A Vite app ships an empty shell and renders in the browser, so only the shell can be asserted here."
           }
         },
@@ -136,7 +198,15 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": { "raw": "{{agentUrl}}/", "host": ["{{agentUrl}}"], "path": [""] }
+            "url": {
+              "raw": "{{agentUrl}}/",
+              "host": [
+                "{{agentUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
           }
         },
         {
@@ -161,7 +231,15 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": { "raw": "{{adminUrl}}/", "host": ["{{adminUrl}}"], "path": [""] }
+            "url": {
+              "raw": "{{adminUrl}}/",
+              "host": [
+                "{{adminUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
           }
         }
       ]
@@ -194,8 +272,14 @@
             "header": [],
             "url": {
               "raw": "{{mailpitUrl}}/api/v1/messages",
-              "host": ["{{mailpitUrl}}"],
-              "path": ["api", "v1", "messages"]
+              "host": [
+                "{{mailpitUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messages"
+              ]
             },
             "description": "Every email the stack sends in development lands here instead of in a real inbox. The web interface is at the same host."
           }
@@ -220,13 +304,685 @@
             "header": [],
             "url": {
               "raw": "{{minioUrl}}/minio/health/live",
-              "host": ["{{minioUrl}}"],
-              "path": ["minio", "health", "live"]
+              "host": [
+                "{{minioUrl}}"
+              ],
+              "path": [
+                "minio",
+                "health",
+                "live"
+              ]
             },
             "description": "The S3-compatible storage that stands in for Cloudflare R2 in development."
           }
         }
       ]
+    },
+    {
+      "name": "Website API",
+      "description": "Every endpoint of `/api/v1/website`, the public portal. Generated from the same controllers as `openapi/website.json`; run `List programmes` first, because it saves a slug and a departure date the later requests reuse.",
+      "item": [
+        {
+          "name": "List programmes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/website/programmes?limit=3",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "website",
+                "programmes"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('saves a slug for the requests below', function () {",
+                  "  const first = pm.response.json().items[0];",
+                  "  pm.expect(first, 'the catalogue is empty - run pnpm db:seed').to.be.an('object');",
+                  "  pm.collectionVariables.set('slug', first.slug);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get a programme",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/website/programmes/{{slug}}",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "website",
+                "programmes",
+                "{{slug}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List departures",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/website/programmes/{{slug}}/departures?travellers=2",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "website",
+                "programmes",
+                "{{slug}}",
+                "departures"
+              ],
+              "query": [
+                {
+                  "key": "travellers",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('saves the first bookable date', function () {",
+                  "  const first = pm.response.json().items[0];",
+                  "  if (first) pm.collectionVariables.set('departureDate', first.date);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List add-ons",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/website/programmes/{{slug}}/addons",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "website",
+                "programmes",
+                "{{slug}}",
+                "addons"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get a price quote",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/website/programmes/{{slug}}/quote?date={{departureDate}}&adults=2",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "website",
+                "programmes",
+                "{{slug}}",
+                "quote"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{departureDate}}"
+                },
+                {
+                  "key": "adults",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('the server works the price out, and it is not zero', function () {",
+                  "  pm.expect(pm.response.json().totalMinor).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List reviews",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/website/programmes/{{slug}}/reviews",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "website",
+                "programmes",
+                "{{slug}}",
+                "reviews"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List cities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/website/cities",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "website",
+                "cities"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List places",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/website/places",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "website",
+                "places"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List deals",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/website/deals",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "website",
+                "deals"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/website/bookings",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "website",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"programme\": \"{{slug}}\",\n  \"date\": \"{{departureDate}}\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"infants\": 0,\n  \"singleRooms\": 0,\n  \"addons\": [],\n  \"lead\": {\n    \"fullName\": \"Sarah Whitfield\",\n    \"email\": \"sarah@example.invalid\",\n    \"phone\": \"01001234567\"\n  },\n  \"travellers\": [\n    {\n      \"fullName\": \"Sarah Whitfield\",\n      \"ageGroup\": \"adult\"\n    },\n    {\n      \"fullName\": \"Mark Whitfield\",\n      \"ageGroup\": \"adult\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('is held, never confirmed (D31 §2)', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql('held');",
+                  "  pm.expect(body.ref).to.match(/^TP-[A-Z0-9]{1,4}-\\d{4}$/);",
+                  "  pm.collectionVariables.set('bookingRef', body.ref);",
+                  "});",
+                  "",
+                  "// This request writes rows. Clear them with `pnpm db:seed` rather than by hand."
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a booking - the same key again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/website/bookings",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "website",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"programme\": \"{{slug}}\",\n  \"date\": \"{{departureDate}}\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"infants\": 0,\n  \"singleRooms\": 0,\n  \"addons\": [],\n  \"lead\": {\n    \"fullName\": \"Sarah Whitfield\",\n    \"email\": \"sarah@example.invalid\",\n    \"phone\": \"01001234567\"\n  },\n  \"travellers\": [\n    {\n      \"fullName\": \"Sarah Whitfield\",\n      \"ageGroup\": \"adult\"\n    },\n    {\n      \"fullName\": \"Mark Whitfield\",\n      \"ageGroup\": \"adult\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns the first booking instead of making a second', function () {",
+                  "  pm.expect(pm.response.json().ref).to.eql(pm.collectionVariables.get('bookingRef'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Client API",
+      "description": "Every endpoint of `/api/v1/client`, the customer portal. `Create an account` signs you in, and the cookie it sets carries through the rest.",
+      "item": [
+        {
+          "name": "Create an account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/client/auth/register",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "client",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{accountEmail}}\",\n  \"password\": \"the nile is long\",\n  \"firstName\": \"Nour\",\n  \"lastName\": \"Hassan\",\n  \"locale\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 201', function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get the signed-in customer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/client/auth/me",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "client",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List my sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/client/sessions",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "client",
+                "sessions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/client/auth/sign-out",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "client",
+                "auth",
+                "sign-out"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 204, not 200: there is nothing to say back, and saying nothing is the answer.",
+                  "pm.test('responds 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/client/auth/sign-in",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "client",
+                "auth",
+                "sign-in"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{accountEmail}}\",\n  \"password\": \"the nile is long\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responds 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out my other devices",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/api/v1/client/sessions",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "client",
+                "sessions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 200 and a body, unlike sign-out's 204: withdrawing other devices has something",
+                  "// to report — how many went.",
+                  "pm.test('responds 200 and says how many went', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// A re-run must not trip over the rows the last one left: both of these are unique columns.",
+          "if (!pm.collectionVariables.get('runId')) {",
+          "  pm.collectionVariables.set('runId', Date.now().toString(36));",
+          "}",
+          "const runId = pm.collectionVariables.get('runId');",
+          "pm.collectionVariables.set('accountEmail', 'postman.' + runId + '@example.invalid');",
+          "pm.collectionVariables.set('idempotencyKey', 'postman-' + runId + '-0001');"
+        ]
+      }
     }
   ]
 }

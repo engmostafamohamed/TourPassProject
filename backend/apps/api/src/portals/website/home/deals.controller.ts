@@ -24,7 +24,7 @@ export class DealsController {
 
   @Get()
   @ApiOperation({
-    summary: 'The deals a visitor can take today',
+    summary: 'List deals',
     description:
       'Newest first, each with its programme, the price before and after, and when it ends. ' +
       '`endsAt` is null for a deal that runs until somebody switches it off — the prototype ' +
