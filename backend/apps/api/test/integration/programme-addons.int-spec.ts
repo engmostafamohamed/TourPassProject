@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApi, type TestApi } from '../setup/test-app.js';
 
 /**
- * `UC-B03` — choose add-ons (`TP-43`, test `TP-346`).
+ * `UC-B03` — choose add-ons (`TP-43`, test `TP-267`).
  *
  * Every one of this story's four acceptance criteria is a claim about stored rows: which units
  * and prices are offered, which links are marked default and locked, which nights still have
