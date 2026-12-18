@@ -5,6 +5,7 @@
  * Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.
  * OpenAPI spec version: v1
  */
+import type { AddonLine } from './addonLine';
 import type { QuoteChildAges } from './quoteChildAges';
 import type { QuoteDeal } from './quoteDeal';
 import type { QuoteDeparture } from './quoteDeparture';
@@ -104,13 +105,21 @@ export interface Quote {
      */
   singleSupplementMinor: number;
   /**
-     * The total before the deal came off.
+     * The trip total before the deal came off.
      * @minimum -9007199254740991
      * @maximum 9007199254740991
      */
   beforeDiscountMinor: number;
+  /** The extras picked, priced line by line, in the order they were picked. */
+  addons: AddonLine[];
   /**
-     * What the booking will charge.
+     * What the extras come to. **The deal does not come off them** — the prototype adds the extras after the per-head price has had every discount, because a discount is on the trip and not on somebody's hotel room.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  addonsMinor: number;
+  /**
+     * Everything, extras included — what the booking will charge, and what the deposit is of.
      * @minimum -9007199254740991
      * @maximum 9007199254740991
      */

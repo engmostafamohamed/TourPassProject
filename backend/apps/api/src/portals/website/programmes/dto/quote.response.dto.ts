@@ -55,8 +55,39 @@ export const quoteResponseSchema = z
 
     tripMinor: z.int().describe('Everyone, before the single supplement.'),
     singleSupplementMinor: z.int(),
-    beforeDiscountMinor: z.int().describe('The total before the deal came off.'),
-    totalMinor: z.int().describe('What the booking will charge.').meta({ example: 76000 }),
+    beforeDiscountMinor: z.int().describe('The trip total before the deal came off.'),
+    addons: z
+      .array(
+        z
+          .object({
+            code: z.string().meta({ example: 'soundlight' }),
+            unit: z.enum([
+              'per_person',
+              'per_group',
+              'per_day',
+              'per_night',
+              'per_person_per_day',
+              'per_person_per_night',
+            ]),
+            qty: z.int().describe('Travellers charged for. 1 for anything not priced per person.'),
+            days: z.int().describe('Days or nights charged for. 1 for anything not priced by time.'),
+            totalMinor: z.int(),
+            costMinor: z.int().describe('What it costs TourPass. Never shown to a traveller.'),
+          })
+          .meta({ id: 'AddonLine' }),
+      )
+      .describe('The extras picked, priced line by line, in the order they were picked.'),
+    addonsMinor: z
+      .int()
+      .describe(
+        'What the extras come to. **The deal does not come off them** — the prototype adds the ' +
+          'extras after the per-head price has had every discount, because a discount is on the ' +
+          "trip and not on somebody's hotel room.",
+      ),
+    totalMinor: z
+      .int()
+      .describe('Everything, extras included — what the booking will charge, and what the deposit is of.')
+      .meta({ example: 76000 }),
 
     depositPct: z.int().meta({ example: 20 }),
     depositMinor: z.int().describe('What confirms the seats.').meta({ example: 15200 }),

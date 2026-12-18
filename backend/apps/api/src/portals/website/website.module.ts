@@ -6,6 +6,7 @@ import { PricingModule } from '../../modules/pricing/index.js';
 import { CitiesController } from './destinations/cities.controller.js';
 import { PlacesController } from './destinations/places.controller.js';
 import { DealsController } from './home/deals.controller.js';
+import { AddonsController } from './programmes/addons.controller.js';
 import { DeparturesController } from './programmes/departures.controller.js';
 import { ProgrammeController } from './programmes/programme.controller.js';
 import { ProgrammesController } from './programmes/programmes.controller.js';
@@ -24,6 +25,7 @@ import { ReviewsController } from './programmes/reviews.controller.js';
     ProgrammesController,
     ProgrammeController,
     DeparturesController,
+    AddonsController,
     ReviewsController,
     QuoteController,
     CitiesController,

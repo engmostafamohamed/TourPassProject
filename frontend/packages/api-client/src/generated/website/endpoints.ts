@@ -29,6 +29,7 @@ import type {
   PlacesControllerListParams,
   ProblemDetails,
   Programme,
+  ProgrammeAddon,
   ProgrammeList,
   ProgrammesControllerListParams,
   Quote,
@@ -491,6 +492,149 @@ export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof de
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDeparturesControllerListQueryOptions(slug,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type addonsControllerListResponse200 = {
+  data: ProgrammeAddon[]
+  status: 200
+}
+
+export type addonsControllerListResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type addonsControllerListResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type addonsControllerListResponse500 = {
+  data: ProblemDetails
+  status: 500
+}
+
+export type addonsControllerListResponseSuccess = (addonsControllerListResponse200) & {
+  headers: Headers;
+};
+export type addonsControllerListResponseError = (addonsControllerListResponse404 | addonsControllerListResponse422 | addonsControllerListResponse500) & {
+  headers: Headers;
+};
+
+export type addonsControllerListResponse = (addonsControllerListResponseSuccess | addonsControllerListResponseError)
+
+export const getAddonsControllerListUrl = (slug: string,) => {
+
+
+
+
+  return `/programmes/${slug}/addons`
+}
+
+/**
+ * Every active add-on the programme sells, with the unit its price is per, whether it is preselected, whether it can be removed, and which other add-ons it competes with. An add-on sold by the night carries the nights still worth offering; one sold by the night with none left is not returned at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * @summary The extras this trip offers
+ */
+export const addonsControllerList = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<addonsControllerListResponse> => {
+
+  return apiFetch<addonsControllerListResponse>(getAddonsControllerListUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAddonsControllerListQueryKey = (slug: string,) => {
+    return [
+    `/programmes/${slug}/addons`
+    ] as const;
+    }
+
+
+export const getAddonsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof addonsControllerList>>, TError = ProblemDetails>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAddonsControllerListQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof addonsControllerList>>> = ({ signal }) => addonsControllerList(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AddonsControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof addonsControllerList>>>
+export type AddonsControllerListQueryError = ProblemDetails
+
+
+/**
+ * Every active add-on the programme sells, with the unit its price is per, whether it is preselected, whether it can be removed, and which other add-ons it competes with. An add-on sold by the night carries the nights still worth offering; one sold by the night with none left is not returned at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * @summary The extras this trip offers
+ */
+export function useAddonsControllerList<TData = Awaited<ReturnType<typeof addonsControllerList>>, TError = ProblemDetails>(
+ slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof addonsControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof addonsControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every active add-on the programme sells, with the unit its price is per, whether it is preselected, whether it can be removed, and which other add-ons it competes with. An add-on sold by the night carries the nights still worth offering; one sold by the night with none left is not returned at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * @summary The extras this trip offers
+ */
+export function useAddonsControllerList<TData = Awaited<ReturnType<typeof addonsControllerList>>, TError = ProblemDetails>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof addonsControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof addonsControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every active add-on the programme sells, with the unit its price is per, whether it is preselected, whether it can be removed, and which other add-ons it competes with. An add-on sold by the night carries the nights still worth offering; one sold by the night with none left is not returned at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * @summary The extras this trip offers
+ */
+export function useAddonsControllerList<TData = Awaited<ReturnType<typeof addonsControllerList>>, TError = ProblemDetails>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every active add-on the programme sells, with the unit its price is per, whether it is preselected, whether it can be removed, and which other add-ons it competes with. An add-on sold by the night carries the nights still worth offering; one sold by the night with none left is not returned at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
+ * @summary The extras this trip offers
+ */
+export function useAddonsControllerList<TData = Awaited<ReturnType<typeof addonsControllerList>>, TError = ProblemDetails>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAddonsControllerListQueryOptions(slug,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

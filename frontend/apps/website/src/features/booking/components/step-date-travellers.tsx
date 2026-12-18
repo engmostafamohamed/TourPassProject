@@ -1,12 +1,9 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-
 import { formatMoney } from '@tourpass/shared';
 
-import { fetchDepartures, fetchQuote, type Departures, type ProgrammeQuote } from '../../programmes';
-import { seatsFor, type Group } from '../group';
-import { BookingSummary } from './booking-summary';
+import type { Departures, ProgrammeQuote } from '../../programmes';
+import type { Group } from '../group';
 import styles from './step-date-travellers.module.css';
 
 /** Below this the prototype starts saying how few are left (`filling fast`). */
@@ -43,157 +40,103 @@ function groupMessage(departures: Departures): string | null {
 /**
  * Step one of four: when you are going and who is coming.
  *
- * **Every rule here is the server's.** Which dates have room for the group, whether the group
- * may book at all, what a child costs and what the whole thing comes to all arrive from
- * `/programmes/:slug/departures` and `/programmes/:slug/quote`; this component asks and
- * renders (`D7`, and CLAUDE.md's "the frontend never decides money, permissions or status").
- * It deliberately does not compare `seatsLeft` itself: the real ceiling is the lower of the
- * seats left and the booking maximum, which is a rule and belongs on the server.
- *
- * Continuing is not wired up yet. `TP-44` builds the traveller step this hands over to, and
- * `TP-41` the booking it ends in.
+ * **Every rule here is the server's.** Which dates have room for the group, whether the group may
+ * book at all, what a child costs — all of it arrives from the API and this renders it. It
+ * deliberately does not compare `seatsLeft` itself: the real ceiling is the lower of the seats
+ * left and the booking maximum, which is a rule and belongs on the server.
  */
 export function StepDateAndTravellers({
-  slug,
-  initialGroup,
-  initialDepartures,
-  initialQuote,
+  departures,
+  quote,
+  group,
+  date,
+  onGroup,
+  onDate,
 }: {
-  slug: string;
-  initialGroup: Group;
-  /** Already asked with `initialGroup`'s seats, so `fitsGroup` is right on the first paint. */
-  initialDepartures: Departures;
-  initialQuote: ProgrammeQuote;
+  departures: Departures;
+  quote: ProgrammeQuote;
+  group: Group;
+  date: string;
+  onGroup: (group: Group) => void;
+  onDate: (date: string) => void;
 }) {
-  const [group, setGroup] = useState<Group>(initialGroup);
-  const [departures, setDepartures] = useState<Departures>(initialDepartures);
-  const [quote, setQuote] = useState<ProgrammeQuote>(initialQuote);
-  const [date, setDate] = useState<string>('');
-  const [failed, setFailed] = useState(false);
-  const [pending, startTransition] = useTransition();
-
   const { limits } = departures;
   const childAges = quote.childAges;
   const problem = groupMessage(departures);
 
-  /** The group changed, so both the dates that fit it and the price have to be asked again. */
-  function changeGroup(next: Group): void {
-    setGroup(next);
-    startTransition(async () => {
-      try {
-        const [nextDepartures, nextQuote] = await Promise.all([
-          fetchDepartures(slug, seatsFor(next)),
-          fetchQuote(slug, { ...next, date: date || null }),
-        ]);
-        setDepartures(nextDepartures);
-        setQuote(nextQuote);
-        setFailed(false);
-      } catch {
-        setFailed(true);
-      }
-    });
-  }
-
-  /** The date changed. The list of dates has not, so only the price is asked again. */
-  function changeDate(next: string): void {
-    setDate(next);
-    startTransition(async () => {
-      try {
-        setQuote(await fetchQuote(slug, { ...group, date: next }));
-        setFailed(false);
-      } catch {
-        setFailed(true);
-      }
-    });
-  }
-
-  const chosen = departures.items.find((item) => item.date === date) ?? null;
-  const canContinue = problem === null && chosen !== null && chosen.fitsGroup === true;
-
   return (
-    <div className={styles.step}>
-      <div className={styles.choices}>
-        <section aria-labelledby="pick-date">
-          <h2 className={styles.heading} id="pick-date">
-            Choose a departure
-          </h2>
-          <Dates departures={departures} chosen={date} onChoose={changeDate} />
-        </section>
+    <>
+      <section aria-labelledby="pick-date">
+        <h2 className={styles.heading} id="pick-date">
+          Choose a departure
+        </h2>
+        <Dates departures={departures} chosen={date} onChoose={onDate} />
+      </section>
 
-        <section aria-labelledby="pick-travellers">
-          <h2 className={styles.heading} id="pick-travellers">
-            Travellers{' '}
-            <span className={styles.maxNote}>· Up to {String(limits.maxPax)} travellers per booking.</span>
-          </h2>
+      <section aria-labelledby="pick-travellers">
+        <h2 className={styles.heading} id="pick-travellers">
+          Travellers{' '}
+          <span className={styles.maxNote}>· Up to {String(limits.maxPax)} travellers per booking.</span>
+        </h2>
 
-          <Counter
-            label="Adults"
-            note={null}
-            value={group.adults}
-            min={1}
-            max={limits.maxPax - group.children}
-            onChange={(adults) =>
-              changeGroup({ ...group, adults, singleRooms: Math.min(group.singleRooms, adults) })
-            }
-          />
+        <Counter
+          label="Adults"
+          note={null}
+          value={group.adults}
+          min={1}
+          max={limits.maxPax - group.children}
+          onChange={(adults) => {
+            onGroup({ ...group, adults, singleRooms: Math.min(group.singleRooms, adults) });
+          }}
+        />
 
-          {childAges === null ? null : (
-            <>
-              <Counter
-                label={`Children (${String(childAges.from)}–${String(childAges.to)})`}
-                note={quote.children > 0 ? `${formatMoney(quote.childMinor, quote.currency)} each` : null}
-                value={group.children}
-                min={0}
-                max={limits.maxPax - group.adults}
-                onChange={(children) => {
-                  changeGroup({ ...group, children });
-                }}
-              />
-              <Counter
-                label={`Babies under ${String(childAges.from)}`}
-                note="free, on a lap"
-                value={group.infants}
-                min={0}
-                max={MAX_INFANTS}
-                onChange={(infants) => {
-                  changeGroup({ ...group, infants });
-                }}
-              />
-            </>
-          )}
+        {childAges === null ? null : (
+          <>
+            <Counter
+              label={`Children (${String(childAges.from)}–${String(childAges.to)})`}
+              note={quote.children > 0 ? `${formatMoney(quote.childMinor, quote.currency)} each` : null}
+              value={group.children}
+              min={0}
+              max={limits.maxPax - group.adults}
+              onChange={(children) => {
+                onGroup({ ...group, children });
+              }}
+            />
+            <Counter
+              label={`Babies under ${String(childAges.from)}`}
+              note="free, on a lap"
+              value={group.infants}
+              min={0}
+              max={MAX_INFANTS}
+              onChange={(infants) => {
+                onGroup({ ...group, infants });
+              }}
+            />
+          </>
+        )}
 
-          <Counter
-            label="Single rooms"
-            note={
-              quote.singleSupplementMinor > 0 && group.singleRooms > 0
-                ? `${formatMoney(Math.round(quote.singleSupplementMinor / group.singleRooms), quote.currency)} each`
-                : null
-            }
-            value={group.singleRooms}
-            min={0}
-            max={group.adults}
-            onChange={(singleRooms) => {
-              changeGroup({ ...group, singleRooms });
-            }}
-          />
+        <Counter
+          label="Single rooms"
+          note={
+            quote.singleSupplementMinor > 0 && group.singleRooms > 0
+              ? `${formatMoney(Math.round(quote.singleSupplementMinor / group.singleRooms), quote.currency)} each`
+              : null
+          }
+          value={group.singleRooms}
+          min={0}
+          max={group.adults}
+          onChange={(singleRooms) => {
+            onGroup({ ...group, singleRooms });
+          }}
+        />
 
-          {problem === null ? null : (
-            <p className={styles.error} role="alert">
-              {problem}
-            </p>
-          )}
-        </section>
-      </div>
-
-      <BookingSummary
-        quote={quote}
-        group={group}
-        date={date}
-        stale={pending}
-        failed={failed}
-        canContinue={canContinue}
-      />
-    </div>
+        {problem === null ? null : (
+          <p className={styles.error} role="alert">
+            {problem}
+          </p>
+        )}
+      </section>
+    </>
   );
 }
 

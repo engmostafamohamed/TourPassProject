@@ -14,7 +14,7 @@ import {
   ZodValidationPipe,
 } from '../../../platform/http/index.js';
 import { programmeSlugSchema } from './dto/programme-slug.param.dto.js';
-import { quoteQuerySchema, type QuoteQueryDto } from './dto/quote.query.dto.js';
+import { addonPicksFrom, quoteQuerySchema, type QuoteQueryDto } from './dto/quote.query.dto.js';
 import { quoteResponseSchema } from './dto/quote.response.dto.js';
 
 /** One adult, when the page has not said who is travelling. */
@@ -63,6 +63,7 @@ export class QuoteController {
       children: query.children ?? 0,
       infants: query.infants ?? 0,
       singleRooms: query.singleRooms ?? 0,
+      addons: addonPicksFrom(query.addons),
     });
   }
 }

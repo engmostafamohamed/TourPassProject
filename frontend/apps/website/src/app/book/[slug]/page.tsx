@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { BookingPage, openingGroup, seatsFor } from '@/features/booking';
-import { fetchDepartures, fetchProgramme, fetchQuote } from '@/features/programmes';
+import { BookingPage, lockedAndDefault, openingGroup, seatsFor } from '@/features/booking';
+import { fetchDepartures, fetchProgramme, fetchProgrammeAddons, fetchQuote } from '@/features/programmes';
 
 /** Never indexed: a booking form is not a landing page, and it holds nothing to search for. */
 export const metadata: Metadata = {
@@ -25,10 +25,16 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   // a flash of the wrong availability on every first paint.
   const group = openingGroup((await fetchDepartures(slug)).limits);
 
-  const [departures, quote] = await Promise.all([
+  const [departures, addons] = await Promise.all([
     fetchDepartures(slug, seatsFor(group)),
-    fetchQuote(slug, { ...group }),
+    fetchProgrammeAddons(slug),
   ]);
 
-  return <BookingPage programme={programme} group={group} departures={departures} quote={quote} />;
+  // Last, and on its own: the opening quote has to carry the add-ons the form opens with
+  // picked, or the price on the first paint is not the price the form is showing.
+  const quote = await fetchQuote(slug, { ...group, addons: lockedAndDefault(addons) });
+
+  return (
+    <BookingPage programme={programme} group={group} departures={departures} addons={addons} quote={quote} />
+  );
 }

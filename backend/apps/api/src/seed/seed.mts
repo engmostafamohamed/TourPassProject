@@ -244,15 +244,46 @@ async function main(): Promise<void> {
         unit: addonUnit(addon.unit),
         priceMinor: toMinor(addon.price),
         costMinor: toMinor(addon.cost),
+        stars: addon.stars ?? null,
         allCities: Boolean(addon.all),
         active: addon.active !== false,
       },
     });
 
+    // Which cities an add-on is sold in. `allCities` means every city, and the schema's own
+    // comment says `AddonCity` then stays empty — so the rows are only written for the rest.
+    if (!addon.all) {
+      for (const citySlug of addon.cities ?? []) {
+        const cityId = cityIds.get(citySlug);
+        if (cityId) await prisma.addonCity.create({ data: { addonId: row.id, cityId } });
+      }
+    }
+
+    // The nights an event add-on is sold for, each with its own seats. Kept exactly as the
+    // prototype has them, stale dates included: the seed is a copy of the prototype's database,
+    // not a fresher version of it, and a test that needs a future night builds one.
+    for (const event of addon.events ?? []) {
+      await prisma.addonEvent.create({
+        data: {
+          addonId: row.id,
+          eventDate: new Date(`${event.d}T00:00:00.000Z`),
+          seats: event.seats,
+          seatsSold: event.sold ?? 0,
+        },
+      });
+    }
+
     for (const slug of addon.progs ?? []) {
       const programmeId = programmeIds.get(slug);
       if (programmeId) {
-        await prisma.programmeAddon.create({ data: { programmeId, addonId: row.id } });
+        await prisma.programmeAddon.create({
+          data: {
+            programmeId,
+            addonId: row.id,
+            selectedByDefault: Boolean(addon.dflt),
+            locked: Boolean(addon.lock),
+          },
+        });
       }
     }
   }
