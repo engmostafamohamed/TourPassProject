@@ -53,6 +53,19 @@ export interface TestApi {
   browser(userAgent?: string): Browser;
   /** The database the app is using, for arranging rows and clearing up afterwards. */
   readonly prisma: PrismaService;
+  /**
+   * One of the application's own providers, out of the real module graph.
+   *
+   * For a rule the API deliberately exposes **no endpoint** for. `UC-B04`'s customer match is
+   * the first: an anonymous visitor who could ask "does this email have an account" could ask it
+   * about anybody's, so the lookup happens inside the booking and its answer never travels on
+   * its own. There is still a real unique index and a real normalisation to check, and a fake
+   * Prisma could only say the fake was called.
+   *
+   * It is `app.get`, not `@nestjs/testing` — nothing here overrides a provider, so the graph
+   * `main.ts` builds is the graph under test.
+   */
+  get<T>(token: new (...args: never[]) => T): T;
   close(): Promise<void>;
 }
 
@@ -79,6 +92,7 @@ export async function startApi(): Promise<TestApi> {
 
   return {
     prisma: app.get(PrismaService),
+    get: (token) => app.get(token),
     browser: (userAgent = 'TourPass-Test/1.0') => newBrowser(origin, userAgent),
     close: () => app.close(),
   };

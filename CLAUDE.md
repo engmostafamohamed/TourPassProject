@@ -869,6 +869,54 @@ it** — a test that needs a future night builds one.
   `programme_addons_addon_id_fkey` and left 32 add-ons and 4 programmes behind across four runs.
   Order corrected, rows cleared, and the comment now says which end actually cascades.
 
+**`TP-44` the traveller details (2026-12-18), step three of the booking flow**
+
+`UC-B04`. Three steps of four now exist. Two of its three criteria are met in full; the third is
+met **as far as it can be without a booking to attach anything to**, and that half is built and
+tested.
+
+- **This step is designed, not ported.** The prototype asks for the lead traveller only and fills
+  the party in as `'Traveller ' + (k + 1)`. The criterion asks for each traveller's name and age
+  group, and it is right to: a guide meeting fourteen people at an airport cannot work from a
+  list that says "Traveller 7". `booking_travellers` has had `full_name` and `age_group` as
+  **required** columns since `TP-88`, so the schema always expected what the prototype never
+  collected.
+- **There were two phone formats in the project and they would never have met.** `TP-48`'s
+  register stores E.164 (`+201001234567`); the prototype's booking form asks for `01001234567`.
+  `Customer.phone` is unique, so those are two people — the visitor who booked with one and
+  registered with the other would be told nothing matched, and **`UC-B04`'s third criterion would
+  never have fired and never failed a test either**, because both halves are internally
+  consistent. `modules/customers/domain/phone.ts` is now the only thing that decides what a
+  number means, and everything is normalised to E.164.
+- **International numbers are accepted, and that widens the criterion on purpose.** It says
+  "Egyptian mobile formats are accepted" and the prototype enforces `/^1[0125]\d{8}$/` — Egyptian
+  only. TourPass sells tours in Egypt to people who do not live in Egypt, and `D45`'s whole
+  subject is the visitor abroad; refusing them at the last step but one is a defect, not
+  compliance. Said on the issue rather than done quietly.
+- **No endpoint answers "does this email have an account", and that is the design.** An anonymous
+  visitor who could ask it could ask it about anybody's — an account-enumeration oracle, and a
+  public booking form would be a free one. `FindCustomerByContactQuery` is called inside the
+  booking (`TP-41`) and its answer never travels on its own. `POST /auth/register` answering
+  `EMAIL_TAKEN` is different: that is somebody submitting a password for an address they claim.
+- **The integration harness can reach a provider now** (`api.get`), which is what let the rule
+  above be tested at all. Still `app.get` and not `@nestjs/testing` — nothing overrides a
+  provider, so the graph `main.ts` builds is the graph under test.
+- **`partyProblem` checks the age groups, not just the count.** Three adults where the quote
+  priced two adults and a child adds up to three seats and the wrong money, and nothing further
+  down would notice.
+- **Watched failing.** Skipping the phone normalisation turned **5 integration tests red** — and
+  the E.164 one **passed while broken**, which is the whole lesson: a test written against one
+  spelling would have shipped it.
+- **Seen running.** Step three renders the three lead fields with the hint that names the country
+  code, then one row per traveller from the group chosen in step one — "Adult 1 · lead traveller"
+  and a **blank** "Adult 2", not the prototype's prefilled "Traveller 2".
+- Checked: 989 api tests (+46), 45 website tests (+19), **47 integration tests (+11)**,
+  `depcruise` clean (205 modules, 588 dependencies), `typecheck` 5/5 both sides, `format:check`
+  clean, `next build` passes.
+- **Passports are deliberately not asked for.** `BookingTraveller.documentId` is nullable and the
+  column is encrypted (Law 151 of 2020); the most sensitive thing on the form has no business
+  being collected for a booking nobody has paid for yet.
+
 **Not built**
 - `docs/structure/BUILT.md` has the count: **621 files in the repository of a planned 1,830**.
 - Sprint 1 still open: `TP-92` events and jobs · `TP-93` idempotency and rate limiting (unblocked
@@ -929,7 +977,8 @@ it on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    `TP-44` traveller details, `TP-41` create the booking, `TP-45` pay, `TP-47` the waitlist) and
    four tasks (`TP-370` state machines — **done 2026-12-17**, `TP-99` seat locking, `TP-100`
    Paymob behind the port, `TP-101` the webhook), then `TP-53` the confirmation email in `TP-9`.
-   **`TP-42` is done (2026-12-17) and `TP-43` on 2026-12-18**; `TP-44` traveller details is next.
+   **`TP-42` is done (2026-12-17), `TP-43` and `TP-44` on 2026-12-18**; `TP-99` the seat lock is
+   next, then `TP-41` itself.
    The epic's rank was wrong and was corrected on 2026-12-17 — see the ordering note below.
    The website can browse, filter and quote and **cannot book** — the visitor reaches the end of
    the road and stops. Everything in `TP-5` was built for this.

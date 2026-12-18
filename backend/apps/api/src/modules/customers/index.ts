@@ -14,3 +14,9 @@ export { type CustomerProfile, MeQuery } from './application/queries/me.query.js
 // The password rule, so the DTO that refuses a short password and the command that refuses it
 // read the same number. Two copies of `8` is one copy too many.
 export { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './domain/password.js';
+export {
+  FindCustomerByContactQuery,
+  type MatchedCustomer,
+  type MatchedOn,
+} from './application/queries/find-by-contact.query.js';
+export { egyptianLocalForm, normalizePhone, phoneProblem, type PhoneProblem } from './domain/phone.js';
