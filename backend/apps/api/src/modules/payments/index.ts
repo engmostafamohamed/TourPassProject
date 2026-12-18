@@ -1,0 +1,28 @@
+/** Everything outside this module may use, and nothing else. */
+export { PaymentsModule } from './payments.module.js';
+export {
+  PAYMENT_GATEWAY,
+  type GatewayEvent,
+  type Money,
+  type Payer,
+  type PaymentGateway,
+  type PaymentIntent,
+  type PaymentIntentRequest,
+} from './application/ports.js';
+export {
+  PAYMENT_STATUSES,
+  PAYMENT_TRANSITIONS,
+  assertPaymentMove,
+  canMovePayment,
+  isFinalPaymentStatus,
+  type PaymentStatus,
+} from './domain/payment.js';
+// Exported so a test can script the provider — `D28`'s whole point. The factory above decides
+// which gateway the product uses; this is the one a test reaches for by name.
+export { FakeGateway } from './infrastructure/gateways/fake.gateway.js';
+export {
+  PAYMOB_HMAC_FIELDS,
+  paymobHmac,
+  paymobSignedString,
+  verifyPaymobHmac,
+} from './infrastructure/gateways/paymob-hmac.js';

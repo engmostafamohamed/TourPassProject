@@ -987,6 +987,107 @@ checked against the prototype before being acted on, and one of them changed wha
   behind the pay story — the one thing the entry exists to prevent. It now carries the full
   `order` and the anchor to replay it from.
 
+**`TP-41` book a trip (2026-12-18) — the write, and the end of the road the website stopped at**
+
+`UC-B01`. `POST /api/v1/website/bookings`: the seats are locked and taken, the customer is found
+or created, the quote is recomputed and **snapshotted**, and the booking is written **`held`**.
+All four steps of `/book/<slug>` now exist. **1,010 api tests, 84 integration tests.**
+
+- **The order inside the transaction is the point.** Seats first, so a booking row never exists
+  for seats somebody else got. `TP-99`'s lock is what decides a race, and this is the first thing
+  that calls it: two bookings for the last three seats of four, and one gets `DEPARTURE_FULL`
+  while the coach ends up full rather than oversold.
+- **It is never created `confirmed`.** `D31 §2` says a held booking becomes confirmed only
+  through a payment event, so `TP-45` and `TP-101` are what move it on. The page says **"Your
+  seats are held"**, not the prototype's "Booking confirmed" — the prototype can say that because
+  it takes the money on the step before, which we do not yet, and saying it here would be the one
+  lie a booking page must not tell.
+- **The reference keeps the prototype's shape and drops its arithmetic.** `TP-EG11-3201` is in the
+  seed and in the issue, so the shape is ported; `3200 + db.bookings.length` is not. It tells
+  anybody who books how many bookings TourPass has ever taken, and gives two simultaneous bookings
+  the same reference. The number is random, the unique index is the authority, and
+  `REFS_PER_PROGRAMME` records that four digits is only 9,000 per programme.
+- **Idempotency is built, because criterion 2 cannot be met without it.** `platform/idempotency/`
+  inserts the key row **before** the work runs, so the primary key is the lock and a second
+  request cannot start. Three answers to a repeat: the stored response, `409` while the first is
+  still running, and `422` for the same key with a different body. `TP-93` is the task that makes
+  it a decorator over every unsafe route and adds the expiry job.
+- **No password is asked for.** `D38` puts that at the end of booking and `TP-424` built it, so a
+  visitor who has never booked gets a customer row with `passwordHash = '!'` — exactly what the
+  seed writes for all 25 of its customers, and nothing argon2 produces can match it.
+- **Watched failing.** Disabling the idempotency key turned 3 integration tests red; skipping
+  `takeSeats` turned 4 red. Both restored, both green.
+- **Running it found the one real defect, and it was in the half nothing covered.** Booking
+  `abusimbel` with an add-on wrote no `BookingAddon` row — because `abusimbel` sells no add-ons at
+  all, so the pick was correctly ignored and the run proved nothing. No test booked an extra
+  either. The latent bug behind it: a line with no catalogue entry fell back to `addonId: ''`,
+  which is not a UUID, so PostgreSQL would have refused the insert and **taken the whole booking
+  down after the seats were already locked**. Such a line is dropped now, and two tests cover it.
+  Re-run against `luxaswan5`: `TP-LUXA-5231`, balloon ×2 travellers at $120 and guide ×5 days at
+  $55 with qty 1, trip $1,380 + extras $515 = **$1,895, deposit $379** — the same figures `TP-43`
+  reported, from a different direction.
+- Checked: 1,010 api tests (+19), 84 integration tests (+22), 45 website tests, `depcruise` clean
+  (218 modules, 641 dependencies), `typecheck` 5/5, `format:check` clean, `next build` passes.
+- **What is still open on the issue:** criterion 1's *"confirmed after the payment webhook"* is
+  `TP-45` and `TP-101`, and criterion 4's *release* of an expired hold is `UC-J01`, a job. Setting
+  `heldUntil` is done; emptying it is not. Both are said on the issue rather than counted as met.
+
+**Two things about the development database, both worth knowing**
+
+- **`seats_sold` across all departures is 12, not 17, and nothing is wrong.** The seed links a
+  booking to its departure only when `startDate >= today`, so the total drops as the calendar
+  moves past a seeded booking's date. A measurement of it is a measurement of the day it was
+  taken.
+- **A booking made by hand against the running API broke a test**, because `Customer.phone` is
+  unique and the suite cleared customers by email only. The fixture's number is unique per run
+  now. Clean up a demo booking with `pnpm db:seed` rather than by hand: it is deterministic, and
+  guessing which rows to restore is how `seats_sold` ended up looking wrong above.
+
+**`TP-100` Paymob behind the port (2026-12-18), and what is honestly unverified in it**
+
+`D28`'s four parts: the `PaymentGateway` port, a scriptable `FakeGateway`, a `PaymobGateway`,
+and the environment switch with the rule that the fake **must never be selectable in
+production**. 52 tests in `modules/payments`, 8 more on the switch.
+
+- **The port carries no Paymob vocabulary** — no intention, no integration id, no client secret.
+  The day Paymob renames something, the change stops at the adapter. `verifyAndParse` takes the
+  raw request rather than a parsed body, because a signature is over bytes and anything that
+  re-serialises JSON before checking it has already changed what was signed.
+- **`FakeGateway` does the four things `D28` names in the words it names them**: succeed, fail,
+  time out, and send the same webhook twice. The fourth matters most — `TP-101` must ignore a
+  repeat, and it can only prove that if the repeat is genuinely identical. Each of the four has
+  a test, because a fake whose own behaviour is untested is a fake nobody should test against.
+- **The production guard is the rule with money attached**, and it is in `env.schema.ts` where
+  it can stop the process. `PAYMENT_GATEWAY=fake` with `NODE_ENV=production` refuses to start —
+  including the dangerous case where nobody set the variable at all, since `fake` is the
+  default. Watched failing: disabling the guard turned 2 tests red, disabling the signature
+  check turned 2 more.
+
+**The honest part, and it is the point of this entry.** `PaymobGateway` is written from
+Paymob's **own Postman collection** and their Create Intention page (read 2026-12-18) —
+`POST https://accept.paymob.com/v1/intention/`, `Authorization: Token <key>`, amount in cents,
+`billing_data` with `phone_number` required, `special_reference` coming back as
+`order.merchant_order_id`. **Nothing in it has been run against Paymob**, because `D27` has
+produced no company, so `D18` has produced no merchant account, so there are not even sandbox
+credentials. An adapter written from a published contract and checked against nothing is a
+different thing from a working integration.
+
+Three gaps are written down rather than filled in:
+
+| | |
+|---|---|
+| **The HMAC field order** | **Not published by Paymob.** Four official pages tried; the one the navigation points at serves the docs overview. The 20 fields, their order, SHA-512 and lower-case hex come from **two independent third-party SDKs that agree exactly** — `SENESO/Paymob.Net` and `some-of-cs/some-paymob`. Agreement between two readers of the same unreachable spec is consistency, **not confirmation**. The first real sandbox callback settles it. |
+| **Where the signature arrives** | Paymob's one sentence says "query parameter"; one of the two SDKs reads it from the body. **Both are accepted and both are verified** — refusing a real callback over that disagreement is the costlier mistake. |
+| **Refund, void, transaction inquiry** | **Not built.** Their pages were not reachable. An invented refund endpoint is worse than none, because it would look finished. |
+
+A missing field is reported in the refusal (`missingFields`), because a callback that will not
+verify is the first thing to look at when `D27` finally clears and a real one arrives.
+
+- Checked: **1,057 api tests (+47)**, 84 integration tests, `depcruise` clean (227 modules, 670
+  dependencies), `typecheck` 5/5, `format:check` clean.
+- **Nothing calls the port yet** — `TP-45` creates the intent and `TP-101` handles the webhook.
+  `backend/.env.example` documents all five variables.
+
 **Not built**
 - `docs/structure/BUILT.md` has the count: **621 files in the repository of a planned 1,830**.
 - Sprint 1 still open: `TP-92` events and jobs · `TP-93` idempotency and rate limiting (unblocked
@@ -1052,8 +1153,10 @@ backlog on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    four tasks (`TP-370` state machines — **done 2026-12-17**, `TP-99` seat locking — **done
    2026-12-18**, `TP-100`
    Paymob behind the port, `TP-101` the webhook), then `TP-53` the confirmation email in `TP-9`.
-   **`TP-42` is done (2026-12-17); `TP-43`, `TP-44` and `TP-99` on 2026-12-18.** Next is `TP-41`
-   itself — the write the other four were built for.
+   **`TP-42` is done (2026-12-17); `TP-43`, `TP-44`, `TP-99`, `TP-41` and `TP-100` on
+   2026-12-18.** The website can book, and the payment port exists with a fake behind it. Next
+   is `TP-101` the webhook, then `TP-45` the deposit — which together close `TP-41`'s first
+   acceptance criterion.
    The epic's rank was wrong and was corrected on 2026-12-17 — see the ordering note below.
    The website can browse, filter and quote and **cannot book** — the visitor reaches the end of
    the road and stops. Everything in `TP-5` was built for this.

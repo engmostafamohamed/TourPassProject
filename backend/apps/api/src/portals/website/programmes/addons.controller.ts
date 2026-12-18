@@ -24,7 +24,7 @@ export class AddonsController {
 
   @Get()
   @ApiOperation({
-    summary: 'The extras this trip offers',
+    summary: 'List add-ons',
     description:
       'Every active add-on the programme sells, with the unit its price is per, whether it is ' +
       'preselected, whether it can be removed, and which other add-ons it competes with. An ' +

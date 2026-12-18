@@ -26,7 +26,7 @@ export class PlacesController {
 
   @Get()
   @ApiOperation({
-    summary: 'The places a visitor can read about',
+    summary: 'List places',
     description:
       "Every place, or one city's, grouped by city and then by slug. Each carries its city, " +
       'so the screen does not have to join two lists by hand. A place has no price and no ' +

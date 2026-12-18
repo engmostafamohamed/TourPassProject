@@ -92,7 +92,7 @@ export class AuthController {
   @Post('sign-in')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Sign in with email and password',
+    summary: 'Sign in',
     description:
       'Answers with the customer and sets the session cookie. **`SIGN_IN_INVALID` is the only ' +
       'refusal, for every reason** — unknown address, wrong password, an account with no ' +
@@ -122,7 +122,7 @@ export class AuthController {
   @Post('sign-out')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: 'Sign out of this device',
+    summary: 'Sign out',
     description:
       'Revokes this session and clears the cookie. Succeeds whether or not there was a session ' +
       'to end: a page that has already lost its cookie still needs this to finish, and "you ' +
@@ -137,7 +137,7 @@ export class AuthController {
   @Get('me')
   @RequireActor('customer')
   @ApiOperation({
-    summary: 'The signed-in customer',
+    summary: 'Get the signed-in customer',
     description:
       'Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can ' +
       'find out. 401 when there is no session, when it has expired, or when it has been revoked.',

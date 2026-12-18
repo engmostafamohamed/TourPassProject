@@ -7,30 +7,54 @@ edge case is read from it, and none of its code ships.
 ## Run it
 
 ```bash
-cp .env.example .env        # once. The bare `up` below reads COMPOSE_PROFILES from it
-docker compose up -d --build
+cp .env.example .env                   # once. The bare `up` below reads COMPOSE_PROFILES from it
+cp backend/.env.example backend/.env   # once. The Prisma CLI reads this one from the host
+docker compose up -d --build           # nine containers
+pnpm -C backend db:deploy              # the migrations
+pnpm -C backend db:seed                # the prototype's data
 ```
 
 Nine containers: PostgreSQL, MinIO, Mailpit, the API, the worker, the website and three
 dashboards. The first build takes a few minutes; afterwards `docker compose up -d` is seconds.
 
+Two things that will happen to you:
+
+- **`pnpm install --frozen-lockfile` can time out** during the first build — it is fetching a
+  few thousand packages. It is a network timeout and not a broken lockfile. Run the same command
+  again; the layers that succeeded are cached and it picks up where it stopped.
+- **The database starts empty**, which is why the two `pnpm` lines are part of starting the
+  stack rather than an optional extra. Without them the website renders with nothing in it.
+
 ### Open it
 
-| | Default | What you should see today |
-|---|---|---|
-| **Website** | http://localhost:3000 | A heading and the API URL |
-| **Client dashboard** | http://localhost:5173 | A heading and the API URL |
-| **Agent dashboard** | http://localhost:5174 | A heading and the API URL |
-| **Admin dashboard** | http://localhost:5175 | A heading and the API URL |
-| API | http://localhost:4000/api/v1 | `{"name":"tourpass-api","version":"0.0.0"}` |
-| Mailpit — every email the stack sends | http://localhost:8025 | An empty inbox |
-| MinIO — file storage | http://localhost:9001 | Sign in with `tourpass` / `tourpass123` |
+|                                       | Default                                | What you should see today                             |
+| ------------------------------------- | -------------------------------------- | ----------------------------------------------------- |
+| **Website**                           | http://localhost:3000                  | The home page, and a working booking flow — see below |
+| **Client dashboard**                  | http://localhost:5173                  | A heading and the API URL                             |
+| **Agent dashboard**                   | http://localhost:5174                  | A heading and the API URL                             |
+| **Admin dashboard**                   | http://localhost:5175                  | A heading and the API URL                             |
+| API                                   | http://localhost:4000/api/v1           | `{"name":"tourpass-api","version":"0.0.0"}`           |
+| **API documentation**                 | http://localhost:4000/api/docs/website | Swagger UI, one page per portal                       |
+| Mailpit — every email the stack sends | http://localhost:8025                  | An empty inbox                                        |
+| MinIO — file storage                  | http://localhost:9001                  | Sign in with `tourpass` / `tourpass123`               |
 
-> **The four apps are near-empty on purpose.** The foundations are built — workspaces, CI,
-> Docker, module boundaries, the 55-table schema, the seed — and no screen or endpoint exists
-> yet. [`docs/structure/BUILT.md`](docs/structure/BUILT.md) has the honest count.
->
-> To see the product as it is meant to look, run the prototype: `npx serve design`.
+**The website works end to end.** Five routes, and the last of them books a real trip:
+
+| Route              |                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `/`                | The home page: deals, cities, places, featured trips                              |
+| `/destinations`    | Ten cities, each with how many trips visit it                                     |
+| `/programs`        | Browse and filter the catalogue                                                   |
+| `/programs/<slug>` | One trip: itinerary, price, terms, guide, reviews, dates                          |
+| `/book/<slug>`     | **The four steps** — date and travellers, add-ons, who is coming, your seats held |
+
+Two dashboards are still a heading and a URL: `v1.0.0`'s scope is the website, the customer
+dashboard and the admin dashboard, and there is **no agent portal** in it at all. The customer
+dashboard's sign-in is `TP-272`.
+
+> To see the whole product as it is meant to look, including the parts not built yet, run the
+> prototype: `npx serve design`. [`docs/structure/BUILT.md`](docs/structure/BUILT.md) has the
+> honest count of what exists.
 
 ### If a port is already taken
 
@@ -46,18 +70,23 @@ POSTGRES_PORT=5433   # a Windows PostgreSQL service often already owns 5432
 
 ### Load the data
 
-The containers bring up an empty database. The migrations and the seed run from the host, because
-the Prisma CLI reads `backend/.env`:
+The two `pnpm` lines above, in more detail. They run **from the host, not in a container**,
+because the Prisma CLI reads `backend/.env` — so `DATABASE_URL` there must name the port the
+database is published on. If you changed `POSTGRES_PORT`, change it in `backend/.env` too, or
+the seed fills a database nothing is reading.
 
 ```bash
-cp backend/.env.example backend/.env   # once. DATABASE_URL and SESSION_SECRET
 pnpm -C backend db:deploy              # apply the migrations
 pnpm -C backend db:seed                # load the prototype's data
 ```
 
-You should end with **20 tables holding 710 rows** — 12 programmes, 73 bookings, 25 customers and
-116 add-ons, the prototype's own counts, plus the 6 permissions and 10 role grants `TP-104`
-added. `pnpm -C backend db:studio` opens them in a browser.
+You should end with **25 tables holding 1,373 rows** — 12 programmes, 73 bookings, 25 customers
+and 116 add-ons, the prototype's own counts, plus each add-on's cities and event nights (`TP-43`),
+the 487 stored departures, and the permissions and role grants `TP-104` added.
+`pnpm -C backend db:studio` opens them in a browser.
+
+Run it again any time: the seed clears what it owns and rewrites it, so it is also how you put the
+database back after clicking through a booking by hand.
 
 If you moved `POSTGRES_PORT`, move it in `backend/.env` too: that file points at the host port, not
 at the container network.
@@ -74,12 +103,12 @@ only when the backend profile is up as well.
 
 ### Everyday commands
 
-| | |
-|---|---|
-| `docker compose ps` | What is running |
-| `docker compose logs -f api` | Follow one service |
-| `docker compose down` | Stop. `down -v` also throws the database away |
-| `docker compose up -d --build` | After changing a dependency or a config file |
+|                                |                                               |
+| ------------------------------ | --------------------------------------------- |
+| `docker compose ps`            | What is running                               |
+| `docker compose logs -f api`   | Follow one service                            |
+| `docker compose down`          | Stop. `down -v` also throws the database away |
+| `docker compose up -d --build` | After changing a dependency or a config file  |
 
 ### Check a running stack
 
@@ -88,8 +117,26 @@ npx newman run infra/postman/tourpass.postman_collection.json \
   -e infra/postman/tourpass.postman_environment.json
 ```
 
-Fourteen assertions: the API answers with its name and version, each of the four apps serves its
-page, Mailpit and MinIO are reachable. **If you changed a port**, pass it:
+The collection holds two things. **The smoke test** — Backend, Frontend and Dev services — is
+what CI runs: the API answers with its name and version, each of the four apps serves its page,
+and Mailpit and MinIO are reachable.
+
+**The API itself** is in the `Website API` and `Client API` folders: every endpoint of those two
+portals, in the order you would use them. Run one on its own:
+
+```bash
+npx newman run infra/postman/tourpass.postman_collection.json \
+  -e infra/postman/tourpass.postman_environment.json --folder "Website API"
+```
+
+It browses the catalogue, prices a trip, **books it, then presses the button again with the same
+`Idempotency-Key`** and checks the same booking comes back rather than a second one. That writes
+rows: put the database back with `pnpm -C backend db:seed`.
+
+The contract itself is not this collection — it is `backend/apps/api/openapi/*.json`, served as
+Swagger UI at `/api/docs/<portal>`. This is for poking at a running stack by hand.
+
+**If you changed a port**, pass it:
 
 ```bash
 npx newman run infra/postman/tourpass.postman_collection.json \
@@ -112,10 +159,10 @@ pnpm -C backend install && pnpm -C backend dev
 pnpm -C frontend install && pnpm -C frontend dev
 ```
 
-| Command | In |
-|---|---|
-| `pnpm lint` · `pnpm typecheck` · `pnpm build` · `pnpm test` | either workspace |
-| `pnpm db:generate` · `pnpm db:migrate` · `pnpm db:deploy` · `pnpm db:seed` · `pnpm db:studio` | `backend` |
+| Command                                                                                       | In               |
+| --------------------------------------------------------------------------------------------- | ---------------- |
+| `pnpm lint` · `pnpm typecheck` · `pnpm build` · `pnpm test`                                   | either workspace |
+| `pnpm db:generate` · `pnpm db:migrate` · `pnpm db:deploy` · `pnpm db:seed` · `pnpm db:studio` | `backend`        |
 
 ## The layout
 
@@ -136,14 +183,14 @@ sessions must not share an origin. What they share is source, through `frontend/
 
 ## Where to read next
 
-| | |
-|---|---|
-| [`docs/PLAN.md`](docs/PLAN.md) | what to build next, in order |
+|                                                    |                                                                                  |
+| -------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [`docs/PLAN.md`](docs/PLAN.md)                     | what to build next, in order                                                     |
 | [`docs/INFRASTRUCTURE.md`](docs/INFRASTRUCTURE.md) | the stack, the quality attributes, the naming conventions and the full file tree |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | every feature of the six versions and the rule it carries |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | the decision register — read it before building an affected part |
-| [`docs/SDLC.md`](docs/SDLC.md) | how we work: Scrum, Jira, testing, Git and the Definition of Done |
-| [`docs/diagrams/`](docs/diagrams/) | 30 diagrams and the 101 use cases |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md)               | every feature of the six versions and the rule it carries                        |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md)           | the decision register — read it before building an affected part                 |
+| [`docs/SDLC.md`](docs/SDLC.md)                     | how we work: Scrum, Jira, testing, Git and the Definition of Done                |
+| [`docs/diagrams/`](docs/diagrams/)                 | 30 diagrams and the 101 use cases                                                |
 
 ## The rules that do not bend
 

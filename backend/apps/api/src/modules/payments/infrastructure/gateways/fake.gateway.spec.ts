@@ -1,0 +1,126 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { PaymentIntentRequest } from '../../application/ports.js';
+import { FakeGateway } from './fake.gateway.js';
+
+/**
+ * The fake provider (`TP-100`).
+ *
+ * `D28` says what it must be able to do, in these words: *"It can be told to succeed, fail,
+ * time out, and send the same webhook twice, so the idempotency and timeout rules are tested
+ * properly rather than hoped for."* Each of those four is a test below — because a fake whose
+ * own behaviour is untested is a fake nobody should write a test against.
+ */
+
+const request = (over: Partial<PaymentIntentRequest> = {}): PaymentIntentRequest => ({
+  reference: 'TP-EG11-3201',
+  amount: { amountMinor: 189_500, currency: 'USD' },
+  payer: {
+    firstName: 'Sarah',
+    lastName: 'Whitfield',
+    email: 'sarah@example.invalid',
+    phone: '+201001234567',
+  },
+  lines: [{ name: 'Luxor and Aswan, five days', amountMinor: 189_500, quantity: 1 }],
+  notificationUrl: 'https://api.tourpass.com/api/v1/webhooks/paymob',
+  returnUrl: 'https://tourpass.com/book/luxaswan5/payment-return',
+  ...over,
+});
+
+let gateway: FakeGateway;
+
+beforeEach(() => {
+  gateway = new FakeGateway();
+});
+
+describe('creating an intent', () => {
+  it('TP-100 answers with somewhere to pay and a reference of its own', async () => {
+    const intent = await gateway.createIntent(request());
+
+    expect(intent.providerRef).toBe('fake_TP-EG11-3201');
+    expect(intent.checkoutUrl).toContain('TP-EG11-3201');
+  });
+
+  it('TP-100 points at an address nothing can reach', async () => {
+    // `.invalid` is reserved by RFC 2606. A test that followed this URL would be testing the
+    // internet, and a fake that pointed at a real host would eventually be pointed at Paymob.
+    expect((await gateway.createIntent(request())).checkoutUrl).toContain('.invalid');
+  });
+
+  it('TP-100 can be told to time out, which is not the same as being refused', async () => {
+    // The money may have moved and the caller cannot see the result. `D28` names this case
+    // precisely because it is the one nobody writes a test for by accident.
+    await expect(gateway.willTimeOut().createIntent(request())).rejects.toMatchObject({
+      code: 'UPSTREAM_FAILED',
+    });
+  });
+
+  it('TP-100 goes back to succeeding when told to', async () => {
+    gateway.willTimeOut();
+    await expect(gateway.createIntent(request())).rejects.toThrow();
+
+    await expect(gateway.willSucceed().createIntent(request())).resolves.toMatchObject({
+      providerRef: 'fake_TP-EG11-3201',
+    });
+  });
+});
+
+describe('its callbacks', () => {
+  it('TP-100 reports a payment that worked', async () => {
+    await gateway.createIntent(request());
+
+    const event = gateway.verifyAndParse(gateway.callbackFor('TP-EG11-3201'));
+
+    expect(event).toMatchObject({
+      reference: 'TP-EG11-3201',
+      outcome: 'succeeded',
+      failureReason: null,
+      amount: { amountMinor: 189_500, currency: 'USD' },
+    });
+  });
+
+  it('TP-100 reports one that was declined, with the reason', async () => {
+    await gateway.createIntent(request());
+
+    const event = gateway.verifyAndParse(gateway.callbackFor('TP-EG11-3201', 'failed'));
+
+    expect(event.outcome).toBe('failed');
+    expect(event.failureReason).toBe('Declined by the issuer');
+  });
+
+  it('TP-100 sends the same webhook twice, identically', async () => {
+    await gateway.createIntent(request());
+
+    const first = gateway.verifyAndParse(gateway.callbackFor('TP-EG11-3201'));
+    const second = gateway.verifyAndParse(gateway.callbackFor('TP-EG11-3201'));
+
+    // The whole point: `TP-101` must ignore the second, and it can only prove that if the
+    // second is genuinely the same event and not a new one that merely looks similar.
+    expect(second.providerEventId).toBe(first.providerEventId);
+    expect(second).toEqual(first);
+  });
+
+  it('TP-100 refuses to invent a callback for an intent it never made', async () => {
+    expect(() => gateway.callbackFor('TP-NOPE-0000')).toThrowError(/No fake intent/);
+  });
+
+  it('TP-100 fails closed on a body it cannot read', () => {
+    // Like the real one. A gateway that returned a half-filled event here would let a test
+    // pass that marks a booking paid on rubbish.
+    expect(() => gateway.verifyAndParse({ rawBody: '{"nonsense":true}', query: {} })).toMatchObject(
+      expect.anything(),
+    );
+    expect(() => gateway.verifyAndParse({ rawBody: '{"nonsense":true}', query: {} })).toThrow();
+  });
+
+  it('TP-100 carries the amount that was asked for, not a fixed one', async () => {
+    await gateway.createIntent(
+      request({ reference: 'TP-CAIR-7777', amount: { amountMinor: 42_000, currency: 'EGP' } }),
+    );
+
+    expect(gateway.verifyAndParse(gateway.callbackFor('TP-CAIR-7777')).amount).toEqual({
+      amountMinor: 42_000,
+      currency: 'EGP',
+    });
+  });
+});

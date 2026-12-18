@@ -29,7 +29,7 @@ export class ProgrammeController {
 
   @Get(':slug')
   @ApiOperation({
-    summary: 'One published programme',
+    summary: 'Get a programme',
     description:
       'Returns 404 for an unknown slug and for one that exists but is a draft, archived or ' +
       'scheduled for later — the same answer on purpose, so the endpoint does not reveal which ' +

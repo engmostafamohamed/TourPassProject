@@ -60,4 +60,45 @@ export class ConfigService {
   get trustProxyHops(): number {
     return this.env.TRUST_PROXY_HOPS;
   }
+
+  /** Which payment provider is in use (`D28`). `fake` is refused in production by the schema. */
+  get paymentGateway(): 'fake' | 'paymob' {
+    return this.env.PAYMENT_GATEWAY;
+  }
+
+  get paymobBaseUrl(): string {
+    return this.env.PAYMOB_BASE_URL.replace(/\/$/, '');
+  }
+
+  /**
+   * The three Paymob secrets.
+   *
+   * Typed as `string` rather than `string | undefined` because the schema has already refused
+   * to start without them whenever the gateway is `paymob` — so a caller that has a
+   * `PaymobGateway` at all is a caller these exist for. Reading one on the fake path would be
+   * a programming mistake, and `??` would hide it behind an empty string.
+   */
+  get paymobSecretKey(): string {
+    return this.required('PAYMOB_SECRET_KEY', this.env.PAYMOB_SECRET_KEY);
+  }
+
+  get paymobPublicKey(): string {
+    return this.required('PAYMOB_PUBLIC_KEY', this.env.PAYMOB_PUBLIC_KEY);
+  }
+
+  get paymobHmacSecret(): string {
+    return this.required('PAYMOB_HMAC_SECRET', this.env.PAYMOB_HMAC_SECRET);
+  }
+
+  get paymobIntegrationIds(): readonly number[] {
+    return this.env.PAYMOB_INTEGRATION_IDS;
+  }
+
+  private required(name: string, value: string | undefined): string {
+    if (value === undefined || value === '') {
+      throw new Error(`${name} was read while PAYMENT_GATEWAY is not paymob.`);
+    }
+
+    return value;
+  }
 }

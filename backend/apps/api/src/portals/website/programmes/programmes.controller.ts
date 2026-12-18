@@ -34,7 +34,7 @@ export class ProgrammesController {
 
   @Get()
   @ApiOperation({
-    summary: 'List published programmes',
+    summary: 'List programmes',
     description:
       'Published programmes, and scheduled ones whose moment has come. Drafts and archived ' +
       'programmes are never returned. `priceFromMinor` is the stored base price in minor units, ' +

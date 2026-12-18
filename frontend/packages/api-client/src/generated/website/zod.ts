@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 /**
  * Published programmes, and scheduled ones whose moment has come. Drafts and archived programmes are never returned. `priceFromMinor` is the stored base price in minor units, not a quote: a quote depends on dates, travellers and add-ons.
- * @summary List published programmes
+ * @summary List programmes
  */
 export const programmesControllerListQueryTypeRegExp = new RegExp('^[a-z0-9-]+$');
 export const programmesControllerListQueryCityRegExp = new RegExp('^[a-z0-9-]+$');
@@ -98,7 +98,7 @@ export const ProgrammesControllerListResponse = zod.object({
 
 /**
  * Returns 404 for an unknown slug and for one that exists but is a draft, archived or scheduled for later — the same answer on purpose, so the endpoint does not reveal which slugs are being prepared.
- * @summary One published programme
+ * @summary Get a programme
  */
 export const programmeControllerReadPathSlugMin = 1;
 export const programmeControllerReadPathSlugMax = 80;
@@ -208,7 +208,7 @@ export const ProgrammeControllerReadResponse = zod.object({
 
 /**
  * Dates still inside their booking window, with seats left. A date past its cut-off is not returned at all, and `onRequest` is true for a programme whose dates are arranged by hand. Ask with `travellers` and each date also says whether it has room for them, while `groupProblem` says whether that many may book at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
- * @summary The next bookable departures
+ * @summary List departures
  */
 export const departuresControllerListPathSlugMin = 1;
 export const departuresControllerListPathSlugMax = 80;
@@ -272,7 +272,7 @@ export const DeparturesControllerListResponse = zod.object({
 
 /**
  * Every active add-on the programme sells, with the unit its price is per, whether it is preselected, whether it can be removed, and which other add-ons it competes with. An add-on sold by the night carries the nights still worth offering; one sold by the night with none left is not returned at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
- * @summary The extras this trip offers
+ * @summary List add-ons
  */
 export const addonsControllerListPathSlugMin = 1;
 export const addonsControllerListPathSlugMax = 80;
@@ -323,8 +323,94 @@ export const AddonsControllerListResponse = zod.array(AddonsControllerListRespon
 
 
 /**
+ * Takes the seats under a row lock, attaches the booking to an existing customer where the email or phone matches one, and writes it `held` with the quote and the cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the same request returns the same booking rather than taking more seats; the same key with a different body is refused. 404 for an unknown programme or a date with no departure, 409 when the seats went while the request was in flight.
+ * @summary Create a booking
+ */
+export const BookingsControllerCreateHeader = zod.object({
+  "Idempotency-Key": zod.string().describe('A value the browser makes once per attempt and reuses on every retry of it. Pressing "Pay" twice sends the same key, and the second press returns the first booking.')
+})
+
+export const bookingsControllerCreateBodyProgrammeRegExp = new RegExp('^[a-z0-9-]+$');
+export const bookingsControllerCreateBodyDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const bookingsControllerCreateBodyAdultsMin = 0;
+export const bookingsControllerCreateBodyAdultsMax = 24;
+
+export const bookingsControllerCreateBodyChildrenDefault = 0;
+export const bookingsControllerCreateBodyChildrenMin = 0;
+export const bookingsControllerCreateBodyChildrenMax = 24;
+
+export const bookingsControllerCreateBodyInfantsDefault = 0;
+export const bookingsControllerCreateBodyInfantsMin = 0;
+export const bookingsControllerCreateBodyInfantsMax = 24;
+
+export const bookingsControllerCreateBodySingleRoomsDefault = 0;
+export const bookingsControllerCreateBodySingleRoomsMin = 0;
+export const bookingsControllerCreateBodySingleRoomsMax = 24;
+
+export const bookingsControllerCreateBodyAddonsItemCodeMin = 1;
+
+export const bookingsControllerCreateBodyAddonsItemQtyMin = 1;
+export const bookingsControllerCreateBodyAddonsItemQtyMax = 24;
+
+export const bookingsControllerCreateBodyAddonsDefault = [];
+export const bookingsControllerCreateBodyAddonsMax = 40;
+
+export const bookingsControllerCreateBodyLeadFullNameMin = 1;
+
+export const bookingsControllerCreateBodyLeadEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+export const bookingsControllerCreateBodyLeadPhoneMin = 1;
+
+export const bookingsControllerCreateBodyTravellersItemFullNameMin = 1;
+
+export const bookingsControllerCreateBodyTravellersMin = 1;
+export const bookingsControllerCreateBodyTravellersMax = 48;
+
+
+
+export const BookingsControllerCreateBody = zod.object({
+  "programme": zod.string().regex(bookingsControllerCreateBodyProgrammeRegExp).describe('The programme\'s slug, as the catalogue lists it.'),
+  "date": zod.string().regex(bookingsControllerCreateBodyDateRegExp).nullable().describe('The departure day. Null only for a programme whose dates are arranged by hand; any other programme needs a date that has a departure, or the booking is refused.'),
+  "adults": zod.int().min(bookingsControllerCreateBodyAdultsMin).max(bookingsControllerCreateBodyAdultsMax).describe('Travellers aged 12 and over.'),
+  "children": zod.int().min(bookingsControllerCreateBodyChildrenMin).max(bookingsControllerCreateBodyChildrenMax).default(bookingsControllerCreateBodyChildrenDefault),
+  "infants": zod.int().min(bookingsControllerCreateBodyInfantsMin).max(bookingsControllerCreateBodyInfantsMax).default(bookingsControllerCreateBodyInfantsDefault).describe('Carried free, and never counted towards seats.'),
+  "singleRooms": zod.int().min(bookingsControllerCreateBodySingleRoomsMin).max(bookingsControllerCreateBodySingleRoomsMax).default(bookingsControllerCreateBodySingleRoomsDefault),
+  "addons": zod.array(zod.object({
+  "code": zod.string().min(bookingsControllerCreateBodyAddonsItemCodeMin),
+  "qty": zod.int().min(bookingsControllerCreateBodyAddonsItemQtyMin).max(bookingsControllerCreateBodyAddonsItemQtyMax).optional().describe('Travellers it is for. The whole group if omitted.')
+})).max(bookingsControllerCreateBodyAddonsMax).default(bookingsControllerCreateBodyAddonsDefault).describe('The extras picked. A code this programme does not sell is ignored, as the quote ignores it.'),
+  "lead": zod.object({
+  "fullName": zod.string().min(bookingsControllerCreateBodyLeadFullNameMin).describe('The name a guide will greet them by.'),
+  "email": zod.email().regex(bookingsControllerCreateBodyLeadEmailRegExp).describe('Where the confirmation and the invoice go.'),
+  "phone": zod.string().min(bookingsControllerCreateBodyLeadPhoneMin).describe('An Egyptian mobile in any form a person writes it, or an international number with its country code. Stored in E.164, which is also how an existing account is found.')
+}).describe('The person we write to and call. Everything about the booking goes to these details.'),
+  "travellers": zod.array(zod.object({
+  "fullName": zod.string().min(bookingsControllerCreateBodyTravellersItemFullNameMin),
+  "ageGroup": zod.enum(['adult', 'child', 'infant'])
+})).min(bookingsControllerCreateBodyTravellersMin).max(bookingsControllerCreateBodyTravellersMax).describe('One per traveller, including the lead. The age groups must add up to `adults`, `children` and `infants`: a party of the right size with the wrong ages has been priced wrongly, and nothing further down would notice.')
+})
+
+export const bookingsControllerCreateResponseTotalMinorMin = -9007199254740991;
+export const bookingsControllerCreateResponseTotalMinorMax = 9007199254740991;
+
+export const bookingsControllerCreateResponseDepositMinorMin = -9007199254740991;
+export const bookingsControllerCreateResponseDepositMinorMax = 9007199254740991;
+
+export const bookingsControllerCreateResponseHeldUntilRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const BookingsControllerCreateResponse = zod.object({
+  "ref": zod.string().describe('The human reference, on the invoice and in every email about this trip.'),
+  "status": zod.string().describe('`held` — the seats are reserved and nothing is paid. A booking becomes `confirmed` only through a payment event (`D31 §2`), which is `TP-45` and `TP-101`.'),
+  "totalMinor": zod.int().min(bookingsControllerCreateResponseTotalMinorMin).max(bookingsControllerCreateResponseTotalMinorMax).describe('Everything, extras included.'),
+  "depositMinor": zod.int().min(bookingsControllerCreateResponseDepositMinorMin).max(bookingsControllerCreateResponseDepositMinorMax).describe('What confirms the seats.'),
+  "currency": zod.string(),
+  "heldUntil": zod.iso.datetime({"offset":true}).regex(bookingsControllerCreateResponseHeldUntilRegExp).nullable().describe('When the seats go back if nobody pays. From the schedule, 24 hours in the seed.')
+})
+
+
+/**
  * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
- * @summary Reviews and the rating they make
+ * @summary List reviews
  */
 export const reviewsControllerListPathSlugMin = 1;
 export const reviewsControllerListPathSlugMax = 80;
@@ -383,7 +469,7 @@ export const ReviewsControllerListResponse = zod.object({
 
 /**
  * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
- * @summary The price for chosen dates and travellers
+ * @summary Get a price quote
  */
 export const quoteControllerGetPathSlugMin = 1;
 export const quoteControllerGetPathSlugMax = 80;
@@ -557,7 +643,7 @@ export const QuoteControllerGetResponse = zod.object({
 
 /**
  * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it, and the destinations page shows them all while the home page leaves the empty ones out.
- * @summary Every city, with how many programmes visit it
+ * @summary List cities
  */
 export const citiesControllerListResponseProgrammeCountMin = -9007199254740991;
 export const citiesControllerListResponseProgrammeCountMax = 9007199254740991;
@@ -577,7 +663,7 @@ export const CitiesControllerListResponse = zod.array(CitiesControllerListRespon
 
 /**
  * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand. A place has no price and no departure: it is what a programme goes to see, not a thing to book.
- * @summary The places a visitor can read about
+ * @summary List places
  */
 export const placesControllerListQueryCityMin = 1;
 export const placesControllerListQueryCityMax = 80;
@@ -619,7 +705,7 @@ export const PlacesControllerListResponse = zod.array(PlacesControllerListRespon
 
 /**
  * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
- * @summary The deals a visitor can take today
+ * @summary List deals
  */
 export const dealsControllerListResponseEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 export const dealsControllerListResponseSeatsLeftMin = -9007199254740991;
