@@ -938,9 +938,14 @@ checked against the prototype before being acted on, and one of them changed wha
   a $50/person/night hotel for two charged $300 and now charges $200.
   **The golden file did not catch it either, because no golden case picks a night-unit add-on** —
   all 242 pass before and after. A reference that does not exercise a unit cannot defend it.
-- **`test/` is excluded from `tsconfig.json`**, so no spec is typechecked. The golden spec went on
-  passing a bare number to `addonQuote` after its signature changed to an object, and only failed
-  at run time with `NaN`. Worth a pass of its own; not fixed here.
+- ~~**`test/` is excluded from `tsconfig.json`**, so no spec is typechecked.~~ **This finding was
+  wrong, and `TP-99` found that out.** `tsconfig.json` does exclude `test`, but
+  `apps/api`'s `typecheck` script runs **three** compilers and the third,
+  `tsconfig.tools.json`, includes `test/**/*.ts`. Specs are typechecked. The golden spec's bare
+  number to `addonQuote` would have been caught by `pnpm typecheck`; it was found by `pnpm test`
+  instead because that is what had been run at that moment. Checking one of the three configs and
+  concluding something about all three is the same shape of mistake as the claims this very
+  review was correcting.
 - **`locked` did not mean what the contract said it meant.** The description claimed the add-on is
   "part of the trip… what the price already includes", and the code charges it — correctly, since
   `ProgrammeAddon.locked` only says a traveller cannot remove it. **The prototype has two flags
