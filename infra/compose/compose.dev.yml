@@ -67,7 +67,10 @@ services:
       NODE_ENV: development
       PORT: 4000
       DATABASE_URL: postgresql://tourpass:tourpass@postgres:5432/tourpass
-      SESSION_SECRET: local-development-only
+      # 32 characters at least: `env.schema.ts` refuses anything shorter, and the previous
+      # value here was 22 — so `docker compose up` started an API that would not boot.
+      # Local only. Real secrets live in server environment variables (CLAUDE.md).
+      SESSION_SECRET: local-development-only-not-a-real-secret
       # The three dashboards run on their own ports, so every call they make to the API is
       # cross-origin with a cookie. Without this a browser blocks them here exactly as it
       # would on a server (TP-85).
@@ -116,6 +119,16 @@ services:
       target: dev
     profiles: [frontend, all]
     environment:
+      # Two addresses, because this app fetches from two places.
+      #
+      # `API_URL` is the server's: these pages render inside this container, where
+      # `localhost` is *this* container and not the API — the website answered 500 with
+      # `ECONNREFUSED 127.0.0.1` until this line existed, although `core/lib/api.ts` had
+      # always preferred it and said why.
+      #
+      # `NEXT_PUBLIC_API_URL` is the browser's, and the only one Next.js puts in the
+      # bundle — so a client component falls back to it by itself.
+      API_URL: http://api:4000/api/v1/website
       NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-4000}/api/v1/website
     ports: ['${WEBSITE_PORT:-3000}:3000']
     volumes:

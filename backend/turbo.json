@@ -21,7 +21,21 @@
     "dev": {
       "dependsOn": ["^build", "db:generate"],
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      // Turbo passes a task only the variables it is told about. Without this list
+      // `docker compose up` starts an API that refuses to boot — "DATABASE_URL: expected
+      // string, received undefined" — although compose.dev.yml sets both. `test:int` learned
+      // this in CI and the lesson was not carried across to the task that runs the product.
+      "env": [
+        "DATABASE_URL",
+        "SESSION_SECRET",
+        "NODE_ENV",
+        "LOG_LEVEL",
+        "SENTRY_DSN",
+        "PORT",
+        "ALLOWED_ORIGINS",
+        "TRUST_PROXY_HOPS"
+      ]
     },
     "lint": {
       "dependsOn": ["^build", "db:generate"]
@@ -55,6 +69,7 @@
     },
     "dev:worker": {
       "dependsOn": ["^build", "db:generate"],
+      "env": ["DATABASE_URL", "SESSION_SECRET", "NODE_ENV", "LOG_LEVEL", "SENTRY_DSN"],
       "cache": false,
       "persistent": true
     }

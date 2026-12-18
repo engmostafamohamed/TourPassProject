@@ -7,12 +7,23 @@ edge case is read from it, and none of its code ships.
 ## Run it
 
 ```bash
-cp .env.example .env        # once. The bare `up` below reads COMPOSE_PROFILES from it
-docker compose up -d --build
+cp .env.example .env                   # once. The bare `up` below reads COMPOSE_PROFILES from it
+cp backend/.env.example backend/.env   # once. The Prisma CLI reads this one from the host
+docker compose up -d --build           # nine containers
+pnpm -C backend db:deploy              # the migrations
+pnpm -C backend db:seed                # the prototype's data
 ```
 
 Nine containers: PostgreSQL, MinIO, Mailpit, the API, the worker, the website and three
 dashboards. The first build takes a few minutes; afterwards `docker compose up -d` is seconds.
+
+Two things that will happen to you:
+
+- **`pnpm install --frozen-lockfile` can time out** during the first build — it is fetching a
+  few thousand packages. It is a network timeout and not a broken lockfile. Run the same command
+  again; the layers that succeeded are cached and it picks up where it stopped.
+- **The database starts empty**, which is why the two `pnpm` lines are part of starting the
+  stack rather than an optional extra. Without them the website renders with nothing in it.
 
 ### Open it
 
@@ -59,11 +70,12 @@ POSTGRES_PORT=5433   # a Windows PostgreSQL service often already owns 5432
 
 ### Load the data
 
-The containers bring up an empty database. The migrations and the seed run from the host, because
-the Prisma CLI reads `backend/.env`:
+The two `pnpm` lines above, in more detail. They run **from the host, not in a container**,
+because the Prisma CLI reads `backend/.env` — so `DATABASE_URL` there must name the port the
+database is published on. If you changed `POSTGRES_PORT`, change it in `backend/.env` too, or
+the seed fills a database nothing is reading.
 
 ```bash
-cp backend/.env.example backend/.env   # once. DATABASE_URL and SESSION_SECRET
 pnpm -C backend db:deploy              # apply the migrations
 pnpm -C backend db:seed                # load the prototype's data
 ```
