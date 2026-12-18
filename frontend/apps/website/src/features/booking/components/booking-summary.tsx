@@ -54,6 +54,7 @@ export function BookingSummary({
   onBack,
   hint,
   note,
+  continueLabel,
 }: {
   quote: ProgrammeQuote;
   group: Group;
@@ -69,8 +70,10 @@ export function BookingSummary({
   onBack: () => void;
   /** Why "Continue" is closed, when it is. */
   hint: string | null;
-  /** Anything else this step has to say. */
+  /** Anything else this step has to say — a refusal from the server, most often. */
   note: string | null;
+  /** What the button says. Step three writes, so "Continue" would undersell it. */
+  continueLabel: string;
 }) {
   const nameOf = (code: string): string => addons.find((addon) => addon.code === code)?.name.en ?? code;
 
@@ -139,7 +142,7 @@ export function BookingSummary({
       ) : null}
 
       <button type="button" className={styles.continue} disabled={!canContinue || stale} onClick={onContinue}>
-        Continue
+        {continueLabel}
       </button>
 
       {canGoBack ? (
@@ -149,7 +152,11 @@ export function BookingSummary({
       ) : null}
 
       {canContinue || hint === null ? null : <p className={styles.hint}>{hint}</p>}
-      {note === null ? null : <p className={styles.hint}>{note}</p>}
+      {note === null ? null : (
+        <p className={styles.error} role="alert">
+          {note}
+        </p>
+      )}
     </aside>
   );
 }

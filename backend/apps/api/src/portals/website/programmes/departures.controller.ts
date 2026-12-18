@@ -27,7 +27,7 @@ export class DeparturesController {
 
   @Get()
   @ApiOperation({
-    summary: 'The next bookable departures',
+    summary: 'List departures',
     description:
       'Dates still inside their booking window, with seats left. A date past its cut-off is ' +
       'not returned at all, and `onRequest` is true for a programme whose dates are arranged ' +

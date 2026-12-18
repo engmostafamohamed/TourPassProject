@@ -217,7 +217,7 @@ export const getAuthControllerSignInWithPasswordUrl = () => {
 
 /**
  * Answers with the customer and sets the session cookie. **`SIGN_IN_INVALID` is the only refusal, for every reason** — unknown address, wrong password, an account with no password set yet, a blocked account — and it takes the same time to answer in each case. Telling the four apart would turn this form into a way of asking which email addresses have booked a trip to Egypt.
- * @summary Sign in with email and password
+ * @summary Sign in
  */
 export const authControllerSignInWithPassword = async (signIn: SignIn, options?: Parameters<typeof apiFetch>[1]): Promise<authControllerSignInWithPasswordResponse> => {
 
@@ -270,7 +270,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     /**
  * Answers with the customer and sets the session cookie. **`SIGN_IN_INVALID` is the only refusal, for every reason** — unknown address, wrong password, an account with no password set yet, a blocked account — and it takes the same time to answer in each case. Telling the four apart would turn this form into a way of asking which email addresses have booked a trip to Egypt.
- * @summary Sign in with email and password
+ * @summary Sign in
  */
 export const useAuthControllerSignInWithPassword = <TError = ProblemDetails,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerSignInWithPassword>>, TError,AuthControllerSignInWithPasswordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -317,7 +317,7 @@ export const getAuthControllerSignOutUrl = () => {
 
 /**
  * Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish, and "you were not signed in" is not a problem anyone can act on.
- * @summary Sign out of this device
+ * @summary Sign out
  */
 export const authControllerSignOut = async ( options?: Parameters<typeof apiFetch>[1]): Promise<authControllerSignOutResponse> => {
 
@@ -370,7 +370,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     /**
  * Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish, and "you were not signed in" is not a problem anyone can act on.
- * @summary Sign out of this device
+ * @summary Sign out
  */
 export const useAuthControllerSignOut = <TError = ProblemDetails,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerSignOut>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -422,7 +422,7 @@ export const getAuthControllerWhoAmIUrl = () => {
 
 /**
  * Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.
- * @summary The signed-in customer
+ * @summary Get the signed-in customer
  */
 export const authControllerWhoAmI = async ( options?: Parameters<typeof apiFetch>[1]): Promise<authControllerWhoAmIResponse> => {
 
@@ -470,7 +470,7 @@ export type AuthControllerWhoAmIQueryError = ProblemDetails
 
 /**
  * Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.
- * @summary The signed-in customer
+ * @summary Get the signed-in customer
  */
 export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>> & Pick<
@@ -484,7 +484,7 @@ export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authCo
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.
- * @summary The signed-in customer
+ * @summary Get the signed-in customer
  */
 export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>> & Pick<
@@ -498,7 +498,7 @@ export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authCo
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.
- * @summary The signed-in customer
+ * @summary Get the signed-in customer
  */
 export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
@@ -506,7 +506,7 @@ export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authCo
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.
- * @summary The signed-in customer
+ * @summary Get the signed-in customer
  */
 export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
@@ -565,7 +565,7 @@ export const getSessionsControllerListUrl = () => {
 
 /**
  * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
- * @summary Where I am signed in
+ * @summary List my sessions
  */
 export const sessionsControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<sessionsControllerListResponse> => {
 
@@ -613,7 +613,7 @@ export type SessionsControllerListQueryError = ProblemDetails
 
 /**
  * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
- * @summary Where I am signed in
+ * @summary List my sessions
  */
 export function useSessionsControllerList<TData = Awaited<ReturnType<typeof sessionsControllerList>>, TError = ProblemDetails>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sessionsControllerList>>, TError, TData>> & Pick<
@@ -627,7 +627,7 @@ export function useSessionsControllerList<TData = Awaited<ReturnType<typeof sess
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
- * @summary Where I am signed in
+ * @summary List my sessions
  */
 export function useSessionsControllerList<TData = Awaited<ReturnType<typeof sessionsControllerList>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sessionsControllerList>>, TError, TData>> & Pick<
@@ -641,7 +641,7 @@ export function useSessionsControllerList<TData = Awaited<ReturnType<typeof sess
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
- * @summary Where I am signed in
+ * @summary List my sessions
  */
 export function useSessionsControllerList<TData = Awaited<ReturnType<typeof sessionsControllerList>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sessionsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
@@ -649,7 +649,7 @@ export function useSessionsControllerList<TData = Awaited<ReturnType<typeof sess
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
- * @summary Where I am signed in
+ * @summary List my sessions
  */
 export function useSessionsControllerList<TData = Awaited<ReturnType<typeof sessionsControllerList>>, TError = ProblemDetails>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sessionsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
@@ -708,7 +708,7 @@ export const getSessionsControllerRevokeOthersUrl = () => {
 
 /**
  * Revokes every session of this account **except this one**, and answers with how many were ended. The browser that pressed it stays signed in — signing it out too is `POST /auth/sign-out`, and doing both from one button is how someone locks themselves out of the page they are reading.
- * @summary Sign out of my other devices
+ * @summary Sign out my other devices
  */
 export const sessionsControllerRevokeOthers = async ( options?: Parameters<typeof apiFetch>[1]): Promise<sessionsControllerRevokeOthersResponse> => {
 
@@ -761,7 +761,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     /**
  * Revokes every session of this account **except this one**, and answers with how many were ended. The browser that pressed it stays signed in — signing it out too is `POST /auth/sign-out`, and doing both from one button is how someone locks themselves out of the page they are reading.
- * @summary Sign out of my other devices
+ * @summary Sign out my other devices
  */
 export const useSessionsControllerRevokeOthers = <TError = ProblemDetails,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sessionsControllerRevokeOthers>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}

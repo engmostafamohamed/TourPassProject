@@ -1,0 +1,116 @@
+import { Injectable } from '@nestjs/common';
+import { DomainError } from '@tourpass/shared';
+import { createHash } from 'node:crypto';
+
+import { PrismaService } from '../database/prisma.service.js';
+
+/**
+ * Runs a request once, however many times it arrives.
+ *
+ * `UC-B01`: *"Given I press Pay twice, then only one booking is created (`Idempotency-Key`)."*
+ * A visitor on a slow connection presses the button again, or a phone retries the request when
+ * the screen wakes — and the second one must return the first one's answer, not take another
+ * seat and another deposit.
+ *
+ * **The primary key is the lock.** The row is inserted *before* the work runs, so a second
+ * request with the same key cannot start: its insert hits the unique index. That is the whole
+ * mechanism, and it needs no advisory lock and no `SELECT … FOR UPDATE` — the key itself is the
+ * thing being contended for.
+ *
+ * Three answers to a repeat:
+ *
+ *   - the first one finished → its stored response, again;
+ *   - the first one is still running → `409`, try again in a moment;
+ *   - the same key with a **different body** → `422`. Returning the first answer would be
+ *     answering a question nobody asked, and running the second would make the key meaningless.
+ *
+ * `TP-93` is the task that makes this a decorator over every unsafe route and adds the expiry
+ * job that clears `expiresAt`. This is the service it will use, built here because `TP-41`'s
+ * second acceptance criterion cannot be met without it.
+ */
+@Injectable()
+export class IdempotencyService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** How long a key is honoured. Long enough for a retry, short enough not to be a cache. */
+  private static readonly TTL_HOURS = 24;
+
+  async once<T>(scope: string, key: string, body: unknown, work: () => Promise<T>): Promise<T> {
+    const requestHash = hashOf(body);
+    const expiresAt = new Date(Date.now() + IdempotencyService.TTL_HOURS * 3_600_000);
+
+    try {
+      await this.prisma.idempotencyKey.create({
+        data: { idemKey: `${scope}:${key}`, scope, requestHash, expiresAt },
+      });
+    } catch (error) {
+      if (!isDuplicateKey(error)) throw error;
+
+      return this.replay<T>(scope, key, requestHash);
+    }
+
+    const result = await work();
+
+    await this.prisma.idempotencyKey.update({
+      where: { idemKey: `${scope}:${key}` },
+      data: { response: result as object },
+    });
+
+    return result;
+  }
+
+  /** What to say to a request whose key has been seen before. */
+  private async replay<T>(scope: string, key: string, requestHash: string): Promise<T> {
+    const stored = await this.prisma.idempotencyKey.findUnique({
+      where: { idemKey: `${scope}:${key}` },
+      select: { requestHash: true, response: true },
+    });
+
+    // Gone between the failed insert and this read: its expiry job collected it. Treating that
+    // as "try again" is right — a key that no longer exists cannot be replayed, and the caller
+    // retrying will insert it cleanly.
+    if (!stored) {
+      throw new DomainError('VERSION_CONFLICT', 'That request is still being processed.', { key });
+    }
+
+    if (stored.requestHash !== requestHash) {
+      throw new DomainError('VALIDATION_FAILED', 'That idempotency key was used for a different request.', {
+        key,
+      });
+    }
+
+    if (stored.response === null) {
+      throw new DomainError('VERSION_CONFLICT', 'That request is still being processed.', { key });
+    }
+
+    return stored.response as T;
+  }
+}
+
+/**
+ * A stable fingerprint of the request.
+ *
+ * Keys are sorted before hashing, so the same booking sent with its fields in another order is
+ * the same request. The value never leaves the server and nothing is read back out of it, so
+ * SHA-256 here is a fingerprint and not a secret.
+ */
+function hashOf(body: unknown): string {
+  return createHash('sha256').update(stableJson(body)).digest('hex');
+}
+
+function stableJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
+
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, inner]) => inner !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, inner]) => `${JSON.stringify(name)}:${stableJson(inner)}`);
+
+  return `{${entries.join(',')}}`;
+}
+
+/** A unique violation, as Prisma 7 reports one through the driver adapter. */
+function isDuplicateKey(error: unknown): boolean {
+  return (error as { code?: string }).code === 'P2002';
+}

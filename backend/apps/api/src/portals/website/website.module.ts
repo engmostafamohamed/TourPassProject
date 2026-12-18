@@ -6,6 +6,9 @@ import { PricingModule } from '../../modules/pricing/index.js';
 import { CitiesController } from './destinations/cities.controller.js';
 import { PlacesController } from './destinations/places.controller.js';
 import { DealsController } from './home/deals.controller.js';
+import { BookingModule } from '../../modules/booking/index.js';
+import { IdempotencyModule } from '../../platform/idempotency/index.js';
+import { BookingsController } from './booking/bookings.controller.js';
 import { AddonsController } from './programmes/addons.controller.js';
 import { DeparturesController } from './programmes/departures.controller.js';
 import { ProgrammeController } from './programmes/programme.controller.js';
@@ -20,12 +23,13 @@ import { ReviewsController } from './programmes/reviews.controller.js';
  * visible in one list rather than inherited from a module that imports everything.
  */
 @Module({
-  imports: [CatalogModule, AvailabilityModule, PricingModule],
+  imports: [CatalogModule, AvailabilityModule, PricingModule, BookingModule, IdempotencyModule],
   controllers: [
     ProgrammesController,
     ProgrammeController,
     DeparturesController,
     AddonsController,
+    BookingsController,
     ReviewsController,
     QuoteController,
     CitiesController,

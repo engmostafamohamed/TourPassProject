@@ -33,7 +33,7 @@ export class ReviewsController {
 
   @Get()
   @ApiOperation({
-    summary: 'Reviews and the rating they make',
+    summary: 'List reviews',
     description:
       'Featured reviews first, then the newest. A review hidden by staff is never returned ' +
       'and never counts towards the average. 404 for an unknown or unpublished programme, as ' +

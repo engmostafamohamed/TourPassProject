@@ -56,7 +56,7 @@ export const AuthControllerRegisterResponse = zod.object({
 
 /**
  * Answers with the customer and sets the session cookie. **`SIGN_IN_INVALID` is the only refusal, for every reason** — unknown address, wrong password, an account with no password set yet, a blocked account — and it takes the same time to answer in each case. Telling the four apart would turn this form into a way of asking which email addresses have booked a trip to Egypt.
- * @summary Sign in with email and password
+ * @summary Sign in
  */
 export const authControllerSignInWithPasswordBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
 export const authControllerSignInWithPasswordBodyPasswordMin = 1;
@@ -86,14 +86,14 @@ export const AuthControllerSignInWithPasswordResponse = zod.object({
 
 /**
  * Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish, and "you were not signed in" is not a problem anyone can act on.
- * @summary Sign out of this device
+ * @summary Sign out
  */
 export const AuthControllerSignOutResponse = zod.void()
 
 
 /**
  * Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.
- * @summary The signed-in customer
+ * @summary Get the signed-in customer
  */
 export const authControllerWhoAmIResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
 
@@ -113,7 +113,7 @@ export const AuthControllerWhoAmIResponse = zod.object({
 
 /**
  * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
- * @summary Where I am signed in
+ * @summary List my sessions
  */
 export const sessionsControllerListResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
 export const sessionsControllerListResponseLastSeenAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
@@ -135,7 +135,7 @@ export const SessionsControllerListResponse = zod.array(SessionsControllerListRe
 
 /**
  * Revokes every session of this account **except this one**, and answers with how many were ended. The browser that pressed it stays signed in — signing it out too is `POST /auth/sign-out`, and doing both from one button is how someone locks themselves out of the page they are reading.
- * @summary Sign out of my other devices
+ * @summary Sign out my other devices
  */
 export const SessionsControllerRevokeOthersResponse = zod.object({
   "ended": zod.int()

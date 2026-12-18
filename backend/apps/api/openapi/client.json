@@ -121,7 +121,7 @@
             }
           }
         },
-        "summary": "Sign in with email and password",
+        "summary": "Sign in",
         "tags": [
           "auth"
         ]
@@ -157,7 +157,7 @@
             }
           }
         },
-        "summary": "Sign out of this device",
+        "summary": "Sign out",
         "tags": [
           "auth"
         ]
@@ -210,7 +210,7 @@
             }
           }
         },
-        "summary": "The signed-in customer",
+        "summary": "Get the signed-in customer",
         "tags": [
           "auth"
         ]
@@ -267,7 +267,7 @@
             }
           }
         },
-        "summary": "Where I am signed in",
+        "summary": "List my sessions",
         "tags": [
           "profile"
         ]
@@ -327,7 +327,7 @@
             }
           }
         },
-        "summary": "Sign out of my other devices",
+        "summary": "Sign out my other devices",
         "tags": [
           "profile"
         ]

@@ -987,6 +987,62 @@ checked against the prototype before being acted on, and one of them changed wha
   behind the pay story — the one thing the entry exists to prevent. It now carries the full
   `order` and the anchor to replay it from.
 
+**`TP-41` book a trip (2026-12-18) — the write, and the end of the road the website stopped at**
+
+`UC-B01`. `POST /api/v1/website/bookings`: the seats are locked and taken, the customer is found
+or created, the quote is recomputed and **snapshotted**, and the booking is written **`held`**.
+All four steps of `/book/<slug>` now exist. **1,010 api tests, 84 integration tests.**
+
+- **The order inside the transaction is the point.** Seats first, so a booking row never exists
+  for seats somebody else got. `TP-99`'s lock is what decides a race, and this is the first thing
+  that calls it: two bookings for the last three seats of four, and one gets `DEPARTURE_FULL`
+  while the coach ends up full rather than oversold.
+- **It is never created `confirmed`.** `D31 §2` says a held booking becomes confirmed only
+  through a payment event, so `TP-45` and `TP-101` are what move it on. The page says **"Your
+  seats are held"**, not the prototype's "Booking confirmed" — the prototype can say that because
+  it takes the money on the step before, which we do not yet, and saying it here would be the one
+  lie a booking page must not tell.
+- **The reference keeps the prototype's shape and drops its arithmetic.** `TP-EG11-3201` is in the
+  seed and in the issue, so the shape is ported; `3200 + db.bookings.length` is not. It tells
+  anybody who books how many bookings TourPass has ever taken, and gives two simultaneous bookings
+  the same reference. The number is random, the unique index is the authority, and
+  `REFS_PER_PROGRAMME` records that four digits is only 9,000 per programme.
+- **Idempotency is built, because criterion 2 cannot be met without it.** `platform/idempotency/`
+  inserts the key row **before** the work runs, so the primary key is the lock and a second
+  request cannot start. Three answers to a repeat: the stored response, `409` while the first is
+  still running, and `422` for the same key with a different body. `TP-93` is the task that makes
+  it a decorator over every unsafe route and adds the expiry job.
+- **No password is asked for.** `D38` puts that at the end of booking and `TP-424` built it, so a
+  visitor who has never booked gets a customer row with `passwordHash = '!'` — exactly what the
+  seed writes for all 25 of its customers, and nothing argon2 produces can match it.
+- **Watched failing.** Disabling the idempotency key turned 3 integration tests red; skipping
+  `takeSeats` turned 4 red. Both restored, both green.
+- **Running it found the one real defect, and it was in the half nothing covered.** Booking
+  `abusimbel` with an add-on wrote no `BookingAddon` row — because `abusimbel` sells no add-ons at
+  all, so the pick was correctly ignored and the run proved nothing. No test booked an extra
+  either. The latent bug behind it: a line with no catalogue entry fell back to `addonId: ''`,
+  which is not a UUID, so PostgreSQL would have refused the insert and **taken the whole booking
+  down after the seats were already locked**. Such a line is dropped now, and two tests cover it.
+  Re-run against `luxaswan5`: `TP-LUXA-5231`, balloon ×2 travellers at $120 and guide ×5 days at
+  $55 with qty 1, trip $1,380 + extras $515 = **$1,895, deposit $379** — the same figures `TP-43`
+  reported, from a different direction.
+- Checked: 1,010 api tests (+19), 84 integration tests (+22), 45 website tests, `depcruise` clean
+  (218 modules, 641 dependencies), `typecheck` 5/5, `format:check` clean, `next build` passes.
+- **What is still open on the issue:** criterion 1's *"confirmed after the payment webhook"* is
+  `TP-45` and `TP-101`, and criterion 4's *release* of an expired hold is `UC-J01`, a job. Setting
+  `heldUntil` is done; emptying it is not. Both are said on the issue rather than counted as met.
+
+**Two things about the development database, both worth knowing**
+
+- **`seats_sold` across all departures is 12, not 17, and nothing is wrong.** The seed links a
+  booking to its departure only when `startDate >= today`, so the total drops as the calendar
+  moves past a seeded booking's date. A measurement of it is a measurement of the day it was
+  taken.
+- **A booking made by hand against the running API broke a test**, because `Customer.phone` is
+  unique and the suite cleared customers by email only. The fixture's number is unique per run
+  now. Clean up a demo booking with `pnpm db:seed` rather than by hand: it is deterministic, and
+  guessing which rows to restore is how `seats_sold` ended up looking wrong above.
+
 **Not built**
 - `docs/structure/BUILT.md` has the count: **621 files in the repository of a planned 1,830**.
 - Sprint 1 still open: `TP-92` events and jobs · `TP-93` idempotency and rate limiting (unblocked
@@ -1052,8 +1108,9 @@ backlog on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    four tasks (`TP-370` state machines — **done 2026-12-17**, `TP-99` seat locking — **done
    2026-12-18**, `TP-100`
    Paymob behind the port, `TP-101` the webhook), then `TP-53` the confirmation email in `TP-9`.
-   **`TP-42` is done (2026-12-17); `TP-43`, `TP-44` and `TP-99` on 2026-12-18.** Next is `TP-41`
-   itself — the write the other four were built for.
+   **`TP-42` is done (2026-12-17); `TP-43`, `TP-44`, `TP-99` and `TP-41` on 2026-12-18.** The
+   website can book. Next is `TP-100` Paymob behind the port, then `TP-101` the webhook, then
+   `TP-45` the deposit — the order the rank was corrected to on 2026-12-17.
    The epic's rank was wrong and was corrected on 2026-12-17 — see the ordering note below.
    The website can browse, filter and quote and **cannot book** — the visitor reaches the end of
    the road and stops. Everything in `TP-5` was built for this.
