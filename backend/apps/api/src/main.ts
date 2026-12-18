@@ -8,7 +8,7 @@ import { NestFactory } from '@nestjs/core';
 import { BACKEND_VERSION } from '@tourpass/shared';
 
 import { AppModule } from './app.module.js';
-import { configureHttp } from './app.setup.js';
+import { configureHttp, NEST_APP_OPTIONS } from './app.setup.js';
 import { ConfigService } from './platform/config/index.js';
 import { buildDocument, serveDocs } from './platform/http/index.js';
 import { PinoLogger } from './platform/logger/index.js';
@@ -38,7 +38,7 @@ function loadDotEnv(): void {
 async function bootstrap(): Promise<void> {
   loadDotEnv();
 
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create(AppModule, NEST_APP_OPTIONS);
 
   // Before anything else is logged, so even the startup lines are JSON and redacted. The
   // buffered lines are replayed through it, not lost.

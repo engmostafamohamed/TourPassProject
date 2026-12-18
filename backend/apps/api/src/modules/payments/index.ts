@@ -1,5 +1,6 @@
 /** Everything outside this module may use, and nothing else. */
 export { PaymentsModule } from './payments.module.js';
+export { HandleWebhookCommand, type WebhookOutcome } from './application/commands/handle-webhook.command.js';
 export {
   PAYMENT_GATEWAY,
   type GatewayEvent,
