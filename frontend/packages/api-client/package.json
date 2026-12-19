@@ -8,7 +8,15 @@
     "./website": "./src/generated/website/endpoints.ts",
     "./client": "./src/generated/client/endpoints.ts",
     "./agent": "./src/generated/agent/endpoints.ts",
-    "./admin": "./src/generated/admin/endpoints.ts"
+    "./admin": "./src/generated/admin/endpoints.ts",
+    "./website/models": "./src/generated/website/models/index.ts",
+    "./client/models": "./src/generated/client/models/index.ts",
+    "./agent/models": "./src/generated/agent/models/index.ts",
+    "./admin/models": "./src/generated/admin/models/index.ts",
+    "./website/zod": "./src/generated/website/zod.ts",
+    "./client/zod": "./src/generated/client/zod.ts",
+    "./agent/zod": "./src/generated/agent/zod.ts",
+    "./admin/zod": "./src/generated/admin/zod.ts"
   },
   "scripts": {
     "api:generate": "orval --config orval.config.ts && node scripts/ensure-portal-entry.mjs",

@@ -84,30 +84,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export type programmesControllerListResponse200 = {
-  data: ProgrammeList
-  status: 200
-}
-
-export type programmesControllerListResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type programmesControllerListResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type programmesControllerListResponseSuccess = (programmesControllerListResponse200) & {
-  headers: Headers;
-};
-export type programmesControllerListResponseError = (programmesControllerListResponse422 | programmesControllerListResponse500) & {
-  headers: Headers;
-};
-
-export type programmesControllerListResponse = (programmesControllerListResponseSuccess | programmesControllerListResponseError)
-
 export const getProgrammesControllerListUrl = (params?: ProgrammesControllerListParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -127,9 +103,9 @@ export const getProgrammesControllerListUrl = (params?: ProgrammesControllerList
  * Published programmes, and scheduled ones whose moment has come. Drafts and archived programmes are never returned. `priceFromMinor` is the stored base price in minor units, not a quote: a quote depends on dates, travellers and add-ons.
  * @summary List programmes
  */
-export const programmesControllerList = async (params?: ProgrammesControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<programmesControllerListResponse> => {
+export const programmesControllerList = async (params?: ProgrammesControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<ProgrammeList> => {
 
-  return apiFetch<programmesControllerListResponse>(getProgrammesControllerListUrl(params),
+  return apiFetch<ProgrammeList>(getProgrammesControllerListUrl(params),
   {
     ...options,
     method: 'GET'
@@ -229,35 +205,6 @@ export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof pr
 
 
 
-export type programmeControllerReadResponse200 = {
-  data: Programme
-  status: 200
-}
-
-export type programmeControllerReadResponse404 = {
-  data: ProblemDetails
-  status: 404
-}
-
-export type programmeControllerReadResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type programmeControllerReadResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type programmeControllerReadResponseSuccess = (programmeControllerReadResponse200) & {
-  headers: Headers;
-};
-export type programmeControllerReadResponseError = (programmeControllerReadResponse404 | programmeControllerReadResponse422 | programmeControllerReadResponse500) & {
-  headers: Headers;
-};
-
-export type programmeControllerReadResponse = (programmeControllerReadResponseSuccess | programmeControllerReadResponseError)
-
 export const getProgrammeControllerReadUrl = (slug: string,) => {
 
 
@@ -270,9 +217,9 @@ export const getProgrammeControllerReadUrl = (slug: string,) => {
  * Returns 404 for an unknown slug and for one that exists but is a draft, archived or scheduled for later — the same answer on purpose, so the endpoint does not reveal which slugs are being prepared.
  * @summary Get a programme
  */
-export const programmeControllerRead = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<programmeControllerReadResponse> => {
+export const programmeControllerRead = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<Programme> => {
 
-  return apiFetch<programmeControllerReadResponse>(getProgrammeControllerReadUrl(slug),
+  return apiFetch<Programme>(getProgrammeControllerReadUrl(slug),
   {
     ...options,
     method: 'GET'
@@ -372,35 +319,6 @@ export function useProgrammeControllerRead<TData = Awaited<ReturnType<typeof pro
 
 
 
-export type departuresControllerListResponse200 = {
-  data: Departures
-  status: 200
-}
-
-export type departuresControllerListResponse404 = {
-  data: ProblemDetails
-  status: 404
-}
-
-export type departuresControllerListResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type departuresControllerListResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type departuresControllerListResponseSuccess = (departuresControllerListResponse200) & {
-  headers: Headers;
-};
-export type departuresControllerListResponseError = (departuresControllerListResponse404 | departuresControllerListResponse422 | departuresControllerListResponse500) & {
-  headers: Headers;
-};
-
-export type departuresControllerListResponse = (departuresControllerListResponseSuccess | departuresControllerListResponseError)
-
 export const getDeparturesControllerListUrl = (slug: string,
     params?: DeparturesControllerListParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -422,9 +340,9 @@ export const getDeparturesControllerListUrl = (slug: string,
  * @summary List departures
  */
 export const departuresControllerList = async (slug: string,
-    params?: DeparturesControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<departuresControllerListResponse> => {
+    params?: DeparturesControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<Departures> => {
 
-  return apiFetch<departuresControllerListResponse>(getDeparturesControllerListUrl(slug,params),
+  return apiFetch<Departures>(getDeparturesControllerListUrl(slug,params),
   {
     ...options,
     method: 'GET'
@@ -530,35 +448,6 @@ export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof de
 
 
 
-export type addonsControllerListResponse200 = {
-  data: ProgrammeAddon[]
-  status: 200
-}
-
-export type addonsControllerListResponse404 = {
-  data: ProblemDetails
-  status: 404
-}
-
-export type addonsControllerListResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type addonsControllerListResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type addonsControllerListResponseSuccess = (addonsControllerListResponse200) & {
-  headers: Headers;
-};
-export type addonsControllerListResponseError = (addonsControllerListResponse404 | addonsControllerListResponse422 | addonsControllerListResponse500) & {
-  headers: Headers;
-};
-
-export type addonsControllerListResponse = (addonsControllerListResponseSuccess | addonsControllerListResponseError)
-
 export const getAddonsControllerListUrl = (slug: string,) => {
 
 
@@ -571,9 +460,9 @@ export const getAddonsControllerListUrl = (slug: string,) => {
  * Every active add-on the programme sells, with the unit its price is per, whether it is preselected, whether it can be removed, and which other add-ons it competes with. An add-on sold by the night carries the nights still worth offering; one sold by the night with none left is not returned at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
  * @summary List add-ons
  */
-export const addonsControllerList = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<addonsControllerListResponse> => {
+export const addonsControllerList = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<ProgrammeAddon[]> => {
 
-  return apiFetch<addonsControllerListResponse>(getAddonsControllerListUrl(slug),
+  return apiFetch<ProgrammeAddon[]>(getAddonsControllerListUrl(slug),
   {
     ...options,
     method: 'GET'
@@ -673,40 +562,6 @@ export function useAddonsControllerList<TData = Awaited<ReturnType<typeof addons
 
 
 
-export type bookingsControllerCreateResponse201 = {
-  data: CreatedBooking
-  status: 201
-}
-
-export type bookingsControllerCreateResponse404 = {
-  data: ProblemDetails
-  status: 404
-}
-
-export type bookingsControllerCreateResponse409 = {
-  data: ProblemDetails
-  status: 409
-}
-
-export type bookingsControllerCreateResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type bookingsControllerCreateResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type bookingsControllerCreateResponseSuccess = (bookingsControllerCreateResponse201) & {
-  headers: Headers;
-};
-export type bookingsControllerCreateResponseError = (bookingsControllerCreateResponse404 | bookingsControllerCreateResponse409 | bookingsControllerCreateResponse422 | bookingsControllerCreateResponse500) & {
-  headers: Headers;
-};
-
-export type bookingsControllerCreateResponse = (bookingsControllerCreateResponseSuccess | bookingsControllerCreateResponseError)
-
 export const getBookingsControllerCreateUrl = () => {
 
 
@@ -719,9 +574,9 @@ export const getBookingsControllerCreateUrl = () => {
  * Takes the seats under a row lock, attaches the booking to an existing customer where the email or phone matches one, and writes it `held` with the quote and the cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the same request returns the same booking rather than taking more seats; the same key with a different body is refused. 404 for an unknown programme or a date with no departure, 409 when the seats went while the request was in flight.
  * @summary Create a booking
  */
-export const bookingsControllerCreate = async (bookingsControllerCreateBody: BookingsControllerCreateBody, options?: Parameters<typeof apiFetch>[1]): Promise<bookingsControllerCreateResponse> => {
+export const bookingsControllerCreate = async (bookingsControllerCreateBody: BookingsControllerCreateBody, options?: Parameters<typeof apiFetch>[1]): Promise<CreatedBooking> => {
 
-  return apiFetch<bookingsControllerCreateResponse>(getBookingsControllerCreateUrl(),
+  return apiFetch<CreatedBooking>(getBookingsControllerCreateUrl(),
   {
     ...options,
     method: 'POST',
@@ -783,35 +638,6 @@ export const useBookingsControllerCreate = <TError = ProblemDetails,
       return useMutation(getBookingsControllerCreateMutationOptions(options), queryClient);
     }
 
-export type reviewsControllerListResponse200 = {
-  data: Reviews
-  status: 200
-}
-
-export type reviewsControllerListResponse404 = {
-  data: ProblemDetails
-  status: 404
-}
-
-export type reviewsControllerListResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type reviewsControllerListResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type reviewsControllerListResponseSuccess = (reviewsControllerListResponse200) & {
-  headers: Headers;
-};
-export type reviewsControllerListResponseError = (reviewsControllerListResponse404 | reviewsControllerListResponse422 | reviewsControllerListResponse500) & {
-  headers: Headers;
-};
-
-export type reviewsControllerListResponse = (reviewsControllerListResponseSuccess | reviewsControllerListResponseError)
-
 export const getReviewsControllerListUrl = (slug: string,
     params?: ReviewsControllerListParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -833,9 +659,9 @@ export const getReviewsControllerListUrl = (slug: string,
  * @summary List reviews
  */
 export const reviewsControllerList = async (slug: string,
-    params?: ReviewsControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<reviewsControllerListResponse> => {
+    params?: ReviewsControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<Reviews> => {
 
-  return apiFetch<reviewsControllerListResponse>(getReviewsControllerListUrl(slug,params),
+  return apiFetch<Reviews>(getReviewsControllerListUrl(slug,params),
   {
     ...options,
     method: 'GET'
@@ -941,35 +767,6 @@ export function useReviewsControllerList<TData = Awaited<ReturnType<typeof revie
 
 
 
-export type quoteControllerGetResponse200 = {
-  data: Quote
-  status: 200
-}
-
-export type quoteControllerGetResponse404 = {
-  data: ProblemDetails
-  status: 404
-}
-
-export type quoteControllerGetResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type quoteControllerGetResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type quoteControllerGetResponseSuccess = (quoteControllerGetResponse200) & {
-  headers: Headers;
-};
-export type quoteControllerGetResponseError = (quoteControllerGetResponse404 | quoteControllerGetResponse422 | quoteControllerGetResponse500) & {
-  headers: Headers;
-};
-
-export type quoteControllerGetResponse = (quoteControllerGetResponseSuccess | quoteControllerGetResponseError)
-
 export const getQuoteControllerGetUrl = (slug: string,
     params?: QuoteControllerGetParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -991,9 +788,9 @@ export const getQuoteControllerGetUrl = (slug: string,
  * @summary Get a price quote
  */
 export const quoteControllerGet = async (slug: string,
-    params?: QuoteControllerGetParams, options?: Parameters<typeof apiFetch>[1]): Promise<quoteControllerGetResponse> => {
+    params?: QuoteControllerGetParams, options?: Parameters<typeof apiFetch>[1]): Promise<Quote> => {
 
-  return apiFetch<quoteControllerGetResponse>(getQuoteControllerGetUrl(slug,params),
+  return apiFetch<Quote>(getQuoteControllerGetUrl(slug,params),
   {
     ...options,
     method: 'GET'
@@ -1099,30 +896,6 @@ export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteCon
 
 
 
-export type citiesControllerListResponse200 = {
-  data: City[]
-  status: 200
-}
-
-export type citiesControllerListResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type citiesControllerListResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type citiesControllerListResponseSuccess = (citiesControllerListResponse200) & {
-  headers: Headers;
-};
-export type citiesControllerListResponseError = (citiesControllerListResponse422 | citiesControllerListResponse500) & {
-  headers: Headers;
-};
-
-export type citiesControllerListResponse = (citiesControllerListResponseSuccess | citiesControllerListResponseError)
-
 export const getCitiesControllerListUrl = () => {
 
 
@@ -1135,9 +908,9 @@ export const getCitiesControllerListUrl = () => {
  * Active cities in slug order, each with the number of programmes a visitor can see in it. A city with none is still listed — the screen decides whether to show it, and the destinations page shows them all while the home page leaves the empty ones out.
  * @summary List cities
  */
-export const citiesControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<citiesControllerListResponse> => {
+export const citiesControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<City[]> => {
 
-  return apiFetch<citiesControllerListResponse>(getCitiesControllerListUrl(),
+  return apiFetch<City[]>(getCitiesControllerListUrl(),
   {
     ...options,
     method: 'GET'
@@ -1237,30 +1010,6 @@ export function useCitiesControllerList<TData = Awaited<ReturnType<typeof cities
 
 
 
-export type placesControllerListResponse200 = {
-  data: Place[]
-  status: 200
-}
-
-export type placesControllerListResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type placesControllerListResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type placesControllerListResponseSuccess = (placesControllerListResponse200) & {
-  headers: Headers;
-};
-export type placesControllerListResponseError = (placesControllerListResponse422 | placesControllerListResponse500) & {
-  headers: Headers;
-};
-
-export type placesControllerListResponse = (placesControllerListResponseSuccess | placesControllerListResponseError)
-
 export const getPlacesControllerListUrl = (params?: PlacesControllerListParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -1280,9 +1029,9 @@ export const getPlacesControllerListUrl = (params?: PlacesControllerListParams,)
  * Every place, or one city's, grouped by city and then by slug. Each carries its city, so the screen does not have to join two lists by hand. A place has no price and no departure: it is what a programme goes to see, not a thing to book.
  * @summary List places
  */
-export const placesControllerList = async (params?: PlacesControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<placesControllerListResponse> => {
+export const placesControllerList = async (params?: PlacesControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<Place[]> => {
 
-  return apiFetch<placesControllerListResponse>(getPlacesControllerListUrl(params),
+  return apiFetch<Place[]>(getPlacesControllerListUrl(params),
   {
     ...options,
     method: 'GET'
@@ -1382,30 +1131,6 @@ export function usePlacesControllerList<TData = Awaited<ReturnType<typeof places
 
 
 
-export type dealsControllerListResponse200 = {
-  data: Deal[]
-  status: 200
-}
-
-export type dealsControllerListResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type dealsControllerListResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type dealsControllerListResponseSuccess = (dealsControllerListResponse200) & {
-  headers: Headers;
-};
-export type dealsControllerListResponseError = (dealsControllerListResponse422 | dealsControllerListResponse500) & {
-  headers: Headers;
-};
-
-export type dealsControllerListResponse = (dealsControllerListResponseSuccess | dealsControllerListResponseError)
-
 export const getDealsControllerListUrl = () => {
 
 
@@ -1418,9 +1143,9 @@ export const getDealsControllerListUrl = () => {
  * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
  * @summary List deals
  */
-export const dealsControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<dealsControllerListResponse> => {
+export const dealsControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Deal[]> => {
 
-  return apiFetch<dealsControllerListResponse>(getDealsControllerListUrl(),
+  return apiFetch<Deal[]>(getDealsControllerListUrl(),
   {
     ...options,
     method: 'GET'

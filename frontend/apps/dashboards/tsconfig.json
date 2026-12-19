@@ -1,3 +1,8 @@
 {
-  "extends": "@tourpass/config/tsconfig/vite.json"
+  "extends": "@tourpass/config/tsconfig/vite.json",
+  // The specs are checked by tsconfig.spec.json instead, which is the only place Node's types
+  // are switched on: `styles.spec.ts` reads the stylesheets off disk, and keeping `node` out of
+  // this config is what stops `process` and `Buffer` being reachable from a component by
+  // accident. Same split as `packages/ui`.
+  "exclude": ["src/**/*.spec.ts", "src/**/*.spec.tsx"]
 }

@@ -9,5 +9,8 @@
     "moduleResolution": "NodeNext",
     "noEmit": true
   },
-  "include": ["src/**/*.spec.ts"]
+  // `css-modules.d.ts` is named here as well as being matched by `tsconfig.json`. A spec reaches
+  // a component through `index.ts`, so `button.tsx` is in this program too — and an ambient
+  // declaration is only in a program if a path matches it, never by being imported.
+  "include": ["src/**/*.spec.ts", "src/css-modules.d.ts"]
 }

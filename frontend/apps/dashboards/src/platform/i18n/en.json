@@ -1,0 +1,39 @@
+{
+  "appName": "TourPass",
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "ar": "العربية"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "intro": "Your trips, your travel documents and anything still to pay.",
+    "email": "Email address",
+    "emailHint": "The address you booked with.",
+    "password": "Password",
+    "passwordHint": "The one you chose at the end of your booking.",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "noAccount": "No account yet? You get one when you book a trip."
+  },
+  "home": {
+    "title": "Welcome back, {{name}}",
+    "intro": "Your trips, documents and payments will appear here as each one is built.",
+    "signedInAs": "Signed in as {{email}}",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…"
+  },
+  "notFound": {
+    "title": "There is nothing at this address",
+    "backHome": "Go to your dashboard"
+  },
+  "errors": {
+    "SIGN_IN_INVALID": "That email address and password do not match an account.",
+    "RATE_LIMITED": "Too many attempts. Please wait a few minutes and try again.",
+    "VALIDATION_FAILED": "Please check what you have typed and try again.",
+    "NETWORK": "We could not reach TourPass. Check your connection and try again.",
+    "UNKNOWN": "Something went wrong at our end. Please try again.",
+    "emailInvalid": "That does not look like an email address.",
+    "passwordRequired": "Please enter your password."
+  }
+}
