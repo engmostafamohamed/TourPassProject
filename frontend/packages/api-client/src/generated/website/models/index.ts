@@ -8,11 +8,14 @@
 
 export * from './addonLine';
 export * from './addonLineUnit';
+export * from './bookingPaymentStatus';
 export * from './bookingsControllerCreateBody';
 export * from './bookingsControllerCreateBodyAddonsItem';
 export * from './bookingsControllerCreateBodyTravellersItem';
 export * from './bookingsControllerCreateBodyTravellersItemAgeGroup';
 export * from './bookingTerms';
+export * from './checkoutControllerStartBody';
+export * from './checkoutControllerStartBodyChoice';
 export * from './city';
 export * from './cityRef';
 export * from './createdBooking';
@@ -50,4 +53,6 @@ export * from './rating';
 export * from './review';
 export * from './reviews';
 export * from './reviewsControllerListParams';
+export * from './startedPayment';
+export * from './startedPaymentKind';
 export * from './translated';

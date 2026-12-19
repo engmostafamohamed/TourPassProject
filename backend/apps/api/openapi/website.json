@@ -576,6 +576,168 @@
         ]
       }
     },
+    "/bookings/{ref}/payments": {
+      "post": {
+        "description": "Creates a payment attempt and answers with the provider page to send the visitor to. The body says **deposit or full and nothing else** — the amount comes from what the booking was agreed at (`D7`). The deposit is offered once; after it, the rest is the balance. The booking moves to `pending_payment`, **never to `confirmed`**: only the signed webhook does that. 404 for an unknown reference, 409 when there is nothing left to pay or the deposit has already been taken.",
+        "operationId": "CheckoutController_start",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "description": "The booking reference, as `POST /bookings` answered with.",
+            "schema": {
+              "type": "string",
+              "pattern": "^TP-[A-Z0-9]{1,4}-\\d{4}$",
+              "example": "TP-EG11-3201"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "choice": {
+                    "type": "string",
+                    "enum": [
+                      "deposit",
+                      "full"
+                    ],
+                    "description": "What to pay now. `deposit` is the percentage the programme asked for when the booking was made — not what it asks today — and is offered only once; after that the rest is the balance and `full` means it.",
+                    "example": "deposit"
+                  }
+                },
+                "required": [
+                  "choice"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where to pay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedPayment"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No booking with that reference.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That booking is paid in full, or its deposit has already been paid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start a payment",
+        "tags": [
+          "booking"
+        ]
+      },
+      "get": {
+        "description": "What the **webhook** has made true, which is the only thing that counts. Paymob says of the browser redirect: \"Don't use the transaction response callback to update your order status\" — anyone can call that URL with anything. A return page polls this until the booking reads `confirmed`, or until it gives up and says to check the email.",
+        "operationId": "CheckoutController_status",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "description": "The booking reference, as `POST /bookings` answered with.",
+            "schema": {
+              "type": "string",
+              "pattern": "^TP-[A-Z0-9]{1,4}-\\d{4}$",
+              "example": "TP-EG11-3201"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The booking and what has been paid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingPaymentStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No booking with that reference.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get the payment status",
+        "tags": [
+          "booking"
+        ]
+      }
+    },
     "/programmes/{slug}/reviews": {
       "get": {
         "description": "Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as \"New\" rather than as nought stars.",
@@ -1735,6 +1897,104 @@
           "depositMinor",
           "currency",
           "heldUntil"
+        ],
+        "additionalProperties": false
+      },
+      "StartedPayment": {
+        "type": "object",
+        "properties": {
+          "checkoutUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "The provider's own page. Send the visitor there; do not try to render it.",
+            "example": "https://accept.paymob.com/unifiedcheckout/?publicKey=pk_live_x&clientSecret=csk_x"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What this attempt charges.",
+            "example": 37900
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "deposit",
+              "balance",
+              "full"
+            ],
+            "description": "`balance` rather than `full` once a deposit has been paid: the same money, a different line."
+          },
+          "reference": {
+            "type": "string",
+            "description": "This attempt, as the provider will quote it back on its callback.",
+            "example": "TP-EG11-3201-m4x9k2"
+          }
+        },
+        "required": [
+          "checkoutUrl",
+          "amountMinor",
+          "currency",
+          "kind",
+          "reference"
+        ],
+        "additionalProperties": false
+      },
+      "BookingPaymentStatus": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "example": "TP-EG11-3201"
+          },
+          "status": {
+            "type": "string",
+            "description": "The booking: `held`, `pending_payment`, `confirmed`, `completed`, `cancelled`.",
+            "example": "confirmed"
+          },
+          "paymentStatus": {
+            "type": "string",
+            "example": "deposit_paid"
+          },
+          "totalMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "paidMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "outstandingMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What is still owed. Zero on a booking paid in full."
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "lastAttempt": {
+            "description": "The newest payment attempt, or null when nothing has been tried yet.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "status",
+          "paymentStatus",
+          "totalMinor",
+          "paidMinor",
+          "outstandingMinor",
+          "currency",
+          "lastAttempt"
         ],
         "additionalProperties": false
       },

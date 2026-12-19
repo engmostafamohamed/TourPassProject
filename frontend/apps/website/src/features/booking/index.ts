@@ -6,7 +6,18 @@
  * which `features/programmes` already asks.
  */
 export { BookingPage } from './pages/booking-page';
-export { bookingMessage, createBooking, type BookingProblem, type CreatedBooking } from './api';
+export { PaymentReturnPage } from './pages/payment-return-page';
+export {
+  bookingMessage,
+  createBooking,
+  fetchPaymentStatus,
+  paymentMessage,
+  startPayment,
+  type BookingProblem,
+  type CreatedBooking,
+  type PaymentStatus,
+  type StartedPayment,
+} from './api';
 export { lockedAndDefault } from './group';
 export { openingGroup, seatsFor, type Group } from './group';
 export { BOOKING_STEPS, type BookingStep } from './steps';

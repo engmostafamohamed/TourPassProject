@@ -25,7 +25,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BookingPaymentStatus,
   BookingsControllerCreateBody,
+  CheckoutControllerStartBody,
   City,
   CreatedBooking,
   Deal,
@@ -41,7 +43,8 @@ import type {
   Quote,
   QuoteControllerGetParams,
   Reviews,
-  ReviewsControllerListParams
+  ReviewsControllerListParams,
+  StartedPayment
 } from './models';
 
 import { apiFetch } from '../../http';
@@ -782,6 +785,260 @@ export const useBookingsControllerCreate = <TError = ProblemDetails,
       > => {
       return useMutation(getBookingsControllerCreateMutationOptions(options), queryClient);
     }
+
+export type checkoutControllerStartResponse200 = {
+  data: StartedPayment
+  status: 200
+}
+
+export type checkoutControllerStartResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type checkoutControllerStartResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+
+export type checkoutControllerStartResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type checkoutControllerStartResponse500 = {
+  data: ProblemDetails
+  status: 500
+}
+
+export type checkoutControllerStartResponseSuccess = (checkoutControllerStartResponse200) & {
+  headers: Headers;
+};
+export type checkoutControllerStartResponseError = (checkoutControllerStartResponse404 | checkoutControllerStartResponse409 | checkoutControllerStartResponse422 | checkoutControllerStartResponse500) & {
+  headers: Headers;
+};
+
+export type checkoutControllerStartResponse = (checkoutControllerStartResponseSuccess | checkoutControllerStartResponseError)
+
+export const getCheckoutControllerStartUrl = (ref: string,) => {
+
+
+
+
+  return `/bookings/${ref}/payments`
+}
+
+/**
+ * Creates a payment attempt and answers with the provider page to send the visitor to. The body says **deposit or full and nothing else** — the amount comes from what the booking was agreed at (`D7`). The deposit is offered once; after it, the rest is the balance. The booking moves to `pending_payment`, **never to `confirmed`**: only the signed webhook does that. 404 for an unknown reference, 409 when there is nothing left to pay or the deposit has already been taken.
+ * @summary Start a payment
+ */
+export const checkoutControllerStart = async (ref: string,
+    checkoutControllerStartBody: CheckoutControllerStartBody, options?: Parameters<typeof apiFetch>[1]): Promise<checkoutControllerStartResponse> => {
+
+  return apiFetch<checkoutControllerStartResponse>(getCheckoutControllerStartUrl(ref),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(checkoutControllerStartBody)
+  }
+);}
+
+
+
+
+
+export const getCheckoutControllerStartMutationKey = () => ['checkoutControllerStart'] as const;
+
+export const getCheckoutControllerStartMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkoutControllerStart>>, TError,CheckoutControllerStartMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkoutControllerStart>>, TError,CheckoutControllerStartMutationVariables, TContext> => {
+
+const mutationKey = getCheckoutControllerStartMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkoutControllerStart>>, CheckoutControllerStartMutationVariables> = (props) => {
+          const {ref,data} = props ?? {};
+
+          return  checkoutControllerStart(ref,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckoutControllerStartMutationResult = NonNullable<Awaited<ReturnType<typeof checkoutControllerStart>>>
+    export type CheckoutControllerStartMutationBody = CheckoutControllerStartBody
+    export type CheckoutControllerStartMutationError = ProblemDetails
+    export type CheckoutControllerStartMutationVariables = {ref: string;data: CheckoutControllerStartBody}
+
+    /**
+ * Creates a payment attempt and answers with the provider page to send the visitor to. The body says **deposit or full and nothing else** — the amount comes from what the booking was agreed at (`D7`). The deposit is offered once; after it, the rest is the balance. The booking moves to `pending_payment`, **never to `confirmed`**: only the signed webhook does that. 404 for an unknown reference, 409 when there is nothing left to pay or the deposit has already been taken.
+ * @summary Start a payment
+ */
+export const useCheckoutControllerStart = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkoutControllerStart>>, TError,CheckoutControllerStartMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkoutControllerStart>>,
+        TError,
+        CheckoutControllerStartMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCheckoutControllerStartMutationOptions(options), queryClient);
+    }
+
+export type checkoutControllerStatusResponse200 = {
+  data: BookingPaymentStatus
+  status: 200
+}
+
+export type checkoutControllerStatusResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type checkoutControllerStatusResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type checkoutControllerStatusResponse500 = {
+  data: ProblemDetails
+  status: 500
+}
+
+export type checkoutControllerStatusResponseSuccess = (checkoutControllerStatusResponse200) & {
+  headers: Headers;
+};
+export type checkoutControllerStatusResponseError = (checkoutControllerStatusResponse404 | checkoutControllerStatusResponse422 | checkoutControllerStatusResponse500) & {
+  headers: Headers;
+};
+
+export type checkoutControllerStatusResponse = (checkoutControllerStatusResponseSuccess | checkoutControllerStatusResponseError)
+
+export const getCheckoutControllerStatusUrl = (ref: string,) => {
+
+
+
+
+  return `/bookings/${ref}/payments`
+}
+
+/**
+ * What the **webhook** has made true, which is the only thing that counts. Paymob says of the browser redirect: "Don't use the transaction response callback to update your order status" — anyone can call that URL with anything. A return page polls this until the booking reads `confirmed`, or until it gives up and says to check the email.
+ * @summary Get the payment status
+ */
+export const checkoutControllerStatus = async (ref: string, options?: Parameters<typeof apiFetch>[1]): Promise<checkoutControllerStatusResponse> => {
+
+  return apiFetch<checkoutControllerStatusResponse>(getCheckoutControllerStatusUrl(ref),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCheckoutControllerStatusQueryKey = (ref: string,) => {
+    return [
+    `/bookings/${ref}/payments`
+    ] as const;
+    }
+
+
+export const getCheckoutControllerStatusQueryOptions = <TData = Awaited<ReturnType<typeof checkoutControllerStatus>>, TError = ProblemDetails>(ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkoutControllerStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCheckoutControllerStatusQueryKey(ref);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof checkoutControllerStatus>>> = ({ signal }) => checkoutControllerStatus(ref, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: ref !== null && ref !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof checkoutControllerStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CheckoutControllerStatusQueryResult = NonNullable<Awaited<ReturnType<typeof checkoutControllerStatus>>>
+export type CheckoutControllerStatusQueryError = ProblemDetails
+
+
+/**
+ * What the **webhook** has made true, which is the only thing that counts. Paymob says of the browser redirect: "Don't use the transaction response callback to update your order status" — anyone can call that URL with anything. A return page polls this until the booking reads `confirmed`, or until it gives up and says to check the email.
+ * @summary Get the payment status
+ */
+export function useCheckoutControllerStatus<TData = Awaited<ReturnType<typeof checkoutControllerStatus>>, TError = ProblemDetails>(
+ ref: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkoutControllerStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof checkoutControllerStatus>>,
+          TError,
+          Awaited<ReturnType<typeof checkoutControllerStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * What the **webhook** has made true, which is the only thing that counts. Paymob says of the browser redirect: "Don't use the transaction response callback to update your order status" — anyone can call that URL with anything. A return page polls this until the booking reads `confirmed`, or until it gives up and says to check the email.
+ * @summary Get the payment status
+ */
+export function useCheckoutControllerStatus<TData = Awaited<ReturnType<typeof checkoutControllerStatus>>, TError = ProblemDetails>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkoutControllerStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof checkoutControllerStatus>>,
+          TError,
+          Awaited<ReturnType<typeof checkoutControllerStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * What the **webhook** has made true, which is the only thing that counts. Paymob says of the browser redirect: "Don't use the transaction response callback to update your order status" — anyone can call that URL with anything. A return page polls this until the booking reads `confirmed`, or until it gives up and says to check the email.
+ * @summary Get the payment status
+ */
+export function useCheckoutControllerStatus<TData = Awaited<ReturnType<typeof checkoutControllerStatus>>, TError = ProblemDetails>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkoutControllerStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * What the **webhook** has made true, which is the only thing that counts. Paymob says of the browser redirect: "Don't use the transaction response callback to update your order status" — anyone can call that URL with anything. A return page polls this until the booking reads `confirmed`, or until it gives up and says to check the email.
+ * @summary Get the payment status
+ */
+export function useCheckoutControllerStatus<TData = Awaited<ReturnType<typeof checkoutControllerStatus>>, TError = ProblemDetails>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkoutControllerStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCheckoutControllerStatusQueryOptions(ref,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type reviewsControllerListResponse200 = {
   data: Reviews

@@ -70,3 +70,48 @@
 .back:hover {
   color: var(--tp-text);
 }
+
+.pay {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-3);
+  margin-block: var(--tp-space-4);
+}
+
+.payNow,
+.payAll {
+  flex: 1 1 12rem;
+  padding: var(--tp-space-3) var(--tp-space-4);
+  border-radius: var(--tp-radius-sm);
+  font-family: inherit;
+  font-size: var(--tp-text-base);
+  font-weight: var(--tp-weight-bold);
+  cursor: pointer;
+}
+
+.payNow {
+  background: var(--tp-accent);
+  border: 1px solid var(--tp-accent-deep);
+  color: var(--tp-ink);
+}
+
+.payAll {
+  background: transparent;
+  border: 1px solid var(--tp-border);
+  color: var(--tp-text);
+}
+
+.payNow:disabled,
+.payAll:disabled {
+  background: var(--tp-surface-sunken);
+  border-color: var(--tp-border);
+  color: var(--tp-text-subtle);
+  cursor: not-allowed;
+}
+
+.error {
+  margin: 0 0 var(--tp-space-3);
+  color: var(--tp-danger);
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-semibold);
+}
