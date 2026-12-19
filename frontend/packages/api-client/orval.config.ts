@@ -39,6 +39,15 @@ const configs = Object.fromEntries(
             // resolves it from where the config sits, and a path written as if it were relative
             // to the output silently points outside the package.
             mutator: { path: './src/http.ts', name: 'apiFetch' },
+            // **The generated return type has to match what `apiFetch` really returns.** By
+            // default orval's fetch client types every call as `{ data, status, headers }` and
+            // unions in each failure status, while `apiFetch` returns the parsed body and
+            // *throws* an `ApiError` on anything that is not 2xx. Both were true for a year and
+            // nothing noticed, because until `TP-272` **no generated function had ever been
+            // called** — the website fetches with a base URL of its own. The first call would
+            // have read `response.data` off a `Customer`. So: no wrapper, and the success
+            // payload alone, which is the only thing a caller can receive.
+            fetch: { includeHttpResponseReturnType: false, forceSuccessResponse: true },
           },
         },
       },

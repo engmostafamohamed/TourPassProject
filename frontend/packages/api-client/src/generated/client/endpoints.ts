@@ -73,35 +73,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export type authControllerRegisterResponse201 = {
-  data: Customer
-  status: 201
-}
-
-export type authControllerRegisterResponse409 = {
-  data: ProblemDetails
-  status: 409
-}
-
-export type authControllerRegisterResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type authControllerRegisterResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type authControllerRegisterResponseSuccess = (authControllerRegisterResponse201) & {
-  headers: Headers;
-};
-export type authControllerRegisterResponseError = (authControllerRegisterResponse409 | authControllerRegisterResponse422 | authControllerRegisterResponse500) & {
-  headers: Headers;
-};
-
-export type authControllerRegisterResponse = (authControllerRegisterResponseSuccess | authControllerRegisterResponseError)
-
 export const getAuthControllerRegisterUrl = () => {
 
 
@@ -114,9 +85,9 @@ export const getAuthControllerRegisterUrl = () => {
  * Creates the customer and signs them in, so the page that called this does not have to sign in afterwards. The password must be at least 8 characters (D38). The WhatsApp consent starts false and, when given, is stored with the time and the screen that asked (Law 151 of 2020). 409 when the email or the phone number is already on an account — the client sends them to sign in rather than retrying.
  * @summary Create an account
  */
-export const authControllerRegister = async (register: Register, options?: Parameters<typeof apiFetch>[1]): Promise<authControllerRegisterResponse> => {
+export const authControllerRegister = async (register: Register, options?: Parameters<typeof apiFetch>[1]): Promise<Customer> => {
 
-  return apiFetch<authControllerRegisterResponse>(getAuthControllerRegisterUrl(),
+  return apiFetch<Customer>(getAuthControllerRegisterUrl(),
   {
     ...options,
     method: 'POST',
@@ -178,35 +149,6 @@ export const useAuthControllerRegister = <TError = ProblemDetails,
       return useMutation(getAuthControllerRegisterMutationOptions(options), queryClient);
     }
 
-export type authControllerSignInWithPasswordResponse200 = {
-  data: Customer
-  status: 200
-}
-
-export type authControllerSignInWithPasswordResponse401 = {
-  data: ProblemDetails
-  status: 401
-}
-
-export type authControllerSignInWithPasswordResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type authControllerSignInWithPasswordResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type authControllerSignInWithPasswordResponseSuccess = (authControllerSignInWithPasswordResponse200) & {
-  headers: Headers;
-};
-export type authControllerSignInWithPasswordResponseError = (authControllerSignInWithPasswordResponse401 | authControllerSignInWithPasswordResponse422 | authControllerSignInWithPasswordResponse500) & {
-  headers: Headers;
-};
-
-export type authControllerSignInWithPasswordResponse = (authControllerSignInWithPasswordResponseSuccess | authControllerSignInWithPasswordResponseError)
-
 export const getAuthControllerSignInWithPasswordUrl = () => {
 
 
@@ -219,9 +161,9 @@ export const getAuthControllerSignInWithPasswordUrl = () => {
  * Answers with the customer and sets the session cookie. **`SIGN_IN_INVALID` is the only refusal, for every reason** — unknown address, wrong password, an account with no password set yet, a blocked account — and it takes the same time to answer in each case. Telling the four apart would turn this form into a way of asking which email addresses have booked a trip to Egypt.
  * @summary Sign in
  */
-export const authControllerSignInWithPassword = async (signIn: SignIn, options?: Parameters<typeof apiFetch>[1]): Promise<authControllerSignInWithPasswordResponse> => {
+export const authControllerSignInWithPassword = async (signIn: SignIn, options?: Parameters<typeof apiFetch>[1]): Promise<Customer> => {
 
-  return apiFetch<authControllerSignInWithPasswordResponse>(getAuthControllerSignInWithPasswordUrl(),
+  return apiFetch<Customer>(getAuthControllerSignInWithPasswordUrl(),
   {
     ...options,
     method: 'POST',
@@ -283,30 +225,6 @@ export const useAuthControllerSignInWithPassword = <TError = ProblemDetails,
       return useMutation(getAuthControllerSignInWithPasswordMutationOptions(options), queryClient);
     }
 
-export type authControllerSignOutResponse204 = {
-  data: void
-  status: 204
-}
-
-export type authControllerSignOutResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type authControllerSignOutResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type authControllerSignOutResponseSuccess = (authControllerSignOutResponse204) & {
-  headers: Headers;
-};
-export type authControllerSignOutResponseError = (authControllerSignOutResponse422 | authControllerSignOutResponse500) & {
-  headers: Headers;
-};
-
-export type authControllerSignOutResponse = (authControllerSignOutResponseSuccess | authControllerSignOutResponseError)
-
 export const getAuthControllerSignOutUrl = () => {
 
 
@@ -319,9 +237,9 @@ export const getAuthControllerSignOutUrl = () => {
  * Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish, and "you were not signed in" is not a problem anyone can act on.
  * @summary Sign out
  */
-export const authControllerSignOut = async ( options?: Parameters<typeof apiFetch>[1]): Promise<authControllerSignOutResponse> => {
+export const authControllerSignOut = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
-  return apiFetch<authControllerSignOutResponse>(getAuthControllerSignOutUrl(),
+  return apiFetch<void>(getAuthControllerSignOutUrl(),
   {
     ...options,
     method: 'POST'
@@ -383,35 +301,6 @@ export const useAuthControllerSignOut = <TError = ProblemDetails,
       return useMutation(getAuthControllerSignOutMutationOptions(options), queryClient);
     }
 
-export type authControllerWhoAmIResponse200 = {
-  data: Customer
-  status: 200
-}
-
-export type authControllerWhoAmIResponse401 = {
-  data: ProblemDetails
-  status: 401
-}
-
-export type authControllerWhoAmIResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type authControllerWhoAmIResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type authControllerWhoAmIResponseSuccess = (authControllerWhoAmIResponse200) & {
-  headers: Headers;
-};
-export type authControllerWhoAmIResponseError = (authControllerWhoAmIResponse401 | authControllerWhoAmIResponse422 | authControllerWhoAmIResponse500) & {
-  headers: Headers;
-};
-
-export type authControllerWhoAmIResponse = (authControllerWhoAmIResponseSuccess | authControllerWhoAmIResponseError)
-
 export const getAuthControllerWhoAmIUrl = () => {
 
 
@@ -424,9 +313,9 @@ export const getAuthControllerWhoAmIUrl = () => {
  * Who this cookie belongs to. The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, or when it has been revoked.
  * @summary Get the signed-in customer
  */
-export const authControllerWhoAmI = async ( options?: Parameters<typeof apiFetch>[1]): Promise<authControllerWhoAmIResponse> => {
+export const authControllerWhoAmI = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Customer> => {
 
-  return apiFetch<authControllerWhoAmIResponse>(getAuthControllerWhoAmIUrl(),
+  return apiFetch<Customer>(getAuthControllerWhoAmIUrl(),
   {
     ...options,
     method: 'GET'
@@ -526,35 +415,6 @@ export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authCo
 
 
 
-export type sessionsControllerListResponse200 = {
-  data: Session[]
-  status: 200
-}
-
-export type sessionsControllerListResponse401 = {
-  data: ProblemDetails
-  status: 401
-}
-
-export type sessionsControllerListResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type sessionsControllerListResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type sessionsControllerListResponseSuccess = (sessionsControllerListResponse200) & {
-  headers: Headers;
-};
-export type sessionsControllerListResponseError = (sessionsControllerListResponse401 | sessionsControllerListResponse422 | sessionsControllerListResponse500) & {
-  headers: Headers;
-};
-
-export type sessionsControllerListResponse = (sessionsControllerListResponseSuccess | sessionsControllerListResponseError)
-
 export const getSessionsControllerListUrl = () => {
 
 
@@ -567,9 +427,9 @@ export const getSessionsControllerListUrl = () => {
  * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
  * @summary List my sessions
  */
-export const sessionsControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<sessionsControllerListResponse> => {
+export const sessionsControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Session[]> => {
 
-  return apiFetch<sessionsControllerListResponse>(getSessionsControllerListUrl(),
+  return apiFetch<Session[]>(getSessionsControllerListUrl(),
   {
     ...options,
     method: 'GET'
@@ -669,35 +529,6 @@ export function useSessionsControllerList<TData = Awaited<ReturnType<typeof sess
 
 
 
-export type sessionsControllerRevokeOthersResponse200 = {
-  data: SessionsControllerRevokeOthers200
-  status: 200
-}
-
-export type sessionsControllerRevokeOthersResponse401 = {
-  data: ProblemDetails
-  status: 401
-}
-
-export type sessionsControllerRevokeOthersResponse422 = {
-  data: ProblemDetails
-  status: 422
-}
-
-export type sessionsControllerRevokeOthersResponse500 = {
-  data: ProblemDetails
-  status: 500
-}
-
-export type sessionsControllerRevokeOthersResponseSuccess = (sessionsControllerRevokeOthersResponse200) & {
-  headers: Headers;
-};
-export type sessionsControllerRevokeOthersResponseError = (sessionsControllerRevokeOthersResponse401 | sessionsControllerRevokeOthersResponse422 | sessionsControllerRevokeOthersResponse500) & {
-  headers: Headers;
-};
-
-export type sessionsControllerRevokeOthersResponse = (sessionsControllerRevokeOthersResponseSuccess | sessionsControllerRevokeOthersResponseError)
-
 export const getSessionsControllerRevokeOthersUrl = () => {
 
 
@@ -710,9 +541,9 @@ export const getSessionsControllerRevokeOthersUrl = () => {
  * Revokes every session of this account **except this one**, and answers with how many were ended. The browser that pressed it stays signed in — signing it out too is `POST /auth/sign-out`, and doing both from one button is how someone locks themselves out of the page they are reading.
  * @summary Sign out my other devices
  */
-export const sessionsControllerRevokeOthers = async ( options?: Parameters<typeof apiFetch>[1]): Promise<sessionsControllerRevokeOthersResponse> => {
+export const sessionsControllerRevokeOthers = async ( options?: Parameters<typeof apiFetch>[1]): Promise<SessionsControllerRevokeOthers200> => {
 
-  return apiFetch<sessionsControllerRevokeOthersResponse>(getSessionsControllerRevokeOthersUrl(),
+  return apiFetch<SessionsControllerRevokeOthers200>(getSessionsControllerRevokeOthersUrl(),
   {
     ...options,
     method: 'DELETE'
