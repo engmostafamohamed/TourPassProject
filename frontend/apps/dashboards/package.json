@@ -14,17 +14,24 @@
     "preview:client": "vite preview --mode client",
     "preview:agent": "vite preview --mode agent",
     "preview:admin": "vite preview --mode admin",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.spec.json",
     "test": "vitest run"
   },
   "dependencies": {
+    "@tourpass/api-client": "workspace:*",
     "@tourpass/shared": "workspace:*",
     "@tourpass/ui": "workspace:*",
+    "i18next": "^27.2.13",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.93.0",
+    "react-i18next": "^18.0.3",
+    "react-router": "^8.5.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tourpass/config": "workspace:*",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
