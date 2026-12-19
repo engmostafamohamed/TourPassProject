@@ -486,7 +486,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,832 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,845 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -2010,13 +2010,20 @@ tourpass/
 │  │     │  │  │  ├─ session.ts                                # The current actor, from the portal's /me endpoint
 │  │     │  │  │  ├─ use-session.ts
 │  │     │  │  │  └─ sign-out.ts
+│  │     │  │  ├─ forms/
+│  │     │  │  │  └─ zod-resolver.ts                           # react-hook-form validated by the contract's own zod schema (D44)
 │  │     │  │  ├─ routing/
-│  │     │  │  │  └─ require-session.tsx                       # No session: send them to this portal's sign-in page
+│  │     │  │  │  ├─ require-session.ts                        # No session: send them to this portal's sign-in page. A loader, not a component: a route with children and no Component already renders its Outlet (TP-272)
+│  │     │  │  │  └─ return-to.ts +spec                        # Where somebody goes after signing in. A path on this site only
 │  │     │  │  ├─ providers/
 │  │     │  │  │  └─ app-providers.tsx                         # Query client, language and currency
-│  │     │  │  └─ i18n/
-│  │     │  │     ├─ en.json                                   # Strings the three portals share
-│  │     │  │     └─ ar.json
+│  │     │  │  ├─ i18n/
+│  │     │  │  │  ├─ en.json                                   # Strings the three portals share
+│  │     │  │  │  ├─ ar.json
+│  │     │  │  │  ├─ language.ts +spec                         # Which languages there are and which way each one runs
+│  │     │  │  │  ├─ i18n.ts                                   # Starts react-i18next and puts lang/dir on <html>
+│  │     │  │  │  └─ language-switch.tsx                       # Each language named in itself, so it can be found unread
+│  │     │  │  └─ styles.spec.ts                               # Every --tp- this app reads is one @tourpass/ui declares (TP-272)
 │  │     │  ├─ modules/                                        # Domain pieces more than one portal shows: money, dates, a programme card
 │  │     │  │  └─ .gitkeep
 │  │     │  └─ portals/                                        # A portal never imports another; ESLint fails the build if it tries
@@ -2033,7 +2040,8 @@ tourpass/
 │  │     │     │     │  ├─ index.ts
 │  │     │     │     │  ├─ api.ts
 │  │     │     │     │  ├─ pages/
-│  │     │     │     │  │  ├─ sign-in-page.tsx
+│  │     │     │     │  │  ├─ sign-in-page.tsx +spec           # +spec renders it in both languages and reads the markup
+│  │     │     │     │  │  ├─ sign-in-page.module.css
 │  │     │     │     │  │  └─ verify-page.tsx                  # Opens the email link or takes the OTP
 │  │     │     │     │  └─ components/
 │  │     │     │     │     ├─ sign-in-form.tsx
@@ -2042,7 +2050,12 @@ tourpass/
 │  │     │     │     │  ├─ index.ts
 │  │     │     │     │  ├─ api.ts
 │  │     │     │     │  └─ pages/
-│  │     │     │     │     └─ home-page.tsx                    # Next trip, amount due, notifications, points
+│  │     │     │     │     ├─ home-page.tsx                    # Next trip, amount due, notifications, points
+│  │     │     │     │     └─ home-page.module.css
+│  │     │     │     ├─ not-found/                             # Any address inside the dashboard that is not a page
+│  │     │     │     │  ├─ index.ts
+│  │     │     │     │  └─ pages/
+│  │     │     │     │     └─ not-found-page.tsx
 │  │     │     │     ├─ trips/
 │  │     │     │     │  ├─ index.ts
 │  │     │     │     │  ├─ api.ts

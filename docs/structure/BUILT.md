@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 489 |
-| Files in the repository | 637 |
-| Files in the plan | 1,832 |
+| Files shown below | 604 |
+| Files in the repository | 752 |
+| Files in the plan | 1,845 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -85,14 +85,31 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ modules/
 │  │     │  │  ├─ availability/
 │  │     │  │  │  ├─ application/
+│  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  └─ take-seats.command.ts
 │  │     │  │  │  │  └─ queries/
 │  │     │  │  │  │     └─ list-departures.query.ts
 │  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ group-size.spec.ts
+│  │     │  │  │  │  ├─ group-size.ts
 │  │     │  │  │  │  ├─ schedule.spec.ts
 │  │     │  │  │  │  ├─ schedule.ts
 │  │     │  │  │  │  ├─ seat-capacity.spec.ts
 │  │     │  │  │  │  └─ seat-capacity.ts
 │  │     │  │  │  ├─ availability.module.ts
+│  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ booking/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  └─ commands/
+│  │     │  │  │  │     └─ create-booking.command.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ booking-ref.spec.ts
+│  │     │  │  │  │  ├─ booking-ref.ts
+│  │     │  │  │  │  ├─ booking.spec.ts
+│  │     │  │  │  │  ├─ booking.ts
+│  │     │  │  │  │  ├─ travellers.spec.ts
+│  │     │  │  │  │  └─ travellers.ts
+│  │     │  │  │  ├─ booking.module.ts
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ catalog/
 │  │     │  │  │  ├─ application/
@@ -102,9 +119,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │     ├─ list-cities.query.ts
 │  │     │  │  │  │     ├─ list-places.query.spec.ts
 │  │     │  │  │  │     ├─ list-places.query.ts
+│  │     │  │  │  │     ├─ list-programme-addons.query.ts
 │  │     │  │  │  │     ├─ list-programmes.query.ts
 │  │     │  │  │  │     └─ programme-reviews.query.ts
 │  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ addon-nights.spec.ts
+│  │     │  │  │  │  ├─ addon-nights.ts
 │  │     │  │  │  │  ├─ booking-terms.spec.ts
 │  │     │  │  │  │  ├─ booking-terms.ts
 │  │     │  │  │  │  ├─ visibility.spec.ts
@@ -119,14 +139,33 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ sign-in.command.spec.ts
 │  │     │  │  │  │  │  └─ sign-in.command.ts
 │  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     ├─ find-by-contact.query.ts
 │  │     │  │  │  │     └─ me.query.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ email.spec.ts
 │  │     │  │  │  │  ├─ email.ts
 │  │     │  │  │  │  ├─ password.spec.ts
-│  │     │  │  │  │  └─ password.ts
+│  │     │  │  │  │  ├─ password.ts
+│  │     │  │  │  │  ├─ phone.spec.ts
+│  │     │  │  │  │  └─ phone.ts
 │  │     │  │  │  ├─ customers.module.ts
 │  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ payments/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  └─ ports.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ payment.spec.ts
+│  │     │  │  │  │  └─ payment.ts
+│  │     │  │  │  ├─ infrastructure/
+│  │     │  │  │  │  └─ gateways/
+│  │     │  │  │  │     ├─ fake.gateway.spec.ts
+│  │     │  │  │  │     ├─ fake.gateway.ts
+│  │     │  │  │  │     ├─ paymob-hmac.spec.ts
+│  │     │  │  │  │     ├─ paymob-hmac.ts
+│  │     │  │  │  │     ├─ paymob.gateway.spec.ts
+│  │     │  │  │  │     └─ paymob.gateway.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ payments.module.ts
 │  │     │  │  ├─ pricing/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  └─ queries/
@@ -212,7 +251,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ database/
 │  │     │  │  │  ├─ database.module.ts
 │  │     │  │  │  ├─ index.ts
-│  │     │  │  │  └─ prisma.service.ts
+│  │     │  │  │  ├─ prisma.service.ts
+│  │     │  │  │  └─ transaction.ts
 │  │     │  │  ├─ health/
 │  │     │  │  │  ├─ health.controller.spec.ts
 │  │     │  │  │  ├─ health.controller.ts
@@ -227,6 +267,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ zod-openapi.spec.ts
 │  │     │  │  │  ├─ zod-openapi.ts
 │  │     │  │  │  └─ zod-validation.pipe.ts
+│  │     │  │  ├─ idempotency/
+│  │     │  │  │  ├─ idempotency.module.ts
+│  │     │  │  │  ├─ idempotency.service.ts
+│  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ logger/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ logger.module.ts
@@ -252,6 +296,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ client-dashboard.module.ts
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ website/
+│  │     │  │  │  ├─ booking/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ booking.response.dto.ts
+│  │     │  │  │  │  │  └─ create-booking.body.dto.ts
+│  │     │  │  │  │  └─ bookings.controller.ts
 │  │     │  │  │  ├─ destinations/
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ city.response.dto.ts
@@ -265,6 +314,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ deals.controller.ts
 │  │     │  │  │  ├─ programmes/
 │  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ addons.response.dto.ts
 │  │     │  │  │  │  │  ├─ departure-list.query.dto.ts
 │  │     │  │  │  │  │  ├─ departures.response.dto.ts
 │  │     │  │  │  │  │  ├─ programme-list.query.dto.ts
@@ -274,6 +324,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ quote.response.dto.ts
 │  │     │  │  │  │  │  ├─ review-list.query.dto.ts
 │  │     │  │  │  │  │  └─ review.response.dto.ts
+│  │     │  │  │  │  ├─ addons.controller.ts
 │  │     │  │  │  │  ├─ departures.controller.ts
 │  │     │  │  │  │  ├─ programme.controller.ts
 │  │     │  │  │  │  ├─ programmes.controller.ts
@@ -304,8 +355,13 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ prototype-quotes.json
 │  │     │  │  └─ prototype-quotes.spec.ts
 │  │     │  ├─ integration/
+│  │     │  │  ├─ book-a-trip.int-spec.ts
+│  │     │  │  ├─ customer-match.int-spec.ts
 │  │     │  │  ├─ customer-register.int-spec.ts
-│  │     │  │  └─ customer-sign-in.int-spec.ts
+│  │     │  │  ├─ customer-sign-in.int-spec.ts
+│  │     │  │  ├─ departures-group-size.int-spec.ts
+│  │     │  │  ├─ programme-addons.int-spec.ts
+│  │     │  │  └─ seat-locking.int-spec.ts
 │  │     │  └─ setup/
 │  │     │     └─ test-app.ts
 │  │     ├─ .dependency-cruiser.cjs
@@ -383,8 +439,27 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  ├─ modules/
 │  │  │  │  │  └─ .gitkeep
 │  │  │  │  ├─ platform/
+│  │  │  │  │  ├─ auth/
+│  │  │  │  │  │  ├─ session.ts
+│  │  │  │  │  │  ├─ sign-out.ts
+│  │  │  │  │  │  └─ use-session.ts
+│  │  │  │  │  ├─ forms/
+│  │  │  │  │  │  └─ zod-resolver.ts
+│  │  │  │  │  ├─ i18n/
+│  │  │  │  │  │  ├─ ar.json
+│  │  │  │  │  │  ├─ en.json
+│  │  │  │  │  │  ├─ i18n.ts
+│  │  │  │  │  │  ├─ language-switch.module.css
+│  │  │  │  │  │  ├─ language-switch.tsx
+│  │  │  │  │  │  ├─ language.spec.ts
+│  │  │  │  │  │  └─ language.ts
+│  │  │  │  │  ├─ routing/
+│  │  │  │  │  │  ├─ require-session.ts
+│  │  │  │  │  │  ├─ return-to.spec.ts
+│  │  │  │  │  │  └─ return-to.ts
 │  │  │  │  │  ├─ api-url.spec.ts
-│  │  │  │  │  └─ api-url.ts
+│  │  │  │  │  ├─ api-url.ts
+│  │  │  │  │  └─ styles.spec.ts
 │  │  │  │  └─ portals/
 │  │  │  │     ├─ admin/
 │  │  │  │     │  ├─ features/
@@ -398,9 +473,27 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  └─ main.tsx
 │  │  │  │     └─ client/
 │  │  │  │        ├─ features/
+│  │  │  │        │  ├─ auth/
+│  │  │  │        │  │  ├─ components/
+│  │  │  │        │  │  │  └─ sign-in-form.tsx
+│  │  │  │        │  │  ├─ pages/
+│  │  │  │        │  │  │  ├─ sign-in-page.module.css
+│  │  │  │        │  │  │  ├─ sign-in-page.spec.tsx
+│  │  │  │        │  │  │  └─ sign-in-page.tsx
+│  │  │  │        │  │  ├─ api.ts
+│  │  │  │        │  │  └─ index.ts
+│  │  │  │        │  ├─ home/
+│  │  │  │        │  │  ├─ pages/
+│  │  │  │        │  │  │  ├─ home-page.module.css
+│  │  │  │        │  │  │  └─ home-page.tsx
+│  │  │  │        │  │  └─ index.ts
+│  │  │  │        │  ├─ not-found/
+│  │  │  │        │  │  ├─ pages/
+│  │  │  │        │  │  │  └─ not-found-page.tsx
+│  │  │  │        │  │  └─ index.ts
 │  │  │  │        │  └─ .gitkeep
-│  │  │  │        ├─ app.tsx
-│  │  │  │        └─ main.tsx
+│  │  │  │        ├─ main.tsx
+│  │  │  │        └─ router.tsx
 │  │  │  ├─ index.html
 │  │  │  ├─ package.json
 │  │  │  ├─ tsconfig.json
@@ -411,6 +504,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  └─ .gitkeep
 │  │  │  ├─ src/
 │  │  │  │  ├─ app/
+│  │  │  │  │  ├─ book/
+│  │  │  │  │  │  └─ [slug]/
+│  │  │  │  │  │     └─ page.tsx
 │  │  │  │  │  ├─ destinations/
 │  │  │  │  │  │  └─ page.tsx
 │  │  │  │  │  ├─ programs/
@@ -434,6 +530,30 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  └─ lib/
 │  │  │  │  │     └─ api.ts
 │  │  │  │  └─ features/
+│  │  │  │     ├─ booking/
+│  │  │  │     │  ├─ components/
+│  │  │  │     │  │  ├─ booking-flow.module.css
+│  │  │  │     │  │  ├─ booking-flow.tsx
+│  │  │  │     │  │  ├─ booking-summary.module.css
+│  │  │  │     │  │  ├─ booking-summary.tsx
+│  │  │  │     │  │  ├─ step-addons.module.css
+│  │  │  │     │  │  ├─ step-addons.tsx
+│  │  │  │     │  │  ├─ step-confirmed.module.css
+│  │  │  │     │  │  ├─ step-confirmed.tsx
+│  │  │  │     │  │  ├─ step-date-travellers.module.css
+│  │  │  │     │  │  ├─ step-date-travellers.tsx
+│  │  │  │     │  │  ├─ step-travellers.module.css
+│  │  │  │     │  │  └─ step-travellers.tsx
+│  │  │  │     │  ├─ pages/
+│  │  │  │     │  │  ├─ booking-page.module.css
+│  │  │  │     │  │  └─ booking-page.tsx
+│  │  │  │     │  ├─ api.ts
+│  │  │  │     │  ├─ group.spec.ts
+│  │  │  │     │  ├─ group.ts
+│  │  │  │     │  ├─ index.ts
+│  │  │  │     │  ├─ steps.ts
+│  │  │  │     │  ├─ travellers.spec.ts
+│  │  │  │     │  └─ travellers.ts
 │  │  │  │     ├─ destinations/
 │  │  │  │     │  ├─ components/
 │  │  │  │     │  │  ├─ city-card.module.css
@@ -540,14 +660,24 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  └─ website/
 │  │  │  │  │     ├─ models/
+│  │  │  │  │     │  ├─ addonLine.ts
+│  │  │  │  │     │  ├─ addonLineUnit.ts
+│  │  │  │  │     │  ├─ bookingsControllerCreateBody.ts
+│  │  │  │  │     │  ├─ bookingsControllerCreateBodyAddonsItem.ts
+│  │  │  │  │     │  ├─ bookingsControllerCreateBodyTravellersItem.ts
+│  │  │  │  │     │  ├─ bookingsControllerCreateBodyTravellersItemAgeGroup.ts
 │  │  │  │  │     │  ├─ bookingTerms.ts
 │  │  │  │  │     │  ├─ city.ts
 │  │  │  │  │     │  ├─ cityRef.ts
+│  │  │  │  │     │  ├─ createdBooking.ts
 │  │  │  │  │     │  ├─ deal.ts
 │  │  │  │  │     │  ├─ departure.ts
 │  │  │  │  │     │  ├─ departures.ts
 │  │  │  │  │     │  ├─ departuresControllerListParams.ts
+│  │  │  │  │     │  ├─ departuresGroupProblem.ts
+│  │  │  │  │     │  ├─ groupLimits.ts
 │  │  │  │  │     │  ├─ index.ts
+│  │  │  │  │     │  ├─ leadTraveller.ts
 │  │  │  │  │     │  ├─ place.ts
 │  │  │  │  │     │  ├─ placeCity.ts
 │  │  │  │  │     │  ├─ placesControllerListParams.ts
@@ -555,6 +685,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ problemDetailsCode.ts
 │  │  │  │  │     │  ├─ problemDetailsDetails.ts
 │  │  │  │  │     │  ├─ programme.ts
+│  │  │  │  │     │  ├─ programmeAddon.ts
+│  │  │  │  │     │  ├─ programmeAddonKind.ts
+│  │  │  │  │     │  ├─ programmeAddonNightsItem.ts
+│  │  │  │  │     │  ├─ programmeAddonUnit.ts
 │  │  │  │  │     │  ├─ programmeDay.ts
 │  │  │  │  │     │  ├─ programmeGalleryItem.ts
 │  │  │  │  │     │  ├─ programmeGuide.ts
@@ -563,6 +697,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ programmesControllerListParams.ts
 │  │  │  │  │     │  ├─ programmeSeo.ts
 │  │  │  │  │     │  ├─ quote.ts
+│  │  │  │  │     │  ├─ quoteChildAges.ts
 │  │  │  │  │     │  ├─ quoteControllerGetParams.ts
 │  │  │  │  │     │  ├─ quoteDeal.ts
 │  │  │  │  │     │  ├─ quoteDeparture.ts
@@ -606,10 +741,19 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  └─ vitest.config.mts
 │  │  └─ ui/
 │  │     ├─ src/
+│  │     │  ├─ components/
+│  │     │  │  ├─ button.module.css
+│  │     │  │  ├─ button.tsx
+│  │     │  │  ├─ error-message.module.css
+│  │     │  │  ├─ error-message.tsx
+│  │     │  │  ├─ field.module.css
+│  │     │  │  ├─ field.tsx
+│  │     │  │  └─ stylesheets.spec.ts
 │  │     │  ├─ styles/
 │  │     │  │  ├─ base.css
 │  │     │  │  ├─ tokens.css
 │  │     │  │  └─ tokens.spec.ts
+│  │     │  ├─ css-modules.d.ts
 │  │     │  └─ index.ts
 │  │     ├─ package.json
 │  │     ├─ tsconfig.json
@@ -654,6 +798,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 ├─ .mcp.json
 ├─ .nvmrc
 ├─ .release-please-manifest.json
+├─ CHANGELOG.md
 ├─ CLAUDE.md
 ├─ commitlint.config.cjs
 ├─ compose.yaml
