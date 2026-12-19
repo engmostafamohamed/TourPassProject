@@ -1,0 +1,45 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* 44px, which is the smallest target a finger hits reliably. */
+  min-height: 2.75rem;
+  padding: var(--tp-space-3) var(--tp-space-5);
+  border-radius: var(--tp-radius-sm);
+  font-family: inherit;
+  font-size: var(--tp-text-base);
+  font-weight: var(--tp-weight-bold);
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--tp-accent-deep);
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+}
+
+.primary {
+  background: var(--tp-accent);
+  border: 1px solid var(--tp-accent-deep);
+  color: var(--tp-ink);
+}
+
+.quiet {
+  background: transparent;
+  border: 1px solid var(--tp-border);
+  color: var(--tp-text);
+}
+
+.quiet:hover:enabled {
+  border-color: var(--tp-ink);
+}
+
+.primary:disabled,
+.quiet:disabled {
+  background: var(--tp-surface-sunken);
+  border-color: var(--tp-border);
+  color: var(--tp-text-subtle);
+}
