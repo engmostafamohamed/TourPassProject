@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.1.0](https://github.com/engmostafamohamed/TourPassProject/compare/v1.0.0...v1.1.0) (2026-12-19)
+
+
+### Features
+
+* **availability:** lock the departure row before taking seats (TP-99) ([a68549c](https://github.com/engmostafamohamed/TourPassProject/commit/a68549c9b96f7b8d21de20616a335463aa156925))
+* **availability:** lock the departure row before taking seats (TP-99) ([f83b633](https://github.com/engmostafamohamed/TourPassProject/commit/f83b633974f1c7e053c236796b4eb79eec167862))
+* **booking:** book a trip (TP-41) ([31c4581](https://github.com/engmostafamohamed/TourPassProject/commit/31c4581bd141f5a559c4b9b35b66db0ae7aff926))
+* **booking:** choose add-ons, step two of the booking flow (TP-43) ([f6d376b](https://github.com/engmostafamohamed/TourPassProject/commit/f6d376b792cc8512d5debba5b064791cf6be4325))
+* **booking:** choose add-ons, step two of the booking flow (TP-43) ([0a0c0e3](https://github.com/engmostafamohamed/TourPassProject/commit/0a0c0e339efff9c1912ceec820beff7400f3f1b1))
+* **booking:** enter traveller details, step three of the booking flow (TP-44) ([30fe69e](https://github.com/engmostafamohamed/TourPassProject/commit/30fe69e76dff8f47d72f7c395e2a6592abc83c75))
+* **booking:** enter traveller details, step three of the booking flow (TP-44) ([3c9c661](https://github.com/engmostafamohamed/TourPassProject/commit/3c9c661be116410b8775708c8f9affc9f7727db5))
+* **payments:** pay the deposit or the full amount (TP-45) ([9981b3f](https://github.com/engmostafamohamed/TourPassProject/commit/9981b3f96cec5b770033c0fb4c144cad7d195b31))
+* **payments:** put Paymob behind the PaymentGateway port (TP-100) ([03a76de](https://github.com/engmostafamohamed/TourPassProject/commit/03a76def9f445340c7a8546e2a2d7df652f5878d))
+* **payments:** put Paymob behind the port, and re-land the stranded TP-41 (TP-100) ([b49a138](https://github.com/engmostafamohamed/TourPassProject/commit/b49a138dc7393e7e09c0ba1d24d17c9ef9c770f6))
+* **payments:** receive and verify the payment webhook (TP-101) ([1cb3aee](https://github.com/engmostafamohamed/TourPassProject/commit/1cb3aeefe6a3160742b1387b91b38fb842bb0b49))
+* **payments:** receive the webhook and take the deposit (TP-101, TP-45) ([2f2fc6f](https://github.com/engmostafamohamed/TourPassProject/commit/2f2fc6f5dbdf57e1b6fc678a35200dc6b7fa59ae))
+
+
+### Fixes
+
+* **api:** name the right sub-task on the add-ons integration test (TP-43) ([1aa5d8a](https://github.com/engmostafamohamed/TourPassProject/commit/1aa5d8a5a70eca408931e5b84ecbe890b7960719))
+* **api:** the TP-42 integration test builds its own data (TP-313) ([9bce046](https://github.com/engmostafamohamed/TourPassProject/commit/9bce04633ee9d83839af7fe57215b459ca11e42b))
+* **api:** the TP-42 integration test builds its own data (TP-313) ([ec3b220](https://github.com/engmostafamohamed/TourPassProject/commit/ec3b220dbc93f4463763ade114c8df6011d010b1))
+* **infra:** docker compose up now produces a working stack (TP-41) ([7916d06](https://github.com/engmostafamohamed/TourPassProject/commit/7916d0693c90b9099a8c85179880115322f0b219))
+* **pricing:** the extras leaked the margin and billed a night too many (TP-43) ([5b05656](https://github.com/engmostafamohamed/TourPassProject/commit/5b0565665a2a92af6070beed5ec5803137b145fd))
+* **pricing:** the extras leaked the margin and billed a night too many (TP-43) ([7f8bf98](https://github.com/engmostafamohamed/TourPassProject/commit/7f8bf98bb8eca6693ccfd633cbce0a70b91c543f))
+
 ## 1.0.0 (2026-12-17)
 
 
