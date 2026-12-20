@@ -24,9 +24,10 @@ import { PrismaService } from '../database/prisma.service.js';
  *   - the same key with a **different body** → `422`. Returning the first answer would be
  *     answering a question nobody asked, and running the second would make the key meaningless.
  *
- * `TP-93` is the task that makes this a decorator over every unsafe route and adds the expiry
- * job that clears `expiresAt`. This is the service it will use, built here because `TP-41`'s
- * second acceptance criterion cannot be met without it.
+ * `TP-93` made it the `@Idempotent(scope)` decorator, so a controller no longer calls this by
+ * hand or writes the header rule out for itself. **The sweep that empties the table is still
+ * `TP-92`'s** — nothing in this repository runs a job yet — but nothing here waits for it: a key
+ * clears its own expired row on the way in, so the only thing a sweep buys is a smaller table.
  */
 @Injectable()
 export class IdempotencyService {
@@ -36,12 +37,22 @@ export class IdempotencyService {
   private static readonly TTL_HOURS = 24;
 
   async once<T>(scope: string, key: string, body: unknown, work: () => Promise<T>): Promise<T> {
+    const idemKey = `${scope}:${key}`;
     const requestHash = hashOf(body);
     const expiresAt = new Date(Date.now() + IdempotencyService.TTL_HOURS * 3_600_000);
 
+    // **Make `TTL_HOURS` mean something** (`TP-93`). Until this, `expiresAt` was written and
+    // never read: the only thing that was ever going to remove a row is a sweep `TP-92` has not
+    // built, so a key was honoured forever and the twenty-four hours were decoration. Clearing
+    // this key's own expired row here is what turns the window into a rule, and it costs one
+    // bounded delete on a path that is already taking seats and writing a booking.
+    await this.prisma.idempotencyKey.deleteMany({
+      where: { idemKey, expiresAt: { lte: new Date() } },
+    });
+
     try {
       await this.prisma.idempotencyKey.create({
-        data: { idemKey: `${scope}:${key}`, scope, requestHash, expiresAt },
+        data: { idemKey, scope, requestHash, expiresAt },
       });
     } catch (error) {
       if (!isDuplicateKey(error)) throw error;
@@ -52,7 +63,7 @@ export class IdempotencyService {
     const result = await work();
 
     await this.prisma.idempotencyKey.update({
-      where: { idemKey: `${scope}:${key}` },
+      where: { idemKey },
       data: { response: result as object },
     });
 
@@ -63,13 +74,19 @@ export class IdempotencyService {
   private async replay<T>(scope: string, key: string, requestHash: string): Promise<T> {
     const stored = await this.prisma.idempotencyKey.findUnique({
       where: { idemKey: `${scope}:${key}` },
-      select: { requestHash: true, response: true },
+      select: { requestHash: true, response: true, expiresAt: true },
     });
 
     // Gone between the failed insert and this read: its expiry job collected it. Treating that
     // as "try again" is right — a key that no longer exists cannot be replayed, and the caller
     // retrying will insert it cleanly.
     if (!stored) {
+      throw new DomainError('VERSION_CONFLICT', 'That request is still being processed.', { key });
+    }
+
+    // Expired between the delete above and this read, which is a race and not an expiry. "Still
+    // being processed" is the honest answer: another request has just taken this key.
+    if (stored.expiresAt.getTime() <= Date.now()) {
       throw new DomainError('VERSION_CONFLICT', 'That request is still being processed.', { key });
     }
 
