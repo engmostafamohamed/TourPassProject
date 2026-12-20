@@ -486,7 +486,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,845 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,856 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -598,12 +598,19 @@ tourpass/
 │  │     │  │  │  ├─ zod-validation.pipe.ts
 │  │     │  │  │  ├─ zod-openapi.ts +spec                      # The contract, written from the schemas the request is checked against
 │  │     │  │  │  ├─ pagination.decorator.ts
-│  │     │  │  │  ├─ idempotency.interceptor.ts                # Stops the same request from running twice
-│  │     │  │  │  ├─ rate-limit.module.ts
+│  │     │  │  │  ├─ rate-limit.module.ts                      # One named throttler for the per-IP layer; in production that layer is Cloudflare (D19)
+│  │     │  │  │  ├─ ip-rate-limit.guard.ts                    # Refuses in this API's own words, so a 429 is a ProblemDetails like every other refusal (TP-93)
 │  │     │  │  │  ├─ request-id.middleware.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ cors.ts                                   # Accepts the frontend domains only
 │  │     │  │  │  └─ openapi.setup.ts                          # Swagger: one document per portal, and the page that serves it +spec
+│  │     │  │  ├─ idempotency/
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ idempotency.module.ts
+│  │     │  │  │  ├─ idempotency.service.ts                    # The key row is inserted before the work runs, so the primary key is the lock (TP-41)
+│  │     │  │  │  ├─ idempotency-key.ts +spec                  # What a usable key is: 8 to 200 characters, and the header it arrives in
+│  │     │  │  │  ├─ idempotency.interceptor.ts                # Stops the same request from running twice, for any route that asks
+│  │     │  │  │  └─ idempotent.decorator.ts                   # @Idempotent('scope'): the metadata, the interceptor and the documented header in one line (TP-93)
 │  │     │  │  ├─ auth/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ current-actor.ts                          # Who is making the request: staff with their section levels, customer, agent, or anonymous
@@ -1174,8 +1181,10 @@ tourpass/
 │  │     │     │  │  ├─ consent.ts +spec                       # WhatsApp and newsletter consent
 │  │     │     │  │  ├─ email.ts +spec                         # One spelling per account: the unique index is case-sensitive
 │  │     │     │  │  ├─ password.ts +spec                      # Eight characters and nothing else asked of it (D38)
-│  │     │     │  │  └─ reset-token.ts +spec                   # The six-digit reset code (D36); the sign-in link is not ported (D38)
+│  │     │     │  │  ├─ reset-token.ts +spec                   # The six-digit reset code (D36); the sign-in link is not ported (D38)
+│  │     │     │  │  └─ sign-in-window.ts +spec                # Five failures in fifteen minutes, and how long is left (D19)
 │  │     │     │  ├─ application/
+│  │     │     │  │  ├─ sign-in-attempts.service.ts            # Counts the wrong answers in a table, so the count holds across instances (D19)
 │  │     │     │  │  ├─ commands/
 │  │     │     │  │  │  ├─ find-or-create-customer.command.ts
 │  │     │     │  │  │  ├─ create-account.command.ts           # Called at the end of booking, and by POST /auth/register
@@ -1641,6 +1650,7 @@ tourpass/
 │  │        ├─ integration/
 │  │        │  ├─ customer-register.int-spec.ts                # UC-B15: refused before anything is saved, and the consent row (TP-431)
 │  │        │  ├─ customer-sign-in.int-spec.ts                 # UC-B09: the session is a row and revoking it ends that device (TP-319)
+│  │        │  ├─ sign-in-rate-limit.int-spec.ts               # UC-B09: the sixth wrong password is refused, per address and per IP (TP-93)
 │  │        │  ├─ catalog-publish.int-spec.ts
 │  │        │  ├─ seat-lock.int-spec.ts                        # Two bookings for the last seat at the same moment
 │  │        │  ├─ booking-flow.int-spec.ts

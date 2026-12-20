@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 604 |
-| Files in the repository | 752 |
-| Files in the plan | 1,845 |
+| Files shown below | 615 |
+| Files in the repository | 763 |
+| Files in the plan | 1,856 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -55,6 +55,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ 20261214120000_addon_units_and_balance_terms/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261214210000_place_visit_length/
+│  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261219183232_sign_in_attempts/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
@@ -138,16 +140,19 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ create-account.command.ts
 │  │     │  │  │  │  │  ├─ sign-in.command.spec.ts
 │  │     │  │  │  │  │  └─ sign-in.command.ts
-│  │     │  │  │  │  └─ queries/
-│  │     │  │  │  │     ├─ find-by-contact.query.ts
-│  │     │  │  │  │     └─ me.query.ts
+│  │     │  │  │  │  ├─ queries/
+│  │     │  │  │  │  │  ├─ find-by-contact.query.ts
+│  │     │  │  │  │  │  └─ me.query.ts
+│  │     │  │  │  │  └─ sign-in-attempts.service.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ email.spec.ts
 │  │     │  │  │  │  ├─ email.ts
 │  │     │  │  │  │  ├─ password.spec.ts
 │  │     │  │  │  │  ├─ password.ts
 │  │     │  │  │  │  ├─ phone.spec.ts
-│  │     │  │  │  │  └─ phone.ts
+│  │     │  │  │  │  ├─ phone.ts
+│  │     │  │  │  │  ├─ sign-in-window.spec.ts
+│  │     │  │  │  │  └─ sign-in-window.ts
 │  │     │  │  │  ├─ customers.module.ts
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ payments/
@@ -259,17 +264,23 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ http/
 │  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ ip-rate-limit.guard.ts
 │  │     │  │  │  ├─ openapi.contract.spec.ts
 │  │     │  │  │  ├─ openapi.setup.spec.ts
 │  │     │  │  │  ├─ openapi.setup.ts
 │  │     │  │  │  ├─ problem-details.filter.ts
+│  │     │  │  │  ├─ rate-limit.module.ts
 │  │     │  │  │  ├─ request-id.middleware.ts
 │  │     │  │  │  ├─ zod-openapi.spec.ts
 │  │     │  │  │  ├─ zod-openapi.ts
 │  │     │  │  │  └─ zod-validation.pipe.ts
 │  │     │  │  ├─ idempotency/
+│  │     │  │  │  ├─ idempotency-key.spec.ts
+│  │     │  │  │  ├─ idempotency-key.ts
+│  │     │  │  │  ├─ idempotency.interceptor.ts
 │  │     │  │  │  ├─ idempotency.module.ts
 │  │     │  │  │  ├─ idempotency.service.ts
+│  │     │  │  │  ├─ idempotent.decorator.ts
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ logger/
 │  │     │  │  │  ├─ index.ts
@@ -361,7 +372,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ customer-sign-in.int-spec.ts
 │  │     │  │  ├─ departures-group-size.int-spec.ts
 │  │     │  │  ├─ programme-addons.int-spec.ts
-│  │     │  │  └─ seat-locking.int-spec.ts
+│  │     │  │  ├─ seat-locking.int-spec.ts
+│  │     │  │  └─ sign-in-rate-limit.int-spec.ts
 │  │     │  └─ setup/
 │  │     │     └─ test-app.ts
 │  │     ├─ .dependency-cruiser.cjs
@@ -487,16 +499,16 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │        │  │  │  ├─ home-page.module.css
 │  │  │  │        │  │  │  └─ home-page.tsx
 │  │  │  │        │  │  └─ index.ts
-│  │  │  │        │  ├─ not-found/
-│  │  │  │        │  │  ├─ pages/
-│  │  │  │        │  │  │  └─ not-found-page.tsx
-│  │  │  │        │  │  └─ index.ts
-│  │  │  │        │  └─ .gitkeep
+│  │  │  │        │  └─ not-found/
+│  │  │  │        │     ├─ pages/
+│  │  │  │        │     │  └─ not-found-page.tsx
+│  │  │  │        │     └─ index.ts
 │  │  │  │        ├─ main.tsx
 │  │  │  │        └─ router.tsx
 │  │  │  ├─ index.html
 │  │  │  ├─ package.json
 │  │  │  ├─ tsconfig.json
+│  │  │  ├─ tsconfig.spec.json
 │  │  │  ├─ vite.config.ts
 │  │  │  └─ vitest.config.mts
 │  │  ├─ website/
