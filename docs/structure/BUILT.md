@@ -7,8 +7,8 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 615 |
-| Files in the repository | 763 |
+| Files shown below | 636 |
+| Files in the repository | 784 |
 | Files in the plan | 1,856 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
@@ -157,8 +157,15 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ payments/
 │  │     │  │  │  ├─ application/
+│  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ create-payment-intent.command.ts
+│  │     │  │  │  │  │  └─ handle-webhook.command.ts
+│  │     │  │  │  │  ├─ queries/
+│  │     │  │  │  │  │  └─ payment-status.query.ts
 │  │     │  │  │  │  └─ ports.ts
 │  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ payable.spec.ts
+│  │     │  │  │  │  ├─ payable.ts
 │  │     │  │  │  │  ├─ payment.spec.ts
 │  │     │  │  │  │  └─ payment.ts
 │  │     │  │  │  ├─ infrastructure/
@@ -306,12 +313,22 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ sessions.controller.ts
 │  │     │  │  │  ├─ client-dashboard.module.ts
 │  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ webhooks/
+│  │     │  │  │  ├─ paymob/
+│  │     │  │  │  │  └─ paymob-webhook.controller.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ webhooks.module.ts
 │  │     │  │  ├─ website/
 │  │     │  │  │  ├─ booking/
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ booking.response.dto.ts
 │  │     │  │  │  │  │  └─ create-booking.body.dto.ts
 │  │     │  │  │  │  └─ bookings.controller.ts
+│  │     │  │  │  ├─ checkout/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ create-payment.body.dto.ts
+│  │     │  │  │  │  │  └─ payment.response.dto.ts
+│  │     │  │  │  │  └─ checkout.controller.ts
 │  │     │  │  │  ├─ destinations/
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ city.response.dto.ts
@@ -371,6 +388,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ customer-register.int-spec.ts
 │  │     │  │  ├─ customer-sign-in.int-spec.ts
 │  │     │  │  ├─ departures-group-size.int-spec.ts
+│  │     │  │  ├─ pay-the-deposit.int-spec.ts
+│  │     │  │  ├─ paymob-webhook.int-spec.ts
 │  │     │  │  ├─ programme-addons.int-spec.ts
 │  │     │  │  ├─ seat-locking.int-spec.ts
 │  │     │  │  └─ sign-in-rate-limit.int-spec.ts
@@ -517,7 +536,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  ├─ src/
 │  │  │  │  ├─ app/
 │  │  │  │  │  ├─ book/
-│  │  │  │  │  │  └─ [slug]/
+│  │  │  │  │  │  ├─ [slug]/
+│  │  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  │  └─ payment-return/
 │  │  │  │  │  │     └─ page.tsx
 │  │  │  │  │  ├─ destinations/
 │  │  │  │  │  │  └─ page.tsx
@@ -558,7 +579,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │  └─ step-travellers.tsx
 │  │  │  │     │  ├─ pages/
 │  │  │  │     │  │  ├─ booking-page.module.css
-│  │  │  │     │  │  └─ booking-page.tsx
+│  │  │  │     │  │  ├─ booking-page.tsx
+│  │  │  │     │  │  ├─ payment-return-page.module.css
+│  │  │  │     │  │  └─ payment-return-page.tsx
 │  │  │  │     │  ├─ api.ts
 │  │  │  │     │  ├─ group.spec.ts
 │  │  │  │     │  ├─ group.ts
@@ -674,11 +697,14 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     ├─ models/
 │  │  │  │  │     │  ├─ addonLine.ts
 │  │  │  │  │     │  ├─ addonLineUnit.ts
+│  │  │  │  │     │  ├─ bookingPaymentStatus.ts
 │  │  │  │  │     │  ├─ bookingsControllerCreateBody.ts
 │  │  │  │  │     │  ├─ bookingsControllerCreateBodyAddonsItem.ts
 │  │  │  │  │     │  ├─ bookingsControllerCreateBodyTravellersItem.ts
 │  │  │  │  │     │  ├─ bookingsControllerCreateBodyTravellersItemAgeGroup.ts
 │  │  │  │  │     │  ├─ bookingTerms.ts
+│  │  │  │  │     │  ├─ checkoutControllerStartBody.ts
+│  │  │  │  │     │  ├─ checkoutControllerStartBodyChoice.ts
 │  │  │  │  │     │  ├─ city.ts
 │  │  │  │  │     │  ├─ cityRef.ts
 │  │  │  │  │     │  ├─ createdBooking.ts
@@ -717,6 +743,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ review.ts
 │  │  │  │  │     │  ├─ reviews.ts
 │  │  │  │  │     │  ├─ reviewsControllerListParams.ts
+│  │  │  │  │     │  ├─ startedPayment.ts
+│  │  │  │  │     │  ├─ startedPaymentKind.ts
 │  │  │  │  │     │  └─ translated.ts
 │  │  │  │  │     ├─ endpoints.ts
 │  │  │  │  │     └─ zod.ts

@@ -1340,7 +1340,7 @@ absence. Every source these values come from renders "unset" as `''` — `KEY=` 
 blank or absent, it is still missing, and the message says so either way.
 
 **Not built**
-- `docs/structure/BUILT.md` has the count: **763 files in the repository of a planned 1,856**, regenerated 2026-12-19 after `TP-93`. It had said 621 of 1,830 since before `TP-41`: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **784 files in the repository of a planned 1,856**, regenerated 2026-12-19 after `TP-93` and the merge that brought `TP-101` and `TP-45` in. It had said 621 of 1,830 since before `TP-41`: it is generated, and nobody had rerun the two tools.
 - Sprint 1 still open: **`TP-92` events and jobs, which is now the only one.** `TP-93` is **done
   (2026-12-19)**. **`TP-85` is built and In Progress** — everything that is code exists and is
   checked; it cannot close until a server exists, which is not something code can do.
