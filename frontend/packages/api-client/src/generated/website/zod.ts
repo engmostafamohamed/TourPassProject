@@ -327,7 +327,7 @@ export const AddonsControllerListResponse = zod.array(AddonsControllerListRespon
  * @summary Create a booking
  */
 export const BookingsControllerCreateHeader = zod.object({
-  "Idempotency-Key": zod.string().describe('A value the browser makes once per attempt and reuses on every retry of it. Pressing "Pay" twice sends the same key, and the second press returns the first booking.')
+  "Idempotency-Key": zod.string().describe('A value the client makes once per attempt and reuses on every retry of it, 8 to 200 characters. Pressing the button twice sends the same key, and the second press returns the first answer rather than doing the work again. The same key with a different body is refused with 422; a repeat that arrives while the first is still running gets 409.')
 })
 
 export const bookingsControllerCreateBodyProgrammeRegExp = new RegExp('^[a-z0-9-]+$');
