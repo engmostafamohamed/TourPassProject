@@ -6,6 +6,7 @@ import {
   ApiNotFoundResponse,
   ApiParam,
   ApiQuery,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -190,10 +191,19 @@ export function ApiBodyFrom(schema: ZodType, description?: string): MethodDecora
  * for a parameter it cannot parse, including one a visitor typed into the address bar. 500 is on
  * all of them, because any of them can fail. The rest only where they can happen: 404 where
  * there is something to look up, 401 where a route needs a session or checks a password, 409
- * where the request was fine and the state was not.
+ * where the request was fine and the state was not, 429 where there is a limit.
+ *
+ * **429 also documents its `Retry-After` header** (`TP-93`). A client that is told only "too many"
+ * can say nothing better than "try again later", and a customer who waits thirty seconds and is
+ * refused again reads that as broken rather than locked.
  */
 export function ApiProblemResponses(
-  options: { notFound?: string; unauthorized?: string; conflict?: string } = {},
+  options: {
+    notFound?: string;
+    unauthorized?: string;
+    conflict?: string;
+    tooManyRequests?: string;
+  } = {},
 ): MethodDecorator {
   const problem = { $ref: '#/components/schemas/ProblemDetails' };
 
@@ -211,6 +221,20 @@ export function ApiProblemResponses(
     ...(options.conflict === undefined
       ? []
       : [ApiConflictResponse({ description: options.conflict, schema: problem })]),
+    ...(options.tooManyRequests === undefined
+      ? []
+      : [
+          ApiTooManyRequestsResponse({
+            description: options.tooManyRequests,
+            schema: problem,
+            headers: {
+              'Retry-After': {
+                description: 'How many seconds to wait before trying again.',
+                schema: { type: 'integer', minimum: 1, example: 900 },
+              },
+            },
+          }),
+        ]),
     ApiInternalServerErrorResponse({
       description: 'Ours, not yours. `requestId` is the same id as the log line.',
       schema: problem,
