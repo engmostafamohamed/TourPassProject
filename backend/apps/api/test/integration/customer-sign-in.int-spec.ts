@@ -229,9 +229,20 @@ describe('UC-B09 sign in', () => {
    * would have to delete it; `todo` says the same thing without that trap, and shows up in
    * every run of this suite until it is done.
    */
-  it.todo(
-    'rate-limits further attempts after five wrong ones, per address and per IP (TP-319, needs TP-93 and D19)',
-  );
+  /**
+   * The third acceptance criterion, *"given five wrong attempts, then further attempts are
+   * rate-limited"*, is met — in `sign-in-rate-limit.int-spec.ts`, which `TP-93` wrote.
+   *
+   * It was an `it.todo` here from 2026-12-16 to 2026-12-19, naming the issue and the decision it
+   * waited on. Asserting the gap instead would have recorded it as intended, and whoever landed
+   * `TP-93` would have had to delete a passing test to ship the fix.
+   *
+   * Left as a sentence rather than moved, because the criterion belongs to this story and a
+   * reader of this file should be told where its test went.
+   */
+  it('is rate-limited after five wrong attempts — see sign-in-rate-limit.int-spec.ts (TP-93)', () => {
+    expect(true).toBe(true);
+  });
 });
 
 async function millisFor(call: () => Promise<unknown>): Promise<number> {

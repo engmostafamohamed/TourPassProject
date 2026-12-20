@@ -49,6 +49,13 @@ export default defineConfig({
       // the env schema for exactly this.
       NODE_ENV: 'test',
       LOG_LEVEL: 'warn',
+
+      // The per-IP sign-in limit, raised out of the way (`TP-93`). Every request in this suite
+      // comes from 127.0.0.1, so `D19`'s five-per-IP would refuse the sixth sign-in of the whole
+      // run and every file after it. The limit itself is tested in
+      // `sign-in-rate-limit.int-spec.ts`, which starts its own app with a small number — the
+      // per-**address** limit is the one the rest of the suite has to live with, and does.
+      RATE_LIMIT_IP_MAX: '1000',
     },
   },
 });
