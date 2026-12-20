@@ -14,6 +14,7 @@ import { RequestIdMiddleware } from './platform/http/index.js';
 import { LoggerModule } from './platform/logger/index.js';
 import { ClientDashboardModule } from './portals/client-dashboard/index.js';
 import { WebsiteModule } from './portals/website/index.js';
+import { WebhooksModule } from './portals/webhooks/index.js';
 import { ServiceController } from './service.controller.js';
 
 /**
@@ -31,6 +32,7 @@ import { ServiceController } from './service.controller.js';
     AuthModule,
 
     WebsiteModule,
+    WebhooksModule,
     ClientDashboardModule,
 
     // The portal prefixes, in one list. A controller inside a portal names only its own

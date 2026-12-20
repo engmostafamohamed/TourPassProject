@@ -409,6 +409,69 @@ export const BookingsControllerCreateResponse = zod.object({
 
 
 /**
+ * Creates a payment attempt and answers with the provider page to send the visitor to. The body says **deposit or full and nothing else** — the amount comes from what the booking was agreed at (`D7`). The deposit is offered once; after it, the rest is the balance. The booking moves to `pending_payment`, **never to `confirmed`**: only the signed webhook does that. 404 for an unknown reference, 409 when there is nothing left to pay or the deposit has already been taken.
+ * @summary Start a payment
+ */
+export const checkoutControllerStartPathRefRegExp = new RegExp('^TP-[A-Z0-9]{1,4}-\\d{4}$');
+
+
+export const CheckoutControllerStartParams = zod.object({
+  "ref": zod.string().regex(checkoutControllerStartPathRefRegExp).describe('The booking reference, as `POST /bookings` answered with.')
+})
+
+export const CheckoutControllerStartBody = zod.object({
+  "choice": zod.enum(['deposit', 'full']).describe('What to pay now. `deposit` is the percentage the programme asked for when the booking was made — not what it asks today — and is offered only once; after that the rest is the balance and `full` means it.')
+})
+
+export const checkoutControllerStartResponseAmountMinorMin = -9007199254740991;
+export const checkoutControllerStartResponseAmountMinorMax = 9007199254740991;
+
+
+
+export const CheckoutControllerStartResponse = zod.object({
+  "checkoutUrl": zod.url().describe('The provider\'s own page. Send the visitor there; do not try to render it.'),
+  "amountMinor": zod.int().min(checkoutControllerStartResponseAmountMinorMin).max(checkoutControllerStartResponseAmountMinorMax).describe('What this attempt charges.'),
+  "currency": zod.string(),
+  "kind": zod.enum(['deposit', 'balance', 'full']).describe('`balance` rather than `full` once a deposit has been paid: the same money, a different line.'),
+  "reference": zod.string().describe('This attempt, as the provider will quote it back on its callback.')
+})
+
+
+/**
+ * What the **webhook** has made true, which is the only thing that counts. Paymob says of the browser redirect: "Don't use the transaction response callback to update your order status" — anyone can call that URL with anything. A return page polls this until the booking reads `confirmed`, or until it gives up and says to check the email.
+ * @summary Get the payment status
+ */
+export const checkoutControllerStatusPathRefRegExp = new RegExp('^TP-[A-Z0-9]{1,4}-\\d{4}$');
+
+
+export const CheckoutControllerStatusParams = zod.object({
+  "ref": zod.string().regex(checkoutControllerStatusPathRefRegExp).describe('The booking reference, as `POST /bookings` answered with.')
+})
+
+export const checkoutControllerStatusResponseTotalMinorMin = -9007199254740991;
+export const checkoutControllerStatusResponseTotalMinorMax = 9007199254740991;
+
+export const checkoutControllerStatusResponsePaidMinorMin = -9007199254740991;
+export const checkoutControllerStatusResponsePaidMinorMax = 9007199254740991;
+
+export const checkoutControllerStatusResponseOutstandingMinorMin = -9007199254740991;
+export const checkoutControllerStatusResponseOutstandingMinorMax = 9007199254740991;
+
+
+
+export const CheckoutControllerStatusResponse = zod.object({
+  "ref": zod.string(),
+  "status": zod.string().describe('The booking: `held`, `pending_payment`, `confirmed`, `completed`, `cancelled`.'),
+  "paymentStatus": zod.string(),
+  "totalMinor": zod.int().min(checkoutControllerStatusResponseTotalMinorMin).max(checkoutControllerStatusResponseTotalMinorMax),
+  "paidMinor": zod.int().min(checkoutControllerStatusResponsePaidMinorMin).max(checkoutControllerStatusResponsePaidMinorMax),
+  "outstandingMinor": zod.int().min(checkoutControllerStatusResponseOutstandingMinorMin).max(checkoutControllerStatusResponseOutstandingMinorMax).describe('What is still owed. Zero on a booking paid in full.'),
+  "currency": zod.string(),
+  "lastAttempt": zod.string().nullable().describe('The newest payment attempt, or null when nothing has been tried yet.')
+})
+
+
+/**
  * Featured reviews first, then the newest. A review hidden by staff is never returned and never counts towards the average. 404 for an unknown or unpublished programme, as the programme endpoint does. `rating.average` is null for a programme nobody has reviewed, which the page shows as "New" rather than as nought stars.
  * @summary List reviews
  */

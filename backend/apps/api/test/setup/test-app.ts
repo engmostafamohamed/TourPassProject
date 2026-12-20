@@ -3,7 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { AddressInfo } from 'node:net';
 
 import { AppModule } from '../../src/app.module.js';
-import { configureHttp } from '../../src/app.setup.js';
+import { configureHttp, NEST_APP_OPTIONS } from '../../src/app.setup.js';
 import { ConfigService } from '../../src/platform/config/index.js';
 import { PrismaService } from '../../src/platform/database/index.js';
 import { PinoLogger } from '../../src/platform/logger/index.js';
@@ -70,7 +70,7 @@ export interface TestApi {
 }
 
 export async function startApi(): Promise<TestApi> {
-  const app: INestApplication = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app: INestApplication = await NestFactory.create(AppModule, NEST_APP_OPTIONS);
 
   // The same logger the process uses, so a log line written during a request is exercised here
   // too. `LOG_LEVEL=warn` in the integration config is what keeps the output readable.

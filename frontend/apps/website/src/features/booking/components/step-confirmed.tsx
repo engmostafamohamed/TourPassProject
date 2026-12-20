@@ -3,7 +3,9 @@
 import { formatMoney } from '@tourpass/shared';
 import Link from 'next/link';
 
-import type { CreatedBooking } from '../api';
+import { useState, useTransition } from 'react';
+
+import { paymentMessage, startPayment, type CreatedBooking } from '../api';
 import styles from './step-confirmed.module.css';
 
 /** `2027-03-06T12:00:00Z` as `Sat 6 Mar 2027, 14:00` in Cairo, which is where the trip is. */
@@ -20,18 +22,36 @@ function heldUntilLabel(instant: string): string {
 }
 
 /**
- * Step four: the booking exists, and nothing has been paid.
+ * Step four: the seats are held, and here is how to pay for them.
  *
  * **It does not say "confirmed", because it is not.** `D31 §2` is explicit that a held booking
- * becomes confirmed only through a payment event, and `TP-45` is what takes the deposit. The
- * prototype's own step four says "Booking confirmed" — it says that because the prototype takes
- * the money on the step before, which we do not yet. Saying it here would be the one lie a
- * booking page must not tell.
+ * becomes confirmed only through a payment event — one that arrives at the webhook, signed, long
+ * after this page has sent the visitor away. The prototype's step four says "Booking confirmed"
+ * the moment its form is submitted; saying that here would be the one lie a booking page must
+ * not tell.
  *
- * So this page says what is true: the seats are held, this is the reference, this is what is
- * owed, and this is when the seats go back if nobody pays.
+ * The two buttons send **no amount**. They say `deposit` or `full`, and the server reads what
+ * that comes to from the booking's own snapshot (`D7`).
  */
 export function StepConfirmed({ booking, slug }: { booking: CreatedBooking; slug: string }) {
+  const [refused, setRefused] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function pay(choice: 'deposit' | 'full'): void {
+    startTransition(async () => {
+      const started = await startPayment(booking.ref, choice);
+
+      if ('checkoutUrl' in started) {
+        // The provider's own page. Replacing rather than pushing: coming "back" to a checkout
+        // that has already been used is a dead end, and the return page is where to land.
+        window.location.assign(started.checkoutUrl);
+        return;
+      }
+
+      setRefused(paymentMessage(started));
+    });
+  }
+
   return (
     <section className={styles.done} aria-labelledby="booking-held">
       <h2 className={styles.heading} id="booking-held">
@@ -61,15 +81,38 @@ export function StepConfirmed({ booking, slug }: { booking: CreatedBooking; slug
       </dl>
 
       <p className={styles.note}>
-        Nothing has been charged. The seats are yours until the time above; after that they go back and
+        Nothing has been charged yet. The seats are yours until the time above; after that they go back and
         somebody else can take them.
       </p>
 
-      {/* `TP-45` is the deposit. Until it exists, saying "Pay now" would lead nowhere, and a
-          button that leads nowhere is worse than a sentence that says what to expect. */}
-      <p className={styles.note}>
-        Paying the deposit online is not switched on yet. Quote your reference and we will take it from there.
-      </p>
+      <div className={styles.pay}>
+        <button
+          type="button"
+          className={styles.payNow}
+          disabled={pending}
+          onClick={() => {
+            pay('deposit');
+          }}
+        >
+          Pay the deposit · {formatMoney(booking.depositMinor, booking.currency)}
+        </button>
+        <button
+          type="button"
+          className={styles.payAll}
+          disabled={pending}
+          onClick={() => {
+            pay('full');
+          }}
+        >
+          Pay in full · {formatMoney(booking.totalMinor, booking.currency)}
+        </button>
+      </div>
+
+      {refused === null ? null : (
+        <p className={styles.error} role="alert">
+          {refused}
+        </p>
+      )}
 
       <Link className={styles.back} href={`/programs/${slug}`}>
         ← Back to the trip
