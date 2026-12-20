@@ -1093,6 +1093,92 @@ verify is the first thing to look at when `D27` finally clears and a real one ar
 - **Nothing calls the port yet** — `TP-45` creates the intent and `TP-101` handles the webhook.
   `backend/.env.example` documents all five variables.
 
+**`TP-101` the payment webhook (2026-12-18), and a race test that passed a broken version twice**
+
+`/api/v1/webhooks/paymob` — the **third portal**, and the only one with no human on the other
+end. Its three requirements are an order, not a list: the signature is verified, then the event
+is stored, then it acts.
+
+- **Signed, not authenticated.** Anyone on the internet can POST here and the HMAC is the only
+  thing separating a real callback from a forged one. Nothing is written until it passes — a
+  forged callback must leave no trace, or `payment_events` becomes a table anybody can write to.
+- **`rawBody` is now on, and in one place.** A signature is over the bytes the provider sent, and
+  Nest hands a controller the parsed object; re-serialising it gives a string equal to a reader
+  and different to a digest. `NEST_APP_OPTIONS` lives in `app.setup.ts` so `main.ts` and the
+  integration harness cannot drift — the same reason `configureHttp` is a function (`TP-319`).
+- **The repeat is caught by the unique index, not by a query.** `PaymentEvent.providerEventId` is
+  unique and the insert is what detects a duplicate. The endpoint answers **200** either way:
+  anything else and the provider retries for ever, and from Paymob's side the second delivery
+  *was* handled — by the first.
+- **A declined payment does not move the booking back to `held`.** `D31 §2`, read out of the
+  seed: all four bookings with a failed payment sit in `pending_payment` with their hold already
+  lapsed. A retry is a new `Payment` row. And a provider reporting success *after* reporting
+  failure is refused by name — `PAYMENT_STATE_INVALID`, from `TP-370`'s state machine.
+- **A confirmed booking has its `heldUntil` cleared**, or `UC-J01` would release the seats of a
+  booking somebody has paid for.
+
+**The finding, and it is the same one `TP-99` made:** the concurrency test passed a broken
+version **twice** before it was worth anything.
+
+| What was tried | Against query-then-insert |
+|---|---|
+| Two HTTP requests at once | **passed** |
+| Six HTTP requests × 8 rounds | **passed** |
+| Six calls to the command at once | **failed**, every run |
+
+Two reasons, both worth knowing. HTTP requests to one Node process **do not overlap** the way a
+test intends: each transaction commits before the next one looks, so the window never opens.
+And the first "break" was not a break at all — a query *added in front of* insert-and-catch is
+still correct, because the catch is still there. A break has to remove the thing being tested.
+
+- Checked: 1,057 api tests, **94 integration tests (+10)**, `depcruise` clean (231 modules, 689
+  dependencies), `typecheck` 5/5, `format:check` clean.
+- **`TP-45` is what creates the `Payment` row this consumes.** Until it lands, the tests build
+  one directly, which is why they can exist at all.
+
+**`TP-45` pay the deposit (2026-12-18) — and `TP-41`'s first criterion is closed**
+
+`POST /bookings/:ref/payments` and `GET` the same path, plus the pay step and the return page.
+A booking now goes **held → pending_payment → confirmed**, end to end, with the confirmation
+coming only from a signed webhook. **107 integration tests.**
+
+- **The body says `deposit` or `full` and nothing else.** What that comes to is read from the
+  booking's `policySnapshot` — the percentage as it was *agreed*, not as the programme reads
+  today, which is what `TP-41` snapshotted it for. A request carrying a figure changes nothing,
+  and a test sends one to prove it (`D7`).
+- **The deposit is offered once.** A second one is not a smaller payment, it is a
+  misunderstanding that would leave a booking permanently short of its own total; after it, the
+  rest is the **balance** — the same money, a different line on an accountant's report.
+- **`notificationUrl` is built from configuration, never from the request.** A caller who could
+  choose it is a caller who can point our payment callbacks at their own server. `PUBLIC_API_URL`
+  and `PUBLIC_WEBSITE_URL` are new for exactly this, and cannot be derived from a request:
+  the callback URL is sent to the provider *before* any request from it exists.
+- **The return page believes nothing it was sent with.** Paymob redirects the browser back with
+  the result in the query string and their own documentation says *"Don't use the transaction
+  response callback to update your order status"* — anybody can open that URL with
+  `?success=true`. The page reads only the reference and **polls the API** for what the webhook
+  made true, then after fifteen seconds says where the answer will be instead of spinning. The
+  redirect usually beats the callback, so "still pending" is the normal first answer and not a
+  failure.
+- **A retry is a new `Payment` row.** `failed` is final (`TP-370`) and a declined card does not
+  un-ask for the money, so the history of what was tried survives.
+- **Watched failing:** letting the deposit be taken twice turned 1 unit test and 1 integration
+  test red.
+- **Seen running** on the Docker stack: `TP-ABUS-9178` booked, deposit started at $19 of $95,
+  `pending_payment` → webhook → **`confirmed`, `deposit_paid`, $76 outstanding**; the same
+  webhook again answered 200 and changed nothing.
+- **Not built, and said on the issue:** criterion 2's *"an invoice is issued"*. `D31 §3` made
+  that `TP-371` — an invoicing module with a submission port and a locked counter row, because
+  `D11` may require every sales invoice to go to the ETA portal. Half an invoice now would be
+  the rewrite that decision exists to avoid.
+
+**A check of mine that was not a check.** Several times I ran `npx tsc … | grep -E "error TS"`
+and read silence as success. **tsc colours its output**, so the bytes are
+`…[91merror[0m[90m TS2339…` and that pattern never matches. It surfaced when
+`config.service.ts` read two environment variables the schema did not define and the grep said
+nothing; `pnpm typecheck` then reported 2 errors at once. **Use `pnpm typecheck`** — it goes by
+exit code — and never a grep for a word a tool may colour.
+
 **`TP-272` the sign-in screen (2026-12-19) — the repository's first interface behind a password**
 
 `D44`, built as the minimum shell it names: a router, the sign-in route, one protected page and
@@ -1324,8 +1410,10 @@ backlog on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    Paymob behind the port, `TP-101` the webhook), then `TP-53` the confirmation email in `TP-9`.
    **`TP-42` is done (2026-12-17); `TP-43`, `TP-44`, `TP-99`, `TP-41` and `TP-100` on
    2026-12-18.** The website can book, and the payment port exists with a fake behind it. Next
-   is `TP-101` the webhook, then `TP-45` the deposit — which together close `TP-41`'s first
-   acceptance criterion.
+   `TP-101` and `TP-45` landed the same day, so **`TP-41`'s first acceptance criterion is
+   closed**: a booking is created and confirmed after the payment webhook. What is left in
+   `TP-6` is `TP-46` the voucher and `TP-47` the waitlist, and `UC-J01` — the job that releases
+   an expired hold — which is `TP-41`'s fourth criterion and belongs to `TP-92`.
    The epic's rank was wrong and was corrected on 2026-12-17 — see the ordering note below.
    The website can browse, filter and quote and **cannot book** — the visitor reaches the end of
    the road and stops. Everything in `TP-5` was built for this.

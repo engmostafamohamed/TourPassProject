@@ -3,6 +3,21 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 
 import { ProblemDetailsFilter } from './platform/http/index.js';
 
+/**
+ * How the application is constructed, in one place because two callers must agree.
+ *
+ * `rawBody` is the one that matters. A webhook signature is computed over the **bytes** the
+ * provider sent, and Nest hands a controller the parsed object — re-serialising that gives a
+ * string that is equal to a human and different to a digest, because key order, spacing and
+ * number formatting are all free to change. With this, `req.rawBody` is the Buffer as it
+ * arrived and `TP-101` can verify what was actually signed.
+ *
+ * It lives beside `configureHttp` for the same reason that function does: `main.ts` and the
+ * integration harness have to build the *same* application. An option set in one and not the
+ * other is a test that proves less than it appears to.
+ */
+export const NEST_APP_OPTIONS = { bufferLogs: true, rawBody: true } as const;
+
 /** What `configureHttp` needs from the environment. Defaults are the local ones. */
 export interface HttpSettings {
   /** Browser origins allowed to call this API with a cookie. Empty means same-origin only. */

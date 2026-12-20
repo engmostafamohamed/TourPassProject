@@ -76,6 +76,16 @@ export class ConfigService {
     return this.env.TRUST_PROXY_HOPS;
   }
 
+  /** Where this API answers from, for the callback URL a provider is given. No trailing slash. */
+  get publicApiUrl(): string {
+    return this.env.PUBLIC_API_URL.replace(/\/$/, '');
+  }
+
+  /** Where a visitor's browser comes back to after paying. No trailing slash. */
+  get publicWebsiteUrl(): string {
+    return this.env.PUBLIC_WEBSITE_URL.replace(/\/$/, '');
+  }
+
   /** Which payment provider is in use (`D28`). `fake` is refused in production by the schema. */
   get paymentGateway(): 'fake' | 'paymob' {
     return this.env.PAYMENT_GATEWAY;

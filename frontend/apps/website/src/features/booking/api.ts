@@ -89,3 +89,73 @@ export function bookingMessage(problem: BookingProblem): string {
       return 'The booking could not be made just now. Nothing has been charged — try again in a moment.';
   }
 }
+
+/** Where to send the visitor to pay, and what they are about to be charged. */
+export interface StartedPayment {
+  checkoutUrl: string;
+  amountMinor: number;
+  currency: string;
+  kind: string;
+  reference: string;
+}
+
+/** What the **webhook** has made true. The browser's own redirect is not evidence. */
+export interface PaymentStatus {
+  ref: string;
+  status: string;
+  paymentStatus: string;
+  totalMinor: number;
+  paidMinor: number;
+  outstandingMinor: number;
+  currency: string;
+  lastAttempt: string | null;
+}
+
+/**
+ * Starts a payment and answers with the provider page to send the visitor to.
+ *
+ * **It sends no amount** — `deposit` or `full`, and the server reads what that comes to from
+ * the booking's own snapshot (`D7`).
+ */
+export async function startPayment(
+  ref: string,
+  choice: 'deposit' | 'full',
+): Promise<StartedPayment | BookingProblem> {
+  const response = await fetch(`${apiBase()}/bookings/${encodeURIComponent(ref)}/payments`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ choice }),
+  });
+
+  const payload: unknown = await response.json();
+
+  return response.ok ? (payload as StartedPayment) : (payload as BookingProblem);
+}
+
+/**
+ * What has actually been paid.
+ *
+ * The return page asks this rather than believing the query string Paymob sent the browser back
+ * with. Paymob's own documentation says so: *"Don't use the transaction response callback to
+ * update your order status."* Anybody can call that URL with anything.
+ */
+export async function fetchPaymentStatus(ref: string): Promise<PaymentStatus | null> {
+  const response = await fetch(`${apiBase()}/bookings/${encodeURIComponent(ref)}/payments`, {
+    cache: 'no-store',
+    headers: { accept: 'application/json' },
+  });
+
+  return response.ok ? ((await response.json()) as PaymentStatus) : null;
+}
+
+/** Why a payment could not be started, in words a traveller can act on. */
+export function paymentMessage(problem: BookingProblem): string {
+  switch (problem.code) {
+    case 'BOOKING_STATE_INVALID':
+      return problem.title;
+    case 'NOT_FOUND':
+      return 'We cannot find that booking. Check the reference on your confirmation.';
+    default:
+      return 'The payment could not be started just now. Nothing has been charged — try again in a moment.';
+  }
+}
