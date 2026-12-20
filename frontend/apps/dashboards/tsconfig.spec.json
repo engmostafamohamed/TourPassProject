@@ -1,0 +1,11 @@
+{
+  "extends": "@tourpass/config/tsconfig/vite.json",
+  "compilerOptions": {
+    // Both: a spec renders a component (vite/client, for the `*.module.css` declaration) and
+    // reads files (node). `moduleResolution` stays Bundler, inherited — NodeNext would demand a
+    // file extension on every relative import, which is not how the app itself is written.
+    "types": ["node", "vite/client"],
+    "noEmit": true
+  },
+  "include": ["src/**/*.spec.ts", "src/**/*.spec.tsx"]
+}

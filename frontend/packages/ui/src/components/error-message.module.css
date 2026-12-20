@@ -1,0 +1,11 @@
+.error {
+  margin: 0 0 var(--tp-space-4);
+  padding: var(--tp-space-3);
+  background: var(--tp-surface-sunken);
+  /* A bar rather than a full border: it reads as "about this", not as another input. */
+  border-inline-start: 3px solid var(--tp-danger);
+  border-radius: var(--tp-radius-sm);
+  color: var(--tp-danger);
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-semibold);
+}

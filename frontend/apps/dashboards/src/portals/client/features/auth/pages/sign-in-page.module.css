@@ -1,0 +1,54 @@
+/* The sign-in screen. One column at every width: there is nothing to put beside it. */
+
+.page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: var(--tp-space-4);
+  background: var(--tp-surface-sunken);
+}
+
+.card {
+  width: 100%;
+  /* 24rem, so the card never grows wider than a line that is comfortable to read, and at 390px
+     it is the screen less the padding. No horizontal scroll at 390px (CLAUDE.md). */
+  max-width: 24rem;
+  padding: var(--tp-space-6);
+  border: 1px solid var(--tp-border-subtle);
+  border-radius: var(--tp-radius-lg);
+  background: var(--tp-surface);
+  box-shadow: var(--tp-shadow-md);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tp-space-3);
+  margin-block-end: var(--tp-space-6);
+}
+
+.brand {
+  margin: 0;
+  font-weight: var(--tp-weight-bold);
+  font-size: var(--tp-text-lg);
+  color: var(--tp-ink);
+}
+
+.title {
+  margin: 0 0 var(--tp-space-2);
+  font-size: var(--tp-heading-md);
+  color: var(--tp-text);
+}
+
+.intro {
+  margin: 0 0 var(--tp-space-6);
+  color: var(--tp-text-muted);
+}
+
+.footnote {
+  margin: var(--tp-space-6) 0 0;
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-subtle);
+}

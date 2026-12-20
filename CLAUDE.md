@@ -1174,8 +1174,99 @@ and read silence as success. **tsc colours its output**, so the bytes are
 nothing; `pnpm typecheck` then reported 2 errors at once. **Use `pnpm typecheck`** — it goes by
 exit code — and never a grep for a word a tool may colour.
 
+**`TP-272` the sign-in screen (2026-12-19) — the repository's first interface behind a password**
+
+`D44`, built as the minimum shell it names: a router, the sign-in route, one protected page and
+sign-out. **`frontend/apps/dashboards` went from an `app.tsx` with one paragraph of text to a
+working portal** — and `@tourpass/ui` from the tokens of `TP-426` to its first three components.
+**145 frontend tests (+85), 60 of them in this app, which had 6.**
+
+- **Designed, not ported, and that is `D44`'s whole subject.** The prototype has no sign-in
+  screen: `tp-shell.js` routes `#/app` straight to the dashboard with no gate, `docs/SCREENS.md`
+  lists fourteen client views and none of them is a sign-in, and `app-strings.js` has password
+  copy only for *changing* one in the profile. The copy and the layout are ours.
+- **The guard is a loader, not a component.** `requireSession` asks `GET /auth/me` before
+  anything is drawn, so a signed-out visitor never sees a flash of the page they are not allowed,
+  and the redirect is a value a test reads rather than a tree it renders — which is the reason
+  `D29` chose `react-router`'s declarative form in the first place. `structure.txt` planned
+  `require-session.tsx`; **a route with children and no `Component` already renders its
+  `<Outlet/>`**, so the component would have been three lines doing what the router does by
+  default, and the file is `.ts`.
+- **`TP-48`'s first acceptance criterion is met and it is a pure function.** `return-to.ts`:
+  `signInPathFor` remembers `pathname + search`, `returnTo` reads it back. **It accepts a path on
+  this site and nothing else** — an absolute URL, a protocol-relative `//host`, a backslash host
+  or a `javascript:` all fall back to the dashboard. A sign-in form that redirects wherever its
+  query string points is an open redirect, which is the most convincing phishing link there is:
+  the address bar shows the real `app.tourpass.com/sign-in`, the form is genuine, and the visitor
+  lands on somebody else's copy of it afterwards. Watched failing: dropping the same-site check
+  turned 6 tests red.
+- **The catch-all is inside the guard.** This portal is private end to end, so an unknown address
+  is only ever answered to somebody signed in — whether a path exists here is not something to
+  tell an anonymous visitor — and the remembered destination therefore works for *every* address
+  from the day `TP-49` adds one, with no route list to keep in step.
+- **English and Arabic, with `lang` and `dir` on `<html>`.** Not on a wrapper: `dir` has to be
+  above everything for the page to mirror, a portal included. `language.ts` holds which languages
+  there are and which way each runs, because **four of the prototype's 27 are RTL** and
+  `=== 'ar'` written at each site is the version that breaks on the fifth. The switch names each
+  language **in itself**, so somebody can find their own on a page they cannot read.
+- **Seen running, against the real API.** `GET /auth/me` with no cookie → 401; the wrong password
+  → 401 `SIGN_IN_INVALID`; the right one → 200 with a `tp_customer` cookie; `/auth/me` with it →
+  200; sign out → 204; `/auth/me` after → 401. And the page itself was rendered in both languages
+  and the markup read: label bound to input by `htmlFor`/`id`, `aria-describedby` pointing at each
+  hint, `type="email"`/`type="password"`, `dir="ltr"` on the address inside an RTL page, no
+  translation key printed anywhere, and no forgotten-password link — which `D44` holds back until
+  `TP-425` can send one.
+- **`D34` holds, measured on the built bundles.** The client bundle carries both languages of its
+  own copy (498 KB); the agent and admin bundles carry **none of it** (214 KB each).
+- Checked: frontend 145 tests, `typecheck` 5/5, `lint` clean, `format:check` clean, all three
+  `vite build`s and `next build` passing.
+
+**`TP-272` found four things, two of them in work that had been green for a year**
+
+- **No generated API function had ever been called, and the first one would not have worked.**
+  orval's fetch client types every call as `{ data, status, headers }` with each failure status
+  unioned in; `apiFetch` returns the **parsed body** and throws an `ApiError` on anything but 2xx.
+  Both were true since `TP-96` and nothing noticed, because the website fetches with a base URL of
+  its own and `configureApi` had no callers — `CLAUDE.md` has recorded that fact since 2026-12-14
+  without anyone drawing this conclusion from it. The compiler could not help: `apiFetch<T>` is
+  generic, so it was *told* the wrapper was what came back. Fixed at the source —
+  `includeHttpResponseReturnType: false`, `forceSuccessResponse: true` — so the generated type is
+  `Promise<Customer>`, which is what the function actually resolves to.
+- **The generated client exported its endpoints and neither its models nor its zod schemas.**
+  `endpoints.ts` imports both and re-exports neither, and nothing else was in the package's
+  `exports`, so the sign-in form could name neither the type it collects (`SignIn`) nor the schema
+  `D44` asks it to validate against. Eight entry points added, and `ensure-portal-entry.mjs` keeps
+  three files per portal rather than one — watched working by deleting the agent portal's two and
+  running it.
+- **A `*.module.css` declaration makes any path type-check, and `@tourpass/ui` has no build to
+  catch it.** `TP-440` lost five stylesheets to exactly this with `next build` as the only thing
+  that found it; this package has nothing of the kind. So the declaration arrived with a guard
+  beside it: `stylesheets.spec.ts` reads each component as text and asserts the stylesheet it
+  imports exists and that every class it reaches for is declared inside it. Watched failing both
+  ways — a renamed import failed 2 tests, a renamed class failed 1, and `tsc` was green for both.
+- **A `var(--tp-…)` that does not exist fails silently too**, and it did: the sign-in card's title
+  was written with `--tp-text-2xl` while the scale stops at `--tp-text-xl`, so the browser would
+  have dropped the declaration and inherited a size that looked almost right. `styles.spec.ts`
+  now asserts every token this app reads is one `@tourpass/ui` declares. Watched failing.
+
+**And three smaller ones, each the same lesson this file keeps writing down**
+
+- **A `describe.each` body runs while vitest is collecting, which is before `beforeAll`.** The
+  first version of the page spec rendered outside its tests and failed on an i18next that had not
+  been initialised yet.
+- **React 19 emits `autoComplete="email"` verbatim in static markup** while it lowercases
+  `autoFocus`. The assertion was wrong, not the page: HTML attribute names are case-insensitive,
+  so a browser reads both the same. Checked against `react-dom` 19.3.1 directly rather than
+  assumed.
+- **`packages/ui`'s `tsconfig.spec.json` did not include the ambient declaration**, so
+  `tsc -p tsconfig.json` passed and `tsc -p tsconfig.spec.json` failed on the same files: a spec
+  reaches a component through `index.ts`, and **an ambient declaration is only in a program if a
+  path matches it, never by being imported**. `apps/dashboards` gained the same two-config split,
+  which is also what keeps Node's types out of the app and in the spec that reads files.
+
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **621 files in the repository of a planned 1,830**.
+- `docs/structure/BUILT.md` has the count: **752 files in the repository of a planned 1,845**, regenerated 2026-12-19. It had said 621 of 1,830 since before `TP-41`: it is generated, and nobody had rerun the two tools.
 - Sprint 1 still open: `TP-92` events and jobs · `TP-93` idempotency and rate limiting (unblocked
   by `D19`). **`TP-85` is built and In Progress** — everything that is code exists and is checked;
   it cannot close until a server exists, which is not something code can do.
@@ -1228,11 +1319,12 @@ backlog on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
 2. **Finish what authentication left open — nothing in it is blocked any more.** `TP-319` and
    `TP-431`, the two integration tests, are **done** (2026-12-16). What is left is `TP-93` (the
    limits, now that `D19` names them — it is the only thing that can close `TP-48`'s third
-   acceptance criterion and turn its `it.todo` into a test) and `TP-272` the sign-in page (now
-   that `D44` names the method and the shell).
+   acceptance criterion and turn its `it.todo` into a test). **`TP-272` the sign-in page is done
+   (2026-12-19)**, which also meets `TP-48`'s *first* acceptance criterion, "I am returned to the
+   page I wanted".
    **`TP-424` now has one sub-task open, not two.** It was closed with `TP-430` and `TP-431`
    open on purpose, the same way `TP-440` and `TP-441` were; `TP-431` landed with PR #37, so only
-   `TP-430` is left, and it waits on the screen.
+   `TP-430` is left — and the screen it waited on now exists, with the three components it reuses.
 3. **`TP-6` the booking flow**, which is the next slice and the reason the rest exists. It is
    **eleven issues, not seven**: six stories (`TP-42` date and travellers, `TP-43` add-ons,
    `TP-44` traveller details, `TP-41` create the booking, `TP-45` pay, `TP-47` the waitlist) and

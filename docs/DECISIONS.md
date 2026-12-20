@@ -712,7 +712,7 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 | Charts | **Recharts** | React-native API, works right-to-left, enough for `clicks-chart` and `funnel-chart` |
 | Maps (`route-map.tsx`) | **MapLibre GL** + OpenStreetMap tiles | Free, no API key, no per-view billing. Not Google Maps |
 | Rich text (`rich-text-editor.tsx`) | **TipTap** | Good RTL support; stores structured JSON, not raw HTML |
-| Internationalization | `next-intl` (website), `react-i18next` (the three Vite apps) | The website's needs are routing-based (`/ar`), which `next-intl` handles natively |
+| Internationalization | `next-intl` (website), `react-i18next` + `i18next` (the three Vite apps) | The website's needs are routing-based (`/ar`), which `next-intl` handles natively. `i18next` is named here from 2026-12-19 with `TP-272`: it is the engine `react-i18next` binds React to and cannot be installed without, but this table's own rule is that a package absent from it is not added, and a peer dependency is still a package |
 | Accessibility testing | `@axe-core/playwright` | Runs inside the e2e suite, so a11y is checked per story |
 | Validation in the browser | `zod` | Added 2026-12-11 with `TP-96`. orval writes a zod schema per portal from the contract, and `react-hook-form` above already depended on them existing. Same library as the backend, so one grammar across both |
 
@@ -723,6 +723,7 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 | A client state library (Zustand, Redux) | TanStack Query covers server state, which is almost all of it. Add one only when a real need appears, as its own decision |
 | Google Maps | Billed per view and needs a key in the browser. MapLibre costs nothing at this scale |
 | Moment.js | Unmaintained and large |
+| `@hookform/resolvers` | Added 2026-12-19 with `TP-272`. It is the usual way to validate a `react-hook-form` with zod, and it is a dependency for fifteen lines of glue: `safeParse`, then the first problem per field in the shape the library wants. `platform/forms/zod-resolver.ts` is that, against **the contract's own generated schema**, which is what `D44` asks for. Same call the backend made for reading a cookie header. Revisit if a form ever needs nested fields — every one in this app is flat |
 | An ORM other than Prisma, or a query builder alongside it | One way to reach the database |
 | Elasticsearch | `INFRASTRUCTURE.md` is explicit: Postgres full-text first (D20) |
 | The `resend` package | Added 2026-12-17 with `D15`. It wraps one HTTP POST. A dependency earns its place by doing something we would otherwise have to write; this one would save about fifteen lines and add a version to track, an API surface to learn and a release to follow. `nodemailer` above is the contrast — SMTP is a protocol, not a POST |
@@ -1569,13 +1570,22 @@ Two things follow. The screen is **designed, not ported** — so its copy and la
 ### Follow-ups
 
 - A D29 row for `react-router`. — *done with this entry*
-- `frontend/apps/dashboards` depends on `@tourpass/api-client`, which nothing has needed yet. — *`TP-272`*
-- A field, a button and an error message in `@tourpass/ui`, on `TP-426`'s tokens. — *`TP-272`*
-- `platform/auth/` and `platform/routing/require-session.tsx` as `structure.txt` plans them. — *`TP-272`*
-- The screen's English and Arabic copy, written rather than ported, at 390px with `dir="rtl"`. — *`TP-272`*
+- `frontend/apps/dashboards` depends on `@tourpass/api-client`, which nothing has needed yet. — *done in `TP-272`*
+- A field, a button and an error message in `@tourpass/ui`, on `TP-426`'s tokens. — *done in `TP-272`*
+- `platform/auth/` and `platform/routing/require-session.tsx` as `structure.txt` plans them. — *done in `TP-272`, as `require-session.**ts**`: a route with children and no `Component` already renders its `<Outlet/>`, so the planned component was three lines doing what the router does by default, and a file without JSX also stops the fast-refresh rule firing on a module that exports both a component and a loader*
+- The screen's English and Arabic copy, written rather than ported, at 390px with `dir="rtl"`. — *done in `TP-272`. `react-i18next` as this table names, with `platform/i18n/{en,ar}.json`; `lang` and `dir` are set on `<html>`, not on a wrapper, so the page mirrors above everything a portal could render into*
 - A "forgotten password" link that is shown only once `TP-425` can send. — *open, with `D15`*
 - `TP-430` reuses these components for the register step on the booking page. — *`TP-430`*
 - CORS, so the dashboards may call the API at all from their own hosts. — *done with `TP-85`: `ALLOWED_ORIGINS`*
+- **Added 2026-12-19, found while building it.** `@tourpass/api-client` exported each portal's
+  `endpoints.ts` and neither its models nor its zod schemas, which `endpoints.ts` imports and
+  re-exports neither — so the form could not name the type it collects or the schema `D44` asks it
+  to validate against. Eight entry points added, and `ensure-portal-entry.mjs` now keeps three
+  files per portal rather than one. — *done in `TP-272`*
+- **Added 2026-12-19.** orval's fetch client typed every call as `{ data, status, headers }` with
+  each failure status unioned in, while `apiFetch` returns the parsed body and throws on anything
+  but 2xx. `includeHttpResponseReturnType: false` and `forceSuccessResponse: true` make the
+  generated type the truth. — *done in `TP-272`*
 
 ## D45 — `geoPay`: the artifact's payment-by-location feature is deferred
 
@@ -1683,3 +1693,4 @@ was written on 2026-12-13 from a direct comparison. Confirm the file list before
 | 2026-12-16 | D19 decided, and corrected: its Context described `rate-limit.module.ts` counting in memory, a file that has never existed, and it answered *where* to count while `TP-48` had already fixed *how many* — five per address and per IP, which **Cloudflare cannot do**, since it sees the IP and the address is in the body. Per address is a PostgreSQL table, per IP is Cloudflare, five in fifteen minutes, locked fifteen, cleared on success, `429` with `Retry-After`. D44 decided the same day: the sign-in screen is designed rather than ported because the prototype has none, password only until `D15`, and the minimum shell — a router, one route, one protected page. D29 gained `react-router`, which it had never named for the three Vite apps. |
 | 2026-12-17 | D15 decided: **Resend** in production and **Mailpit in staging**, which `CLAUDE.md`'s "staging never holds real personal data" already required and Resend's one-domain free tier independently makes cheapest — staging cannot email a real person at all. The `resend` package is declined for one `fetch` POST, D41's ruling applied again, while `nodemailer` is taken because SMTP is a protocol and not a POST. Noted: a Resend domain cannot be verified behind Cloudflare's proxy, the same trap as `TP-85`'s certificate. D45 decided the same day: `geoPay`, the artifact's payment-by-location feature, is **deferred and not rejected** — it contradicts D26, D9 and D31 §2 at once, it removes the deposit from the international visitor specifically, and it is most likely a workaround for D26's own open item 1, which cannot be asked until D27. It is revisited before `TP-45`, not after. |
 | 2026-12-17 | `TP-370` built the two state machines and found D31 section 2's own lists stale: it named a booking `draft` and a payment `initiated`, neither of which has ever existed, and omitted `pending_payment` and `expired`, which the schema has carried since `TP-88`. Corrected in place rather than in a new entry, because a reader of D31 has to see it. Two rulings came with the real lists — no way back from `pending_payment` to `held` (a retry is a new payment row, which is what the seeded data shows), and `expired` is not `failed` — plus the error code `PAYMENT_STATE_INVALID`. |
+| 2026-12-19 | `TP-272` built `D44`'s sign-in screen and its follow-ups are closed. Three rulings came out of building it rather than deciding it: `@tourpass/api-client` now exports each portal's **models and zod schemas** as well as its endpoints — a generated client whose types an app cannot import is half a client, and `D44` asks the form to validate against the generated schema by name; orval's fetch client is configured to return the **success payload alone**, because it had been typing every call as `{ data, status, headers }` while `apiFetch` returns the parsed body and throws, which nothing had noticed in a year because no generated function had ever been called; and `@hookform/resolvers` is declined for fifteen lines of glue, D41's ruling applied again. `i18next` is named in the table beside `react-i18next`, which it had always implied and never said. |

@@ -1,0 +1,31 @@
+.page {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: var(--tp-space-5) var(--tp-space-4);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--tp-space-3);
+  margin-block-end: var(--tp-space-4);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--tp-heading-md);
+  color: var(--tp-text);
+}
+
+.intro {
+  margin: 0 0 var(--tp-space-4);
+  color: var(--tp-text-muted);
+}
+
+.who {
+  margin: 0 0 var(--tp-space-5);
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-subtle);
+}

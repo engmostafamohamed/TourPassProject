@@ -3,6 +3,10 @@
  * (docs/structure/structure.txt). They replace the prototype's TpSelect and TpPager, and arrive
  * with the first screens that need them.
  *
+ * **The first three arrived with `TP-272`**, the sign-in screen — the first interface this
+ * repository has. `D44` names exactly these: a field, a button and an error message. The rest
+ * are written when a screen needs them, not before.
+ *
  * The design tokens are already here. They are CSS, not TypeScript, so an app imports them:
  *
  *   import '@tourpass/ui/tokens.css';   the custom properties
@@ -45,3 +49,7 @@ export const TOKENS = {
 } as const;
 
 export type TokenName = keyof typeof TOKENS;
+
+export { Button, type ButtonProps } from './components/button.js';
+export { ErrorMessage } from './components/error-message.js';
+export { Field, type FieldProps } from './components/field.js';
