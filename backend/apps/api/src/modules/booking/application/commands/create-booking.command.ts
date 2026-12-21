@@ -6,7 +6,7 @@ import type { PrismaTransaction } from '../../../../platform/database/index.js';
 import { TakeSeatsCommand } from '../../../availability/index.js';
 import { bookingTermsOf, visibleToVisitorsWhere } from '../../../catalog/index.js';
 import { FindCustomerByContactQuery, normalizePhone } from '../../../customers/index.js';
-import { GetQuoteQuery, type ProgrammeQuote } from '../../../pricing/index.js';
+import { AgreedQuoteQuery, type ProgrammeQuote } from '../../../pricing/index.js';
 import { bookingRefFor } from '../../domain/booking-ref.js';
 import {
   leadTravellerProblem,
@@ -18,6 +18,15 @@ import {
 /** What a visitor asks for. **No price, no total, no discount** — the server works those out (`D7`). */
 export interface NewBooking {
   programmeSlug: string;
+  /**
+   * The quote the visitor agreed to (`D31 §1`, `TP-369`).
+   *
+   * Required, because an optional guard is no guard. A request with no quote id is a request
+   * from somebody who was never shown a price, and there is no such visitor: the booking form
+   * stores a quote at its last step and sends the id back. `D7` already stops a *wrong* total
+   * being sent; this stops a *stale* one being charged.
+   */
+  quoteId: string;
   /** The departure day, `2027-03-06`. Null only for a programme whose dates are arranged by hand. */
   date: string | null;
   adults: number;
@@ -64,7 +73,7 @@ export class CreateBookingCommand {
   constructor(
     private readonly prisma: PrismaService,
     private readonly takeSeats: TakeSeatsCommand,
-    private readonly getQuote: GetQuoteQuery,
+    private readonly agreedQuote: AgreedQuoteQuery,
     private readonly findCustomer: FindCustomerByContactQuery,
   ) {}
 
@@ -98,11 +107,18 @@ export class CreateBookingCommand {
 
     if (!programme) throw new DomainError('NOT_FOUND', 'No such programme.', { slug: request.programmeSlug });
 
+    // The quote the visitor agreed to is honoured, or the booking is refused (`TP-369`). This
+    // re-prices and compares: an unknown id, one that has run out, one that prices a different
+    // party, or a price that has moved each get their own refusal, and the last two carry a fresh
+    // quote id so accepting the new price is booking again rather than a flag that says "charge
+    // me anything" (`D31 §1`).
+    //
     // Priced before the transaction opens, and **snapshotted** onto the row inside it. The lock
     // protects the one thing that races — the seats — while a price is a function of rows that do
     // not change in the milliseconds between. Criterion 3 is met by the snapshot, not by the
     // reading: once written, the booking's price does not move when the programme does.
-    const quote = await this.getQuote.run(
+    const { quote } = await this.agreedQuote.run(
+      request.quoteId,
       request.programmeSlug,
       {
         date: request.date,

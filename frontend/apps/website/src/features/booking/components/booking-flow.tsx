@@ -9,7 +9,7 @@ import {
   type ProgrammeAddon,
   type ProgrammeQuote,
 } from '../../programmes';
-import { bookingMessage, createBooking, type CreatedBooking } from '../api';
+import { agreeQuote, bookingMessage, createBooking, type CreatedBooking } from '../api';
 import { lockedAndDefault, seatsFor, type Group } from '../group';
 import { BOOKING_STEPS } from '../steps';
 import { keepNames, openingParty, partyIsReady, type Lead, type Traveller } from '../travellers';
@@ -68,6 +68,16 @@ export function BookingFlow({
    * key exists to prevent. `null` until the first press, then fixed.
    */
   const attempt = useRef<string | null>(null);
+
+  /**
+   * The price the visitor has agreed to, once they press Book (`D31 §1`, `TP-369`).
+   *
+   * `null` until then, and back to `null` the moment anything about the trip changes, because a
+   * quote is a price for one particular party on one particular date and `requote` is where that
+   * stops being true. Kept in a ref rather than state: nothing on screen is drawn from it, and a
+   * re-render between the agreement and the booking would be a re-render that loses the price.
+   */
+  const agreed = useRef<string | null>(null);
   const [departures, setDepartures] = useState<Departures>(initialDepartures);
   const [quote, setQuote] = useState<ProgrammeQuote>(initialQuote);
   const [failed, setFailed] = useState(false);
@@ -87,6 +97,13 @@ export function BookingFlow({
   function requote(next: { group: Group; date: string; picks: string[]; withDepartures: boolean }): void {
     asked.current += 1;
     const mine = asked.current;
+
+    // Anything that changes the price makes an agreed quote a price for something else, which the
+    // server refuses by name (`TP-369`). The idempotency key goes with it: the body will differ,
+    // and the same key with a different body is refused — correctly, since it is a different
+    // request. This is the one place every change passes through, so it is the one place to do it.
+    agreed.current = null;
+    attempt.current = null;
 
     startTransition(async () => {
       try {
@@ -164,13 +181,44 @@ export function BookingFlow({
     const key = attempt.current;
 
     startTransition(async () => {
-      const made = await createBooking(slug, { date, group, addons: picks, lead, travellers }, key);
+      // The price is agreed first, then booked against (`D31 §1`, `TP-369`). The figures on
+      // screen came from `GET …/quote`, which promises nothing; this writes one down so the
+      // booking is checked against what the visitor was actually shown.
+      if (agreed.current === null) {
+        const quoted = await agreeQuote(slug, { date, group, addons: picks });
+
+        if (!('quoteId' in quoted)) {
+          setRefused(bookingMessage(quoted));
+          return;
+        }
+
+        agreed.current = quoted.quoteId;
+      }
+
+      const made = await createBooking(
+        slug,
+        { date, group, addons: picks, lead, travellers, quoteId: agreed.current },
+        key,
+      );
 
       if ('ref' in made) {
         setBooking(made);
         setRefused(null);
         setStep(4);
         return;
+      }
+
+      // A price that moved or ran out is the one refusal a visitor can act on without going
+      // anywhere: the reply carries a fresh quote, so the summary is brought up to date and the
+      // next press books at the new figure. A new key goes with it — the body now carries a
+      // different quote, which is a different request.
+      if (made.details?.quoteId !== undefined) {
+        // `requote` first and the id after, in that order: `requote` clears the agreed quote
+        // synchronously — it is the one place that knows the trip changed — so setting the id
+        // before calling it would hand the next press a null.
+        requote({ group, date, picks, withDepartures: false });
+        agreed.current = made.details.quoteId;
+        attempt.current = null;
       }
 
       // A refusal is an answer, not a failure: the seats going while somebody filled the form in

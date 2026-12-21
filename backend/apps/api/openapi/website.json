@@ -390,7 +390,7 @@
     },
     "/bookings": {
       "post": {
-        "description": "Takes the seats under a row lock, attaches the booking to an existing customer where the email or phone matches one, and writes it `held` with the quote and the cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the same request returns the same booking rather than taking more seats; the same key with a different body is refused. 404 for an unknown programme or a date with no departure, 409 when the seats went while the request was in flight.",
+        "description": "Takes the seats under a row lock, attaches the booking to an existing customer where the email or phone matches one, and writes it `held` with the quote and the cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the same request returns the same booking rather than taking more seats; the same key with a different body is refused. The price is the one `POST /quotes` agreed: it is computed again and compared, and a difference is returned for the customer to accept rather than charged (`D31 §1`). 404 for an unknown programme, a date with no departure or an unknown quote; 409 when the seats went while the request was in flight or the price moved.",
         "operationId": "BookingsController_create",
         "parameters": [
           {
@@ -411,6 +411,13 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "quoteId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "The quote this booking was agreed at, from `POST /quotes`. The server prices again and compares: a price that has moved is refused with `QUOTE_CHANGED` and a fresh quote to accept, never charged silently (`D31 §1`). Required — a booking with no quote behind it is a booking nobody was shown a price for.",
+                    "example": "0193f3b2-6c4a-7f10-9d2e-5a1b2c3d4e5f"
+                  },
                   "programme": {
                     "type": "string",
                     "pattern": "^[a-z0-9-]+$",
@@ -508,6 +515,7 @@
                   }
                 },
                 "required": [
+                  "quoteId",
                   "programme",
                   "date",
                   "adults",
@@ -540,7 +548,7 @@
             }
           },
           "409": {
-            "description": "The seats went while this request was in flight (`DEPARTURE_FULL`), the departure is closed (`DEPARTURE_CLOSED`), or the same idempotency key is still being processed.",
+            "description": "The seats went while this request was in flight (`DEPARTURE_FULL`), the departure is closed (`DEPARTURE_CLOSED`), the quote has run out (`QUOTE_EXPIRED`) or its price has moved (`QUOTE_CHANGED`) — both carry a fresh `quoteId` to book against — or the same idempotency key is still being processed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -571,6 +579,142 @@
           }
         },
         "summary": "Create a booking",
+        "tags": [
+          "booking"
+        ]
+      }
+    },
+    "/quotes": {
+      "post": {
+        "description": "Prices the trip and saves the answer with an id and a 30-minute expiry. Send the id as `quoteId` on `POST /bookings`: the server prices again and compares, and a price that has moved is refused with `QUOTE_CHANGED` carrying both totals and a fresh quote to accept — never charged silently (`D31 §1`). Call it at the last step of the form; `GET /programmes/:slug/quote` is the one to call while the visitor is still choosing.",
+        "operationId": "QuotesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "programme": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]+$",
+                    "description": "The programme's slug, as the catalogue lists it.",
+                    "example": "luxaswan5"
+                  },
+                  "date": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "The departure day. Null quotes the standard price with no season applied, which is what a programme whose dates are arranged by hand is booked at.",
+                    "example": "2027-03-06"
+                  },
+                  "adults": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 24,
+                    "description": "Travellers aged 12 and over.",
+                    "example": 2
+                  },
+                  "children": {
+                    "default": 0,
+                    "description": "Charged only where the programme has a child rule; otherwise 0 is returned (D43).",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 24
+                  },
+                  "infants": {
+                    "default": 0,
+                    "description": "Carried free, and never counted towards seats.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 24
+                  },
+                  "singleRooms": {
+                    "default": 0,
+                    "description": "Rooms for travellers not sharing. Never charged beyond the number of adults.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 24
+                  },
+                  "addons": {
+                    "default": [],
+                    "description": "The extras picked. A code this programme does not sell is ignored, as the quote ignores it.",
+                    "maxItems": 40,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1,
+                          "example": "balloon"
+                        },
+                        "qty": {
+                          "description": "Travellers it is for. The whole group if omitted.",
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 24
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "programme",
+                  "date",
+                  "adults"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The price, with the id a booking carries and the moment it stops standing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredQuote"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such published programme.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Store the quote a booking will be made against",
         "tags": [
           "booking"
         ]
@@ -1900,203 +2044,32 @@
         ],
         "additionalProperties": false
       },
-      "StartedPayment": {
+      "StoredQuote": {
         "type": "object",
         "properties": {
-          "checkoutUrl": {
-            "type": "string",
-            "format": "uri",
-            "description": "The provider's own page. Send the visitor there; do not try to render it.",
-            "example": "https://accept.paymob.com/unifiedcheckout/?publicKey=pk_live_x&clientSecret=csk_x"
-          },
-          "amountMinor": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "What this attempt charges.",
-            "example": 37900
-          },
-          "currency": {
-            "type": "string",
-            "example": "USD"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "deposit",
-              "balance",
-              "full"
-            ],
-            "description": "`balance` rather than `full` once a deposit has been paid: the same money, a different line."
-          },
-          "reference": {
-            "type": "string",
-            "description": "This attempt, as the provider will quote it back on its callback.",
-            "example": "TP-EG11-3201-m4x9k2"
-          }
-        },
-        "required": [
-          "checkoutUrl",
-          "amountMinor",
-          "currency",
-          "kind",
-          "reference"
-        ],
-        "additionalProperties": false
-      },
-      "BookingPaymentStatus": {
-        "type": "object",
-        "properties": {
-          "ref": {
-            "type": "string",
-            "example": "TP-EG11-3201"
-          },
-          "status": {
-            "type": "string",
-            "description": "The booking: `held`, `pending_payment`, `confirmed`, `completed`, `cancelled`.",
-            "example": "confirmed"
-          },
-          "paymentStatus": {
-            "type": "string",
-            "example": "deposit_paid"
-          },
-          "totalMinor": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "paidMinor": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "outstandingMinor": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "What is still owed. Zero on a booking paid in full."
-          },
-          "currency": {
-            "type": "string",
-            "example": "USD"
-          },
-          "lastAttempt": {
-            "description": "The newest payment attempt, or null when nothing has been tried yet.",
-            "nullable": true,
-            "type": "string"
-          }
-        },
-        "required": [
-          "ref",
-          "status",
-          "paymentStatus",
-          "totalMinor",
-          "paidMinor",
-          "outstandingMinor",
-          "currency",
-          "lastAttempt"
-        ],
-        "additionalProperties": false
-      },
-      "Reviews": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Review"
-            }
-          },
-          "total": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "How many visible reviews the programme has, which is not how many were returned."
-          },
-          "rating": {
-            "$ref": "#/components/schemas/Rating"
-          }
-        },
-        "required": [
-          "items",
-          "total",
-          "rating"
-        ],
-        "additionalProperties": false
-      },
-      "Review": {
-        "type": "object",
-        "properties": {
-          "id": {
+          "quoteId": {
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Send this as `quoteId` on `POST /bookings`. It is what the price is checked against.",
+            "example": "0193f3b2-6c4a-7f10-9d2e-5a1b2c3d4e5f"
           },
-          "rating": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "1 to 5.",
-            "example": 5
-          },
-          "body": {
-            "description": "What the traveller wrote. Null for a rating left without words.",
-            "nullable": true,
-            "type": "string"
-          },
-          "reply": {
-            "description": "The company's public answer, when it has given one.",
-            "nullable": true,
-            "type": "string"
-          },
-          "featured": {
-            "type": "boolean",
-            "description": "Staff have chosen it to show first."
-          },
-          "author": {
-            "type": "string",
-            "description": "The traveller's first name, and nothing more.",
-            "example": "Sarah"
-          },
-          "writtenAt": {
+          "expiresAt": {
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "An instant in UTC.",
-            "example": "2026-03-14T09:20:00.000Z"
+            "description": "When this price stops standing, 30 minutes from now. Past it a booking is refused with `QUOTE_EXPIRED` and a fresh quote, rather than charged a figure that may have moved."
+          },
+          "quote": {
+            "$ref": "#/components/schemas/Quote"
           }
         },
         "required": [
-          "id",
-          "rating",
-          "body",
-          "reply",
-          "featured",
-          "author",
-          "writtenAt"
+          "quoteId",
+          "expiresAt",
+          "quote"
         ],
         "additionalProperties": false
-      },
-      "Rating": {
-        "type": "object",
-        "properties": {
-          "average": {
-            "description": "Rounded to one decimal, as the prototype shows it. Null means \"New\", not nought stars.",
-            "nullable": true,
-            "type": "number"
-          },
-          "count": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          }
-        },
-        "required": [
-          "average",
-          "count"
-        ],
-        "additionalProperties": false,
-        "description": "The same average the card and the page header show, so the two can never disagree."
       },
       "Quote": {
         "type": "object",
@@ -2415,6 +2388,204 @@
         ],
         "additionalProperties": false
       },
+      "StartedPayment": {
+        "type": "object",
+        "properties": {
+          "checkoutUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "The provider's own page. Send the visitor there; do not try to render it.",
+            "example": "https://accept.paymob.com/unifiedcheckout/?publicKey=pk_live_x&clientSecret=csk_x"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What this attempt charges.",
+            "example": 37900
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "deposit",
+              "balance",
+              "full"
+            ],
+            "description": "`balance` rather than `full` once a deposit has been paid: the same money, a different line."
+          },
+          "reference": {
+            "type": "string",
+            "description": "This attempt, as the provider will quote it back on its callback.",
+            "example": "TP-EG11-3201-m4x9k2"
+          }
+        },
+        "required": [
+          "checkoutUrl",
+          "amountMinor",
+          "currency",
+          "kind",
+          "reference"
+        ],
+        "additionalProperties": false
+      },
+      "BookingPaymentStatus": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "example": "TP-EG11-3201"
+          },
+          "status": {
+            "type": "string",
+            "description": "The booking: `held`, `pending_payment`, `confirmed`, `completed`, `cancelled`.",
+            "example": "confirmed"
+          },
+          "paymentStatus": {
+            "type": "string",
+            "example": "deposit_paid"
+          },
+          "totalMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "paidMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "outstandingMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What is still owed. Zero on a booking paid in full."
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "lastAttempt": {
+            "description": "The newest payment attempt, or null when nothing has been tried yet.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "status",
+          "paymentStatus",
+          "totalMinor",
+          "paidMinor",
+          "outstandingMinor",
+          "currency",
+          "lastAttempt"
+        ],
+        "additionalProperties": false
+      },
+      "Reviews": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Review"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many visible reviews the programme has, which is not how many were returned."
+          },
+          "rating": {
+            "$ref": "#/components/schemas/Rating"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "rating"
+        ],
+        "additionalProperties": false
+      },
+      "Review": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "rating": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "1 to 5.",
+            "example": 5
+          },
+          "body": {
+            "description": "What the traveller wrote. Null for a rating left without words.",
+            "nullable": true,
+            "type": "string"
+          },
+          "reply": {
+            "description": "The company's public answer, when it has given one.",
+            "nullable": true,
+            "type": "string"
+          },
+          "featured": {
+            "type": "boolean",
+            "description": "Staff have chosen it to show first."
+          },
+          "author": {
+            "type": "string",
+            "description": "The traveller's first name, and nothing more.",
+            "example": "Sarah"
+          },
+          "writtenAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "An instant in UTC.",
+            "example": "2026-03-14T09:20:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "rating",
+          "body",
+          "reply",
+          "featured",
+          "author",
+          "writtenAt"
+        ],
+        "additionalProperties": false
+      },
+      "Rating": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "description": "Rounded to one decimal, as the prototype shows it. Null means \"New\", not nought stars.",
+            "nullable": true,
+            "type": "number"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "average",
+          "count"
+        ],
+        "additionalProperties": false,
+        "description": "The same average the card and the page header show, so the two can never disagree."
+      },
       "City": {
         "type": "object",
         "properties": {
@@ -2647,6 +2818,8 @@
               "HOLD_EXPIRED",
               "BOOKING_STATE_INVALID",
               "PAYMENT_STATE_INVALID",
+              "QUOTE_EXPIRED",
+              "QUOTE_CHANGED",
               "VOUCHER_INVALID",
               "SIGN_IN_INVALID",
               "RESET_CODE_INVALID",

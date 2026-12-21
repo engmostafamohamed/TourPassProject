@@ -31,7 +31,7 @@ import { LoggerModule } from './platform/logger/index.js';
     EventsModule,
     JobConsumerModule,
 
-    // The three sweeps, each provided by the module that owns the table it empties.
+    // The sweeps, each provided by the module that owns the table it empties.
     AuthModule, // expire-sessions (D13)
     IdempotencyModule, // expire-idempotency-keys (TP-93)
     CustomersModule, // expire-sign-in-attempts (D19)
@@ -41,6 +41,12 @@ import { LoggerModule } from './platform/logger/index.js';
     // provider about the money, gives the seats back and cancels the booking, so the graph is
     // genuinely most of the booking flow (`UC-J01`, `TP-76`).
     PaymentsModule, // expire-holds (UC-J01)
+
+    // `PricingModule` arrives inside `PaymentsModule` above and brings a **fourth sweep** with
+    // it, `expire-quotes` (`TP-369`). It is named here because this list is the answer to "what
+    // runs in the background", and a reader counting the comments above would find three. It is
+    // not imported again: Nest would dedupe it, and a second entry invites the question of why
+    // the first one is not enough.
   ],
 })
 export class WorkerModule {}

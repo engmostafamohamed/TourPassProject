@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
 
+import { StoreQuoteCommand } from './application/commands/store-quote.command.js';
+import { AgreedQuoteQuery } from './application/queries/agreed-quote.query.js';
 import { DealOffersQuery } from './application/queries/deal-offers.query.js';
 import { GetQuoteQuery } from './application/queries/get-quote.query.js';
+import { ExpireQuotesJob } from './jobs/expire-quotes.job.js';
 import { CatalogModule } from '../catalog/index.js';
 import { PromotionsModule } from '../promotions/index.js';
 
@@ -19,7 +22,7 @@ import { PromotionsModule } from '../promotions/index.js';
  */
 @Module({
   imports: [CatalogModule, PromotionsModule],
-  providers: [GetQuoteQuery, DealOffersQuery],
-  exports: [GetQuoteQuery, DealOffersQuery],
+  providers: [GetQuoteQuery, DealOffersQuery, StoreQuoteCommand, AgreedQuoteQuery, ExpireQuotesJob],
+  exports: [GetQuoteQuery, DealOffersQuery, StoreQuoteCommand, AgreedQuoteQuery, ExpireQuotesJob],
 })
 export class PricingModule {}

@@ -3,9 +3,83 @@ import type { Group } from './group';
 import type { Lead, Traveller } from './travellers';
 
 /**
- * The booking feature's own request. Its first: everything before this step reads the
- * programme's endpoints, which `features/programmes` already asks.
+ * The booking feature's own requests: agreeing a price, and making the booking.
+ *
+ * Everything before this step reads the programme's endpoints, which `features/programmes`
+ * already asks.
  */
+
+/** The extras, as the API takes them: a code and, where it was asked for, a count of travellers. */
+function addonPicks(addons: string[]): { code: string; qty?: number }[] {
+  return addons.map((pick) => {
+    // `split` never returns an empty array, but `noUncheckedIndexedAccess` cannot know that, and
+    // the fallback is the honest one rather than a `!`: a pick with no colon *is* its own code.
+    //
+    // One deliberate difference from the `split(':', 2)` this replaces: `balloon:2:3` used to be
+    // read as a quantity of 2, taking the middle of a string it had not understood. It is now the
+    // whole group, which is the conservative reading — the UI makes `code` or `code:n` and
+    // nothing else, so neither case arises, and inventing a number from a malformed pick is the
+    // worse of the two ways to be wrong about money.
+    const colon = pick.indexOf(':');
+    const code = colon === -1 ? pick : pick.slice(0, colon);
+    const parsed = colon === -1 ? Number.NaN : Number(pick.slice(colon + 1));
+
+    return Number.isInteger(parsed) && parsed > 0 ? { code, qty: parsed } : { code };
+  });
+}
+
+/**
+ * The part of a booking a quote is a price for.
+ *
+ * Built once and sent to both endpoints, because `POST /quotes` and `POST /bookings` must agree
+ * about what is being priced or the server refuses the pair — which is the check that makes the
+ * price comparison mean anything (`TP-369`). Two places building this is one place too many.
+ */
+function pricedRequest(
+  slug: string,
+  input: { date: string; group: Group; addons: string[] },
+): Record<string, unknown> {
+  return {
+    programme: slug,
+    date: input.date || null,
+    adults: input.group.adults,
+    children: input.group.children,
+    infants: input.group.infants,
+    singleRooms: input.group.singleRooms,
+    addons: addonPicks(input.addons),
+  };
+}
+
+/** A price, written down, with the id the booking carries and the moment it stops standing. */
+export interface AgreedQuote {
+  quoteId: string;
+  expiresAt: string;
+  quote: { totalMinor: number; depositMinor: number; currency: string };
+}
+
+/**
+ * Agrees the price the visitor is about to commit to (`D31 §1`, `TP-369`).
+ *
+ * The figures on the page come from `GET /programmes/:slug/quote`, called on every change while
+ * the visitor is still choosing. **This is the last step**: the same arithmetic, written down with
+ * an id, so the booking that follows is checked against what they were actually shown rather than
+ * priced afresh and called agreed. A deal ending between the two is then a refusal they can see
+ * and accept, not a different number on their card.
+ */
+export async function agreeQuote(
+  slug: string,
+  input: { date: string; group: Group; addons: string[] },
+): Promise<AgreedQuote | BookingProblem> {
+  const response = await fetch(`${apiBase()}/quotes`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(pricedRequest(slug, input)),
+  });
+
+  const payload: unknown = await response.json();
+
+  return response.ok ? (payload as AgreedQuote) : (payload as BookingProblem);
+}
 
 export interface CreatedBooking {
   ref: string;
@@ -21,6 +95,12 @@ export interface CreatedBooking {
 export interface BookingProblem {
   code: string;
   title: string;
+  /**
+   * `QUOTE_EXPIRED` and `QUOTE_CHANGED` carry a **fresh quote to book against** here, because
+   * `D31 §1` says the difference is returned *to accept* — and accepting is booking again at the
+   * new price, which needs its id. Every other refusal leaves it out.
+   */
+  details?: { quoteId?: string; totalMinor?: number; differenceMinor?: number };
 }
 
 /**
@@ -36,7 +116,15 @@ export interface BookingProblem {
  */
 export async function createBooking(
   slug: string,
-  input: { date: string; group: Group; addons: string[]; lead: Lead; travellers: Traveller[] },
+  input: {
+    date: string;
+    group: Group;
+    addons: string[];
+    lead: Lead;
+    travellers: Traveller[];
+    /** The quote from `agreeQuote`. The server prices again and compares against it (`TP-369`). */
+    quoteId: string;
+  },
   idempotencyKey: string,
 ): Promise<CreatedBooking | BookingProblem> {
   const response = await fetch(`${apiBase()}/bookings`, {
@@ -47,18 +135,8 @@ export async function createBooking(
       'idempotency-key': idempotencyKey,
     },
     body: JSON.stringify({
-      programme: slug,
-      date: input.date || null,
-      adults: input.group.adults,
-      children: input.group.children,
-      infants: input.group.infants,
-      singleRooms: input.group.singleRooms,
-      addons: input.addons.map((pick) => {
-        const [code, qty] = pick.split(':', 2);
-        const parsed = Number(qty);
-
-        return Number.isInteger(parsed) && parsed > 0 ? { code, qty: parsed } : { code };
-      }),
+      ...pricedRequest(slug, input),
+      quoteId: input.quoteId,
       lead: input.lead,
       travellers: input.travellers.map((traveller) => ({
         fullName: traveller.fullName.trim(),
@@ -85,6 +163,10 @@ export function bookingMessage(problem: BookingProblem): string {
       return 'That booking is still going through. Give it a moment and try again.';
     case 'NOT_FOUND':
       return 'That trip or date is no longer available. Go back and pick another one.';
+    case 'QUOTE_EXPIRED':
+      return 'This price has expired. Check the total and press Book again to continue.';
+    case 'QUOTE_CHANGED':
+      return 'The price changed while you were filling this in. Check the new total and press Book again.';
     default:
       return 'The booking could not be made just now. Nothing has been charged — try again in a moment.';
   }

@@ -105,6 +105,7 @@ model Programme {
   blackouts    BlackoutPeriod[]
   departures   Departure[]
   pricingRules PricingRule[]
+  storedQuotes StoredQuote[]
   deals        Deal[]
   bookings     Booking[]
   reviews      Review[]
