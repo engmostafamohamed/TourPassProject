@@ -1679,6 +1679,18 @@ same request, and still for the same money. **1,212 api tests, 161 integration t
   `stored-quote.response.dto.ts`), and `agreed-quote.query.ts` is planned with **no** unit spec on
   purpose: each of its four refusals needs a real row, and a fake repository here would be exactly
   the test double that lies this file has twice been caught by.
+- **`contract-check` is two halves, and running one of them turns it red.** `#62` failed on
+  `The contracts or the generated clients are out of date` — the contracts had been regenerated
+  and the clients they generate had not. **Both commands, every time a contract changes:**
+
+  ```
+  pnpm -C backend openapi:generate
+  pnpm -C frontend --filter @tourpass/api-client api:generate
+  ```
+
+  This is the same check and the same fault as `#23`, `#24` and `#25` above, where it was red and
+  the pull requests were merged anyway. The difference is only that this one was fixed rather than
+  ignored, which is the whole value of the check being there.
 
 **Not built**
 - `docs/structure/BUILT.md` has the count: **828 files in the repository of a planned 1,886**, regenerated 2026-12-21 after `TP-369`. It had said 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
