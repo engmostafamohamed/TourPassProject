@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { CustomersModule } from './modules/customers/customers.module.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
 import { AuthModule } from './platform/auth/index.js';
 import { ConfigModule } from './platform/config/index.js';
 import { DatabaseModule } from './platform/database/index.js';
@@ -34,6 +35,12 @@ import { LoggerModule } from './platform/logger/index.js';
     AuthModule, // expire-sessions (D13)
     IdempotencyModule, // expire-idempotency-keys (TP-93)
     CustomersModule, // expire-sign-in-attempts (D19)
+
+    // The product's own scheduled work. `PaymentsModule` brings `BookingModule` and with it
+    // `AvailabilityModule`, `CatalogModule` and `PricingModule`: expiring a hold asks the
+    // provider about the money, gives the seats back and cancels the booking, so the graph is
+    // genuinely most of the booking flow (`UC-J01`, `TP-76`).
+    PaymentsModule, // expire-holds (UC-J01)
   ],
 })
 export class WorkerModule {}

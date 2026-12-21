@@ -1,10 +1,9 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { DomainError } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
-import { assertBookingMove } from '../../../booking/index.js';
-import { assertPaymentMove } from '../../domain/payment.js';
-import { PAYMENT_GATEWAY, type GatewayEvent, type PaymentGateway } from '../ports.js';
+import { PAYMENT_GATEWAY, type PaymentGateway } from '../ports.js';
+import { ApplyPaymentEventCommand } from './apply-payment-event.command.js';
 
 /** What the caller is told, so a controller can answer without reading the database again. */
 export interface WebhookOutcome {
@@ -21,12 +20,13 @@ export interface WebhookOutcome {
  *
  *   1. **The signature is verified** — by the gateway, over the raw bytes, before anything else
  *      happens. An unverified callback is not a payment, it is a stranger's HTTP request.
- *   2. **Every event is stored before it runs.** `PaymentEvent` is written first, so a crash
- *      halfway through leaves a record that something arrived rather than nothing at all. The
- *      row is the evidence; the booking change is the consequence.
- *   3. **A repeated event id is ignored.** `PaymentEvent.providerEventId` is unique, and the
- *      insert is what detects the repeat — not a query beforehand, which two simultaneous
- *      deliveries would both pass.
+ *   2. **Every event is stored before it runs**, and
+ *   3. **a repeated event id is ignored.**
+ *
+ * Two and three are `ApplyPaymentEventCommand`'s, since `UC-J01` became their second caller
+ * (`TP-76`): a payment that is found by asking the provider has to end in exactly the same rows
+ * as one the provider announced. What is left here is the part only a callback has — a signature,
+ * and a reference that arrived from outside and has to be matched to a payment we know about.
  *
  * Providers retry. Paymob will send the same callback again if ours is slow to answer, and a
  * handler that acted twice would mark a deposit paid twice and confirm a booking that had
@@ -35,11 +35,10 @@ export interface WebhookOutcome {
  */
 @Injectable()
 export class HandleWebhookCommand {
-  private readonly logger = new Logger('payments');
-
   constructor(
     private readonly prisma: PrismaService,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
+    private readonly apply: ApplyPaymentEventCommand,
   ) {}
 
   async run(callback: { rawBody: string; query: Record<string, string> }): Promise<WebhookOutcome> {
@@ -61,86 +60,11 @@ export class HandleWebhookCommand {
       });
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      try {
-        await tx.paymentEvent.create({
-          data: {
-            paymentId: payment.id,
-            providerEventId: event.providerEventId,
-            signatureValid: true,
-            payload: JSON.parse(callback.rawBody) as object,
-          },
-        });
-      } catch (error) {
-        if (!isDuplicateEvent(error)) throw error;
-
-        // The same delivery again. Nothing is touched and the provider is told everything is
-        // fine, because from its side it is: the first one was handled.
-        this.logger.log(`Ignored a repeated payment event ${event.providerEventId}`);
-
-        return { handled: false, reference: event.reference, outcome: event.outcome };
-      }
-
-      await this.applyTo(tx, payment, event);
-
-      await tx.paymentEvent.update({
-        where: { providerEventId: event.providerEventId },
-        data: { processedAt: new Date() },
-      });
-
-      return { handled: true, reference: event.reference, outcome: event.outcome };
+    const { handled } = await this.apply.run(payment, event, {
+      payload: JSON.parse(callback.rawBody) as object,
+      signatureValid: true,
     });
+
+    return { handled, reference: event.reference, outcome: event.outcome };
   }
-
-  /**
-   * Moves the payment, and the booking with it.
-   *
-   * Both moves go through the state machines `TP-370` declared, so a provider reporting success
-   * after it reported failure is refused by name (`PAYMENT_STATE_INVALID`) rather than quietly
-   * overwriting a row.
-   */
-  private async applyTo(
-    tx: Parameters<Parameters<PrismaService['$transaction']>[0]>[0],
-    payment: { id: string; status: string; amountMinor: number; bookingId: string },
-    event: GatewayEvent,
-  ): Promise<void> {
-    const next = event.outcome === 'succeeded' ? 'succeeded' : 'failed';
-    assertPaymentMove(payment.status as 'pending', next);
-
-    await tx.payment.update({ where: { id: payment.id }, data: { status: next } });
-
-    if (next === 'failed') {
-      // `D31 §2`, read out of the data: all four bookings with a failed payment sit in
-      // `pending_payment` with their hold already lapsed. A failed card does not un-ask for the
-      // money, so the booking does not move back to `held`; a retry is a new `Payment` row.
-      return;
-    }
-
-    const booking = await tx.booking.findUniqueOrThrow({
-      where: { id: payment.bookingId },
-      select: { status: true, paidMinor: true, totalMinor: true },
-    });
-
-    const paidMinor = booking.paidMinor + payment.amountMinor;
-
-    assertBookingMove(booking.status as 'held' | 'pending_payment', 'confirmed');
-
-    await tx.booking.update({
-      where: { id: payment.bookingId },
-      data: {
-        status: 'confirmed',
-        paidMinor,
-        // A deposit is not the whole price. `paid` only when nothing is left.
-        paymentStatus: paidMinor >= booking.totalMinor ? 'paid' : 'deposit_paid',
-        // The seats are bought, so the hold is over. Leaving it set would let `UC-J01` release
-        // the seats of a confirmed booking.
-        heldUntil: null,
-      },
-    });
-  }
-}
-
-/** A unique violation on `payment_events.provider_event_id`, as Prisma 7 reports one. */
-function isDuplicateEvent(error: unknown): boolean {
-  return (error as { code?: string }).code === 'P2002';
 }

@@ -67,6 +67,22 @@ export interface GatewayEvent {
   failureReason: string | null;
 }
 
+/** What the provider says about one of our references when it is **asked**, not when it tells. */
+export interface GatewayPaymentRecord {
+  /**
+   * The same shape a callback turns into, so one code path records both.
+   *
+   * `providerEventId` must be **the provider's own id for the transaction** — the same id its
+   * callback would carry. That is what makes the two paths cancel each other out: whichever
+   * arrives second collides on `payment_events.provider_event_id` and is ignored, so a webhook
+   * that turns up after an inquiry has already settled the payment is a repeat rather than a
+   * contradiction.
+   */
+  event: GatewayEvent;
+  /** Exactly what the provider answered, kept as the evidence for a confirmation nobody saw. */
+  raw: unknown;
+}
+
 /**
  * The port.
  *
@@ -87,6 +103,21 @@ export interface PaymentGateway {
    * caller that forgets to check a null marks a booking paid for free.
    */
   verifyAndParse(callback: { rawBody: string; query: Record<string, string> }): GatewayEvent;
+
+  /**
+   * Asks the provider what became of one of our references.
+   *
+   * For the case a webhook never arrived (`UC-J01`, `TP-76`) and for reconciliation
+   * (`UC-J05`). A callback is the provider telling us; this is us asking, and the answer has to
+   * be trusted less: it is read over a connection we opened, so there is no signature on it.
+   *
+   * **Three answers, and the third is the one that matters.** A record, meaning the provider has
+   * one; `null`, meaning it has none and nothing was ever paid against this reference; or a
+   * throw, meaning *we could not find out*. A caller must not fold the third into the second —
+   * cancelling a booking because the provider was briefly unreachable is how a paid traveller
+   * loses their seat.
+   */
+  findPayment(reference: string): Promise<GatewayPaymentRecord | null>;
 }
 
 /** The injection token. Nest has no interfaces at run time, so the port needs a name. */

@@ -76,8 +76,21 @@ export const SWEEP_QUEUES = [
 export type SweepQueue = (typeof SWEEP_QUEUES)[number];
 
 /**
+ * The scheduled jobs that do the product's own work rather than tidying up after it.
+ *
+ * The difference from a sweep is worth the second list: **these are load-bearing.** If
+ * `expire-holds` does not run, seats stay blocked on bookings nobody paid for and the programme
+ * sells out to nobody — there is no query that compensates, the way the sign-in window and the
+ * idempotency TTL compensate for their sweeps never running. So this list is the one to look at
+ * first when something is wrong, and `worker.module.spec.ts` asserts every entry has a handler.
+ */
+export const SCHEDULED_QUEUES = ['expire-holds'] as const;
+
+export type ScheduledQueue = (typeof SCHEDULED_QUEUES)[number];
+
+/**
  * Every queue, in the order a reader wants them: the dead-letter queue first, since everything
- * else points at it, then the sweeps, then one queue per event.
+ * else points at it, then the sweeps, then the scheduled work, then one queue per event.
  *
  * The dead-letter queue has **no dead letter of its own**. A dead letter for the dead letter is
  * a loop, and there is nowhere further to send a job that has already been given up on.
@@ -85,5 +98,6 @@ export type SweepQueue = (typeof SWEEP_QUEUES)[number];
 export const ALL_QUEUES: readonly string[] = [
   DEAD_LETTER_QUEUE,
   ...SWEEP_QUEUES,
+  ...SCHEDULED_QUEUES,
   ...DOMAIN_EVENT_NAMES.map(eventQueue),
 ];

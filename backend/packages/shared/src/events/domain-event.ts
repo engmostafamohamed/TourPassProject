@@ -10,9 +10,11 @@
  * so a handler re-reads what it needs and the event only says *which* thing changed. The one
  * exception is a value the handler cannot recover afterwards, and there is none of those yet.
  *
- * **Nothing publishes any of these yet, and that is on `TP-92`'s issue.** `TP-92` builds the bus
- * and proves it; the feature that first needs an event publishes it, since only that feature
- * knows which transaction the event belongs inside. Each entry below names the code that will.
+ * **The feature that needs an event publishes it**, since only that feature knows which
+ * transaction the event belongs inside — `TP-92` built the bus and proved it, and deliberately
+ * published nothing. `BookingCancelled` is the first one anything sends (`TP-76`); the other
+ * three are still waiting for `TP-41` and `TP-101` to add a line each, and every entry below
+ * names the code that will.
  */
 export interface DomainEventPayloads {
   /**
@@ -39,7 +41,37 @@ export interface DomainEventPayloads {
    * already confirmed — and an invoice still has to be written for it.
    */
   PaymentSucceeded: { paymentId: string; bookingId: string; amountMinor: number; currency: string };
+
+  /**
+   * A booking is off, and its seats have gone back.
+   *
+   * Published by `ExpireHoldCommand` (`UC-J01`, `TP-76`), and later by the traveller's own
+   * cancellation (`UC-B13`) and an admin's (`UC-S14`) — which is why `reason` is on it. Two
+   * handlers want the same fact for different purposes: the waitlist wants seats
+   * (`UC-J03`, flow 3 of the sequence diagrams), and the email wants to say the right thing, and
+   * "your hold has ended, book again" is not what to send somebody who asked to cancel.
+   *
+   * `seats` and `departureId` are on it although a handler could re-read them, which is the one
+   * exception this file's own rule allows: by the time the waitlist runs, the booking's seats
+   * have **already been given back**, so the row no longer says how many came free.
+   */
+  BookingCancelled: {
+    bookingId: string;
+    reference: string;
+    departureId: string | null;
+    seats: number;
+    reason: BookingCancelReason;
+  };
 }
+
+/**
+ * Why a booking ended.
+ *
+ * `hold_expired` is the only one anything publishes today (`TP-76`); the other two are named
+ * because the event is read by handlers that must behave differently for them, and a consumer
+ * written against a one-member union would have to change when the second arrives.
+ */
+export type BookingCancelReason = 'hold_expired' | 'traveller' | 'admin';
 
 /** The name of an event, as both the publisher and the handler spell it. */
 export type DomainEventName = keyof DomainEventPayloads;
@@ -60,4 +92,5 @@ export const DOMAIN_EVENT_NAMES = [
   'BookingHeld',
   'BookingConfirmed',
   'PaymentSucceeded',
+  'BookingCancelled',
 ] as const satisfies readonly DomainEventName[];

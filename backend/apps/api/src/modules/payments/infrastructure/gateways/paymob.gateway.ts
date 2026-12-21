@@ -4,6 +4,7 @@ import { DomainError } from '@tourpass/shared';
 import { ConfigService } from '../../../../platform/config/index.js';
 import type {
   GatewayEvent,
+  GatewayPaymentRecord,
   PaymentGateway,
   PaymentIntent,
   PaymentIntentRequest,
@@ -33,8 +34,14 @@ import { missingFields, verifyPaymobHmac } from './paymob-hmac.js';
  *     The first real sandbox callback settles that, and until then the rule is to refuse
  *     anything that does not verify.
  *
- * Refunds, voids and transaction inquiry are **not here**. Their pages were not reachable, and
- * an invented refund endpoint is worse than none: it would look finished.
+ * Refunds and voids are **not here**. Paymob's own collection has them
+ * (`Refund & Void & Capture APIs`, `POST /api/acceptance/void_refund/refund` with
+ * `Authorization: Token <secret key>`), so they could be written — but nothing in the product
+ * asks for one yet (`UC-S15` is unbuilt), and a refund endpoint written speculatively would look
+ * finished while being the one call nobody dares test first.
+ *
+ * `findPayment` **is** here as of `TP-76`, because `UC-J01` cannot be built without it. Where it
+ * comes from is below.
  */
 @Injectable()
 export class PaymobGateway implements PaymentGateway {
@@ -114,6 +121,93 @@ export class PaymobGateway implements PaymentGateway {
   }
 
   /**
+   * Asks Paymob what became of one of our references (`UC-J01`, `TP-76`).
+   *
+   * ## Where this comes from, and which part of it is a guess
+   *
+   * The **path and the body** are Paymob's own: `Transaction Inquiry API.postman_collection.json`
+   * in `PaymobAccept/API-Postman-Collections`, read 2026-12-21, which has
+   * `POST {base}/api/ecommerce/orders/transaction_inquiry` with a body of either
+   * `{"order_id": …}` or `{"merchant_order_id": …}`. The second is the one we can use:
+   * `merchant_order_id` is the `special_reference` we sent with the intention, and in the case
+   * this method exists for — a callback that never arrived — Paymob's own ids are exactly what
+   * we do not have.
+   *
+   * The **Authorization header is not on that request in their collection**, which carries only
+   * `Content-Type`. `Token <secret key>` is used here because Paymob's *other* collection,
+   * `Refund & Void & Capture APIs`, sends precisely that on its sibling endpoints
+   * (`/api/acceptance/void_refund/refund`, `/void`, `/capture`), so it is the better-evidenced of
+   * the two readings. The other is the older flow the same inquiry collection implies by shipping
+   * a `Login` request and an `auth_token` variable: `POST /api/auth/tokens` with
+   * `{"api_key": …}`, then `Authorization: Bearer <token>`. **If a real call answers 401, that is
+   * what to try**, and it needs a fifth secret (`PAYMOB_API_KEY`) that nothing configures today.
+   *
+   * The **response shape is not published anywhere reachable**, so it is read defensively and
+   * nothing is inferred from silence: an answer this adapter cannot read is a throw, never a
+   * "not paid". The caller depends on that distinction — `UC-J01` cancels bookings.
+   */
+  async findPayment(reference: string): Promise<GatewayPaymentRecord | null> {
+    const response = await fetch(`${this.baseUrl}/api/ecommerce/orders/transaction_inquiry`, {
+      method: 'POST',
+      headers: {
+        authorization: `Token ${this.config.paymobSecretKey}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ merchant_order_id: reference }),
+    });
+
+    // Their way of saying there is no such order, and the one definite "nothing was paid".
+    if (response.status === 404) return null;
+
+    if (!response.ok) {
+      throw new DomainError('UPSTREAM_FAILED', 'Paymob would not say what became of that payment.', {
+        provider: this.name,
+        status: response.status,
+        detail: await response.text().catch(() => ''),
+        reference,
+      });
+    }
+
+    const payload: unknown = await response.json();
+    const transactions = transactionsIn(payload);
+
+    if (transactions.length === 0) {
+      throw new DomainError('UPSTREAM_FAILED', 'Paymob answered with no transaction in it.', {
+        provider: this.name,
+        reference,
+      });
+    }
+
+    // One order may carry several transactions — a declined attempt and then a successful one.
+    // **Any success means the money arrived**, which is the only reading that does not throw a
+    // paid booking away because an earlier card was refused.
+    const succeeded = transactions.find((transaction) => transaction['success'] === true);
+    const failed = transactions.filter((transaction) => transaction['success'] === false).at(-1);
+    const transaction = succeeded ?? failed;
+
+    if (!transaction) {
+      throw new DomainError('UPSTREAM_FAILED', 'Paymob did not say whether that payment worked.', {
+        provider: this.name,
+        reference,
+      });
+    }
+
+    // Asked about one reference and told about another: refuse it rather than apply it to the
+    // payment we happened to be looking at.
+    const order = transaction['order'] as { merchant_order_id?: unknown } | undefined;
+    const answered = order?.merchant_order_id;
+    if (typeof answered === 'string' && answered !== reference) {
+      throw new DomainError('UPSTREAM_FAILED', 'Paymob answered about a different reference.', {
+        provider: this.name,
+        reference,
+        answered,
+      });
+    }
+
+    return { event: this.eventFrom(transaction, reference), raw: payload };
+  }
+
+  /**
    * Reads a **processed** callback — the server-to-server POST, and the only one to believe.
    *
    * Paymob's own documentation says of the browser redirect: *"Don't use the transaction
@@ -155,6 +249,19 @@ export class PaymobGateway implements PaymentGateway {
       });
     }
 
+    return this.eventFrom(transaction, reference);
+  }
+
+  /**
+   * One Paymob transaction, read into the shape the rest of the product speaks.
+   *
+   * Shared by the callback and the inquiry on purpose: they are the same transaction seen from
+   * two directions, and **`providerEventId` must come out the same from both**. That is what
+   * makes a late callback about a transaction an inquiry has already settled collide on
+   * `payment_events.provider_event_id` and be ignored, instead of arriving as a second event
+   * that contradicts the first.
+   */
+  private eventFrom(transaction: Record<string, unknown>, reference: string): GatewayEvent {
     const succeeded = transaction['success'] === true;
     const data = transaction['data'] as { message?: unknown } | undefined;
 
@@ -171,3 +278,27 @@ export class PaymobGateway implements PaymentGateway {
     };
   }
 }
+
+/**
+ * Every transaction object in an answer, whatever Paymob wrapped it in.
+ *
+ * Four shapes are accepted because the inquiry's response is not published and the callback's
+ * own body nests its transaction under `obj`: the object itself, `{ obj: … }`, a bare array, and
+ * `{ results: […] }`, which is how their list endpoints page. Anything else yields nothing, and
+ * the caller turns that into a refusal rather than a verdict.
+ */
+function transactionsIn(payload: unknown): Record<string, unknown>[] {
+  const isTransaction = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && 'id' in value;
+
+  if (Array.isArray(payload)) return payload.filter(isTransaction);
+  if (!isObject(payload)) return [];
+
+  if (isTransaction(payload['obj'])) return [payload['obj']];
+  if (Array.isArray(payload['results'])) return payload['results'].filter(isTransaction);
+
+  return isTransaction(payload) ? [payload] : [];
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;

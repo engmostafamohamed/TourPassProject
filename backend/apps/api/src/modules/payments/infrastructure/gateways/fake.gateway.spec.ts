@@ -124,3 +124,51 @@ describe('its callbacks', () => {
     });
   });
 });
+
+describe('being asked what became of a payment', () => {
+  it('TP-76 says nothing about a reference nobody has paid', async () => {
+    await gateway.createIntent(request());
+
+    // The ordinary case, and the one `UC-J01` acts on: the hold really has gone unpaid.
+    expect(await gateway.findPayment('TP-EG11-3201')).toBeNull();
+  });
+
+  it('TP-76 can be told the money arrived without a webhook', async () => {
+    await gateway.createIntent(request());
+    gateway.hasSettled('TP-EG11-3201');
+
+    expect((await gateway.findPayment('TP-EG11-3201'))?.event).toMatchObject({
+      reference: 'TP-EG11-3201',
+      outcome: 'succeeded',
+      amount: { amountMinor: 189_500, currency: 'USD' },
+    });
+  });
+
+  it('TP-76 answers with the same event id its callback would carry', async () => {
+    await gateway.createIntent(request());
+    gateway.hasSettled('TP-EG11-3201');
+
+    const asked = await gateway.findPayment('TP-EG11-3201');
+    const told = gateway.verifyAndParse(gateway.callbackFor('TP-EG11-3201'));
+
+    // What makes an inquiry and a late callback one event rather than two.
+    expect(asked?.event.providerEventId).toBe(told.providerEventId);
+  });
+
+  it('TP-76 can be told the provider cannot be reached, which is not "unpaid"', async () => {
+    await gateway.createIntent(request());
+    gateway.cannotBeAsked('TP-EG11-3201');
+
+    await expect(gateway.findPayment('TP-EG11-3201')).rejects.toMatchObject({
+      code: 'UPSTREAM_FAILED',
+    });
+  });
+
+  it('TP-76 is unreachable once, so the next run can find the answer', async () => {
+    await gateway.createIntent(request());
+    gateway.hasSettled('TP-EG11-3201').cannotBeAsked('TP-EG11-3201');
+
+    await expect(gateway.findPayment('TP-EG11-3201')).rejects.toThrow();
+    expect((await gateway.findPayment('TP-EG11-3201'))?.event.outcome).toBe('succeeded');
+  });
+});

@@ -3,6 +3,7 @@ import { DomainError } from '@tourpass/shared';
 
 import type {
   GatewayEvent,
+  GatewayPaymentRecord,
   PaymentGateway,
   PaymentIntent,
   PaymentIntentRequest,
@@ -32,6 +33,19 @@ export class FakeGateway implements PaymentGateway {
   /** Every intent it has made, by reference, so a callback can be built from a real one. */
   private readonly intents = new Map<string, PaymentIntentRequest>();
 
+  /**
+   * References this provider will admit to, when asked (`findPayment`).
+   *
+   * Separate from `behaviour` because they are different questions. `behaviour` is what happens
+   * when a traveller pays; this is what the provider *says afterwards* — and the case `UC-J01`
+   * exists for is precisely the one where those two disagree: the money went through and we
+   * never heard.
+   */
+  private readonly settled = new Map<string, 'succeeded' | 'failed'>();
+
+  /** The next `findPayment` on this reference says the provider is unreachable. */
+  private unreachable = new Set<string>();
+
   /** Tells it what to do next. Returns itself so a test can chain. */
   willSucceed(): this {
     this.behaviour = 'succeed';
@@ -53,6 +67,67 @@ export class FakeGateway implements PaymentGateway {
   willTimeOut(): this {
     this.behaviour = 'timeout';
     return this;
+  }
+
+  /**
+   * Says that the money for this reference reached the provider, whatever we were told.
+   *
+   * This is the missed webhook, which is the whole subject of `UC-J01`: nothing in our rows says
+   * the payment succeeded, and the provider's own records say it did.
+   */
+  hasSettled(reference: string, outcome: 'succeeded' | 'failed' = 'succeeded'): this {
+    this.settled.set(reference, outcome);
+    return this;
+  }
+
+  /** The next `findPayment` on this reference throws, as a provider that is down would. */
+  cannotBeAsked(reference: string): this {
+    this.unreachable.add(reference);
+    return this;
+  }
+
+  /**
+   * What the provider says about a reference when it is asked.
+   *
+   * Returns `null` for a reference it has no record of being paid — which is every reference by
+   * default, so a test that arranges nothing gets "nobody paid", the answer the job is usually
+   * acting on.
+   *
+   * The `providerEventId` is **the same string `callbackFor` uses**, deliberately. It is what a
+   * test needs to show that an inquiry and a late callback about one transaction are recognised
+   * as one event rather than two.
+   */
+  // `async`, so a refusal arrives as a **rejected promise** and not as a synchronous throw. The
+  // real adapter's failures all come out of `fetch`, so they can only be rejections; a fake that
+  // threw before returning one would behave differently from the thing it stands in for, which
+  // is the fault this repository has shipped twice already.
+  async findPayment(reference: string): Promise<GatewayPaymentRecord | null> {
+    await Promise.resolve();
+
+    if (this.unreachable.has(reference)) {
+      this.unreachable.delete(reference);
+      throw new DomainError('UPSTREAM_FAILED', 'The payment provider did not answer.', {
+        provider: this.name,
+        reference,
+      });
+    }
+
+    const outcome = this.settled.get(reference);
+    if (!outcome) return null;
+
+    const request = this.intents.get(reference);
+
+    return {
+      event: {
+        providerEventId: `fake_event_${reference}`,
+        reference,
+        providerRef: `fake_${reference}`,
+        outcome,
+        amount: request?.amount ?? { amountMinor: 0, currency: 'USD' },
+        failureReason: outcome === 'succeeded' ? null : 'Declined by the issuer',
+      },
+      raw: { source: 'fake-inquiry', reference, outcome },
+    };
   }
 
   async createIntent(request: PaymentIntentRequest): Promise<PaymentIntent> {

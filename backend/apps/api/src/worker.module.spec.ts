@@ -1,7 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { SWEEP_QUEUES } from './platform/jobs/queues.js';
+import { SCHEDULED_QUEUES, SWEEP_QUEUES } from './platform/jobs/queues.js';
 import { WorkerModule } from './worker.module.js';
 
 /**
@@ -17,6 +17,10 @@ import { WorkerModule } from './worker.module.js';
  * It subscribes against a recording double rather than a real queue on purpose: what is under
  * test is the wiring, and whether pg-boss can reach PostgreSQL is the integration suite's
  * question, against a real one.
+ *
+ * `SCHEDULED_QUEUES` is checked the same way and matters more: a sweep that never runs leaves a
+ * table growing, while `expire-holds` never running leaves seats blocked on bookings nobody paid
+ * for, and nothing else in the product compensates for it (`TP-76`).
  */
 
 const subscribed: string[] = [];
@@ -103,16 +107,24 @@ describe('TP-92: the worker', () => {
     }
   });
 
+  it('subscribes to every scheduled job the product declares', async () => {
+    await startWorker();
+
+    for (const queue of SCHEDULED_QUEUES) {
+      expect(subscribed).toContain(queue);
+    }
+  });
+
   it('watches the dead-letter queue, or a given-up job is lost in silence', async () => {
     await startWorker();
 
     expect(subscribed).toContain('dead-letter');
   });
 
-  it('gives every sweep a cron, in UTC (D12)', async () => {
+  it('gives every sweep and every scheduled job a cron, in UTC (D12)', async () => {
     await startWorker();
 
-    for (const queue of SWEEP_QUEUES) {
+    for (const queue of [...SWEEP_QUEUES, ...SCHEDULED_QUEUES]) {
       expect(scheduled.find((entry) => entry.queue === queue)?.cron).toMatch(/^[\d ,*/-]+$/);
     }
   });
