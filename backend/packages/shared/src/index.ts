@@ -39,6 +39,7 @@ export {
 export {
   DOMAIN_EVENT_NAMES,
   eventQueue,
+  type BookingCancelReason,
   type DomainEventName,
   type DomainEventPayloads,
 } from './events/domain-event.js';
