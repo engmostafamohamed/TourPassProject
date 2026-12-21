@@ -44,6 +44,20 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 - **Plan before building:** for anything beyond a small edit, use plan mode. Read the relevant docs and prototype files, ask the open decisions with AskUserQuestion (recommended option first), then build.
 - **Jira first, always.** A task is moved to In Progress in Jira *before* the first line of its code, and to Done only when it is really done; a scope change is written on the issue before it is built. The issue is where the project's state lives — git history is evidence, not the record. Leave a comment on the issue saying what was verified and what stood in for QA while staging does not exist.
 - **Ask before outward actions:** never commit, push, open PRs, or create, change or delete Jira issues without the user's explicit OK. For bulk changes (e.g. creating the backlog in Jira), show a dry run with counts first.
+- **Move the issue when the pull request merges**, in the same step that updates this file. Reporting
+  the work here and leaving the issue In Progress is how the board fell a whole slice behind git
+  twice — seven issues on 2026-12-15 and seven more on 2026-12-21, same count, same cause.
+- **A finding big enough to matter gets an issue the moment it is found** (asked for 2026-12-21).
+  Either put it on the board straight away, or fix it inside the task that found it — never leave it
+  as a paragraph in this file and nothing else. A finding written down in prose is a finding nobody
+  is assigned, nobody estimates and nobody ever schedules. Follow the "If a new issue has to be
+  added" rule below: `docs/backlog/source.mjs` → `node docs/backlog/build.mjs` → create only the new
+  issue → save its key to `jira-keys.json`.
+- **Every story is written out in full** (asked for 2026-12-21): the user story in one sentence, then
+  every acceptance criterion as Given/When/Then, then the use case and the Definition of Done it
+  answers to. A story nobody can read without opening the code is a story nobody can accept.
+  *Sub-tasks are the deliberate exception and stay a summary with no description* — see the note in
+  **Work process** below, confirmed 2026-12-11.
 - **No secrets anywhere:** never ask the user to paste passwords or tokens; connect services with OAuth connectors (claude.ai → Settings → Connectors). Secrets live only in server environment variables.
 - **Write simple code that reads easily.** The person who maintains this is the one who has to understand it a year from now. Small files with one job, names that say what the thing is, the short obvious solution over the clever one, and a comment only where the code cannot explain *why*. No abstraction before its second use, no option nobody asked for. If a function needs a paragraph to explain it, split it.
 - **One source, generated outputs (DRY):** diagrams, backlog and the file tree are generated from one source each. Edit the source and rerun its tool; never hand-edit generated files (see Commands).
@@ -216,8 +230,8 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   in `TP-4`.
   `TP-424`–`TP-438` were added on 2026-12-11: `UC-B15` and `UC-B16` with their 12 sub-tasks, which `D38` created and the import predates, and `TP-426` the design tokens task, which had no issue at all.
 - **The Jira site:** `https://engmostafa155-1795701204047.atlassian.net`, cloudId `46846346-911b-40ad-b048-52ec34a8e549`, project `TP` (company-managed), board id `3`. Every created key, version id, issue-type id and the sprint are in `docs/backlog/jira-keys.json` — **read it first; a rerun must never duplicate.**
-- **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations") is **active since 2026-12-03 and ends 2026-12-17**, holding the 15 Phase 0 tasks `TP-82`–`TP-96`, plus `TP-104` since 2026-12-09. Goal: `pnpm dev` starts everything, CI is green, staging answers `/health` with a version, and `pnpm db:seed` loads the prototype's counts exactly.
-- **Sprint 2** (`id 7`, "TP Sprint 2 — Full auth") is **planned for 2026-12-17 to 2026-12-31**, holding `TP-102`, `TP-103`, `TP-48`, `TP-54`, `TP-72` and `TP-426` with their 18 sub-tasks — 24 issues. (`TP-426`, the design tokens, joined on 2026-12-11: this is the first sprint with screens, so its frontend sub-tasks need them. Not Sprint 1, which had six days and six open items left and a goal that says nothing about the interface.) (`TP-104` moved to Sprint 1 on 2026-12-09: `D37` made it the task `TP-95` and `TP-96` depend on.) Goal: a customer signs in with an email link or OTP, a staff member signs in with 2FA, and every admin route enforces its permission. It depends on `TP-91`, `TP-95` and `TP-96` finishing in Sprint 1. Its QA sub-tasks needed `TP-85` (staging) and `D15` (the email provider); **`D15` was decided on 2026-12-17 — Resend in production, Mailpit in staging — so those sub-tasks can check what an email said without a domain existing**, and only the server is still missing.
+- **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations") ran 2026-12-03 to 2026-12-17 and was **closed on 2026-12-21** with every issue in it Done — four days past its end date, because `TP-92` and `TP-93` landed late and `TP-85` was the last thing in it. `TP-85` moved to Sprint 2 before the close, so it was not dropped into the backlog. It held the 15 Phase 0 tasks `TP-82`–`TP-96`, plus `TP-104` since 2026-12-09. Goal: `pnpm dev` starts everything, CI is green, staging answers `/health` with a version, and `pnpm db:seed` loads the prototype's counts exactly.
+- **Sprint 2** (`id 7`, "TP Sprint 2 — Full auth") is **active since 2026-12-21 and ends 2026-12-31**. Its stored window is still 2026-12-17 to 2026-12-31 — the fortnightly cadence from 2026-12-03 was kept rather than pushed, so it starts four days into its own window and has ten days left, not fourteen. It holds `TP-102`, `TP-103`, `TP-48`, `TP-54`, `TP-72` and `TP-426` with their 18 sub-tasks — 24 issues. (`TP-426`, the design tokens, joined on 2026-12-11: this is the first sprint with screens, so its frontend sub-tasks need them. Not Sprint 1, which had six days and six open items left and a goal that says nothing about the interface.) (`TP-104` moved to Sprint 1 on 2026-12-09: `D37` made it the task `TP-95` and `TP-96` depend on.) Goal: a customer signs in with an email link or OTP, a staff member signs in with 2FA, and every admin route enforces its permission. It depends on `TP-91`, `TP-95` and `TP-96` finishing in Sprint 1. Its QA sub-tasks needed `TP-85` (staging) and `D15` (the email provider); **`D15` was decided on 2026-12-17 — Resend in production, Mailpit in staging — so those sub-tasks can check what an email said without a domain existing**, and only the server is still missing. **It carries 25 issues now, not 24** — `TP-85` joined on 2026-12-21 — and eight of them were already Done when it started: `TP-48`, `TP-102`, `TP-426` and `TP-48`’s five build sub-tasks, all built ahead of the backlog between 2026-12-15 and 2026-12-19. So what is actually left in it is `TP-54`, `TP-72` and `TP-103` with their twelve sub-tasks, plus `TP-85` and three QA sub-tasks that no server can answer yet.
 - **Within an epic, the later-version stories are ranked by dependency** — the order is in `storyRankOrder` in `jira-keys.json`, verified in Jira. Re-rank with `editJiraIssue` + `rankAfterIssue` if it changes.
 - **Backlog rank = the phase order in `docs/PLAN.md`** (epics `TP-5`, `TP-4`, `TP-6`, `TP-9`, `TP-7`, `TP-8`, `TP-10`, `TP-11`, `TP-12`, `TP-13`, `TP-14`). The top of the backlog is always what to build next. If `PLAN.md` changes, re-rank with `editJiraIssue` + `rankAfterIssue` and update `backlogRankOrder` in `jira-keys.json`.
 - **If a new issue has to be added:** edit `docs/backlog/source.mjs`, run `node docs/backlog/build.mjs`, then create only the new issue and save its key to `jira-keys.json`. Never re-run a full import.
@@ -293,6 +307,18 @@ in Jira with their verification comments: `TP-426`, `TP-33`, `TP-34`, `TP-35`, `
 half a minute of each other, so `#24` went into a branch that had already been merged and `#25`
 into another one. `main` held `TP-33` alone. **A stack is merged top-down, or each pull request
 is retargeted to `main` before it is merged.**
+
+**It happened twice more, and the rule above is the only thing that prevents it.** `#50` (`TP-41`)
+was opened against `feat/TP-99-seat-locking`, that branch merged first, and `#51` had to re-land
+it the same day. Then on **2026-12-21** `#56` (`TP-92`) merged at `16:43:13` into
+`feat/TP-93-rate-limiting` — a branch `#55` had merged into `main` **seventeen seconds earlier**,
+at `16:42:56` — so none of `TP-92`'s six commits was reachable from `main` and nothing said so:
+the pull request reads `Merged`, the branch exists, the code is fine. Found by checking
+`git merge-base --is-ancestor <commit> origin/main` before building on top of it, which is the
+only cheap way to know. Re-landed as **`#57`**, with `TP-76` as **`#58`**, **both targeting
+`main`** rather than stacking — two pull requests whose base is `main` cannot strand each other
+whichever order they merge in, and the upper one's diff shrinks by itself when the lower one
+lands. **Prefer that to a stack.**
 
 **`contract-check` was red on `#23`, `#24` and `#25`, and they were merged anyway.** Two faults,
 found while building `TP-37`:
@@ -1525,12 +1551,23 @@ tests.** The four rulings are `D47`.
 
 **Not built**
 - `docs/structure/BUILT.md` has the count: **816 files in the repository of a planned 1,878**, regenerated 2026-12-21 after `TP-76`. It had said 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
-- **Sprint 1 has one issue left and it is not code.** `TP-92` is **done (2026-12-20)** and
-  `TP-93` was **done (2026-12-19)**. **`TP-85` is built and In Progress** — everything that is
-  code exists and is checked; it cannot close until a server exists, which is not something code
-  can do. The two sweeps that were written down as missing rather than pretended — `D19`'s
-  `sign_in_attempts` cleanup and `TP-93`'s idempotency-key expiry — now run hourly, together with
-  `D13`'s session sweep.
+- **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
+  and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
+  everything that is code exists and is checked; it cannot close until a server exists, which is
+  not something code can do. The two sweeps that were written down as missing rather than
+  pretended — `D19`'s `sign_in_attempts` cleanup and `TP-93`'s idempotency-key expiry — now run
+  hourly, together with `D13`'s session sweep.
+- **The board was seven issues behind git a second time, and was reconciled on 2026-12-21.**
+  `TP-43`, `TP-44`, `TP-99`, `TP-41`, `TP-100`, `TP-101` and `TP-45` were all still **In
+  Progress** although every one of them had merged to `main` on the 18th or the 19th. Each moved
+  to Done with a verification comment naming its pull request, which criteria are met and which
+  are not. **Exactly the same count and exactly the same cause as 2026-12-15:** the work is
+  reported in `CLAUDE.md` the day it lands and nobody transitions the issue, so the board drifts
+  a whole slice behind at a time. Two criteria are recorded as still open on a closed issue —
+  `TP-45`'s invoice (`TP-371`) and `TP-44`'s `TP-170` — and one sub-task, `TP-170`, is left To Do
+  on purpose, because `TP-44` adds no endpoint by design and closing it would record one that
+  does not exist. **The thing to change is the habit, not the backlog:** move the issue when the
+  pull request merges, in the same step that updates this file.
 - **The board was seven issues behind git and was reconciled on 2026-12-15.** `TP-36`, `TP-87`,
   `TP-90`, `TP-94`, `TP-440` and `TP-441` moved to Done with a verification comment each — four of
   them had **no comment at all** — plus 13 of their build-layer sub-tasks. `TP-439` was left In
