@@ -7,8 +7,8 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 668 |
-| Files in the repository | 816 |
+| Files shown below | 669 |
+| Files in the repository | 817 |
 | Files in the plan | 1,878 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
@@ -204,6 +204,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ deal.ts
 │  │     │  │  │  │  │  ├─ group-tier.spec.ts
 │  │     │  │  │  │  │  ├─ group-tier.ts
+│  │     │  │  │  │  │  ├─ rule.ts
 │  │     │  │  │  │  │  ├─ season.spec.ts
 │  │     │  │  │  │  │  ├─ season.ts
 │  │     │  │  │  │  │  ├─ single-room.spec.ts

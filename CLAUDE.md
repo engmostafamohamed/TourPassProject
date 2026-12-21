@@ -1559,8 +1559,66 @@ tests.** The four rulings are `D47`.
   prototype's database, not a fresher version of it — and `pnpm db:seed` puts it back. Worth
   knowing before reading a `seats_sold` total or that booking's status as evidence of anything.
 
+**`TP-98` the pricing rules read themselves (2026-12-21) — and the issue was half built and half
+contradicted**
+
+`PricingRule`, one implementation per rule, and `pricingRulesOf` reduced to the list of rules and
+the order they are read in. **1,193 api tests, 136 integration, and all 242 golden rows pass
+unchanged**, which is the acceptance criterion and the only thing that proves a pricing refactor
+changed no price.
+
+- **Two thirds of the issue were already done and the last third contradicted itself.**
+  `domain/rules/` has held one file per rule since `TP-36`, every golden quote already passed, and
+  `quote.ts` carries a written argument against the thing the issue names: *"Five rules applied in
+  a fixed order read as six lines of arithmetic; as a chain of strategies they read as a framework,
+  and the order — the only part that is hard to get right — stops being visible anywhere."*
+  **`structure.txt` said the same**, independently — *"Plain functions, not a strategy interface"* —
+  so two places in the repository agreed and only the issue disagreed. That argument is kept, and
+  the reading is written on the issue rather than taken quietly.
+- **What was genuinely missing is that the rules did not own themselves.** `pricing-rules.ts` was
+  106 lines holding all five rules' defaults, clamps, sort orders and the "a day trip has no night"
+  exclusion, so each rule's file described behaviour it did not contain — `group-tier.ts` said
+  *"`pricingRulesOf` sorts them by head count"* — and **`DEFAULT_CHILD_PCT` was declared twice**,
+  exported from `child.ts` and declared again as a private const that never imported it. They
+  agreed at 70 and nothing made them go on agreeing. **Two copies of one rule is one copy and one
+  bug**, which is `TP-76`'s lesson about `seatsFor`, two weeks later and inside one module.
+- **So the interface is the parse layer, which is where it is honest.** The six rules do not share
+  a shape — the season and the tier multiply a price, the child rule changes the head count and
+  yields a second price line, the single room adds a flat amount after every discount, and the
+  vehicle replaces the per-seat price while skipping the tier on purpose. One `apply(ctx) → ctx`
+  over those makes the context object the real interface and moves the order into an array.
+- **`deal.ts` is the sixth file with no rule behind it, and that is written in it.** A deal is a row
+  in `deals`, which promotions owns; by the time a price reaches pricing it is one percentage. So
+  `PricingRuleKind` has five members and the folder has six files, and giving `deal.ts` an empty
+  `read` to make the folder look uniform would put a `deal` kind in the database's vocabulary that
+  the database does not have.
+- **The guards are what the split buys.** `PRICING_RULE_KINDS` is asserted equal to the Prisma enum
+  — the same guard `booking.spec.ts` puts on the status list, and nobody had put it here — and
+  `PRICING_RULES` is asserted to cover each kind exactly once, so a sixth kind added to
+  `pricing.prisma` with no rule to read it fails a test instead of being silently ignored.
+- **Watched failing, three times.** Dropping a kind from the list → **2** red; dropping a rule from
+  the registry → **1** red; handing every rule all the rows instead of its own → **83 red,
+  the golden file among them**, which is the strongest evidence available that the filter is the
+  price itself. All restored, all green.
+- **The twenty existing `pricingRulesOf` tests were not touched**, on purpose: they are the
+  regression guard, and the refactor is only trustworthy because they passed without being edited.
+- Checked: 1,193 api tests (+4), 18 shared, 136 integration, `depcruise` clean (278 modules, 894
+  dependencies), `typecheck` 5/5, `lint` and `format:check` clean, contracts regenerated and
+  unchanged.
+
+**`TP-98` found that the planned file count has been one too high**
+
+`docs/structure/structure.txt` had one comment wrapped onto a second line, and **`render.mjs` has no
+continuation-line handling at all**: it reads a comment with `indexOf(' # ')`, which never matches a
+line that *starts* with `#`, so the whole line became a file named `# are applied in a fixed order
+…`. Every count quoted from `BUILT.md` has carried that phantom since the line was written. The
+format is one long line — `deal-offers.query.ts`'s comment is proof — so the wrap is removed rather
+than the parser changed, and the planned total is **1,878 with `rule.ts` added**, which is where it
+stood before. Writing a second wrapped comment is what surfaced it: the count jumped by three for
+one new file.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **816 files in the repository of a planned 1,878**, regenerated 2026-12-21 after `TP-76`. It had said 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **817 files in the repository of a planned 1,878**, regenerated 2026-12-21 after `TP-98`. It had said 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -1607,13 +1665,13 @@ is among them any more.
 
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
-**Next, in this order** — **the top of the backlog is `TP-453`**, ranked there on 2026-12-21 at the
-founder's instruction: `GET /programmes/:slug/departures` accepts a family it then under-books, so
-it is wrong about seats that are really being sold. The order from there, **verified in Jira by
+**Next, in this order** — **`TP-453` and `TP-98` are both done (2026-12-21)**, so the next thing is
+**`TP-369`**, the stored quote: nothing persists a quote today, so nothing guarantees the price a
+visitor saw is the price they are charged (`D31 §1`, `D7`). The order, **verified in Jira by
 `ORDER BY Rank ASC` and not inferred**, is:
 
-`TP-453` → `TP-98` → `TP-369` → `TP-452` → `TP-455` → `TP-39` → `TP-97` → `TP-454` → `TP-456`
-→ `TP-46` → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
+~~`TP-453`~~ → ~~`TP-98`~~ → `TP-369` → `TP-452` → `TP-455` → `TP-39` → `TP-97` → `TP-454` →
+`TP-456` → `TP-46` → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
 
 The four new tasks are **not** in `docs/PLAN.md`'s phase order, so they are ranked by what each one
 costs if it waits rather than by which epic owns it, and that is written in `rankExceptions` in
@@ -1691,9 +1749,10 @@ was built ahead of the backlog on 2026-12-15 at the founder's request (`TP-48`, 
      — **needs a booking**, and `TP-41` was ranked below it. Building the release path with
      nothing to release it from is how a criterion gets marked met by a test of itself.
    - **Read `D45` before `TP-45`.** The artifact holds two payment flows and `design/` holds one.
-4. **Finish `TP-5` pricing**: `TP-98` (the rules as separate strategies) and `TP-369` (the stored
-   quote — nothing persists a quote today, so nothing guarantees the price a visitor saw is the
-   price they are charged).
+4. **Finish `TP-5` pricing**: `TP-98` is **done (2026-12-21)** — the rules read their own rows
+   behind `PricingRule`, and the arithmetic deliberately did not become a strategy chain — so what
+   is left is `TP-369` (the stored quote — nothing persists a quote today, so nothing guarantees
+   the price a visitor saw is the price they are charged).
 5. **`TP-452` the photographs**, which unblocks `TP-441`'s first acceptance criterion and makes
    `TP-440`'s cards look like the design.
 6. **Finish `TP-4`**: `TP-39` (language and currency — read the 27-language finding
