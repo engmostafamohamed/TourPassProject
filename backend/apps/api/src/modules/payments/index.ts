@@ -9,8 +9,19 @@ export { PaymentStatusQuery, type BookingPaymentStatus } from './application/que
 export { amountFor, depositOf, outstandingOf, type PayableChoice } from './domain/payable.js';
 export { HandleWebhookCommand, type WebhookOutcome } from './application/commands/handle-webhook.command.js';
 export {
+  ReconcilePaymentCommand,
+  type Reconciliation,
+} from './application/commands/reconcile-payment.command.js';
+export {
+  ApplyPaymentEventCommand,
+  type AppliedEvent,
+  type EventSource,
+  type PaymentRow,
+} from './application/commands/apply-payment-event.command.js';
+export {
   PAYMENT_GATEWAY,
   type GatewayEvent,
+  type GatewayPaymentRecord,
   type Money,
   type Payer,
   type PaymentGateway,

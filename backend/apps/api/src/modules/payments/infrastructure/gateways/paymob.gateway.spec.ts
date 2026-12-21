@@ -163,30 +163,31 @@ describe('creating an intention', () => {
   });
 });
 
-describe('reading a callback', () => {
-  const transaction = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
-    id: 192_036_465,
-    pending: false,
-    amount_cents: 189_500,
-    success: true,
-    is_auth: false,
-    is_capture: false,
-    is_standalone_payment: true,
-    is_voided: false,
-    is_refunded: false,
-    is_3d_secure: true,
-    integration_id: 1_256,
-    has_parent_transaction: false,
-    error_occured: false,
-    owner: 234,
-    created_at: '2026-12-18T11:33:44.592345',
-    currency: 'USD',
-    order: { id: 2_346, merchant_order_id: 'TP-EG11-3201' },
-    source_data: { pan: '2346', sub_type: 'MasterCard', type: 'card' },
-    data: { message: 'Approved' },
-    ...over,
-  });
+/** One real Paymob transaction, shared by the callback tests and the inquiry tests below. */
+const transaction = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
+  id: 192_036_465,
+  pending: false,
+  amount_cents: 189_500,
+  success: true,
+  is_auth: false,
+  is_capture: false,
+  is_standalone_payment: true,
+  is_voided: false,
+  is_refunded: false,
+  is_3d_secure: true,
+  integration_id: 1_256,
+  has_parent_transaction: false,
+  error_occured: false,
+  owner: 234,
+  created_at: '2026-12-18T11:33:44.592345',
+  currency: 'USD',
+  order: { id: 2_346, merchant_order_id: 'TP-EG11-3201' },
+  source_data: { pan: '2346', sub_type: 'MasterCard', type: 'card' },
+  data: { message: 'Approved' },
+  ...over,
+});
 
+describe('reading a callback', () => {
   const signed = (over: Record<string, unknown> = {}) => {
     const obj = transaction(over);
 
@@ -254,5 +255,126 @@ describe('reading a callback', () => {
 
   it('TP-100 refuses a verified callback that carries no reference of ours', () => {
     expect(() => new PaymobGateway(config).verifyAndParse(signed({ order: { id: 2_346 } }))).toThrow();
+  });
+});
+
+describe('asking what became of a payment', () => {
+  /** The same transaction the callback carries, which is the point of the last test here. */
+  const paid = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
+    id: 192_036_465,
+    success: true,
+    pending: false,
+    amount_cents: 189_500,
+    currency: 'USD',
+    order: { id: 2_346, merchant_order_id: 'TP-EG11-3201' },
+    data: { message: 'Approved' },
+    ...over,
+  });
+
+  it('TP-76 asks by our own reference, because the provider ids are what we are missing', async () => {
+    const fetchSpy = stubFetch({ ok: true, status: 200, body: { obj: paid() } });
+
+    await new PaymobGateway(config).findPayment('TP-EG11-3201');
+
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://accept.paymob.com/api/ecommerce/orders/transaction_inquiry');
+    expect(init.method).toBe('POST');
+    expect((init.headers as Record<string, string>)['authorization']).toBe('Token sk_test_secret');
+    expect(JSON.parse(init.body as string)).toEqual({ merchant_order_id: 'TP-EG11-3201' });
+  });
+
+  it('TP-76 reads a transaction that succeeded', async () => {
+    stubFetch({ ok: true, status: 200, body: { obj: paid() } });
+
+    const record = await new PaymobGateway(config).findPayment('TP-EG11-3201');
+
+    expect(record?.event).toMatchObject({
+      reference: 'TP-EG11-3201',
+      outcome: 'succeeded',
+      amount: { amountMinor: 189_500, currency: 'USD' },
+    });
+  });
+
+  it('TP-76 keeps the provider answer as the evidence for a confirmation nobody saw', async () => {
+    const body = { obj: paid() };
+    stubFetch({ ok: true, status: 200, body });
+
+    expect((await new PaymobGateway(config).findPayment('TP-EG11-3201'))?.raw).toEqual(body);
+  });
+
+  it('TP-76 answers nothing at all for an order the provider has never heard of', async () => {
+    stubFetch({ ok: false, status: 404, body: { detail: 'Not found.' } });
+
+    expect(await new PaymobGateway(config).findPayment('TP-EG11-9999')).toBeNull();
+  });
+
+  it('TP-76 refuses to guess when the provider will not answer', async () => {
+    // The distinction the whole method exists for: "nobody paid" and "I could not find out" are
+    // different answers, and only one of them may cancel a booking.
+    stubFetch({ ok: false, status: 503, body: { detail: 'Service unavailable' } });
+
+    await expect(new PaymobGateway(config).findPayment('TP-EG11-3201')).rejects.toThrow(/would not say/i);
+  });
+
+  it('TP-76 refuses an answer with no transaction in it', async () => {
+    stubFetch({ ok: true, status: 200, body: { message: 'ok' } });
+
+    await expect(new PaymobGateway(config).findPayment('TP-EG11-3201')).rejects.toThrow();
+  });
+
+  it('TP-76 refuses an answer about somebody else', async () => {
+    stubFetch({
+      ok: true,
+      status: 200,
+      body: { obj: paid({ order: { id: 9, merchant_order_id: 'TP-OTHER-0001' } }) },
+    });
+
+    await expect(new PaymobGateway(config).findPayment('TP-EG11-3201')).rejects.toThrow(
+      /different reference/i,
+    );
+  });
+
+  it('TP-76 takes the success when an order carries a refusal and then a payment', async () => {
+    // Paymob says an order may have more than one transaction. A card declined and then
+    // retried must not read as "unpaid", or the retry loses its seat.
+    stubFetch({
+      ok: true,
+      status: 200,
+      body: [paid({ id: 1, success: false, data: { message: 'Declined' } }), paid({ id: 2 })],
+    });
+
+    expect((await new PaymobGateway(config).findPayment('TP-EG11-3201'))?.event).toMatchObject({
+      providerEventId: '2',
+      outcome: 'succeeded',
+    });
+  });
+
+  it('TP-76 reads a refusal as a refusal when that is all there is', async () => {
+    stubFetch({
+      ok: true,
+      status: 200,
+      body: { results: [paid({ success: false, data: { message: 'Insufficient funds' } })] },
+    });
+
+    expect((await new PaymobGateway(config).findPayment('TP-EG11-3201'))?.event).toMatchObject({
+      outcome: 'failed',
+      failureReason: 'Insufficient funds',
+    });
+  });
+
+  it('TP-76 gives a transaction the same event id whether it was told or asked', async () => {
+    // The property the two paths depend on. `payment_events.provider_event_id` is unique, so
+    // equal ids mean a late callback about a payment an inquiry already settled is a repeat
+    // rather than a second, contradictory event.
+    const obj = transaction();
+    stubFetch({ ok: true, status: 200, body: { obj } });
+
+    const asked = await new PaymobGateway(config).findPayment('TP-EG11-3201');
+    const told = new PaymobGateway(config).verifyAndParse({
+      rawBody: JSON.stringify({ type: 'TRANSACTION', obj }),
+      query: { hmac: paymobHmac(obj, HMAC_SECRET) },
+    });
+
+    expect(asked?.event.providerEventId).toBe(told.providerEventId);
   });
 });

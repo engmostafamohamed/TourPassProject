@@ -2,9 +2,12 @@ import { Module } from '@nestjs/common';
 
 import { ConfigModule, ConfigService } from '../../platform/config/index.js';
 import { BookingModule } from '../booking/index.js';
+import { ApplyPaymentEventCommand } from './application/commands/apply-payment-event.command.js';
 import { CreatePaymentIntentCommand } from './application/commands/create-payment-intent.command.js';
 import { HandleWebhookCommand } from './application/commands/handle-webhook.command.js';
+import { ReconcilePaymentCommand } from './application/commands/reconcile-payment.command.js';
 import { PaymentStatusQuery } from './application/queries/payment-status.query.js';
+import { ExpireHoldsJob } from './jobs/expire-holds.job.js';
 import { PAYMENT_GATEWAY, type PaymentGateway } from './application/ports.js';
 import { FakeGateway } from './infrastructure/gateways/fake.gateway.js';
 import { PaymobGateway } from './infrastructure/gateways/paymob.gateway.js';
@@ -23,8 +26,13 @@ import { PaymobGateway } from './infrastructure/gateways/paymob.gateway.js';
   imports: [ConfigModule, BookingModule],
   providers: [
     HandleWebhookCommand,
+    ApplyPaymentEventCommand,
     CreatePaymentIntentCommand,
+    ReconcilePaymentCommand,
     PaymentStatusQuery,
+    // `UC-J01`. It is a provider of this module because this is the only module allowed to see
+    // both halves of it; only the worker ever runs it, because only the worker has `JobRunner`.
+    ExpireHoldsJob,
     FakeGateway,
     PaymobGateway,
     {
@@ -38,7 +46,9 @@ import { PaymobGateway } from './infrastructure/gateways/paymob.gateway.js';
     PAYMENT_GATEWAY,
     FakeGateway,
     HandleWebhookCommand,
+    ApplyPaymentEventCommand,
     CreatePaymentIntentCommand,
+    ReconcilePaymentCommand,
     PaymentStatusQuery,
   ],
 })
