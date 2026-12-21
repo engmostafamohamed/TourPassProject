@@ -5,7 +5,7 @@
  *   money/   integers in the smallest unit + currency + rounding   TP-88, TP-90
  *   time/    the Cairo calendar day                                   TP-36  ← here (D12)
  *   errors/  DomainError and the stable error codes                 TP-91  ← here
- *   events/  the shape of every cross-module event                  TP-92
+ *   events/  the shape of every cross-module event                  TP-92  ← here
  *   crypto/  field encryption and HMAC                              TP-93, TP-95
  *   i18n/    locales and { en, ar } text                            TP-88
  */
@@ -36,6 +36,12 @@ export {
   type PermissionDeclaration,
   type Section,
 } from './access/levels.js';
+export {
+  DOMAIN_EVENT_NAMES,
+  eventQueue,
+  type DomainEventName,
+  type DomainEventPayloads,
+} from './events/domain-event.js';
 export { DomainError, isDomainError } from './errors/domain-error.js';
 export { ERROR_CODES, statusFor, type ErrorCode } from './errors/error-codes.js';
 export {

@@ -30,6 +30,25 @@ vi.mock('./platform/database/prisma.service.js', () => ({
   },
 }));
 
+// And pg-boss, for the same reason: `JobsModule` starts the queue in `onModuleInit`, so without
+// this the graph check spends half a minute failing to authenticate against a database that was
+// never meant to exist. The point of this file is that the graph *resolves*; whether pg-boss can
+// reach PostgreSQL is what the integration suite asks, against a real one.
+vi.mock('pg-boss', () => ({
+  PgBoss: class {
+    on(): void {
+      // pg-boss emits on an EventEmitter; the listener only has to exist.
+    }
+    start(): Promise<void> {
+      return Promise.resolve();
+    }
+    stop(): Promise<void> {
+      return Promise.resolve();
+    }
+  },
+  fromPrisma: () => ({}),
+}));
+
 const ENV = {
   NODE_ENV: 'test',
   PORT: '4000',

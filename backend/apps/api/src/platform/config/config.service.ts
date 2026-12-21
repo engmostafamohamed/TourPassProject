@@ -38,6 +38,11 @@ export class ConfigService {
     return this.env.SESSION_SECRET;
   }
 
+  /** The schema pg-boss owns, which is never `public` (`TP-92`). */
+  get jobsSchema(): string {
+    return this.env.JOBS_SCHEMA;
+  }
+
   /**
    * The per-IP sign-in limit this process enforces (`D19`).
    *

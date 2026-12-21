@@ -5,6 +5,14 @@
     "outDir": "dist"
   },
   "include": ["src/**/*.ts"],
-  // The specs are typechecked but never shipped: this package is consumed as its dist.
+  // The specs are NOT in this program: this package is consumed as its dist, and a spec must not
+  // be emitted into it. They are typechecked by `tsconfig.spec.json`, which the `typecheck`
+  // script runs straight after this one.
+  //
+  // This comment used to read "the specs are typechecked but never shipped", which was the
+  // opposite of what the line below does: **no spec in this package had ever been typechecked**
+  // (`TP-92`, 2026-12-20). It surfaced when a compile-time guard in `domain-event.spec.ts` was
+  // deliberately broken and `pnpm typecheck` stayed green. The same two-config split `TP-272`
+  // gave `@tourpass/ui` is what fixes it.
   "exclude": ["src/**/*.spec.ts"]
 }
