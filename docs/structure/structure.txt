@@ -538,9 +538,9 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
               money.ts +spec # Rounds to a whole major unit, where the prototype rounds (D43)
               currency.ts +spec # Which currencies are enabled, and converting at a rate (D26, D10)
               quote.ts +spec # Base price calculation (replaces pxQuote in the prototype)
-              pricing-rules.ts +spec # One table of five rules, read into the rule set
-              rules/ # One file per pricing rule. Plain functions, not a strategy interface: they
-                # are applied in a fixed order and the order is the rule, which a chain hides
+              pricing-rules.ts +spec # The list of rules and the order they are read in, nothing else (TP-98)
+              rules/ # One file per pricing rule, each reading its own rows (TP-98)
+                rule.ts # The PricingRule interface, the kinds and the row shape. The parse layer and never the arithmetic: the six rules do not share a shape, so a chain would hide the order, which is the rule
                 season.ts +spec
                 group-tier.ts +spec
                 child.ts +spec

@@ -7,8 +7,8 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 680 |
-| Files in the repository | 828 |
+| Files shown below | 684 |
+| Files in the repository | 832 |
 | Files in the plan | 1,886 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
@@ -209,6 +209,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ deal.ts
 │  │     │  │  │  │  │  ├─ group-tier.spec.ts
 │  │     │  │  │  │  │  ├─ group-tier.ts
+│  │     │  │  │  │  │  ├─ rule.ts
 │  │     │  │  │  │  │  ├─ season.spec.ts
 │  │     │  │  │  │  │  ├─ season.ts
 │  │     │  │  │  │  │  ├─ single-room.spec.ts
@@ -792,12 +793,15 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ quoteControllerGetParams.ts
 │  │  │  │  │     │  ├─ quoteDeal.ts
 │  │  │  │  │     │  ├─ quoteDeparture.ts
+│  │  │  │  │     │  ├─ quotesControllerCreateBody.ts
+│  │  │  │  │     │  ├─ quotesControllerCreateBodyAddonsItem.ts
 │  │  │  │  │     │  ├─ rating.ts
 │  │  │  │  │     │  ├─ review.ts
 │  │  │  │  │     │  ├─ reviews.ts
 │  │  │  │  │     │  ├─ reviewsControllerListParams.ts
 │  │  │  │  │     │  ├─ startedPayment.ts
 │  │  │  │  │     │  ├─ startedPaymentKind.ts
+│  │  │  │  │     │  ├─ storedQuote.ts
 │  │  │  │  │     │  └─ translated.ts
 │  │  │  │  │     ├─ endpoints.ts
 │  │  │  │  │     └─ zod.ts

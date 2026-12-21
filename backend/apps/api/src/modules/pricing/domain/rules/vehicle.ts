@@ -1,4 +1,5 @@
 import { wholeUnits } from '../money.js';
+import type { PricingRule, PricingRuleRow } from './rule.js';
 
 /**
  * Some trips are sold by the car, not by the seat: one price for the vehicle and its driver,
@@ -15,6 +16,31 @@ export interface VehicleRule {
   /** Travellers one vehicle carries. */
   capacity: number;
 }
+
+/** What the prototype carries in a car when the row does not say. */
+export const DEFAULT_VEHICLE_CAPACITY = 4;
+
+/**
+ * Reads the vehicle rule off a programme's rows, or null.
+ *
+ * **A free vehicle is kept, not discarded.** There is no price check here on purpose: a rule of
+ * $0 still prices the trip by the car, and a car for nothing is a configuration mistake the
+ * quote should show rather than quietly reverting to a seat price nobody set.
+ */
+export const vehicleRule: PricingRule<VehicleRule | null> = {
+  kind: 'vehicle',
+
+  read(rows: readonly PricingRuleRow[]): VehicleRule | null {
+    const row = rows[0];
+    if (!row) return null;
+
+    return {
+      priceMinor: Math.max(0, row.amountMinor ?? 0),
+      // A car that carries nobody would divide a group into infinitely many cars.
+      capacity: Math.max(1, row.vehicleCapacity ?? DEFAULT_VEHICLE_CAPACITY),
+    };
+  },
+};
 
 /** How many vehicles a group needs. A part-full vehicle is paid for whole. */
 export function vehiclesFor(pax: number, rule: VehicleRule | null): number {

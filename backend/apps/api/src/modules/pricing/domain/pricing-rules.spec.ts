@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { pricingRulesOf, type PricingRuleRow } from './pricing-rules.js';
+import { PricingRuleKind as PrismaPricingRuleKind } from '../../../generated/prisma/enums.js';
+import { PRICING_RULES, pricingRulesOf, type PricingRuleRow } from './pricing-rules.js';
+import { PRICING_RULE_KINDS } from './rules/rule.js';
 
 const row = (over: Partial<PricingRuleRow>): PricingRuleRow => ({
   kind: 'season',
@@ -154,6 +156,52 @@ describe('pricingRulesOf', () => {
     expect(rules.single?.amountMinor).toBe(9_000);
     expect(rules.seasons).toHaveLength(1);
     expect(rules.tiers).toHaveLength(2);
+    expect(rules.vehicle).toBeNull();
+  });
+});
+
+/**
+ * What the `PricingRule` interface is for (`TP-98`).
+ *
+ * Splitting the parsing into one file per rule is only worth something if nothing can fall out of
+ * the split unnoticed. These two are the guards that make it safe: the first says the kinds this
+ * module believes in are the kinds the database stores, the second says each of those has a rule
+ * that reads it.
+ */
+describe('TP-98 every kind the database stores has a rule that reads it', () => {
+  // The same guard `booking.spec.ts` puts on the status list, for the same reason. `TP-33` shipped
+  // a DTO enum copied from a stale comment in `catalog.prisma`, and the API then rejected
+  // `package` — the commonest programme type there is. A hand-written copy of a database enum is
+  // only safe while something asserts it is still a copy.
+  it('TP-98 holds exactly the kinds the database holds', () => {
+    expect([...PRICING_RULE_KINDS].sort()).toEqual(Object.values(PrismaPricingRuleKind).sort());
+  });
+
+  it('TP-98 has one rule per kind, and no rule for a kind that does not exist', () => {
+    expect(PRICING_RULES.map((rule) => rule.kind).sort()).toEqual([...PRICING_RULE_KINDS].sort());
+  });
+
+  // A kind read by two rules would be read twice and reported once, and which of the two won
+  // would depend on the order of this list.
+  it('TP-98 reads each kind exactly once', () => {
+    const kinds = PRICING_RULES.map((rule) => rule.kind);
+    expect(new Set(kinds).size).toBe(kinds.length);
+  });
+
+  // A rule is handed the rows of its own kind and nothing else, so it never has to ask. If the
+  // filtering in `pricingRulesOf` were dropped, a child rule would read a season row's nulls and
+  // answer the defaults instead of null — a quote reporting a rule the programme does not have.
+  it('TP-98 hands a rule only the rows of its own kind', () => {
+    const rules = pricingRulesOf(
+      [
+        row({ kind: 'season', fromDate: '2026-12-20', pct: 25 }),
+        row({ kind: 'group_tier', minPax: 4, pct: 5 }),
+      ],
+      'package',
+    );
+
+    expect(rules.child).toBeNull();
+    expect(rules.single).toBeNull();
     expect(rules.vehicle).toBeNull();
   });
 });
