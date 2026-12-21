@@ -1607,12 +1607,28 @@ is among them any more.
 
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
-**Next, in this order** — the top of the backlog is **`TP-98`**, and the first unbuilt thing in
-the booking flow is **`TP-99`** the seat lock, then `TP-41` itself. This line said "`TP-46`" until
-2026-12-18 and had been wrong since `TP-46` was re-ranked on 2026-12-17: a session reading the
-heading instead of the bullets forty lines down would have built the voucher next and hit the
-no-booking-to-cancel problem that re-rank exists to avoid. Authentication was built ahead of the
-backlog on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
+**Next, in this order** — **the top of the backlog is `TP-453`**, ranked there on 2026-12-21 at the
+founder's instruction: `GET /programmes/:slug/departures` accepts a family it then under-books, so
+it is wrong about seats that are really being sold. The order from there, **verified in Jira by
+`ORDER BY Rank ASC` and not inferred**, is:
+
+`TP-453` → `TP-98` → `TP-369` → `TP-452` → `TP-455` → `TP-39` → `TP-97` → `TP-454` → `TP-456`
+→ `TP-46` → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
+
+The four new tasks are **not** in `docs/PLAN.md`'s phase order, so they are ranked by what each one
+costs if it waits rather than by which epic owns it, and that is written in `rankExceptions` in
+`jira-keys.json` with the anchor each was placed from. `TP-455` sits before `TP-39` because `TP-39`
+is the next website story and every page built without a rendering harness is another untested
+page; `TP-454` is cheapest while only two forms exist; `TP-456` blocks no development at all and
+only makes every release need two manual steps.
+
+Everything the booking flow needed is built: `TP-99` the seat lock, `TP-41` itself, `TP-100`,
+`TP-101`, `TP-45` and `TP-76` all landed between 2026-12-18 and 2026-12-21. This heading said
+"`TP-46`" until 2026-12-18 and "`TP-98`" until 2026-12-21, and the first of those was wrong for a
+day: a session reading the heading instead of the bullets forty lines down would have built the
+voucher next and hit the no-booking-to-cancel problem that re-rank exists to avoid. Authentication
+was built ahead of the backlog on 2026-12-15 at the founder's request (`TP-48`, `TP-424`,
+`TP-102`).
 1. **Both blocking decisions were taken on 2026-12-16, so nothing here waits on a decision now.**
    - **`D19` is decided.** Per address a PostgreSQL table, per IP Cloudflare, **five failed
      attempts in fifteen minutes, locked fifteen**, cleared on success, `429` with `Retry-After`.

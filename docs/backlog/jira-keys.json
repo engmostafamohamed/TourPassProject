@@ -681,6 +681,40 @@
           "TP-47"
         ],
         "rankedAfter": "TP-97"
+      },
+      {
+        "issues": [
+          "TP-453",
+          "TP-455",
+          "TP-454",
+          "TP-456"
+        ],
+        "epics": [
+          "TP-6",
+          "TP-1",
+          "TP-3"
+        ],
+        "date": "2026-12-21",
+        "why": "The four tasks created on 2026-12-21 for findings that had no issue. They are not in docs/PLAN.md's phase order at all, so epic order would bury each of them behind its whole epic. Ranked by what each one costs if it waits, not by which epic owns it. TP-453 is first in the whole backlog, ahead of TP-98, at the founder's instruction: GET /departures accepts a family it then under-books, so it is wrong about seats that are really being sold. TP-455 goes before TP-39 because TP-39 is the next website story and every page built without a rendering harness is another untested page. TP-454 and TP-456 follow TP-97: TP-454 changes ProblemDetails and all four contracts, so it is cheapest while only two forms exist, and TP-456 blocks no development at all - it only makes every release need two manual steps. A rerun must not put these back into epic order.",
+        "order": [
+          "TP-453",
+          "TP-98",
+          "TP-369",
+          "TP-452",
+          "TP-455",
+          "TP-39",
+          "TP-97",
+          "TP-454",
+          "TP-456",
+          "TP-46"
+        ],
+        "anchors": {
+          "TP-453": "rankBefore TP-98",
+          "TP-455": "rankBefore TP-39",
+          "TP-454": "rankAfter TP-97",
+          "TP-456": "rankAfter TP-454"
+        },
+        "verifiedInJira": "2026-12-21, by JQL ORDER BY Rank ASC: TP-453, TP-98, TP-369, TP-452, TP-455, TP-39, TP-97, TP-454, TP-456, TP-46, TP-47 ..."
       }
     ]
   },
