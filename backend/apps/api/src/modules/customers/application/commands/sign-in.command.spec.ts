@@ -1,13 +1,31 @@
-import { isDomainError } from '@tourpass/shared';
+import { DomainError, isDomainError } from '@tourpass/shared';
 import { describe, expect, it } from 'vitest';
 
 import { hashPassword } from '../../../../platform/crypto/index.js';
 import type { PrismaService } from '../../../../platform/database/prisma.service.js';
+import type { SignInAttemptsService } from '../sign-in-attempts.service.js';
 import { SignInCommand } from './sign-in.command.js';
 
 type Row = { id: string; passwordHash: string; status: string } | null;
 
-function commandOver(row: Row): { command: SignInCommand; lastArgs: () => unknown } {
+/**
+ * What the command did to the attempt counter.
+ *
+ * The counter's own arithmetic is `domain/sign-in-window.spec.ts` and its table is
+ * `customer-sign-in.int-spec.ts`; what belongs *here* is only the order the command calls it in,
+ * which is the part a reader of this file can get wrong: guard before the lookup, record on
+ * every refusal, clear on success.
+ */
+interface CounterCalls {
+  guarded: string[];
+  recorded: string[];
+  cleared: string[];
+}
+
+function commandOver(
+  row: Row,
+  options: { locked?: boolean } = {},
+): { command: SignInCommand; lastArgs: () => unknown; counter: CounterCalls } {
   let seen: unknown;
   const prisma = {
     customer: {
@@ -18,7 +36,29 @@ function commandOver(row: Row): { command: SignInCommand; lastArgs: () => unknow
     },
   } as unknown as PrismaService;
 
-  return { command: new SignInCommand(prisma), lastArgs: () => seen };
+  const counter: CounterCalls = { guarded: [], recorded: [], cleared: [] };
+  const attempts = {
+    guard: (email: string) => {
+      counter.guarded.push(email);
+      return options.locked === true
+        ? Promise.reject(
+            new DomainError('RATE_LIMITED', 'Too many sign-in attempts for that address.', {
+              retryAfterSeconds: 900,
+            }),
+          )
+        : Promise.resolve();
+    },
+    recordFailure: (email: string) => {
+      counter.recorded.push(email);
+      return Promise.resolve();
+    },
+    clear: (email: string) => {
+      counter.cleared.push(email);
+      return Promise.resolve();
+    },
+  } as unknown as SignInAttemptsService;
+
+  return { command: new SignInCommand(prisma, attempts), lastArgs: () => seen, counter };
 }
 
 /** The code it refused with, or a failure saying it did not refuse at all. */
@@ -132,5 +172,70 @@ describe('what it refuses with, which is the same thing every time (TP-48)', () 
     // Not a timing proof — a unit test on a shared runner cannot be one. It fails if the
     // `spendVerifyTime` call is ever deleted, which is the change that reopens the hole.
     expect(unknownTook).toBeGreaterThan(wrongTook / 4);
+  });
+});
+
+describe('TP-93: counting the wrong answers (D19)', () => {
+  it('asks the counter before it looks the address up', async () => {
+    // The order matters: a locked address must be refused without a database read telling
+    // anybody whether it exists.
+    const { command, lastArgs, counter } = commandOver(null, { locked: true });
+
+    expect(await refusalOf(command, 'Nour@Example.com', RIGHT)).toBe('RATE_LIMITED');
+    expect(counter.guarded).toEqual(['nour@example.com']);
+    expect(lastArgs(), 'it read the customers table anyway').toBeUndefined();
+  });
+
+  it('does not count a refused attempt, which is what makes D19’s window fixed', async () => {
+    const { command, counter } = commandOver(null, { locked: true });
+
+    await refusalOf(command, 'nour@example.com', RIGHT);
+
+    // Recording here would push the release further away every time somebody tried again — a
+    // growing lockout, which D19 chose against.
+    expect(counter.recorded).toEqual([]);
+  });
+
+  it.each([
+    ['an unknown address', null as Row, RIGHT],
+    ['the wrong password', { id: 'c-1', passwordHash: 'set below', status: 'active' }, 'wrong'],
+    ['an account with no password', { id: 'c-1', passwordHash: '!', status: 'active' }, RIGHT],
+    ['a blocked account', { id: 'c-1', passwordHash: 'set below', status: 'blocked' }, RIGHT],
+  ])('counts %s as a failure', async (_what, row, password) => {
+    const filled =
+      row === null
+        ? null
+        : {
+            ...row,
+            passwordHash: row.passwordHash === 'set below' ? await hashPassword(RIGHT) : row.passwordHash,
+          };
+    const { command, counter } = commandOver(filled);
+
+    expect(await refusalOf(command, 'nour@example.com', password)).toBe('SIGN_IN_INVALID');
+    expect(counter.recorded).toEqual(['nour@example.com']);
+    expect(counter.cleared).toEqual([]);
+  });
+
+  it('clears the counter when somebody gets in', async () => {
+    const { command, counter } = commandOver({
+      id: 'c-1',
+      passwordHash: await hashPassword(RIGHT),
+      status: 'active',
+    });
+
+    await command.run({ email: 'nour@example.com', password: RIGHT });
+
+    // D19: "the counter is cleared the moment a sign-in succeeds", so four mistakes followed by
+    // the right password leave nothing behind.
+    expect(counter.cleared).toEqual(['nour@example.com']);
+    expect(counter.recorded).toEqual([]);
+  });
+
+  it('counts the normalised address, so two spellings are one person', async () => {
+    const { command, counter } = commandOver(null);
+
+    await refusalOf(command, '  NOUR@Example.COM ', RIGHT);
+
+    expect(counter.recorded).toEqual(['nour@example.com']);
   });
 });

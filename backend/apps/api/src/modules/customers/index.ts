@@ -20,3 +20,5 @@ export {
   type MatchedOn,
 } from './application/queries/find-by-contact.query.js';
 export { egyptianLocalForm, normalizePhone, phoneProblem, type PhoneProblem } from './domain/phone.js';
+// `D19`'s numbers, so the endpoint's description and the rule that enforces them cannot drift.
+export { SIGN_IN_LIMITS, lockStateFrom, type LockState } from './domain/sign-in-window.js';

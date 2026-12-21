@@ -68,6 +68,20 @@ export const envSchema = z
      */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
 
+    /**
+     * The per-IP sign-in limit for development and CI (`D19`, `TP-93`).
+     *
+     * **In production this layer is Cloudflare's**, at the edge, where a flood never reaches the
+     * server at all. Nothing is in front of the API locally or in CI, so `@nestjs/throttler`
+     * stands in — in the process's own memory, which is right with one instance and wrong with
+     * two, and is accepted here precisely because the real answer is the edge.
+     *
+     * `D19` sets five in fifteen minutes. The default is that; the variable exists so the
+     * integration suite, which signs in dozens of times from one address, can raise it.
+     */
+    RATE_LIMIT_IP_MAX: z.coerce.number().int().min(1).default(5),
+    RATE_LIMIT_IP_WINDOW_MINUTES: z.coerce.number().int().min(1).default(15),
+
     ALLOWED_ORIGINS: z
       .string()
       .default('')
@@ -179,7 +193,7 @@ export type Env = z.infer<typeof envSchema>;
  * next one is a slow way to learn you were missing four.
  */
 export function readEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const result = envSchema.safeParse(source);
+  const result = envSchema.safeParse(withoutBlanks(source));
   if (result.success) return result.data;
 
   const problems = result.error.issues
@@ -187,4 +201,25 @@ export function readEnv(source: NodeJS.ProcessEnv = process.env): Env {
     .join('\n');
 
   throw new Error(`The environment is not usable, so the API did not start:\n${problems}`);
+}
+
+/**
+ * A variable set to nothing means it was not set.
+ *
+ * Every place these values come from renders "unset" as the empty string: `KEY=` on a line of
+ * `.env.example`, `${KEY:-}` in `compose.prod.yml`, an unset secret in a GitHub Actions `env:`
+ * block. Without this, each of those is a *value* — and an empty one fails `.url()`, fails an
+ * enum and coerces to `0`, so a variable nobody filled in is worse than one nobody mentioned.
+ *
+ * Found by `env.schema.spec.ts` on 2026-12-19, and it was not hypothetical: `compose.prod.yml`
+ * renders `SENTRY_DSN: ""` for the api and the worker alike, so **a deploy with no Sentry
+ * account would have refused to start** and `deploy.sh` would have rolled it back. `LOG_LEVEL=`
+ * and `SENTRY_DSN=` in `backend/.env.example` were the same fault: a fresh clone that copied the
+ * file as instructed got an API that would not run.
+ *
+ * A required variable is unaffected — blank or absent, it is still missing, and the message says
+ * so either way.
+ */
+function withoutBlanks(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''));
 }

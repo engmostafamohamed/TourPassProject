@@ -38,6 +38,21 @@ export class ConfigService {
     return this.env.SESSION_SECRET;
   }
 
+  /**
+   * The per-IP sign-in limit this process enforces (`D19`).
+   *
+   * Production's per-IP layer is Cloudflare; this is the stand-in for development and CI, where
+   * nothing sits in front of the API. The per-**address** limit is not here: it is a PostgreSQL
+   * table owned by the customers module, because an in-process count is silently wrong the
+   * moment a second instance starts.
+   */
+  get ipRateLimit(): { limit: number; ttlMillis: number } {
+    return {
+      limit: this.env.RATE_LIMIT_IP_MAX,
+      ttlMillis: this.env.RATE_LIMIT_IP_WINDOW_MINUTES * 60_000,
+    };
+  }
+
   get isProduction(): boolean {
     return this.env.NODE_ENV === 'production';
   }

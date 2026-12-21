@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { readEnv } from './env.schema.js';
@@ -127,3 +130,45 @@ describe('choosing a payment gateway', () => {
     expect(readEnv(base).PAYMOB_BASE_URL).toBe('https://accept.paymob.com');
   });
 });
+
+/**
+ * `backend/.env.example` is the file the README and `docs/INFRASTRUCTURE.md` both tell a
+ * developer to copy, and nothing had ever checked that copying it produces a configuration this
+ * schema accepts. `TP-93` added the first variable that would have broken it: a blank
+ * `RATE_LIMIT_IP_MAX=` coerces to `0`, which fails `.min(1)`, so a fresh clone would have
+ * refused to start — while every test, including the ones for the new limit, stayed green.
+ *
+ * The rule is the one that cannot be got wrong by hand: **a blank line must behave the same as
+ * no line at all.** A secret the developer has to supply (`DATABASE_URL`, `SESSION_SECRET`) is
+ * refused either way, which is right. A variable with a default must not be *destroyed* by the
+ * blank that documents it. Nothing is listed here — both cases are read off the schema.
+ */
+describe('TP-93: backend/.env.example can be copied as it is', () => {
+  const example = readFileSync(join(process.cwd(), '..', '..', '.env.example'), 'utf8');
+
+  const blankKeys = example
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.endsWith('=') && !line.startsWith('#'))
+    .map((line) => line.slice(0, -1));
+
+  it('leaves at least one variable blank, so the check below has something to check', () => {
+    expect(blankKeys.length).toBeGreaterThan(0);
+  });
+
+  it.each(blankKeys)('TP-93 a blank %s means the same as an absent one', (key) => {
+    const absent = accepts({ ...base, [key]: undefined });
+    const blank = accepts({ ...base, [key]: '' });
+
+    expect(blank, `\`${key}=\` is refused while omitting it is accepted`).toBe(absent);
+  });
+});
+
+function accepts(source: Record<string, string | undefined>): boolean {
+  try {
+    readEnv(source);
+    return true;
+  } catch {
+    return false;
+  }
+}

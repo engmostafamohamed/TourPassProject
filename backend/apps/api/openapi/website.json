@@ -395,9 +395,9 @@
         "parameters": [
           {
             "name": "Idempotency-Key",
-            "required": true,
             "in": "header",
-            "description": "A value the browser makes once per attempt and reuses on every retry of it. Pressing \"Pay\" twice sends the same key, and the second press returns the first booking.",
+            "description": "A value the client makes once per attempt and reuses on every retry of it, 8 to 200 characters. Pressing the button twice sends the same key, and the second press returns the first answer rather than doing the work again. The same key with a different body is refused with 422; a repeat that arrives while the first is still running gets 409.",
+            "required": true,
             "schema": {
               "type": "string",
               "example": "0f8c3a2e-7b1d-4a9f-8c6e-2d5a1b3c4d5e"

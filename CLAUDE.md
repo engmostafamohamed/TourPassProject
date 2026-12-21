@@ -369,7 +369,7 @@ image built in CI, which is what proves `@node-rs/argon2`'s prebuilt binary work
 `node:22-alpine` — the reason it was chosen over the node-gyp `argon2` (`D29`), and until that
 build a claim rather than a measurement. `TP-424` and `TP-102` are **Done** in Jira with
 verification comments; **`TP-48` stays In Progress** for its third acceptance criterion, which
-only `TP-93` can close.
+only `TP-93` can close. (`TP-93` landed on 2026-12-19, so it is closed and `TP-48` with it.)
 
 - **Customer sign-in, the account, and sessions you can see and withdraw** — `TP-48` (`UC-B09`),
   `TP-424` (`UC-B15`) and the session half of `TP-102`, built together because none of them can
@@ -400,7 +400,8 @@ only `TP-93` can close.
   - **`TP-48`'s third acceptance criterion is not met and that is stated on the issue:** six wrong
     attempts in a row all answered 401 and none answered 429. `@nestjs/throttler` is named in
     `D29` and not installed, `TP-93` is To Do, and **`D19` is Open**. Guessing a limiter would put
-    the decision in a sign-in controller.
+    the decision in a sign-in controller. *(All three were settled later: `D19` on 2026-12-16 and
+    `TP-93` on 2026-12-19, which installed the library and met the criterion.)*
 
 **Two defects found by running it, both the same mistake (2026-12-15)**
 - **`SessionMiddleware` had never read a session, in any portal, since `TP-95` landed on
@@ -479,7 +480,10 @@ places described a suite that did not exist; this is it.
   `customer_sessions` and watching a withdrawn device get 401 **while still holding its cookie**.
 - `TP-48`'s rate-limiting criterion is an `it.todo` naming `TP-93` and `D19`, not a test
   asserting six 401s. Asserting the gap would record it as intended and whoever lands `TP-93`
-  would have to delete it.
+  would have to delete it. *(`TP-93` landed on 2026-12-19 and the `todo` became a sentence
+  pointing at `sign-in-rate-limit.int-spec.ts`, which is where the criterion is now tested — it
+  was left as a sentence rather than removed, because the criterion belongs to this story and a
+  reader of this file should be told where its test went.)*
 
 **Turbo passes a task only the environment variables it is told about, and a local run can miss
 that entirely.** The first CI run of this suite failed with `DATABASE_URL: expected string,
@@ -1011,7 +1015,8 @@ All four steps of `/book/<slug>` now exist. **1,010 api tests, 84 integration te
   inserts the key row **before** the work runs, so the primary key is the lock and a second
   request cannot start. Three answers to a repeat: the stored response, `409` while the first is
   still running, and `422` for the same key with a different body. `TP-93` is the task that makes
-  it a decorator over every unsafe route and adds the expiry job.
+  it a decorator over every unsafe route and adds the expiry job. *(`TP-93`, 2026-12-19, built the
+  decorator and made the TTL real; the expiry **job** still waits on `TP-92` for a worker.)*
 - **No password is asked for.** `D38` puts that at the end of booking and `TP-424` built it, so a
   visitor who has never booked gets a customer row with `passwordHash = '!'` — exactly what the
   seed writes for all 25 of its customers, and nothing argon2 produces can match it.
@@ -1265,11 +1270,83 @@ working portal** — and `@tourpass/ui` from the tokens of `TP-426` to its first
   which is also what keeps Node's types out of the app and in the spec that reads files.
 
 
+**`TP-93` idempotency keys and rate limiting (2026-12-19) — the last thing `TP-48` was waiting for**
+
+`D19`, built as it is written: **five failures in fifteen minutes, per address and per IP**, cleared
+the moment a sign-in succeeds, `429` with `Retry-After`. Plus the half of idempotency `TP-41` had
+left in a controller. **1,095 api tests, 96 integration tests.** `TP-48`'s third acceptance
+criterion is met at last, and its `it.todo` is gone.
+
+- **The per-address count is a table, and that is the whole ruling.** `sign_in_attempts` is owned by
+  `modules/customers`, because a counter in the process's memory is right with one instance and
+  **silently wrong with two** — the exact failure `D19` was opened to prevent. The address is stored
+  as a **SHA-256 hash, never in plaintext**: a public sign-in form collects the addresses of people
+  who have no account here, and a table of them would be a list of who tried (Law 151 of 2020).
+  There is no IP column, because nothing reads one.
+- **The count is identical for an address with an account and one without**, which is what keeps
+  `TP-48`'s "one refusal for every reason" true. A 429 that only ever arrived for real customers
+  would answer the question the 401 refuses to.
+- **`Retry-After` is set by `ProblemDetailsFilter`, from `details.retryAfterSeconds`.** Not by the
+  controller: every future limit — OTP, booking, contact, each on its own issue (`D19`) — then gets
+  the header without anyone remembering to add it.
+- **The per-IP layer is `@nestjs/throttler`, installed six weeks after `D29` named it, and it is not
+  global.** `RateLimitModule` is imported by the portal that uses it, so a limit shows in the file
+  that has it. In production this layer is Cloudflare's, at the edge, where a flood never reaches
+  the server at all; in-process counting is accepted here *because* the real answer is the edge.
+- **`@Idempotent('scope')` replaces twenty lines in `bookings.controller.ts`.** `TP-41` wrote the
+  service and called it by hand from the one controller that needed it — the task's own words are
+  "makes it a decorator over every unsafe route", and this is that. The `Idempotency-Key` header,
+  its rule and its three failure answers are documented once and appear in the contract for every
+  route that asks.
+- **The TTL was a comment, not a behaviour.** `expiresAt` was written and never read, so an expired
+  key was indistinguishable from a live one — and a first draft of this fix said an expired row
+  "lets the caller retry and insert cleanly", which is false: the row is still there and the insert
+  fails again. `once()` now deletes a spent key for that scope before it inserts. **The sweep that
+  keeps the table from growing is `TP-92`**, which has no worker yet, and that is on the issue.
+- **Watched failing, all three.** Removing the per-address guard turned **6 integration tests** red;
+  removing `@UseGuards(IpRateLimitGuard)` turned **2** red; removing `@Idempotent` turned **14** of
+  the booking suite red. All three restored, all green.
+- Checked: 1,095 api tests (+10 over the suite that landed with `TP-272`), 14 shared, **96
+  integration tests**, `depcruise` clean (238 modules, 708 dependencies), `typecheck` 5/5 both
+  sides, `lint` and `format:check` clean, 145 frontend tests, and the contract regenerated so
+  `client.json` carries the 429 and its `Retry-After` header.
+
+**`TP-93` raised one thing for the founder rather than deciding it (`D19` open item 1)**
+
+Five per *IP* is the same number as five per *address*, and per IP it means **one person's five
+typos locks out everyone behind that address for fifteen minutes** — an office, a hotel, a
+university, any carrier-grade NAT. TourPass sells to travellers, who are on hotel Wi-Fi more often
+than not. It is built at five, exactly as `D19` says, and made configurable
+(`RATE_LIMIT_IP_MAX`, `RATE_LIMIT_IP_WINDOW_MINUTES`) rather than quietly raised, because the
+number is a decision. Nothing is blocked: the per-address table is the layer that defends an
+account, and Cloudflare does not exist until there is a server.
+
+**And a guard written for those two variables found a defect nobody had looked for (2026-12-19)**
+
+`env.schema.spec.ts` now asserts that **a blank line in `backend/.env.example` means the same as no
+line at all** — nothing is listed in it, both cases are read off the schema. It failed on four
+variables the moment it was written, and two of them predate this task:
+
+| | |
+|---|---|
+| `RATE_LIMIT_IP_MAX=`, `RATE_LIMIT_IP_WINDOW_MINUTES=` | mine: `z.coerce.number()` makes `''` into `0`, which fails `.min(1)` |
+| `LOG_LEVEL=` | on `main` since `TP-91`: `''` is not in the enum, so **a fresh clone that copied `.env.example` as `INFRASTRUCTURE.md` instructs got an API that refused to start** |
+| `SENTRY_DSN=` | on `main` since `TP-94`: `.url()` refuses `''`. Worse than the example file — **`compose.prod.yml` renders `SENTRY_DSN: ""` for the api and the worker alike**, confirmed with `docker compose config`, so a staging or production deploy with no Sentry account would have refused to start and `deploy.sh` would have rolled it back |
+
+Fixed in one place: `readEnv` drops a variable whose value is the empty string, so a blank is an
+absence. Every source these values come from renders "unset" as `''` — `KEY=` in a dotenv file,
+`${KEY:-}` in compose, an unset secret in a GitHub Actions `env:` block — so treating a blank as a
+*value* was the fault, not the four files that tripped over it. A required variable is unaffected:
+blank or absent, it is still missing, and the message says so either way.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **752 files in the repository of a planned 1,845**, regenerated 2026-12-19. It had said 621 of 1,830 since before `TP-41`: it is generated, and nobody had rerun the two tools.
-- Sprint 1 still open: `TP-92` events and jobs · `TP-93` idempotency and rate limiting (unblocked
-  by `D19`). **`TP-85` is built and In Progress** — everything that is code exists and is checked;
-  it cannot close until a server exists, which is not something code can do.
+- `docs/structure/BUILT.md` has the count: **784 files in the repository of a planned 1,856**, regenerated 2026-12-19 after `TP-93` and the merge that brought `TP-101` and `TP-45` in. It had said 621 of 1,830 since before `TP-41`: it is generated, and nobody had rerun the two tools.
+- Sprint 1 still open: **`TP-92` events and jobs, which is now the only one.** `TP-93` is **done
+  (2026-12-19)**. **`TP-85` is built and In Progress** — everything that is code exists and is
+  checked; it cannot close until a server exists, which is not something code can do.
+  `TP-92` blocks two sweeps that are written down as missing rather than pretended: `D19`'s
+  `sign_in_attempts` cleanup and `TP-93`'s idempotency-key expiry. Neither affects correctness —
+  both limits are enforced by their queries — but both tables grow until it lands.
 - **The board was seven issues behind git and was reconciled on 2026-12-15.** `TP-36`, `TP-87`,
   `TP-90`, `TP-94`, `TP-440` and `TP-441` moved to Done with a verification comment each — four of
   them had **no comment at all** — plus 13 of their build-layer sub-tasks. `TP-439` was left In
@@ -1292,7 +1369,8 @@ working portal** — and `@tourpass/ui` from the tokens of `TP-426` to its first
 |---|---|
 | **D35** can one person be a customer and an agent | `customers.prisma` and the agent module. After real bookings exist it becomes a live-data migration |
 
-The rest — D11, D14, D18, D20, D21, D22, D23, D24, D25, D27, plus D26 open item 1 — block nothing
+The rest — D11, D14, D18, D20, D21, D22, D23, D24, D25, D27, plus D26 open item 1 and **D19 open
+item 1** (the per-IP figure, raised by `TP-93` on 2026-12-19) — block nothing
 today. **`D19` was decided on 2026-12-16; `D15` and `D45` on 2026-12-17**, so none of those three
 is among them any more.
 
@@ -1316,12 +1394,11 @@ backlog on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
      tabs would lead to pages `TP-49` onward have not built. `D29` gained `react-router`: it
      named forms, server state, validation, charts, maps and i18n for these apps and **no router
      at all**. `TP-272` is unblocked.
-2. **Finish what authentication left open — nothing in it is blocked any more.** `TP-319` and
-   `TP-431`, the two integration tests, are **done** (2026-12-16). What is left is `TP-93` (the
-   limits, now that `D19` names them — it is the only thing that can close `TP-48`'s third
-   acceptance criterion and turn its `it.todo` into a test). **`TP-272` the sign-in page is done
-   (2026-12-19)**, which also meets `TP-48`'s *first* acceptance criterion, "I am returned to the
-   page I wanted".
+2. **Authentication is finished.** `TP-319` and `TP-431`, the two integration tests, are **done**
+   (2026-12-16); **`TP-272` the sign-in page** and **`TP-93` the limits** are both **done
+   (2026-12-19)**. Between them they close all three of `TP-48`'s acceptance criteria — the first
+   by `return-to.ts`, the third by `sign-in-rate-limit.int-spec.ts` — so **`TP-48` itself can
+   close**, after eleven days In Progress waiting for exactly those two.
    **`TP-424` now has one sub-task open, not two.** It was closed with `TP-430` and `TP-431`
    open on purpose, the same way `TP-440` and `TP-441` were; `TP-431` landed with PR #37, so only
    `TP-430` is left — and the screen it waited on now exists, with the three components it reuses.

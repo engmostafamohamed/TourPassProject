@@ -158,7 +158,7 @@ export const getAuthControllerSignInWithPasswordUrl = () => {
 }
 
 /**
- * Answers with the customer and sets the session cookie. **`SIGN_IN_INVALID` is the only refusal, for every reason** — unknown address, wrong password, an account with no password set yet, a blocked account — and it takes the same time to answer in each case. Telling the four apart would turn this form into a way of asking which email addresses have booked a trip to Egypt.
+ * Answers with the customer and sets the session cookie. **`SIGN_IN_INVALID` is the only refusal, for every reason** — unknown address, wrong password, an account with no password set yet, a blocked account — and it takes the same time to answer in each case. Telling the four apart would turn this form into a way of asking which email addresses have booked a trip to Egypt. After 5 failed attempts within 15 minutes the address is refused for the same 15 minutes with `RATE_LIMITED` and a `Retry-After` header (D19); the count is cleared the moment a sign-in succeeds, and an address with no account is counted exactly like one with, so the 429 says nothing either.
  * @summary Sign in
  */
 export const authControllerSignInWithPassword = async (signIn: SignIn, options?: Parameters<typeof apiFetch>[1]): Promise<Customer> => {
@@ -211,7 +211,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerSignInWithPasswordMutationVariables = {data: SignIn}
 
     /**
- * Answers with the customer and sets the session cookie. **`SIGN_IN_INVALID` is the only refusal, for every reason** — unknown address, wrong password, an account with no password set yet, a blocked account — and it takes the same time to answer in each case. Telling the four apart would turn this form into a way of asking which email addresses have booked a trip to Egypt.
+ * Answers with the customer and sets the session cookie. **`SIGN_IN_INVALID` is the only refusal, for every reason** — unknown address, wrong password, an account with no password set yet, a blocked account — and it takes the same time to answer in each case. Telling the four apart would turn this form into a way of asking which email addresses have booked a trip to Egypt. After 5 failed attempts within 15 minutes the address is refused for the same 15 minutes with `RATE_LIMITED` and a `Retry-After` header (D19); the count is cleared the moment a sign-in succeeds, and an address with no account is counted exactly like one with, so the 429 says nothing either.
  * @summary Sign in
  */
 export const useAuthControllerSignInWithPassword = <TError = ProblemDetails,

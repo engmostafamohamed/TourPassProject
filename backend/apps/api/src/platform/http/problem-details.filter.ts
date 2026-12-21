@@ -59,6 +59,15 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     }
 
     res.setHeader(REQUEST_ID_HEADER, requestId);
+
+    // `Retry-After`, in seconds, whenever a refusal says when to come back (`D19`, `TP-93`).
+    // The header is HTTP's own way of saying it and a browser's fetch wrapper, a client SDK and
+    // Caddy all understand it; `details.retryAfterSeconds` is there for a form that wants to
+    // count down. Set here rather than thrown from the rule, because a domain module does not
+    // know what a header is.
+    const retryAfter = retryAfterSecondsOf(problem);
+    if (retryAfter !== undefined) res.setHeader('Retry-After', String(retryAfter));
+
     // RFC 9457's own media type. A client that reads the header can tell an error body from a
     // successful one without looking inside it, and the OpenAPI file can name it.
     res.type('application/problem+json');
@@ -112,4 +121,19 @@ function codeForStatus(status: number): ErrorCode {
     default:
       return status >= 500 ? 'INTERNAL' : 'VALIDATION_FAILED';
   }
+}
+
+/**
+ * The `Retry-After` value a problem carries, if it carries one.
+ *
+ * Read off `details` rather than added to `DomainError`: the detail is already returned to the
+ * caller and already documented as "safe extra fields", so a second channel for the same number
+ * would be two things to keep in step.
+ */
+function retryAfterSecondsOf(problem: ProblemDetails): number | undefined {
+  const seconds = problem.details?.['retryAfterSeconds'];
+
+  return typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0
+    ? Math.ceil(seconds)
+    : undefined;
 }

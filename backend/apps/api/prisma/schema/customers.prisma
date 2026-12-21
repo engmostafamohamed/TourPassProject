@@ -144,3 +144,28 @@ model CustomerSession {
   @@index([expiresAt])
   @@map("customer_sessions")
 }
+
+/// A failed sign-in, counted so that five wrong passwords in fifteen minutes refuse the sixth
+/// (D19). Owned by the customers module, which is the only thing that writes or reads it.
+///
+/// **The address is stored as a hash, not as itself.** Two reasons. Anybody can type any address
+/// into a public form, so a plain column would collect the addresses of people who have no
+/// account here — including typos of other people's — which is personal data under Law 151 of
+/// 2020 that nothing gives us a basis to keep. And a hash answers the only question asked of it
+/// ("how many failures for this address"), because the lookup hashes the address too.
+///
+/// Rows are written for an address with no account as readily as for one with, which is what
+/// stops the 429 becoming an answer to "does this address have an account here".
+///
+/// There is no IP column: the per-IP layer is Cloudflare in production and @nestjs/throttler in
+/// development, neither of which reads this table, and a column nothing reads is data kept for
+/// no reason. A successful sign-in's address is already recorded on customer_sessions.ip.
+model SignInAttempt {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// SHA-256 of the normalised email. A fingerprint, not a secret.
+  emailHash String   @map("email_hash")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([emailHash, createdAt])
+  @@map("sign_in_attempts")
+}

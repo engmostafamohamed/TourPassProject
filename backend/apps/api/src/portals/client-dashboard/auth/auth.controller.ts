@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -16,12 +16,14 @@ import {
   CreateAccountCommand,
   type CustomerProfile,
   MeQuery,
+  SIGN_IN_LIMITS,
   SignInCommand,
 } from '../../../modules/customers/index.js';
 import { CustomerId, RequireActor, SessionService } from '../../../platform/auth/index.js';
 import {
   ApiBodyFrom,
   ApiProblemResponses,
+  IpRateLimitGuard,
   jsonSchema,
   ZodValidationPipe,
 } from '../../../platform/http/index.js';
@@ -91,6 +93,10 @@ export class AuthController {
 
   @Post('sign-in')
   @HttpCode(HttpStatus.OK)
+  // The per-IP half of `D19`, which this process enforces only because nothing is in front of it
+  // locally or in CI — in production it is Cloudflare's, at the edge. The per-**address** half is
+  // inside `SignInCommand`, counted in PostgreSQL, because the address is in the body.
+  @UseGuards(IpRateLimitGuard)
   @ApiOperation({
     summary: 'Sign in',
     description:
@@ -98,7 +104,15 @@ export class AuthController {
       'refusal, for every reason** — unknown address, wrong password, an account with no ' +
       'password set yet, a blocked account — and it takes the same time to answer in each case. ' +
       'Telling the four apart would turn this form into a way of asking which email addresses ' +
-      'have booked a trip to Egypt.',
+      'have booked a trip to Egypt. After ' +
+      String(SIGN_IN_LIMITS.maxFailures) +
+      ' failed attempts within ' +
+      String(SIGN_IN_LIMITS.windowMinutes) +
+      ' minutes the address is refused for the same ' +
+      String(SIGN_IN_LIMITS.windowMinutes) +
+      ' minutes with `RATE_LIMITED` and a `Retry-After` header (D19); the count is cleared the ' +
+      'moment a sign-in succeeds, and an address with no account is counted exactly like one ' +
+      'with, so the 429 says nothing either.',
   })
   @ApiBodyFrom(signInBodySchema)
   @ApiOkResponse({
@@ -107,6 +121,9 @@ export class AuthController {
   })
   @ApiProblemResponses({
     unauthorized: '`SIGN_IN_INVALID`. It never says which half was wrong.',
+    tooManyRequests:
+      '`RATE_LIMITED`. Too many failed attempts for this address, or from this network. ' +
+      '`Retry-After` and `details.retryAfterSeconds` both say how long.',
   })
   async signInWithPassword(
     @Body(new ZodValidationPipe(signInBodySchema)) body: SignInBodyDto,

@@ -4,6 +4,7 @@ import { CreateAccountCommand } from './application/commands/create-account.comm
 import { SignInCommand } from './application/commands/sign-in.command.js';
 import { FindCustomerByContactQuery } from './application/queries/find-by-contact.query.js';
 import { MeQuery } from './application/queries/me.query.js';
+import { SignInAttemptsService } from './application/sign-in-attempts.service.js';
 
 /**
  * Customers: the `customers` table and every rule about the person behind a booking — their
@@ -17,7 +18,15 @@ import { MeQuery } from './application/queries/me.query.js';
  * portals (`D39`), so this module says *who* signed in and the portal starts the session.
  */
 @Module({
-  providers: [CreateAccountCommand, SignInCommand, MeQuery, FindCustomerByContactQuery],
+  providers: [
+    CreateAccountCommand,
+    SignInCommand,
+    MeQuery,
+    FindCustomerByContactQuery,
+    SignInAttemptsService,
+  ],
+  // `SignInAttemptsService` is deliberately not exported. It is `SignInCommand`'s counter, and a
+  // portal that could clear it could hand somebody back their five attempts (TP-93).
   exports: [CreateAccountCommand, SignInCommand, MeQuery, FindCustomerByContactQuery],
 })
 export class CustomersModule {}
