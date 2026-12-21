@@ -270,7 +270,7 @@ In the first months there will be frequent deploys. Every deploy signs out every
 
 **Recommendation: store sessions in PostgreSQL.** It removes the sticky-session requirement and the sign-out-on-deploy problem at once, and the cost is a primary-key lookup. Sessions are then just another table the `iam` module owns, with a scheduled job deleting expired rows.
 
-**Follow-ups (applied 2026-12-03):** `INFRASTRUCTURE.md` §3.1 — the stateless note and the sticky-session requirement are gone, and the growth diagram no longer carries them; `CLAUDE.md` says sessions are rows. The session tables were already in the ERDs (`CustomerSession`, `AgentSession`, `StaffSession` in `erd-agents`, `erd-system` and the customer ERD), so no model change was needed. The expiry-cleanup job and the Caddy configuration land with task `TP-95` (session cookies and portal guards) and the staging setup `TP-85`.
+**Follow-ups (applied 2026-12-03):** `INFRASTRUCTURE.md` §3.1 — the stateless note and the sticky-session requirement are gone, and the growth diagram no longer carries them; `CLAUDE.md` says sessions are rows. The session tables were already in the ERDs (`CustomerSession`, `AgentSession`, `StaffSession` in `erd-agents`, `erd-system` and the customer ERD), so no model change was needed. The Caddy configuration landed with the staging setup `TP-85`. **The expiry-cleanup job is done with `TP-92`** (`expire-sessions`, daily at 03:20 UTC, `D46`) — not with `TP-95` as this line expected: `TP-95` wrote `SessionService.deleteExpired` and tested it, and nothing ran it on a schedule until pg-boss existed. An expired row was never honoured in the meantime, so the sweep is a table that stops growing and not a hole that was open.
 
 ## D14 — Server location and cross-border data transfer
 
@@ -411,7 +411,7 @@ It also answered the wrong question. It asked **where** the counting happens and
 
 **Follow-ups**
 
-- A `sign_in_attempts` table owned by the `customers` module, with a pg-boss job that deletes rows past their window. — *table **done** with `TP-93` (`20261219183232_sign_in_attempts`). **The job is not built**: there is no pg-boss and no worker, which is `TP-92`. The window is enforced by the query, so the limit is correct without it; what is missing is the sweep that keeps the table from growing.*
+- A `sign_in_attempts` table owned by the `customers` module, with a pg-boss job that deletes rows past their window. — *table **done** with `TP-93` (`20261219183232_sign_in_attempts`); the sweep **done** with `TP-92` (`expire-sign-in-attempts`, hourly, `D46`). The window was always enforced by the query, so the limit was correct before the sweep existed; what it adds is a table that stops growing — and, because the rows are hashes of addresses people typed into a public form, one that stops holding them past the window they are read in (Law 151 of 2020).*
 - `@nestjs/throttler` installed for the per-IP layer in development and CI, where Cloudflare is not in front of anything. — ***done** with `TP-93`*
 - The Cloudflare rule, and a note in `INFRASTRUCTURE.md` §3.5. — *§3.5 done with `TP-85`; the rule itself needs the server*
 - `TP-48`'s `it.todo` in `customer-sign-in.int-spec.ts` becomes a real test. — ***done** with `TP-93`: `sign-in-rate-limit.int-spec.ts`, 11 tests*
@@ -1669,6 +1669,51 @@ was written on 2026-12-13 from a direct comparison. Confirm the file list before
 2. `docs/ROADMAP.md` gains `geoPay` as a candidate, so the feature study holds it rather than only this register. — *open*
 3. When D26 open item 1 is answered, this entry is revisited **before** `TP-45` (UC-B05) is built, not after. — *open, with D26*
 
+## D46 — Where the queue lives, who creates it, and how a job behaves when it fails
+
+**Status:** Decided — 2026-12-20, while building `TP-92`
+
+`D2` chose pg-boss and said why. This entry answers the four questions building it actually raised, each of which had more than one defensible answer.
+
+**1. pg-boss gets its own PostgreSQL schema, and the deploy step installs it.**
+
+`JOBS_SCHEMA`, default `pgboss`, never `public`. pg-boss creates about a dozen tables and several functions, and mixing them with the 55 the product owns makes `\dt` useless and a careless `DROP SCHEMA` dangerous.
+
+Installing it is DDL, and `D16` gives the application's database user no schema rights at all. So **the API and the worker both run with `migrate: false` and neither of them installs anything** — `scripts/deploy-queues.mts` does it, as the schema owner, in the same step as `prisma migrate deploy`. `pnpm db:deploy` is now both halves, so CI, the migrate container and `deploy.sh` all got it without being changed.
+
+The consequence is deliberate and worth stating: **with no install, both processes refuse to start.** That is the intended way to discover that a deploy skipped the step — the alternative is a server that boots and quietly runs no jobs. It is also why `compose.dev.yml` gained a one-shot `migrate` service that the API and the worker wait for, instead of a line in the README that somebody has to read.
+
+*One claim in the first draft of this was wrong and is corrected rather than quietly dropped: creating a **queue** is not DDL.* pg-boss's `create_queue` is an `INSERT … ON CONFLICT DO NOTHING` and only writes `CREATE TABLE … ATTACH PARTITION` for a queue asked for with `partition: true`, which none of ours is. Queue creation is in the deploy step anyway — the schema install has to be there regardless and the list belongs beside it, a queue created by whichever instance boots first hides a skipped deploy, and a queue given a partition later becomes DDL with nothing moving.
+
+**2. A queue is declared in one list, and a handler for anything else refuses to start.**
+
+`src/platform/jobs/queues.ts` holds every queue name. Two processes that never meet read it — the deploy step creates what it lists, and `JobRunner` throws on bootstrap if it finds a `@Job` for a queue the list does not hold. Without that check, a misspelled queue name is a subscription pg-boss answers with an error nobody reads and a sweep that is quietly undone for a month.
+
+**3. Five attempts with exponential backoff, capped at an hour, then the dead-letter queue.**
+
+`retryLimit: 5`, `retryDelay: 10`, `retryBackoff: true`, `retryDelayMax: 3600`. The usual reason a job fails is that something it needs is briefly away — a mail provider, Paymob, the database under load — and retrying a broken thing every five seconds is how a small outage becomes a large one. The cap is what keeps "five attempts" meaning roughly an hour instead of weeks.
+
+A job that has failed all five goes to one `dead-letter` queue, which **has no dead letter of its own**: there is nowhere further to send a job that has already been given up on, and pg-boss refuses a queue that names itself. The worker subscribes to it and logs each arrival at `error` level, so `D41` sends it to Sentry — a dead-letter queue nobody reads is a lost job with extra steps.
+
+**4. Only the worker consumes, and the split is one import.**
+
+`JobsModule` provides the queue to anything that needs to enqueue; `JobConsumerModule` provides `JobRunner` and is imported by `WorkerModule` alone. The API therefore holds the same decorated methods — they arrive with the modules that own their tables — and subscribes to none of them. The alternative is a flag read somewhere in the middle of a service; this way the process that consumes is the process whose module list says so.
+
+**What this covers, and what it does not**
+
+Three scheduled sweeps exist, each owned by the module that owns the table it empties: `expire-sessions` (`D13`), `expire-idempotency-keys` (`TP-93`) and `expire-sign-in-attempts` (`D19`). **None of them is load-bearing.** Every window they tidy is already enforced by the query that reads it, which is why the product has been correct without them; what they buy is a table that does not grow for the life of the product.
+
+`EventBus.publish` takes a transaction it cannot be called without, which is `D2`'s whole guarantee. **Nothing publishes an event yet** — `TP-41` and `TP-101` are where `BookingHeld`, `BookingConfirmed` and `PaymentSucceeded` will come from — so the three event queues exist and are empty, and that is on the issue rather than counted as done.
+
+`UC-J01`, the job that releases an expired hold, is **not** here. It is `TP-76` and has its own job sub-task; this entry is the mechanism it will be written against.
+
+**Follow-ups**
+
+- Four lines of SQL on the `pgboss` schema for the app's database user, in `infra/README.md` §6. Without them the API and the worker will not start on a server. — *written; needs a server (`TP-85`)*
+- `D19`'s `sign_in_attempts` sweep and `TP-93`'s idempotency-key sweep. — ***done** with `TP-92`*
+- `D13`'s session sweep. — ***done** with `TP-92`*
+- A cron expression is UTC. pg-boss defaults a schedule's timezone to UTC, which was checked in its own source rather than assumed (`D12`). — *done*
+
 ## Changelog
 
 | Date | Change |
@@ -1700,3 +1745,4 @@ was written on 2026-12-13 from a direct comparison. Confirm the file list before
 | 2026-12-17 | `TP-370` built the two state machines and found D31 section 2's own lists stale: it named a booking `draft` and a payment `initiated`, neither of which has ever existed, and omitted `pending_payment` and `expired`, which the schema has carried since `TP-88`. Corrected in place rather than in a new entry, because a reader of D31 has to see it. Two rulings came with the real lists — no way back from `pending_payment` to `held` (a retry is a new payment row, which is what the seeded data shows), and `expired` is not `failed` — plus the error code `PAYMENT_STATE_INVALID`. |
 | 2026-12-19 | `TP-272` built `D44`'s sign-in screen and its follow-ups are closed. Three rulings came out of building it rather than deciding it: `@tourpass/api-client` now exports each portal's **models and zod schemas** as well as its endpoints — a generated client whose types an app cannot import is half a client, and `D44` asks the form to validate against the generated schema by name; orval's fetch client is configured to return the **success payload alone**, because it had been typing every call as `{ data, status, headers }` while `apiFetch` returns the parsed body and throws, which nothing had noticed in a year because no generated function had ever been called; and `@hookform/resolvers` is declined for fifteen lines of glue, D41's ruling applied again. `i18next` is named in the table beside `react-i18next`, which it had always implied and never said. |
 | 2026-12-19 | `TP-93` built `D19` and closed four of its six follow-ups; the fifth, the sweep that deletes spent rows, waits on `TP-92` for a worker. One **open item 1** is added to `D19` rather than decided quietly: five failures per *IP* is the same number as per *address*, and per IP it locks out everyone behind one hotel or office address after one person's typo — built at five as the entry says, made configurable, and the production figure left to the founder. `@nestjs/throttler` is installed at last, six weeks after `D29` named it. A guard written for the new variables then found a defect nobody had looked for: **a variable set to nothing was a value, not an absence** — `compose.prod.yml` renders `SENTRY_DSN: ""`, so a deploy with no Sentry account would have refused to start, and `backend/.env.example` could not be copied as the docs instruct. `readEnv` now treats a blank as unset. |
+| 2026-12-20 | D46 decided while building `TP-92`: pg-boss gets its own PostgreSQL schema, the deploy step installs it as the schema owner (`D16`), and the API and the worker **refuse to start without it** rather than installing it themselves — so `compose.dev.yml` gained a one-shot `migrate` service and `pnpm db:deploy` became both halves of bringing the database up to date. Every queue is declared in one list and a handler for anything else refuses to start; five attempts with capped exponential backoff then one dead-letter queue, watched and logged at `error` level so `D41` reports it. Only the worker consumes, by one module import. A claim in the entry's own first draft is corrected inside it: creating a queue is an `INSERT`, not DDL, unless the queue is partitioned. `D13`'s session sweep and `D19`'s and `TP-93`'s sweeps are closed. |

@@ -260,12 +260,13 @@ Users never see these as features, but they decide whether the system is fast, s
 | **Backward compatible** | Expand → migrate → contract: add the new column, move the data, drop the old one in a later release |
 | **Indexes without locking the table** | `CREATE INDEX CONCURRENTLY` on large tables |
 | **Tested in CI** | Applied to an empty database and to a copy of staging |
+| **The queue is part of the schema** | `pnpm db:deploy` is `prisma migrate deploy` **and** `scripts/deploy-queues.mts`: pg-boss's own schema and every queue, as the same owner, in the same step. The API and the worker run with `migrate: false` and refuse to start until it has run (`D46`) |
 
 ### 4.6 Security and privacy
 
 | Property | Example (TourPass) |
 |---|---|
-| **Least privilege** | One user for the app (read/write data only), one for migrations (schema changes), one read-only user for reports |
+| **Least privilege** | One user for the app (read/write data only), one for migrations (schema changes), one read-only user for reports. The app's user also needs `USAGE` and row access on the `pgboss` schema, which is four more lines of SQL in `infra/README.md` §6 (`D46`) |
 | **Encryption in transit** | TLS between the app and the database |
 | **Encryption at rest** | Disk encryption, plus app-level encryption of sensitive columns: passport numbers and agent payout details |
 | **No secrets in tables** | Payment and AI keys live in environment variables only |
@@ -486,7 +487,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,856 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,871 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -523,6 +524,7 @@ tourpass/
 │  │     │  ├─ golden/
 │  │     │  │  ├─ prototype.mts                                # Loads design/tp-store.js in Node behind a small fake browser, so its own pxQuote answers
 │  │     │  │  └─ cases.mts                                    # The programmes and traveller mixes to ask about; the seed configures no pricing rule, so these do
+│  │     │  ├─ deploy-queues.mts                               # Installs pg-boss's schema and creates every queue, as the schema owner (D16, D46)
 │  │     │  └─ create-owner.ts                                 # First owner account, no default passwords
 │  │     ├─ prisma/
 │  │     │  ├─ schema/                                         # One schema file per module
@@ -568,11 +570,12 @@ tourpass/
 │  │     ├─ src/
 │  │     │  ├─ generated/                                      # `pnpm db:generate` writes the Prisma client here; never committed, never edited
 │  │     │  ├─ main.ts                                         # Starts the API on /api/v1
-│  │     │  ├─ worker.ts                                       # Starts the background jobs with the same modules
+│  │     │  ├─ worker.ts                                       # Starts the background jobs with the same modules, without an HTTP server
 │  │     │  ├─ app.module.ts
 │  │     │  ├─ app.module.spec.ts                              # The graph resolves: an injected class written as `import type` breaks DI and passes every other check (TP-35)
 │  │     │  ├─ app.setup.ts                                    # The prefix and the error shape, from one place, so an integration test boots the app main.ts boots (TP-319)
 │  │     │  ├─ worker.module.ts
+│  │     │  ├─ worker.module.spec.ts                           # Every sweep queues.ts declares has a handler in this graph: one that does not is a table nobody empties (TP-92)
 │  │     │  ├─ platform/                                       # NestJS technical plumbing, no business logic
 │  │     │  │  ├─ config/
 │  │     │  │  │  ├─ index.ts
@@ -585,13 +588,17 @@ tourpass/
 │  │     │  │  │  ├─ prisma.service.ts
 │  │     │  │  │  └─ transaction.ts                            # One transaction across several modules
 │  │     │  │  ├─ events/
+│  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ events.module.ts
-│  │     │  │  │  ├─ event-bus.ts                              # Publishes events inside the same transaction through pg-boss
-│  │     │  │  │  └─ on-event.decorator.ts                     # @OnEvent('BookingConfirmed')
+│  │     │  │  │  ├─ event-bus.ts +spec                        # Publishes events inside the same transaction through pg-boss; takes one it cannot be called without (D2)
+│  │     │  │  │  └─ on-event.decorator.ts                     # @OnEvent('BookingConfirmed'): @Job on the event's queue, typed so a misspelling does not compile
 │  │     │  │  ├─ jobs/
-│  │     │  │  │  ├─ jobs.module.ts
-│  │     │  │  │  ├─ pg-boss.service.ts
-│  │     │  │  │  └─ job.decorator.ts                          # @Job('name', { cron })
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ jobs.module.ts                            # JobsModule enqueues; JobConsumerModule provides the runner and only the worker imports it (D46)
+│  │     │  │  │  ├─ pg-boss.service.ts +spec                  # Runs with migrate: false and creates no queue: both are the deploy step's (D16)
+│  │     │  │  │  ├─ job-runner.ts +spec                       # Finds every @Job in the worker's graph and subscribes it; refuses an undeclared queue
+│  │     │  │  │  ├─ job.decorator.ts +spec                    # @Job('name', { cron }); the cron is UTC (D12)
+│  │     │  │  │  └─ queues.ts +spec                           # Every queue the product has, and what a job does when it fails (D46)
 │  │     │  │  ├─ http/
 │  │     │  │  │  ├─ versioning.ts                             # /api/v1
 │  │     │  │  │  ├─ problem-details.filter.ts                 # Turns a DomainError into one standard error response
@@ -610,7 +617,8 @@ tourpass/
 │  │     │  │  │  ├─ idempotency.service.ts                    # The key row is inserted before the work runs, so the primary key is the lock (TP-41)
 │  │     │  │  │  ├─ idempotency-key.ts +spec                  # What a usable key is: 8 to 200 characters, and the header it arrives in
 │  │     │  │  │  ├─ idempotency.interceptor.ts                # Stops the same request from running twice, for any route that asks
-│  │     │  │  │  └─ idempotent.decorator.ts                   # @Idempotent('scope'): the metadata, the interceptor and the documented header in one line (TP-93)
+│  │     │  │  │  ├─ idempotent.decorator.ts                   # @Idempotent('scope'): the metadata, the interceptor and the documented header in one line (TP-93)
+│  │     │  │  │  └─ expire-idempotency-keys.job.ts            # Hourly: deletes the keys whose 24 hours are up (TP-92)
 │  │     │  │  ├─ auth/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ current-actor.ts                          # Who is making the request: staff with their section levels, customer, agent, or anonymous
@@ -623,6 +631,7 @@ tourpass/
 │  │     │  │  │  ├─ portal-audience.ts                        # Which cookie a path's portal uses; read from req.originalUrl, never req.path (TP-48)
 │  │     │  │  │  ├─ current-actor.decorator.ts                # @CustomerId(): the signed-in customer's id, from the session and never from the request
 │  │     │  │  │  ├─ session.middleware.spec.ts
+│  │     │  │  │  ├─ expire-sessions.job.ts                    # Daily: deletes the session rows nobody can use any more (D13)
 │  │     │  │  │  └─ csrf.middleware.ts
 │  │     │  │  ├─ crypto/                                      # What the application hashes and encrypts itself
 │  │     │  │  │  ├─ index.ts
@@ -1202,6 +1211,8 @@ tourpass/
 │  │     │     │  │     ├─ me.query.ts
 │  │     │     │  │     ├─ admin-list-customers.query.ts
 │  │     │     │  │     └─ customer-360.query.ts               # Bookings, payments, points and messages
+│  │     │     │  ├─ jobs/
+│  │     │     │  │  └─ expire-sign-in-attempts.job.ts         # Hourly: the rows are hashes of addresses from a public form (D19, Law 151 of 2020)
 │  │     │     │  └─ infrastructure/
 │  │     │     │     ├─ prisma-customer.repository.ts
 │  │     │     │     └─ customer-session.store.ts
@@ -1651,6 +1662,7 @@ tourpass/
 │  │        │  ├─ customer-register.int-spec.ts                # UC-B15: refused before anything is saved, and the consent row (TP-431)
 │  │        │  ├─ customer-sign-in.int-spec.ts                 # UC-B09: the session is a row and revoking it ends that device (TP-319)
 │  │        │  ├─ sign-in-rate-limit.int-spec.ts               # UC-B09: the sixth wrong password is refused, per address and per IP (TP-93)
+│  │        │  ├─ events-and-jobs.int-spec.ts                  # An event rolls back with its transaction; a job retries, then dead-letters (TP-92)
 │  │        │  ├─ catalog-publish.int-spec.ts
 │  │        │  ├─ seat-lock.int-spec.ts                        # Two bookings for the last seat at the same moment
 │  │        │  ├─ booking-flow.int-spec.ts

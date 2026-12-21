@@ -974,6 +974,15 @@ checked against the prototype before being acted on, and one of them changed wha
 - **`test/` is excluded from `tsconfig.json`**, so no spec is typechecked. The golden spec went on
   passing a bare number to `addonQuote` after its signature changed to an object, and only failed
   at run time with `NaN`. Worth a pass of its own; not fixed here.
+  **Half of this was wrong and was corrected on 2026-12-20 by checking rather than reasoning.**
+  `test/` is excluded from `tsconfig.json` and is covered by `tsconfig.tools.json`, which
+  `pnpm typecheck` runs — proved by putting `const deliberatelyWrong: number = "a string"` in
+  `test/setup/test-app.ts` and watching `typecheck` report it. `apps/api`'s specs under `src/`
+  are checked too. What was genuinely unchecked was **every spec in `@tourpass/shared`**, whose
+  `tsconfig.json` excluded `src/**/*.spec.ts` while its own comment claimed they were "typechecked
+  but never shipped"; `TP-92` added `packages/shared/tsconfig.spec.json` and watched a deliberate
+  error fail it. So the golden spec's `NaN` had another cause, and this bullet should have been
+  one sentence of evidence rather than three of inference.
 - **`locked` did not mean what the contract said it meant.** The description claimed the add-on is
   "part of the trip… what the price already includes", and the code charges it — correctly, since
   `ProgrammeAddon.locked` only says a traveller cannot remove it. **The prototype has two flags
@@ -1016,7 +1025,7 @@ All four steps of `/book/<slug>` now exist. **1,010 api tests, 84 integration te
   request cannot start. Three answers to a repeat: the stored response, `409` while the first is
   still running, and `422` for the same key with a different body. `TP-93` is the task that makes
   it a decorator over every unsafe route and adds the expiry job. *(`TP-93`, 2026-12-19, built the
-  decorator and made the TTL real; the expiry **job** still waits on `TP-92` for a worker.)*
+  decorator and made the TTL real; the expiry **job** landed with `TP-92` on 2026-12-20.)*
 - **No password is asked for.** `D38` puts that at the end of booking and `TP-424` built it, so a
   visitor who has never booked gets a customer row with `passwordHash = '!'` — exactly what the
   seed writes for all 25 of its customers, and nothing argon2 produces can match it.
@@ -1302,7 +1311,8 @@ criterion is met at last, and its `it.todo` is gone.
   key was indistinguishable from a live one — and a first draft of this fix said an expired row
   "lets the caller retry and insert cleanly", which is false: the row is still there and the insert
   fails again. `once()` now deletes a spent key for that scope before it inserts. **The sweep that
-  keeps the table from growing is `TP-92`**, which has no worker yet, and that is on the issue.
+  keeps the table from growing is `TP-92`**, which landed on 2026-12-20: `expire-idempotency-keys`,
+  hourly.
 - **Watched failing, all three.** Removing the per-address guard turned **6 integration tests** red;
   removing `@UseGuards(IpRateLimitGuard)` turned **2** red; removing `@Idempotent` turned **14** of
   the booking suite red. All three restored, all green.
@@ -1339,14 +1349,102 @@ absence. Every source these values come from renders "unset" as `''` — `KEY=` 
 *value* was the fault, not the four files that tripped over it. A required variable is unaffected:
 blank or absent, it is still missing, and the message says so either way.
 
+**`TP-92` the event bus and the jobs (2026-12-20) — the last task of Sprint 1, and the first
+thing in this repository that runs on its own**
+
+pg-boss, behind a `@Job` decorator and an `EventBus` that cannot publish outside a transaction,
+plus the three sweeps that were written down as missing: `expire-sessions` (`D13`),
+`expire-idempotency-keys` (`TP-93`) and `expire-sign-in-attempts` (`D19`). `src/worker.ts` and
+`src/worker.module.ts` were placeholders that said "wired in TP-92"; they are the worker now.
+**1,158 api tests, 125 integration tests.** The four rulings it needed are `D46`.
+
+- **The queue has its own schema and the deploy step installs it.** `JOBS_SCHEMA`, default
+  `pgboss`, never `public`. Installing it is DDL and `D16` gives the app's user no schema rights,
+  so the API and the worker run with `migrate: false` and **refuse to start until the step has
+  run** — which is the intended way to find out a deploy skipped it. `pnpm db:deploy` is now both
+  halves (`prisma migrate deploy` then `scripts/deploy-queues.mts`), so CI, the migrate container
+  and `deploy.sh` all got it with no change to any of them.
+- **`compose.dev.yml` gained a one-shot `migrate` service** that the API and the worker wait for
+  (`service_completed_successfully`). Without it the first `docker compose up` on a new machine
+  starts an API that exits, and the fix would be a line in the README somebody has to read.
+- **A claim I made in three comments was wrong, and checking it is why it is not in the code.**
+  "Creating a queue is DDL — pg-boss runs `CREATE TABLE … PARTITION OF`" is what the first draft
+  said. Reading pg-boss's own `plans.js` shows `create_queue` is an `INSERT … ON CONFLICT DO
+  NOTHING`, and the partition DDL only for a queue asked for with `partition: true`, which none
+  of ours is. The decision does not change — the schema install really is DDL, and the list
+  belongs beside it — but the reason did, and `D46` records both.
+- **`JobRunner` refuses to start on a `@Job` for a queue `queues.ts` does not declare.** A
+  misspelled queue name is otherwise a subscription pg-boss answers with an error nobody reads
+  and a sweep quietly undone for a month.
+- **Only the worker consumes, and the split is one import.** `JobsModule` enqueues;
+  `JobConsumerModule` provides `JobRunner` and `WorkerModule` alone imports it. The API holds the
+  same decorated methods — they arrive with the modules that own their tables — and subscribes to
+  none. `worker.module.spec.ts` asserts **every sweep `queues.ts` declares has a handler in that
+  graph**: a queue with nothing handling it is a table nobody empties, and it is silent.
+- **The cron is UTC, checked rather than assumed.** pg-boss parses a schedule with
+  `{ tz: timezone || 'UTC' }` in `timekeeper.js`, so `D12` holds with no `tz` passed anywhere.
+- **Watched failing, six times.** Unwiring the sign-in sweep failed 2 unit tests; disabling the
+  undeclared-queue refusal failed 1; publishing outside the transaction failed 1 integration
+  test; unwiring the idempotency sweep failed 1; dropping `deadLetter` from `QUEUE_DEFAULTS`
+  failed 1; putting the log context back in the stack slot failed 1. All six restored, all green.
+- **Nothing publishes an event yet** — `TP-41` and `TP-101` are where `BookingHeld`,
+  `BookingConfirmed` and `PaymentSucceeded` come from — so the three event queues exist and are
+  empty, and that is on the issue. `UC-J01`, the job that releases an expired hold, is `TP-76`
+  and not this task.
+- Checked: 1,158 api tests (+38), **18 shared (+4)**, **125 integration tests (+6)**, `depcruise`
+  clean (270 modules, 846 dependencies), `typecheck` 5/5, `lint` (now over `src`, `test` and
+  `scripts`) and `format:check` clean, `docker compose config` valid for both files, `shellcheck`
+  clean.
+
+**`TP-92` found three things, and two of them only by running it**
+
+- **`@tourpass/shared` had never had a spec typechecked, and the guard it broke was mine.** A
+  compile-time check that every `DomainEventName` is listed in `DOMAIN_EVENT_NAMES` was written,
+  then broken on purpose — and `pnpm typecheck` stayed green. `packages/shared/tsconfig.json`
+  excluded `src/**/*.spec.ts` while its own comment said the specs were "typechecked but never
+  shipped". `tsconfig.spec.json` added, the break re-applied, `TS2322` reported, restored. (This
+  also corrects a bullet from the `#45`/`#46` review that said `apps/api`'s `test/` is not
+  typechecked: it is, by `tsconfig.tools.json`, proved by planting an error in it.)
+- **The dev migrate container failed on the first `docker compose up`**, with
+  `Cannot find module …/@tourpass/shared/dist/index.js`. `deploy-queues.mts` reads the queue list
+  from `queues.ts`, which reads the event names from that package, and the `dev` image never runs
+  a build — `pnpm dev` does not hit it because turbo builds the dependency first, and this command
+  does not go through turbo. No test would have found it.
+- **A log line put the context in the stack field, and only a running worker showed it.**
+  `PinoLogger.error` is Nest's `(message, stack, context)` while `log` is `(message, context)`,
+  so `logger.error(msg, 'JobRunner')` logged `stack: "JobRunner"`. Both of this task's `error`
+  calls had it, and `pg-boss.service.ts` was throwing away a real stack as well. The spec now
+  asserts the **position**, and was watched failing with the bug put back.
+- **Seen running, on the Docker stack.** The worker logs
+  `Running 3 job handlers: expire-sessions, expire-idempotency-keys, expire-sign-in-attempts`;
+  one planted expired key, one week-old sign-in attempt and one expired session were deleted by
+  their own sweeps (`Deleted 1 … / Deleted 65 expired sign-in attempts`, the 65 left behind by the
+  integration suite); and a job put on the dead-letter queue was logged at `error` level with
+  `context: "JobRunner"`. The hourly cron fired on its own at 21:40 UTC without being asked.
+- **`nest start --watch` did not pick up a source edit across the Windows bind mount** — no "File
+  change detected" line, and the old code went on answering. `docker compose restart worker` is
+  what applied it. Worth knowing before concluding that a fix did not work.
+- **And running it then broke the test it had just proved.** The dead-letter test subscribed to
+  the product's own `dead-letter` queue — so once a worker was running in `docker compose`,
+  `JobRunner` was subscribed to it too and the two consumers raced for the job. The file passed
+  alone and failed in the full suite, about half the time. It has **its own** dead-letter queue
+  now (`tp92-dead-letter-proof`), which nothing else consumes; three consecutive full runs with
+  the worker up, 125 each. **An integration test that consumes a production queue is testing what
+  happens to be running**, the same lesson as "an integration test may not read a seeded row".
+- **`test/` and `scripts/` were never linted, and `lint` now covers them.** `pnpm lint` was
+  `eslint src` only; widening it found one real error immediately — an unused `reply` in
+  `book-a-trip.int-spec.ts`. `scripts/**/*.mts` joins `src/seed/**` in the `no-console` exception,
+  because a deploy step that creates queues says what it did and a CI log is the only place
+  anybody reads it.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **784 files in the repository of a planned 1,856**, regenerated 2026-12-19 after `TP-93` and the merge that brought `TP-101` and `TP-45` in. It had said 621 of 1,830 since before `TP-41`: it is generated, and nobody had rerun the two tools.
-- Sprint 1 still open: **`TP-92` events and jobs, which is now the only one.** `TP-93` is **done
-  (2026-12-19)**. **`TP-85` is built and In Progress** — everything that is code exists and is
-  checked; it cannot close until a server exists, which is not something code can do.
-  `TP-92` blocks two sweeps that are written down as missing rather than pretended: `D19`'s
-  `sign_in_attempts` cleanup and `TP-93`'s idempotency-key expiry. Neither affects correctness —
-  both limits are enforced by their queries — but both tables grow until it lands.
+- `docs/structure/BUILT.md` has the count: **808 files in the repository of a planned 1,871**, regenerated 2026-12-20 after `TP-92`. It had said 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- **Sprint 1 has one issue left and it is not code.** `TP-92` is **done (2026-12-20)** and
+  `TP-93` was **done (2026-12-19)**. **`TP-85` is built and In Progress** — everything that is
+  code exists and is checked; it cannot close until a server exists, which is not something code
+  can do. The two sweeps that were written down as missing rather than pretended — `D19`'s
+  `sign_in_attempts` cleanup and `TP-93`'s idempotency-key expiry — now run hourly, together with
+  `D13`'s session sweep.
 - **The board was seven issues behind git and was reconciled on 2026-12-15.** `TP-36`, `TP-87`,
   `TP-90`, `TP-94`, `TP-440` and `TP-441` moved to Done with a verification comment each — four of
   them had **no comment at all** — plus 13 of their build-layer sub-tasks. `TP-439` was left In
@@ -1413,7 +1511,10 @@ backlog on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    `TP-101` and `TP-45` landed the same day, so **`TP-41`'s first acceptance criterion is
    closed**: a booking is created and confirmed after the payment webhook. What is left in
    `TP-6` is `TP-46` the voucher and `TP-47` the waitlist, and `UC-J01` — the job that releases
-   an expired hold — which is `TP-41`'s fourth criterion and belongs to `TP-92`.
+   an expired hold, which is `TP-41`'s fourth criterion. **`UC-J01` is `TP-76`, not `TP-92`**:
+   this file said `TP-92` until 2026-12-20, when building `TP-92` showed `TP-76` has its own
+   "Job handler and schedule" sub-task (`TP-251`). `TP-92` is the mechanism `UC-J01` is written
+   against, not the job itself.
    The epic's rank was wrong and was corrected on 2026-12-17 — see the ordering note below.
    The website can browse, filter and quote and **cannot book** — the visitor reaches the end of
    the road and stops. Everything in `TP-5` was built for this.
