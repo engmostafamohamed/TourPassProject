@@ -286,11 +286,13 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D47**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D47 and `D49`**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`) and `D47` on
-  2026-12-21 (`TP-76`), plus the `D29` rows for `@node-rs/argon2` (2026-12-15),
-  `react-router` (2026-12-16) and `nodemailer` (2026-12-17). **`D29` names every library** — one
-  that is not listed there is not added without a new entry. **`TP-76` added no library at all.**
+  2026-12-21 (`TP-76`) and **`D49` the same day (`TP-369`)**, plus the `D29` rows for
+  `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16) and `nodemailer` (2026-12-17).
+  **`D29` names every library** — one that is not listed there is not added without a new entry.
+  **Neither `TP-76` nor `TP-369` added a library at all.** `D49` is numbered past `D48`, which is
+  `TP-453`'s entry and arrives with pull request `#60`, so the two branches cannot collide.
 - **Jira:** 456 issues, Sprint 1 (`id 6`, closed 2026-12-21) and Sprint 2 (`id 7`, active since 2026-12-21).
 
 **Built — merged into `main`**
@@ -1559,8 +1561,82 @@ tests.** The four rulings are `D47`.
   prototype's database, not a fresher version of it — and `pnpm db:seed` puts it back. Worth
   knowing before reading a `seats_sold` total or that booking's status as evidence of anything.
 
+**`TP-369` the stored quote (2026-12-21) — the browser can no longer name a price, and now it
+cannot name a stale one either**
+
+`D31 §1` and `D7`. `POST /api/v1/website/quotes` prices a request and **writes it down**;
+`POST /bookings` takes a `quoteId` and is refused unless that quote is still live, still for the
+same request, and still for the same money. **1,212 api tests, 161 integration tests.**
+
+- **The gap this closes was never that the browser sent a total.** `TP-41` already recomputed the
+  price server-side and ignored anything the body claimed. The gap is that **nothing recorded what
+  the visitor was shown**, so a price that moved between the quote and the Continue button was
+  charged silently — the visitor saw $190 on step four and was billed $240, and no row anywhere
+  said otherwise. A recomputation is not an agreement.
+- **Four ordered checks, and the order is the rule.** Unknown id or wrong programme → `NOT_FOUND`;
+  expired → `QUOTE_EXPIRED`; a different request → `VALIDATION_FAILED` with `details.quote` naming
+  the **first** field that differs; the total moved → `QUOTE_CHANGED` carrying
+  `quotedTotalMinor`, `totalMinor` and `differenceMinor`. Expiry is checked before the request,
+  because telling somebody their party changed when their quote is simply old sends them to re-edit
+  a form that was already right.
+- **Every refusal hands back a fresh `quoteId`.** A dead end here is a lost booking: the page
+  shows the new price, the visitor accepts it, and the second attempt uses the quote the refusal
+  minted. `QUOTE_EXPIRED` and `QUOTE_CHANGED` are the two new error codes, both `409`.
+- **The sweep deletes by `createdAt`, never by `expiresAt`.** `expire-quotes` keeps seven days and
+  runs at 03:20 UTC. Deleting a quote the moment it expires turns `QUOTE_EXPIRED` — which says what
+  happened and hands back a new price — into a `404`, which says the booking never existed. Watched
+  failing: sweeping by `expiresAt` turned **both** sweep tests red.
+- **The quote stores the request as it was asked, not as it was priced.** A child on a programme
+  with no child rule is zeroed by the quote (`D43`), so storing the priced party would compare a
+  booking for two adults and two children against a stored "two adults" and refuse a request that
+  never changed.
+- **Watched failing, four times.** Removing the price comparison → **5** integration tests red;
+  removing the expiry check → **2**; removing the request-match check → **3**; sweeping by
+  `expiresAt` → **2**. All four restored, the suite green at 23 again.
+- **Seen running on the Docker stack.** `POST /quotes` for two adults on `abusimbel`, 22 Dec →
+  `$190.00`, `expiresAt` thirty minutes out, one `stored_quotes` row; the booking against it →
+  `TP-ABUS-5752` **held at $190**. Then a second quote at $190, the programme's base price moved
+  from $95 to $120, and the booking against the stale quote **refused**: `QUOTE_CHANGED`,
+  `quotedTotalMinor 19000`, `totalMinor 24000`, `differenceMinor 5000`, with a fresh `quoteId` —
+  which then booked `TP-ABUS-6917` **at $240**. An expired quote answered `QUOTE_EXPIRED`. So the
+  database holds two bookings, each at the price its own quote agreed, and **nothing was ever
+  charged at a price nobody saw**. Restored with `pnpm db:seed`: 0 stored quotes, `abusimbel` back
+  at 9500, 73 bookings.
+- Checked: 1,212 api tests (+19), 18 shared, **161 integration tests (+25)**, `depcruise` clean
+  (285 modules, 921 dependencies), `typecheck` 5/5 both sides, `lint` and `format:check` clean,
+  `next build` compiled, 145 frontend tests, and the contract regenerated — `website.json` went
+  from 11 paths to **12** and from 24 models to **25**, with `POST /quotes` and `StoredQuote` in it.
+
+**`TP-369` found three things, and one of them is a container nobody had rebuilt**
+
+- **Three existing booking suites broke the moment `quoteId` became required, each for a real
+  reason, and two of them became new tests rather than edits.** *"Pressing Pay twice"* failed
+  because the helper minted a **new** quote for the retry, so the idempotency key arrived with a
+  different body — the endpoint was right and the test was wrong; it now agrees once and sends the
+  same payload twice, **and** a new test asserts the 422 a retry with a different quote earns.
+  *"Refuses a date with no departure"* became unreachable, because `POST /quotes` 404s first; it
+  split into a quote-level test and a new `TP-41 refuses a booking whose departure went after it
+  was quoted`, which quotes, deletes the departure, books, and puts it back in `finally`.
+- **The dev API container cannot see a new Prisma model, and `restart` will not fix it.**
+  `compose.dev.yml` mounts `src` but masks `src/generated` with an anonymous volume — on purpose,
+  so the API and the worker never generate into the same host folder — and it does not mount
+  `prisma/` at all. So the container's client **and its schema** are both baked in at build time,
+  and `docker compose restart api` left it failing to compile with three `Property 'storedQuote'
+  does not exist on type 'PrismaService'` — the same three errors `prisma generate` had already
+  fixed on the host. **`docker compose up -d --build` is the fix**, and the compose file's own
+  comment already says so for a dependency or a config file: a schema is one.
+- **`afterAll` could not delete its programmes**, because `bookings` and `departures` are
+  `ON DELETE RESTRICT`. Deleted in dependency order now, with the reason beside it — the third time
+  this project has learnt which end cascades the hard way.
+- **The plan already had `quotes.controller.ts` in it**, written by an earlier session with
+  `(TP-369)` and the note "pricing a page is a read". Two of its DTO names predate the read/write
+  split and are corrected to what the convention produces (`quote.body.dto.ts`,
+  `stored-quote.response.dto.ts`), and `agreed-quote.query.ts` is planned with **no** unit spec on
+  purpose: each of its four refusals needs a real row, and a fake repository here would be exactly
+  the test double that lies this file has twice been caught by.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **816 files in the repository of a planned 1,878**, regenerated 2026-12-21 after `TP-76`. It had said 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **827 files in the repository of a planned 1,885**, regenerated 2026-12-21 after `TP-369`. It had said 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -1607,13 +1683,19 @@ is among them any more.
 
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
-**Next, in this order** — **the top of the backlog is `TP-453`**, ranked there on 2026-12-21 at the
-founder's instruction: `GET /programmes/:slug/departures` accepts a family it then under-books, so
-it is wrong about seats that are really being sold. The order from there, **verified in Jira by
-`ORDER BY Rank ASC` and not inferred**, is:
+**Next, in this order.** The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**,
+is:
 
 `TP-453` → `TP-98` → `TP-369` → `TP-452` → `TP-455` → `TP-39` → `TP-97` → `TP-454` → `TP-456`
 → `TP-46` → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
+
+**The first three of those are built and sitting in open pull requests, so the real top of the
+backlog is `TP-452`.** `TP-453` is `#60` (a child takes a seat, `D48`), `TP-98` is `#61` (each
+pricing rule reads its own rows) and `TP-369` is this one. `TP-453` was put at the top on
+2026-12-21 at the founder's instruction, because `GET /programmes/:slug/departures` accepted a
+family it then under-booked, so it was wrong about seats that were really being sold. **All three
+target `main` rather than stacking**, for the reason this file records twice above: two pull
+requests whose base is `main` cannot strand each other whichever order they merge in.
 
 The four new tasks are **not** in `docs/PLAN.md`'s phase order, so they are ranked by what each one
 costs if it waits rather than by which epic owns it, and that is written in `rankExceptions` in

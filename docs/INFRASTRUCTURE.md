@@ -487,7 +487,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,878 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,885 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -698,8 +698,8 @@ tourpass/
 │  │     │  │  │  │  ├─ waitlist.controller.ts                 # POST /waitlist
 │  │     │  │  │  │  ├─ codes.controller.ts                    # POST /codes/validate: voucher or agent coupon
 │  │     │  │  │  │  └─ dto/
-│  │     │  │  │  │     ├─ quote.request.dto.ts
-│  │     │  │  │  │     ├─ quote.response.dto.ts
+│  │     │  │  │  │     ├─ quote.body.dto.ts                   # What POST /quotes accepts: who, when and which extras, and nothing about money (D7)
+│  │     │  │  │  │     ├─ stored-quote.response.dto.ts        # The quote's id, when it stops being honoured, and the price it holds
 │  │     │  │  │  │     ├─ create-booking.dto.ts
 │  │     │  │  │  │     ├─ booking-status.response.dto.ts
 │  │     │  │  │  │     ├─ join-waitlist.dto.ts
@@ -1045,19 +1045,23 @@ tourpass/
 │  │     │     │  │  │  └─ deal.ts +spec
 │  │     │     │  │  ├─ addon-quote.ts +spec                   # Per person, group, night or day, and both at once
 │  │     │     │  │  ├─ route-quote.ts +spec                   # Price of route changes
-│  │     │     │  │  └─ deposit.ts +spec                       # Deposit and balance due date
+│  │     │     │  │  ├─ deposit.ts +spec                       # Deposit and balance due date
+│  │     │     │  │  └─ stored-quote.ts +spec                  # How long a quote is honoured, and whether a booking asks for what was quoted (TP-369)
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ store-quote.command.ts              # Prices the request and writes it down, so a booking can be compared against it (D31 §1)
 │  │     │     │  │  │  ├─ upsert-pricing-rules.command.ts
 │  │     │     │  │  │  └─ update-exchange-rates.command.ts
 │  │     │     │  │  └─ queries/
 │  │     │     │  │     ├─ get-quote.query.ts
+│  │     │     │  │     ├─ agreed-quote.query.ts               # The quote a booking names: still live, still the same request, still the same price. No unit spec on purpose: each of its four refusals needs a real row, so stored-quote.int-spec.ts asserts them and domain/stored-quote.spec.ts the predicates
 │  │     │     │  │     ├─ deal-offers.query.ts +spec          # Every live deal, priced (TP-440). Here and not in promotions, which would have to import pricing to round the discount and so close a cycle
 │  │     │     │  │     └─ price-calendar.query.ts
 │  │     │     │  ├─ infrastructure/
 │  │     │     │  │  ├─ prisma-pricing.repository.ts
 │  │     │     │  │  └─ exchange-rate.provider.ts
 │  │     │     │  └─ jobs/
+│  │     │     │     ├─ expire-quotes.job.ts                   # Sweeps quotes nobody booked. Deletes by age, never by expiry: an expired quote still answers QUOTE_EXPIRED
 │  │     │     │     └─ refresh-exchange-rates.job.ts          # Optional daily refresh of the USD rate
 │  │     │     ├─ promotions/
 │  │     │     │  ├─ promotions.module.ts
@@ -1656,6 +1660,7 @@ tourpass/
 │  │     └─ test/
 │  │        ├─ setup/
 │  │        │  ├─ test-app.ts                                  # Starts the real app on a real port and talks to it over fetch; one cookie jar per browser
+│  │        │  ├─ quote.ts                                     # Agrees a price before a booking is sent, so every booking suite asks for one in one place (TP-369)
 │  │        │  └─ factories/
 │  │        │     ├─ programme.factory.ts
 │  │        │     ├─ departure.factory.ts
@@ -1669,6 +1674,7 @@ tourpass/
 │  │        │  ├─ sign-in-rate-limit.int-spec.ts               # UC-B09: the sixth wrong password is refused, per address and per IP (TP-93)
 │  │        │  ├─ events-and-jobs.int-spec.ts                  # An event rolls back with its transaction; a job retries, then dead-letters (TP-92)
 │  │        │  ├─ expire-holds.int-spec.ts                     # UC-J01: the provider is asked, then the seats go back (TP-76, TP-299)
+│  │        │  ├─ stored-quote.int-spec.ts                     # TP-369: the price a visitor saw is the price they are charged, or they are refused
 │  │        │  ├─ catalog-publish.int-spec.ts
 │  │        │  ├─ seat-lock.int-spec.ts                        # Two bookings for the last seat at the same moment
 │  │        │  ├─ booking-flow.int-spec.ts

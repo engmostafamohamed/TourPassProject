@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 668 |
-| Files in the repository | 816 |
-| Files in the plan | 1,878 |
+| Files shown below | 679 |
+| Files in the repository | 827 |
+| Files in the plan | 1,885 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -57,6 +57,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ 20261214210000_place_visit_length/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261219183232_sign_in_attempts/
+│  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261221204409_stored_quotes/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
@@ -192,7 +194,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ payments.module.ts
 │  │     │  │  ├─ pricing/
 │  │     │  │  │  ├─ application/
+│  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  └─ store-quote.command.ts
 │  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     ├─ agreed-quote.query.ts
 │  │     │  │  │  │     ├─ deal-offers.query.spec.ts
 │  │     │  │  │  │     ├─ deal-offers.query.ts
 │  │     │  │  │  │     └─ get-quote.query.ts
@@ -221,7 +226,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ pricing-rules.spec.ts
 │  │     │  │  │  │  ├─ pricing-rules.ts
 │  │     │  │  │  │  ├─ quote.spec.ts
-│  │     │  │  │  │  └─ quote.ts
+│  │     │  │  │  │  ├─ quote.ts
+│  │     │  │  │  │  ├─ stored-quote.spec.ts
+│  │     │  │  │  │  └─ stored-quote.ts
+│  │     │  │  │  ├─ jobs/
+│  │     │  │  │  │  └─ expire-quotes.job.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ pricing.module.ts
 │  │     │  │  ├─ promotions/
@@ -353,8 +362,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ booking/
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ booking.response.dto.ts
-│  │     │  │  │  │  │  └─ create-booking.body.dto.ts
-│  │     │  │  │  │  └─ bookings.controller.ts
+│  │     │  │  │  │  │  ├─ create-booking.body.dto.ts
+│  │     │  │  │  │  │  ├─ quote.body.dto.ts
+│  │     │  │  │  │  │  └─ stored-quote.response.dto.ts
+│  │     │  │  │  │  ├─ bookings.controller.ts
+│  │     │  │  │  │  └─ quotes.controller.ts
 │  │     │  │  │  ├─ checkout/
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ create-payment.body.dto.ts
@@ -426,8 +438,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ paymob-webhook.int-spec.ts
 │  │     │  │  ├─ programme-addons.int-spec.ts
 │  │     │  │  ├─ seat-locking.int-spec.ts
-│  │     │  │  └─ sign-in-rate-limit.int-spec.ts
+│  │     │  │  ├─ sign-in-rate-limit.int-spec.ts
+│  │     │  │  └─ stored-quote.int-spec.ts
 │  │     │  └─ setup/
+│  │     │     ├─ quote.ts
 │  │     │     └─ test-app.ts
 │  │     ├─ .dependency-cruiser.cjs
 │  │     ├─ eslint.config.mjs
