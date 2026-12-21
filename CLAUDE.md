@@ -262,10 +262,11 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D45**, with `D19` closed and `D44` added on 2026-12-16, and `D15`
-  closed and `D45` added on 2026-12-17, plus the `D29` rows for `@node-rs/argon2` (2026-12-15),
+- `docs/DECISIONS.md` **D1–D47**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+  closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`) and `D47` on
+  2026-12-21 (`TP-76`), plus the `D29` rows for `@node-rs/argon2` (2026-12-15),
   `react-router` (2026-12-16) and `nodemailer` (2026-12-17). **`D29` names every library** — one
-  that is not listed there is not added without a new entry.
+  that is not listed there is not added without a new entry. **`TP-76` added no library at all.**
 - **Jira:** 451 issues, Sprint 1 (`id 6`) and Sprint 2 (`id 7`).
 
 **Built — merged into `main`**
@@ -717,6 +718,13 @@ read the customer session: connection refused` in the log, then passed in three 
 isolated ones. `app.module.spec.ts` builds the real module graph, so it can touch a real database
 connection — which makes it environment-dependent. Recorded rather than called fixed.
 
+**Seen a second time on 2026-12-21** (`TP-76`): **two** api tests failed in one `pnpm test` through
+turbo, in a window where the Docker stack, a reseed and the integration suite were all using the same
+PostgreSQL, then passed in three consecutive full runs through turbo and one direct `vitest run`.
+**Which two was not captured, because the output was filtered through `grep`** — do not do that on a
+run whose result you may have to explain. The cause is most likely the one above; it is not claimed
+as the same, only as the same shape.
+
 **`TP-370` the booking and payment state machines (2026-12-17), the first piece of `TP-6`**
 
 `modules/booking/domain/booking.ts` and `modules/payments/domain/payment.ts`: one declared table of
@@ -1045,6 +1053,8 @@ All four steps of `/book/<slug>` now exist. **1,010 api tests, 84 integration te
 - **What is still open on the issue:** criterion 1's *"confirmed after the payment webhook"* is
   `TP-45` and `TP-101`, and criterion 4's *release* of an expired hold is `UC-J01`, a job. Setting
   `heldUntil` is done; emptying it is not. Both are said on the issue rather than counted as met.
+  *(Both are closed now: `TP-45` and `TP-101` landed the same day, and `TP-76` emptied `heldUntil`
+  on 2026-12-21.)*
 
 **Two things about the development database, both worth knowing**
 
@@ -1092,7 +1102,7 @@ Three gaps are written down rather than filled in:
 |---|---|
 | **The HMAC field order** | **Not published by Paymob.** Four official pages tried; the one the navigation points at serves the docs overview. The 20 fields, their order, SHA-512 and lower-case hex come from **two independent third-party SDKs that agree exactly** — `SENESO/Paymob.Net` and `some-of-cs/some-paymob`. Agreement between two readers of the same unreachable spec is consistency, **not confirmation**. The first real sandbox callback settles it. |
 | **Where the signature arrives** | Paymob's one sentence says "query parameter"; one of the two SDKs reads it from the body. **Both are accepted and both are verified** — refusing a real callback over that disagreement is the costlier mistake. |
-| **Refund, void, transaction inquiry** | **Not built.** Their pages were not reachable. An invented refund endpoint is worse than none, because it would look finished. |
+| **Refund, void, transaction inquiry** | **Not built.** Their pages were not reachable. An invented refund endpoint is worse than none, because it would look finished. *(Corrected on 2026-12-21 by `TP-76`: all three are in Paymob's **own** Postman repository, which this adapter was already written from. The inquiry is now built; refunds and voids still are not, because nothing asks for one — not because they cannot be found.)* |
 
 A missing field is reported in the refusal (`missingFields`), because a callback that will not
 verify is the first thing to look at when `D27` finally clears and a real one arrives.
@@ -1390,7 +1400,8 @@ plus the three sweeps that were written down as missing: `expire-sessions` (`D13
 - **Nothing publishes an event yet** — `TP-41` and `TP-101` are where `BookingHeld`,
   `BookingConfirmed` and `PaymentSucceeded` come from — so the three event queues exist and are
   empty, and that is on the issue. `UC-J01`, the job that releases an expired hold, is `TP-76`
-  and not this task.
+  and not this task. *(`TP-76` landed on 2026-12-21 and publishes `BookingCancelled`, the fourth
+  queue and the first event anything sends.)*
 - Checked: 1,158 api tests (+38), **18 shared (+4)**, **125 integration tests (+6)**, `depcruise`
   clean (270 modules, 846 dependencies), `typecheck` 5/5, `lint` (now over `src`, `test` and
   `scripts`) and `format:check` clean, `docker compose config` valid for both files, `shellcheck`
@@ -1437,8 +1448,83 @@ plus the three sweeps that were written down as missing: `expire-sessions` (`D13
   because a deploy step that creates queues says what it did and a CI log is the only place
   anybody reads it.
 
+**`TP-76` expire unpaid holds (2026-12-21) — `TP-41`'s fourth criterion, and the first thing that
+cancels a booking on its own**
+
+`UC-J01`. Every five minutes the worker finds the holds past `heldUntil`, **asks the provider about
+each one first**, and only then gives the seats back and cancels. **1,189 api tests, 136 integration
+tests.** The four rulings are `D47`.
+
+- **The order is the criterion.** *"…then Paymob is checked first."* `ReconcilePaymentCommand` asks,
+  `ExpireHoldCommand` releases, and the job calls them in that order — because a **missed webhook**
+  is not rare and the booking it happened to is the one booking whose seats must never be taken
+  back.
+- **Three answers, not two.** `findPayment` is new on the port and returns a record, `null` for a
+  reference the provider has nothing against, or **throws** when the question could not be answered.
+  An unreachable provider therefore **blocks** the cancellation rather than causing one, and the next
+  run tries again. A late hold costs a seat; a cancelled paid booking costs a customer.
+- **`pending_payment` is on the list as well as `held`, and that is the half a careless version
+  misses.** Nothing extends `heldUntil` — `CreatePaymentIntentCommand` leaves it exactly where
+  `CreateBookingCommand` put it — so a traveller who reaches the checkout and stops there holds
+  seats just as surely as one who never gets that far. The seed says the same: its bookings with a
+  failed payment sit in `pending_payment` with their hold already lapsed.
+- **An inquiry and a callback are the same event.** Both paths now go through one
+  `ApplyPaymentEventCommand` and both put the **provider's own transaction id** in
+  `providerEventId`, so whichever arrives second collides on `payment_events.provider_event_id` and
+  is ignored. Watched failing by giving the fake a different id: the late webhook then answered
+  **409** (`assertPaymentMove` refusing `succeeded → succeeded`), which is Paymob retrying for ever.
+  The inquiry's event row carries `signature_valid = false`, honestly — we asked, so there was no
+  signature — and it is the only thing in the database that says why a booking is confirmed with no
+  webhook behind it.
+- **Paymob's transaction inquiry exists in their own repository and `TP-100` said it did not.**
+  `Transaction Inquiry API.postman_collection.json` in `PaymobAccept/API-Postman-Collections` gives
+  `POST /api/ecommerce/orders/transaction_inquiry` with `{"merchant_order_id": …}` — read
+  2026-12-21 — and **the refunds and voids that entry also called unreachable are in the same
+  repository** with `Authorization: Token <secret key>`. They are still not built, because nothing
+  asks for one. What is *not* settled is written in the adapter: the inquiry request in their
+  collection carries **no Authorization header at all**, and its response shape is published
+  nowhere reachable.
+- **The job lives in `payments`, not `booking`.** `PaymentsModule` already imports `BookingModule`
+  and `depcruise` refuses a cycle; an event cannot serve, because the job needs the answer before it
+  decides. So the orchestration sits in the only module allowed to see both halves — 277 modules and
+  886 dependencies, still no violation.
+- **Watched failing, four times.** Never asking the provider → 5 integration tests red; folding
+  "could not ask" into "unpaid" → 1 red; dropping `pending_payment` from `HOLDABLE_STATUSES` → 3
+  unit and 5 integration tests red; giving the inquiry a different event id → 1 unit and 1
+  integration test red. All restored, all green.
+- **Seen running on the Docker stack.** The worker logs `Running 4 job handlers: … expire-holds`;
+  booking `TP-GIFT-2852` (two adults, `giftun`, 28 Dec) was made through the real API, its hold was
+  put a minute into the past, and **the cron fired on its own at 17:25:00 UTC**:
+  `Holds past their time: 1 — released 1, confirmed 0 …`. Afterwards the booking is `cancelled`
+  with `heldUntil` null, the departure went `seatsSold 2 → 0`, and `event.BookingCancelled` is on
+  the queue carrying `seats: 2, reason: hold_expired`.
+- **The email is not built and the criterion says so.** Nothing in this product can send one:
+  `D15` chose Resend and `TP-53` is unbuilt, and there is no notifications module or table. The job
+  publishes `BookingCancelled` inside the transaction instead — the event the sequence diagram has
+  always had the mailer and the waitlist (`UC-J03`) reading — and that is written on the issue
+  rather than counted as met. It is also **the first event anything in this repository publishes**;
+  `TP-92` built the bus and deliberately published nothing.
+
+**`TP-76` found two things, and one of them is in this file**
+
+- **`CLAUDE.md` named a function that does not exist, and said the opposite of what the code does.**
+  `TP-42`'s note here reads *"A child takes a seat even when nothing is charged for them …
+  `seatsFor()` counts adults + children"*. There is **no `seatsFor` anywhere in the repository**,
+  and `CreateBookingCommand` takes `quote.pax` seats, which is `adults + payingChildren(…)` — zero
+  children on a programme with no child rule (`D43`). So an unpriced child takes **no** seat at
+  booking, while `GET /departures` counts them for `fitsGroup`: the availability check and the
+  booking disagree about the size of a family. That is `D43`'s own open question ("decide it before
+  `TP-5`"), not a new defect, and `seatsHeldBy` deliberately reproduces whatever was taken rather
+  than answering it — the seats that come back must equal the seats that went.
+- **The seed holds exactly one booking with a hold, and it lapsed in October 2026.** `seed.mts`
+  writes `heldUntil` only for `held === true`, which is one row of the prototype's 73. So any
+  environment running the worker cancels that booking within five minutes of seeding and frees its
+  seat. Correct behaviour on stale demo data rather than a defect — the seed is a copy of the
+  prototype's database, not a fresher version of it — and `pnpm db:seed` puts it back. Worth
+  knowing before reading a `seats_sold` total or that booking's status as evidence of anything.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **808 files in the repository of a planned 1,871**, regenerated 2026-12-20 after `TP-92`. It had said 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **816 files in the repository of a planned 1,878**, regenerated 2026-12-21 after `TP-76`. It had said 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 has one issue left and it is not code.** `TP-92` is **done (2026-12-20)** and
   `TP-93` was **done (2026-12-19)**. **`TP-85` is built and In Progress** — everything that is
   code exists and is checked; it cannot close until a server exists, which is not something code
@@ -1510,11 +1596,11 @@ backlog on 2026-12-15 at the founder's request (`TP-48`, `TP-424`, `TP-102`).
    2026-12-18.** The website can book, and the payment port exists with a fake behind it. Next
    `TP-101` and `TP-45` landed the same day, so **`TP-41`'s first acceptance criterion is
    closed**: a booking is created and confirmed after the payment webhook. What is left in
-   `TP-6` is `TP-46` the voucher and `TP-47` the waitlist, and `UC-J01` — the job that releases
-   an expired hold, which is `TP-41`'s fourth criterion. **`UC-J01` is `TP-76`, not `TP-92`**:
-   this file said `TP-92` until 2026-12-20, when building `TP-92` showed `TP-76` has its own
-   "Job handler and schedule" sub-task (`TP-251`). `TP-92` is the mechanism `UC-J01` is written
-   against, not the job itself.
+   `TP-6` is `TP-46` the voucher and `TP-47` the waitlist. `UC-J01` — the job that releases an
+   expired hold, which is `TP-41`'s fourth criterion — is **done (2026-12-21)**. **`UC-J01` is
+   `TP-76`, not `TP-92`**: this file said `TP-92` until 2026-12-20, when building `TP-92` showed
+   `TP-76` has its own "Job handler and schedule" sub-task (`TP-251`). `TP-92` is the mechanism
+   `UC-J01` was written against, not the job itself.
    The epic's rank was wrong and was corrected on 2026-12-17 — see the ordering note below.
    The website can browse, filter and quote and **cannot book** — the visitor reaches the end of
    the road and stops. Everything in `TP-5` was built for this.

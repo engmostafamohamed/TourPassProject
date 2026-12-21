@@ -487,7 +487,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,871 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,878 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -1091,6 +1091,7 @@ tourpass/
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ booking.ts +spec                       # held → pending_payment → confirmed → completed | cancelled
 │  │     │     │  │  ├─ booking-ref.ts +spec                   # TP-EG11-3201
+│  │     │     │  │  ├─ hold.ts +spec                          # Which statuses a hold lapses in, when, and how many seats go back
 │  │     │     │  │  ├─ travellers.ts +spec                    # Adults, children, infants and single rooms
 │  │     │     │  │  ├─ cancellation-policy.ts +spec           # Refund amount by time left before the trip
 │  │     │     │  │  ├─ balance.ts +spec                       # Amount owed, due date and reminder kind
@@ -1100,6 +1101,7 @@ tourpass/
 │  │     │     │  │  ├─ ports.ts                               # PricingPort, AvailabilityPort, PaymentsPort, CustomersPort, PromotionsPort, AgentsPort
 │  │     │     │  │  ├─ commands/
 │  │     │     │  │  │  ├─ create-booking.command.ts
+│  │     │     │  │  │  ├─ expire-hold.command.ts              # Releases the seats of one lapsed hold and cancels it
 │  │     │     │  │  │  ├─ hold-booking.command.ts
 │  │     │     │  │  │  ├─ confirm-booking.command.ts
 │  │     │     │  │  │  ├─ admin-create-booking.command.ts     # Booking taken by phone or WhatsApp
@@ -1112,6 +1114,7 @@ tourpass/
 │  │     │     │  │  │  ├─ add-note.command.ts
 │  │     │     │  │  │  └─ resolve-discount-code.command.ts    # Voucher or agent coupon
 │  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ find-lapsed-holds.query.ts          # A batch of bookings whose hold has run out, oldest first
 │  │     │     │  │     ├─ get-booking.query.ts
 │  │     │     │  │     ├─ my-bookings.query.ts
 │  │     │     │  │     ├─ admin-list-bookings.query.ts
@@ -1122,7 +1125,6 @@ tourpass/
 │  │     │     │  │  ├─ prisma-booking.repository.ts
 │  │     │     │  │  └─ bookings-export.csv.ts
 │  │     │     │  └─ jobs/
-│  │     │     │     ├─ expire-holds.job.ts                    # Cancels an unpaid booking after heldUntil
 │  │     │     │     ├─ balance-reminders.job.ts
 │  │     │     │     └─ complete-finished-trips.job.ts
 │  │     │     ├─ payments/
@@ -1135,8 +1137,10 @@ tourpass/
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ ports.ts                               # PaymentGateway
 │  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ apply-payment-event.command.ts      # One provider event into rows, told or asked
 │  │     │     │  │  │  ├─ create-payment-intent.command.ts
 │  │     │     │  │  │  ├─ handle-webhook.command.ts
+│  │     │     │  │  │  ├─ reconcile-payment.command.ts        # Asks the provider about a booking's pending payments
 │  │     │     │  │  │  ├─ refund-payment.command.ts
 │  │     │     │  │  │  ├─ record-manual-payment.command.ts    # Cash or transfer recorded by finance
 │  │     │     │  │  │  ├─ expire-pending-payments.command.ts
@@ -1153,6 +1157,7 @@ tourpass/
 │  │     │     │  │     ├─ paymob-hmac.ts +spec                # Verifies the webhook signature
 │  │     │     │  │     └─ fake.gateway.ts                     # For development and tests
 │  │     │     │  └─ jobs/
+│  │     │     │     ├─ expire-holds.job.ts                    # UC-J01: asks the provider, then releases the seats (TP-76)
 │  │     │     │     ├─ expire-kiosk-codes.job.ts
 │  │     │     │     └─ reconcile-payments.job.ts              # Daily reconciliation with Paymob
 │  │     │     ├─ invoicing/
@@ -1663,6 +1668,7 @@ tourpass/
 │  │        │  ├─ customer-sign-in.int-spec.ts                 # UC-B09: the session is a row and revoking it ends that device (TP-319)
 │  │        │  ├─ sign-in-rate-limit.int-spec.ts               # UC-B09: the sixth wrong password is refused, per address and per IP (TP-93)
 │  │        │  ├─ events-and-jobs.int-spec.ts                  # An event rolls back with its transaction; a job retries, then dead-letters (TP-92)
+│  │        │  ├─ expire-holds.int-spec.ts                     # UC-J01: the provider is asked, then the seats go back (TP-76, TP-299)
 │  │        │  ├─ catalog-publish.int-spec.ts
 │  │        │  ├─ seat-lock.int-spec.ts                        # Two bookings for the last seat at the same moment
 │  │        │  ├─ booking-flow.int-spec.ts

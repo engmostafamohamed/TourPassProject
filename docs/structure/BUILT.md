@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 660 |
-| Files in the repository | 808 |
-| Files in the plan | 1,871 |
+| Files shown below | 668 |
+| Files in the repository | 816 |
+| Files in the plan | 1,878 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -103,13 +103,18 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ booking/
 │  │     │  │  │  ├─ application/
-│  │     │  │  │  │  └─ commands/
-│  │     │  │  │  │     └─ create-booking.command.ts
+│  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ create-booking.command.ts
+│  │     │  │  │  │  │  └─ expire-hold.command.ts
+│  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     └─ find-lapsed-holds.query.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ booking-ref.spec.ts
 │  │     │  │  │  │  ├─ booking-ref.ts
 │  │     │  │  │  │  ├─ booking.spec.ts
 │  │     │  │  │  │  ├─ booking.ts
+│  │     │  │  │  │  ├─ hold.spec.ts
+│  │     │  │  │  │  ├─ hold.ts
 │  │     │  │  │  │  ├─ travellers.spec.ts
 │  │     │  │  │  │  └─ travellers.ts
 │  │     │  │  │  ├─ booking.module.ts
@@ -161,8 +166,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ payments/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ apply-payment-event.command.ts
 │  │     │  │  │  │  │  ├─ create-payment-intent.command.ts
-│  │     │  │  │  │  │  └─ handle-webhook.command.ts
+│  │     │  │  │  │  │  ├─ handle-webhook.command.ts
+│  │     │  │  │  │  │  └─ reconcile-payment.command.ts
 │  │     │  │  │  │  ├─ queries/
 │  │     │  │  │  │  │  └─ payment-status.query.ts
 │  │     │  │  │  │  └─ ports.ts
@@ -179,6 +186,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │     ├─ paymob-hmac.ts
 │  │     │  │  │  │     ├─ paymob.gateway.spec.ts
 │  │     │  │  │  │     └─ paymob.gateway.ts
+│  │     │  │  │  ├─ jobs/
+│  │     │  │  │  │  └─ expire-holds.job.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ payments.module.ts
 │  │     │  │  ├─ pricing/
@@ -412,6 +421,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ customer-sign-in.int-spec.ts
 │  │     │  │  ├─ departures-group-size.int-spec.ts
 │  │     │  │  ├─ events-and-jobs.int-spec.ts
+│  │     │  │  ├─ expire-holds.int-spec.ts
 │  │     │  │  ├─ pay-the-deposit.int-spec.ts
 │  │     │  │  ├─ paymob-webhook.int-spec.ts
 │  │     │  │  ├─ programme-addons.int-spec.ts

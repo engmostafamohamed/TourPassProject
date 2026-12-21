@@ -1703,9 +1703,9 @@ A job that has failed all five goes to one `dead-letter` queue, which **has no d
 
 Three scheduled sweeps exist, each owned by the module that owns the table it empties: `expire-sessions` (`D13`), `expire-idempotency-keys` (`TP-93`) and `expire-sign-in-attempts` (`D19`). **None of them is load-bearing.** Every window they tidy is already enforced by the query that reads it, which is why the product has been correct without them; what they buy is a table that does not grow for the life of the product.
 
-`EventBus.publish` takes a transaction it cannot be called without, which is `D2`'s whole guarantee. **Nothing publishes an event yet** — `TP-41` and `TP-101` are where `BookingHeld`, `BookingConfirmed` and `PaymentSucceeded` will come from — so the three event queues exist and are empty, and that is on the issue rather than counted as done.
+`EventBus.publish` takes a transaction it cannot be called without, which is `D2`'s whole guarantee. **Nothing published an event when this was written** — `TP-41` and `TP-101` are where `BookingHeld`, `BookingConfirmed` and `PaymentSucceeded` will come from — so the four event queues exist and three of them are empty, and that was on the issue rather than counted as done. `BookingCancelled` is the first one anything sends, a day later (`TP-76`, `D47`).
 
-`UC-J01`, the job that releases an expired hold, is **not** here. It is `TP-76` and has its own job sub-task; this entry is the mechanism it will be written against.
+`UC-J01`, the job that releases an expired hold, is **not** here. It is `TP-76`, it has its own job sub-task, and its own rulings are `D47`; this entry is the mechanism it was written against. It is also the first entry in `SCHEDULED_QUEUES`, the list this one's sweeps are deliberately kept out of: a sweep that never runs leaves a table growing, and `expire-holds` never running leaves seats blocked on bookings nobody paid for, with nothing to compensate.
 
 **Follow-ups**
 
@@ -1713,6 +1713,92 @@ Three scheduled sweeps exist, each owned by the module that owns the table it em
 - `D19`'s `sign_in_attempts` sweep and `TP-93`'s idempotency-key sweep. — ***done** with `TP-92`*
 - `D13`'s session sweep. — ***done** with `TP-92`*
 - A cron expression is UTC. pg-boss defaults a schedule's timezone to UTC, which was checked in its own source rather than assumed (`D12`). — *done*
+
+## D47 — What an unpaid hold costs, and what asking the provider is worth
+
+**Status:** Decided — 2026-12-21, while building `TP-76`
+
+`UC-J01` reads like a cleanup job and is not one. It cancels real bookings and takes real seats
+back, and its acceptance criterion asks it to **check Paymob first** — which the product could not
+do, because the port had no way of asking. Four rulings came out of building it.
+
+**1. "Nobody paid" and "I could not find out" are different answers, and only the first cancels.**
+
+The port gains `findPayment(reference)`, and it has three outcomes rather than two: a record, `null`
+for a reference the provider has no payment against, or a **throw** meaning the question could not be
+answered. `ReconcilePaymentCommand` reports those as `paid`, `unpaid` and `unknown`, and the job
+leaves an `unknown` booking exactly as it found it.
+
+The asymmetry is the ruling. A hold that outlives its time by five minutes costs a seat somebody
+else might have bought; a cancelled booking that *was* paid for costs a customer, a refund and a
+conversation — and it is the traveller who did everything right who pays for it. So a provider that
+is unreachable, or that answers something this adapter cannot read, blocks the cancellation rather
+than causing one, and the next run tries again. The visible cost is that **a long Paymob outage
+freezes every hold**, which is logged at `warn` and is the correct way round.
+
+**2. An inquiry and a callback are the same event, and the unique index is what says so.**
+
+`GatewayPaymentRecord.event.providerEventId` must be *the provider's own id for the transaction* —
+the same id its callback would carry. Both paths then write through one
+`ApplyPaymentEventCommand`, and whichever arrives second collides on
+`payment_events.provider_event_id` and is ignored. Without that, a webhook turning up after an
+inquiry had already settled the payment would be a *second* event about it: `assertPaymentMove`
+would refuse `succeeded → succeeded`, the webhook would answer 409, and **Paymob would retry it for
+ever**. Watched happening, by giving the fake a different id for its inquiry.
+
+The event row records `signature_valid = false` for an inquiry, which is honest rather than a
+shortfall: we opened the connection and asked, so there was never a signature. It is also the only
+thing in the database that answers "why is this booking confirmed when no webhook ever arrived".
+
+**3. What is written from Paymob's own files, and what is still a reading.**
+
+`POST /api/ecommerce/orders/transaction_inquiry` with `{"merchant_order_id": …}` is theirs:
+`Transaction Inquiry API.postman_collection.json` in `PaymobAccept/API-Postman-Collections`, read
+2026-12-21. It is also the only lookup we can use — `GET /api/acceptance/transactions/{id}` needs
+Paymob's own transaction id, which in the missed-webhook case is precisely what we do not have.
+
+Two things are **not** settled, and are written in the adapter rather than hidden:
+
+- **The Authorization header is not on that request in their collection**, which carries only
+  `Content-Type` beside a `Login` request and an `auth_token` variable. `Token <secret key>` is used
+  because their *other* collection sends exactly that on the sibling `/api/acceptance/*` endpoints.
+  If a real call answers 401, the other reading is `POST /api/auth/tokens` then
+  `Authorization: Bearer <token>`, and it needs a fifth secret nothing configures today.
+- **The response shape is published nowhere reachable.** Four wrappers are accepted and anything
+  else is a refusal, never a verdict (ruling 1).
+
+This also corrects `TP-100`'s note that refunds and voids were unreachable: they are in that same
+repository, with the secret-key header. They are still not built, because nothing asks for one yet.
+
+**4. The job lives in `payments`, although it reads like a booking job.**
+
+`PaymentsModule` already imports `BookingModule`, and `.dependency-cruiser.cjs` refuses a cycle with
+its reason written into the rule: *"one of them publishes an event instead of calling back."* An
+event cannot serve here, because the job needs the **answer** before it decides anything. So the
+orchestration sits in the only module allowed to see both halves, and each half stays with the
+tables it owns: the seats and the cancellation in `booking`, the provider and the payment rows in
+`payments`.
+
+**What is met, and what is not**
+
+The third criterion asks for the seats back, the booking cancelled **and the traveller emailed**.
+The first two are done. **Nothing is emailed**, because nothing in this product can send an email
+yet: `D15` chose Resend on 2026-12-17 and `TP-53` is unbuilt, and there is no notifications module
+and no table for one. The job publishes `BookingCancelled` inside the transaction instead, which is
+the event the sequence diagram has always had the mailer and the waitlist (`UC-J03`) reading. Said
+on the issue rather than counted as met.
+
+`BookingCancelled` carries `reason`, `departureId` and `seats`. The seat count is on it although a
+handler could re-read the booking, and that exception is the point: by the time the waitlist runs,
+**the seats have already gone back**, so the row no longer says how many came free.
+
+**Follow-ups**
+
+- `TP-53`'s hold-expired email, as a handler for `BookingCancelled` with `reason: 'hold_expired'`. — *open*
+- `UC-J03`, the waitlist offer, as the second handler of the same event. — *open*
+- The first real Paymob call settles the Authorization header and the response shape. Blocked by `D27`. — *open*
+- `UC-J05`, daily reconciliation, is now a loop over `ReconcilePaymentCommand` rather than new code. — *open*
+- A pending payment the provider has no record of stays `pending` for ever on a cancelled booking. Harmless — nothing reads it — and `expired` exists for it if `UC-S14` ever wants the tidier row. — *open*
 
 ## Changelog
 
@@ -1745,4 +1831,5 @@ Three scheduled sweeps exist, each owned by the module that owns the table it em
 | 2026-12-17 | `TP-370` built the two state machines and found D31 section 2's own lists stale: it named a booking `draft` and a payment `initiated`, neither of which has ever existed, and omitted `pending_payment` and `expired`, which the schema has carried since `TP-88`. Corrected in place rather than in a new entry, because a reader of D31 has to see it. Two rulings came with the real lists — no way back from `pending_payment` to `held` (a retry is a new payment row, which is what the seeded data shows), and `expired` is not `failed` — plus the error code `PAYMENT_STATE_INVALID`. |
 | 2026-12-19 | `TP-272` built `D44`'s sign-in screen and its follow-ups are closed. Three rulings came out of building it rather than deciding it: `@tourpass/api-client` now exports each portal's **models and zod schemas** as well as its endpoints — a generated client whose types an app cannot import is half a client, and `D44` asks the form to validate against the generated schema by name; orval's fetch client is configured to return the **success payload alone**, because it had been typing every call as `{ data, status, headers }` while `apiFetch` returns the parsed body and throws, which nothing had noticed in a year because no generated function had ever been called; and `@hookform/resolvers` is declined for fifteen lines of glue, D41's ruling applied again. `i18next` is named in the table beside `react-i18next`, which it had always implied and never said. |
 | 2026-12-19 | `TP-93` built `D19` and closed four of its six follow-ups; the fifth, the sweep that deletes spent rows, waits on `TP-92` for a worker. One **open item 1** is added to `D19` rather than decided quietly: five failures per *IP* is the same number as per *address*, and per IP it locks out everyone behind one hotel or office address after one person's typo — built at five as the entry says, made configurable, and the production figure left to the founder. `@nestjs/throttler` is installed at last, six weeks after `D29` named it. A guard written for the new variables then found a defect nobody had looked for: **a variable set to nothing was a value, not an absence** — `compose.prod.yml` renders `SENTRY_DSN: ""`, so a deploy with no Sentry account would have refused to start, and `backend/.env.example` could not be copied as the docs instruct. `readEnv` now treats a blank as unset. |
+| 2026-12-21 | D47 decided while building `TP-76`: an expired hold is cancelled only on a definite "nobody paid" — a provider that cannot be reached, or whose answer this adapter cannot read, **blocks the cancellation** rather than causing one, because a cancelled booking that was paid for costs a customer and a late hold costs a seat. The port gains `findPayment`, written from Paymob's own Transaction Inquiry collection with the Authorization header and the response shape marked as readings rather than facts; an inquiry and a callback now carry **the same `providerEventId`**, so the unique index on `payment_events` makes whichever arrives second a repeat instead of a contradiction that Paymob would retry for ever. The job sits in `payments` because that is the only module allowed to see both halves without a cycle. Criterion 3's email is **not** built — nothing can send one yet — so `BookingCancelled` is published for `TP-53` and `UC-J03` to read, and that is said on the issue. |
 | 2026-12-20 | D46 decided while building `TP-92`: pg-boss gets its own PostgreSQL schema, the deploy step installs it as the schema owner (`D16`), and the API and the worker **refuse to start without it** rather than installing it themselves — so `compose.dev.yml` gained a one-shot `migrate` service and `pnpm db:deploy` became both halves of bringing the database up to date. Every queue is declared in one list and a handler for anything else refuses to start; five attempts with capped exponential backoff then one dead-letter queue, watched and logged at `error` level so `D41` reports it. Only the worker consumes, by one module import. A claim in the entry's own first draft is corrected inside it: creating a queue is an `INSERT`, not DDL, unless the queue is partitioned. `D13`'s session sweep and `D19`'s and `TP-93`'s sweeps are closed. |
