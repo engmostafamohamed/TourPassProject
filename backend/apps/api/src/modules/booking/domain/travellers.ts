@@ -32,6 +32,32 @@ export interface LeadTraveller {
   phone: string;
 }
 
+/**
+ * How many seats a party takes.
+ *
+ * **Adults and children, never infants** — a baby travels on a lap.
+ *
+ * A child is counted even on a programme that charges nothing for one. The quote zeroes an
+ * unpriced child (`payingChildren` in `pricing/domain/rules/child.ts`, `D43`), and for the money
+ * that is right: it is what the prototype charges and what the 242 golden rows assert. For the
+ * **seat** it is wrong, and the founder settled it on 2026-12-21 — an unpaid child still sits
+ * somewhere (`D48`). A booking that reserved no seat for them puts a family on a coach with
+ * nowhere to put half of it, and the manifest the guide reads at the airport already lists them:
+ * `booking_travellers` carries one row per traveller, children included.
+ *
+ * So the price counts charged heads and the coach counts bodies, and they are different
+ * questions asked of the same party. `quote.pax` answers the first and is not an answer to the
+ * second — taking seats with it is the defect `TP-453` exists for.
+ *
+ * `frontend/apps/website/src/features/booking/group.ts` has had a `seatsFor` saying exactly this
+ * since `TP-42`, which is why the website asked for the right number of seats all along and the
+ * API gave it the wrong one. Two copies of a rule are one copy and one bug; this is the copy the
+ * API holds, and the only thing allowed to decide how many seats leave a departure.
+ */
+export function seatsFor(party: { adults: number; children: number }): number {
+  return Math.max(party.adults, 0) + Math.max(party.children, 0);
+}
+
 export type TravellerProblem =
   | 'lead_name_missing'
   | 'lead_email_invalid'
