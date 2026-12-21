@@ -66,6 +66,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D46 | Where the job queue lives, and who installs it | Decided |
 | D47 | What an unpaid hold costs, and what asking the provider is worth | Decided |
 | D48 | An unpriced child takes a seat | Decided |
+| D49 | What a stored quote promises, and what happens when it cannot keep it | Decided |
 
 ---
 
@@ -1874,6 +1875,70 @@ of the same party, and the defect was one function answering both.
   — so the new 422 is a guard against a caller that is not the page, not a message the page has to
   render. — *no change needed*
 
+---
+
+## D49 — What a stored quote promises, and what happens when it cannot keep it
+
+**Status:** Decided — 2026-12-21, while building `TP-369`
+
+`D31 §1` says a booking is made against a stored quote and `D7` says the browser never sends a
+total. The second was already true before this task — `TP-41` recomputed the price and ignored
+whatever the body claimed — so the real gap was narrower and worse than "the browser decides the
+money": **nothing recorded what the visitor was shown**, so a price that moved between the quote
+and the Continue button was simply charged, and no row anywhere said a different figure had ever
+been offered. A recomputation is not an agreement. Four rulings came out of building the agreement.
+
+**1. A quote is honoured for 30 minutes, and the boundary belongs to the stale side.**
+
+Long enough to finish a four-step form, read the extras and talk to whoever is travelling; short
+enough that a seasonal rate or a deal ending at midnight is not held open all day. `hasExpired`
+treats `now === expiresAt` as expired, because refusing a quote a millisecond early costs one extra
+request and honouring one a millisecond late costs a price nobody agreed to.
+
+The number is a constant in `domain/stored-quote.ts`, not a setting. Nothing has asked for it to
+vary by programme, and this project's rule is no option before somebody needs it.
+
+**2. Four checks in a fixed order, and the order is part of the ruling.**
+
+Unknown id, or a quote for another programme → `NOT_FOUND`. Expired → `QUOTE_EXPIRED`. A different
+request → `VALIDATION_FAILED`, naming the **first** field that differs. The total moved →
+`QUOTE_CHANGED`.
+
+Expiry is checked **before** the request, and that is the one order that matters. A visitor who
+left the form open over lunch has a quote that is merely old; telling them instead that their party
+has changed sends them to re-edit a form that was already right, and the second attempt earns the
+same refusal. Only one field is named, for the same reason: a list of six differences is a diff,
+and a diff is not an instruction.
+
+**3. Every refusal mints a fresh quote and hands its id back.**
+
+A dead end at the last step of a booking flow is a lost sale. `QUOTE_EXPIRED` and `QUOTE_CHANGED`
+both carry a new `quoteId`, its `expiresAt` and the price it holds, so the page can say what the
+trip costs now and the next attempt is a booking rather than a restart. `QUOTE_CHANGED` also
+carries `quotedTotalMinor`, `totalMinor` and `differenceMinor` — the page is telling somebody their
+holiday got more expensive, and it should be able to say by how much. Both codes are `409`: the
+request was well formed and the state it refers to has moved.
+
+**4. The sweep deletes by age, never by expiry.**
+
+`expire-quotes` keeps seven days and runs at 03:20 UTC. Deleting a quote the moment it stops being
+honoured would turn `QUOTE_EXPIRED` — which says what happened and offers a new price — into a
+`404`, which says the quote never existed and offers nothing. An expired quote has to stay readable
+to be refused usefully. Watched failing: sweeping by `expiresAt` turned both sweep tests red.
+
+**What the row holds, and one thing it deliberately does not**
+
+The request is stored **as it was asked**, not as it was priced. The quote zeroes a child on a
+programme with no child rule (`D43`), so a stored "two adults" compared against a booking for two
+adults and two children would refuse a request that never changed. The priced answer is stored
+beside it, whole, which is also what `TP-41` snapshots onto the booking.
+
+Nothing stores **who** asked. A quote is anonymous by design — `POST /quotes` is public, the
+booking that consumes it carries the lead traveller, and a table pairing an email address with a
+browsing history is personal data nobody has asked for (Law 151 of 2020).
+
+---
+
 ## Changelog
 
 | Date | Change |
@@ -1907,4 +1972,5 @@ of the same party, and the defect was one function answering both.
 | 2026-12-19 | `TP-272` built `D44`'s sign-in screen and its follow-ups are closed. Three rulings came out of building it rather than deciding it: `@tourpass/api-client` now exports each portal's **models and zod schemas** as well as its endpoints — a generated client whose types an app cannot import is half a client, and `D44` asks the form to validate against the generated schema by name; orval's fetch client is configured to return the **success payload alone**, because it had been typing every call as `{ data, status, headers }` while `apiFetch` returns the parsed body and throws, which nothing had noticed in a year because no generated function had ever been called; and `@hookform/resolvers` is declined for fifteen lines of glue, D41's ruling applied again. `i18next` is named in the table beside `react-i18next`, which it had always implied and never said. |
 | 2026-12-19 | `TP-93` built `D19` and closed four of its six follow-ups; the fifth, the sweep that deletes spent rows, waits on `TP-92` for a worker. One **open item 1** is added to `D19` rather than decided quietly: five failures per *IP* is the same number as per *address*, and per IP it locks out everyone behind one hotel or office address after one person's typo — built at five as the entry says, made configurable, and the production figure left to the founder. `@nestjs/throttler` is installed at last, six weeks after `D29` named it. A guard written for the new variables then found a defect nobody had looked for: **a variable set to nothing was a value, not an absence** — `compose.prod.yml` renders `SENTRY_DSN: ""`, so a deploy with no Sentry account would have refused to start, and `backend/.env.example` could not be copied as the docs instruct. `readEnv` now treats a blank as unset. |
 | 2026-12-21 | D47 decided while building `TP-76`: an expired hold is cancelled only on a definite "nobody paid" — a provider that cannot be reached, or whose answer this adapter cannot read, **blocks the cancellation** rather than causing one, because a cancelled booking that was paid for costs a customer and a late hold costs a seat. The port gains `findPayment`, written from Paymob's own Transaction Inquiry collection with the Authorization header and the response shape marked as readings rather than facts; an inquiry and a callback now carry **the same `providerEventId`**, so the unique index on `payment_events` makes whichever arrives second a repeat instead of a contradiction that Paymob would retry for ever. The job sits in `payments` because that is the only module allowed to see both halves without a cycle. Criterion 3's email is **not** built — nothing can send one yet — so `BookingCancelled` is published for `TP-53` and `UC-J03` to read, and that is said on the issue. |
+| 2026-12-21 | D49 decided while building `TP-369`: a stored quote is honoured for 30 minutes, four checks in a fixed order decide whether a booking may use it, every refusal hands back a fresh quote, and the sweep deletes by age so an expired quote can still be refused usefully rather than answering 404. |
 | 2026-12-20 | D46 decided while building `TP-92`: pg-boss gets its own PostgreSQL schema, the deploy step installs it as the schema owner (`D16`), and the API and the worker **refuse to start without it** rather than installing it themselves — so `compose.dev.yml` gained a one-shot `migrate` service and `pnpm db:deploy` became both halves of bringing the database up to date. Every queue is declared in one list and a handler for anything else refuses to start; five attempts with capped exponential backoff then one dead-letter queue, watched and logged at `error` level so `D41` reports it. Only the worker consumes, by one module import. A claim in the entry's own first draft is corrected inside it: creating a queue is an `INSERT`, not DDL, unless the queue is partitioned. `D13`'s session sweep and `D19`'s and `TP-93`'s sweeps are closed. |

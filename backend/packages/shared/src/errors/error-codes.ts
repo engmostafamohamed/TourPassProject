@@ -44,6 +44,23 @@ export const ERROR_CODES = {
    * contradicts itself, which is worth a 409 and a look rather than a silent correction.
    */
   PAYMENT_STATE_INVALID: 409,
+  /**
+   * The stored quote this booking was made against has passed its expiry (`D31 §1`, `TP-369`).
+   *
+   * Added 2026-12-21. The visitor is re-quoted rather than charged a figure that may have moved;
+   * the reply carries the fresh one. Not `NOT_FOUND`, because the row is usually still there —
+   * an expired quote is kept until the sweep, so support can read what was shown.
+   */
+  QUOTE_EXPIRED: 409,
+  /**
+   * The price moved between the quote the visitor read and the moment they booked.
+   *
+   * Added 2026-12-21 with `TP-369`. `D31 §1` is explicit that the difference is **returned to the
+   * customer to accept, never charged silently**, so this is a refusal carrying the old total, the
+   * new one and the id of a fresh quote to book against. There is deliberately no "charge me
+   * whatever it is now" flag: that would be the silent charge with an extra step.
+   */
+  QUOTE_CHANGED: 409,
   /** The code does not exist, has expired, or has been used as often as it may be. */
   VOUCHER_INVALID: 409,
   /** The email or password did not match. Never says which. */

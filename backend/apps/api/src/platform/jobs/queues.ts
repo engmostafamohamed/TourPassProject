@@ -71,6 +71,7 @@ export const SWEEP_QUEUES = [
   'expire-sessions',
   'expire-idempotency-keys',
   'expire-sign-in-attempts',
+  'expire-quotes',
 ] as const;
 
 export type SweepQueue = (typeof SWEEP_QUEUES)[number];

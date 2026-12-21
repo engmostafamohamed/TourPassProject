@@ -11,6 +11,11 @@ import type { LeadTraveller } from './leadTraveller';
 
 export type BookingsControllerCreateBody = {
   /**
+     * The quote this booking was agreed at, from `POST /quotes`. The server prices again and compares: a price that has moved is refused with `QUOTE_CHANGED` and a fresh quote to accept, never charged silently (`D31 §1`). Required — a booking with no quote behind it is a booking nobody was shown a price for.
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+  quoteId: string;
+  /**
      * The programme's slug, as the catalogue lists it.
      * @pattern ^[a-z0-9-]+$
      */

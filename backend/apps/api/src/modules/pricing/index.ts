@@ -14,6 +14,17 @@ export {
   type QuoteRequest,
 } from './application/queries/get-quote.query.js';
 export { quote, type Quote, type QuoteBasis, type Travellers } from './domain/quote.js';
+export { StoreQuoteCommand, type StoredQuoteResult } from './application/commands/store-quote.command.js';
+export { AgreedQuoteQuery, type AgreedQuote } from './application/queries/agreed-quote.query.js';
+export { ExpireQuotesJob } from './jobs/expire-quotes.job.js';
+export {
+  QUOTE_TTL_MINUTES,
+  hasExpired,
+  quoteExpiresAt,
+  quotedRequestMismatch,
+  type QuotedRequest,
+  type QuotedRequestMismatch,
+} from './domain/stored-quote.js';
 export { amountsDue, daysBefore, type AmountsDue } from './domain/deposit.js';
 export {
   addonQuote,

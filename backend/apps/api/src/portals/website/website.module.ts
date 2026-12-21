@@ -11,6 +11,7 @@ import { IdempotencyModule } from '../../platform/idempotency/index.js';
 import { PaymentsModule } from '../../modules/payments/index.js';
 import { ConfigModule } from '../../platform/config/index.js';
 import { BookingsController } from './booking/bookings.controller.js';
+import { QuotesController } from './booking/quotes.controller.js';
 import { CheckoutController } from './checkout/checkout.controller.js';
 import { AddonsController } from './programmes/addons.controller.js';
 import { DeparturesController } from './programmes/departures.controller.js';
@@ -41,6 +42,7 @@ import { ReviewsController } from './programmes/reviews.controller.js';
     DeparturesController,
     AddonsController,
     BookingsController,
+    QuotesController,
     CheckoutController,
     ReviewsController,
     QuoteController,

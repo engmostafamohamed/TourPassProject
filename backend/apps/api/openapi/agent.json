@@ -57,6 +57,8 @@
               "HOLD_EXPIRED",
               "BOOKING_STATE_INVALID",
               "PAYMENT_STATE_INVALID",
+              "QUOTE_EXPIRED",
+              "QUOTE_CHANGED",
               "VOUCHER_INVALID",
               "SIGN_IN_INVALID",
               "RESET_CODE_INVALID",

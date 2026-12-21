@@ -4,8 +4,10 @@ import { z } from 'zod';
  * What `POST /bookings` accepts.
  *
  * **No price, no total, no discount and no deposit.** The browser sends who is travelling, when,
- * and what extras they picked; every figure on the booking is worked out here (`D7`). A body that
- * carried a total would be a booking anybody could write their own price for.
+ * what extras they picked and the **id of the quote it agreed to**; every figure on the booking is
+ * worked out here (`D7`). A body that carried a total would be a booking anybody could write their
+ * own price for; a body with no quote id would be one charged whatever the price happens to be at
+ * the moment it arrives (`D31 §1`, `TP-369`).
  *
  * The ceilings are the quote's, for the same reason: the prototype's largest group of 12,
  * doubled, so a school party gets an answer and a script asking for 10,000 travellers does not get
@@ -16,6 +18,15 @@ const MAX_TRAVELLERS = 24;
 const MAX_ADDONS = 40;
 
 export const createBookingBodySchema = z.object({
+  quoteId: z
+    .uuid()
+    .describe(
+      'The quote this booking was agreed at, from `POST /quotes`. The server prices again and ' +
+        'compares: a price that has moved is refused with `QUOTE_CHANGED` and a fresh quote to ' +
+        'accept, never charged silently (`D31 §1`). Required — a booking with no quote behind ' +
+        'it is a booking nobody was shown a price for.',
+    )
+    .meta({ example: '0193f3b2-6c4a-7f10-9d2e-5a1b2c3d4e5f' }),
   programme: z
     .string()
     .regex(/^[a-z0-9-]+$/)

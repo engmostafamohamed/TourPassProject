@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { ExpireHoldsJob } from '../../src/modules/payments/jobs/expire-holds.job.js';
+import { withQuote } from '../setup/quote.js';
 import { startApi, type Browser, type TestApi } from '../setup/test-app.js';
 
 /**
@@ -91,10 +92,13 @@ const post = async (
   browser: Browser,
   payload: Record<string, unknown>,
 ): Promise<{ status: number; body: Created & Problem }> => {
+  // A booking is made against a price the server wrote down (`TP-369`), so every body here is
+  // quoted first. `POST /quotes` checks neither the group limits nor the seats left, which is
+  // what lets the cases below still reach the 422 and the `DEPARTURE_FULL` they are about.
   const reply = await browser.call<Created & Problem>(BOOKINGS, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'idempotency-key': key() },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(await withQuote(browser, payload)),
   });
 
   if (reply.status === 201) made.push(reply.body.ref);

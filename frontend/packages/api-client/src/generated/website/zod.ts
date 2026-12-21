@@ -323,13 +323,14 @@ export const AddonsControllerListResponse = zod.array(AddonsControllerListRespon
 
 
 /**
- * Takes the seats under a row lock, attaches the booking to an existing customer where the email or phone matches one, and writes it `held` with the quote and the cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the same request returns the same booking rather than taking more seats; the same key with a different body is refused. 404 for an unknown programme or a date with no departure, 409 when the seats went while the request was in flight.
+ * Takes the seats under a row lock, attaches the booking to an existing customer where the email or phone matches one, and writes it `held` with the quote and the cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the same request returns the same booking rather than taking more seats; the same key with a different body is refused. The price is the one `POST /quotes` agreed: it is computed again and compared, and a difference is returned for the customer to accept rather than charged (`D31 §1`). 404 for an unknown programme, a date with no departure or an unknown quote; 409 when the seats went while the request was in flight or the price moved.
  * @summary Create a booking
  */
 export const BookingsControllerCreateHeader = zod.object({
   "Idempotency-Key": zod.string().describe('A value the client makes once per attempt and reuses on every retry of it, 8 to 200 characters. Pressing the button twice sends the same key, and the second press returns the first answer rather than doing the work again. The same key with a different body is refused with 422; a repeat that arrives while the first is still running gets 409.')
 })
 
+export const bookingsControllerCreateBodyQuoteIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
 export const bookingsControllerCreateBodyProgrammeRegExp = new RegExp('^[a-z0-9-]+$');
 export const bookingsControllerCreateBodyDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const bookingsControllerCreateBodyAdultsMin = 0;
@@ -368,6 +369,7 @@ export const bookingsControllerCreateBodyTravellersMax = 48;
 
 
 export const BookingsControllerCreateBody = zod.object({
+  "quoteId": zod.uuid().regex(bookingsControllerCreateBodyQuoteIdRegExp).describe('The quote this booking was agreed at, from `POST /quotes`. The server prices again and compares: a price that has moved is refused with `QUOTE_CHANGED` and a fresh quote to accept, never charged silently (`D31 §1`). Required — a booking with no quote behind it is a booking nobody was shown a price for.'),
   "programme": zod.string().regex(bookingsControllerCreateBodyProgrammeRegExp).describe('The programme\'s slug, as the catalogue lists it.'),
   "date": zod.string().regex(bookingsControllerCreateBodyDateRegExp).nullable().describe('The departure day. Null only for a programme whose dates are arranged by hand; any other programme needs a date that has a departure, or the booking is refused.'),
   "adults": zod.int().min(bookingsControllerCreateBodyAdultsMin).max(bookingsControllerCreateBodyAdultsMax).describe('Travellers aged 12 and over.'),
@@ -405,6 +407,191 @@ export const BookingsControllerCreateResponse = zod.object({
   "depositMinor": zod.int().min(bookingsControllerCreateResponseDepositMinorMin).max(bookingsControllerCreateResponseDepositMinorMax).describe('What confirms the seats.'),
   "currency": zod.string(),
   "heldUntil": zod.iso.datetime({"offset":true}).regex(bookingsControllerCreateResponseHeldUntilRegExp).nullable().describe('When the seats go back if nobody pays. From the schedule, 24 hours in the seed.')
+})
+
+
+/**
+ * Prices the trip and saves the answer with an id and a 30-minute expiry. Send the id as `quoteId` on `POST /bookings`: the server prices again and compares, and a price that has moved is refused with `QUOTE_CHANGED` carrying both totals and a fresh quote to accept — never charged silently (`D31 §1`). Call it at the last step of the form; `GET /programmes/:slug/quote` is the one to call while the visitor is still choosing.
+ * @summary Store the quote a booking will be made against
+ */
+export const quotesControllerCreateBodyProgrammeRegExp = new RegExp('^[a-z0-9-]+$');
+export const quotesControllerCreateBodyDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const quotesControllerCreateBodyAdultsMin = 0;
+export const quotesControllerCreateBodyAdultsMax = 24;
+
+export const quotesControllerCreateBodyChildrenDefault = 0;
+export const quotesControllerCreateBodyChildrenMin = 0;
+export const quotesControllerCreateBodyChildrenMax = 24;
+
+export const quotesControllerCreateBodyInfantsDefault = 0;
+export const quotesControllerCreateBodyInfantsMin = 0;
+export const quotesControllerCreateBodyInfantsMax = 24;
+
+export const quotesControllerCreateBodySingleRoomsDefault = 0;
+export const quotesControllerCreateBodySingleRoomsMin = 0;
+export const quotesControllerCreateBodySingleRoomsMax = 24;
+
+export const quotesControllerCreateBodyAddonsItemCodeMin = 1;
+
+export const quotesControllerCreateBodyAddonsItemQtyMin = 1;
+export const quotesControllerCreateBodyAddonsItemQtyMax = 24;
+
+export const quotesControllerCreateBodyAddonsDefault = [];
+export const quotesControllerCreateBodyAddonsMax = 40;
+
+
+
+export const QuotesControllerCreateBody = zod.object({
+  "programme": zod.string().regex(quotesControllerCreateBodyProgrammeRegExp).describe('The programme\'s slug, as the catalogue lists it.'),
+  "date": zod.string().regex(quotesControllerCreateBodyDateRegExp).nullable().describe('The departure day. Null quotes the standard price with no season applied, which is what a programme whose dates are arranged by hand is booked at.'),
+  "adults": zod.int().min(quotesControllerCreateBodyAdultsMin).max(quotesControllerCreateBodyAdultsMax).describe('Travellers aged 12 and over.'),
+  "children": zod.int().min(quotesControllerCreateBodyChildrenMin).max(quotesControllerCreateBodyChildrenMax).default(quotesControllerCreateBodyChildrenDefault).describe('Charged only where the programme has a child rule; otherwise 0 is returned (D43).'),
+  "infants": zod.int().min(quotesControllerCreateBodyInfantsMin).max(quotesControllerCreateBodyInfantsMax).default(quotesControllerCreateBodyInfantsDefault).describe('Carried free, and never counted towards seats.'),
+  "singleRooms": zod.int().min(quotesControllerCreateBodySingleRoomsMin).max(quotesControllerCreateBodySingleRoomsMax).default(quotesControllerCreateBodySingleRoomsDefault).describe('Rooms for travellers not sharing. Never charged beyond the number of adults.'),
+  "addons": zod.array(zod.object({
+  "code": zod.string().min(quotesControllerCreateBodyAddonsItemCodeMin),
+  "qty": zod.int().min(quotesControllerCreateBodyAddonsItemQtyMin).max(quotesControllerCreateBodyAddonsItemQtyMax).optional().describe('Travellers it is for. The whole group if omitted.')
+})).max(quotesControllerCreateBodyAddonsMax).default(quotesControllerCreateBodyAddonsDefault).describe('The extras picked. A code this programme does not sell is ignored, as the quote ignores it.')
+})
+
+export const quotesControllerCreateResponseQuoteIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const quotesControllerCreateResponseExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const quotesControllerCreateResponseQuoteDateRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const quotesControllerCreateResponseQuoteAdultsMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteAdultsMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteChildrenMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteChildrenMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteInfantsMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteInfantsMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteSingleRoomsMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteSingleRoomsMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuotePaxMin = -9007199254740991;
+export const quotesControllerCreateResponseQuotePaxMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteListPriceMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteListPriceMinorMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteAdultFullMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteAdultFullMinorMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteAdultMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteAdultMinorMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteChildFullMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteChildFullMinorMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteChildMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteChildMinorMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteChildAgesFromMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteChildAgesFromMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteChildAgesToMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteChildAgesToMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteVehiclesMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteVehiclesMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteTripMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteTripMinorMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteSingleSupplementMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteSingleSupplementMinorMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteBeforeDiscountMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteBeforeDiscountMinorMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteAddonsItemQtyMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteAddonsItemQtyMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteAddonsItemDaysMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteAddonsItemDaysMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteAddonsItemTotalMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteAddonsItemTotalMinorMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteAddonsMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteAddonsMinorMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteTotalMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteTotalMinorMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteDepositPctMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteDepositPctMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteDepositMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteDepositMinorMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteBalanceMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteBalanceMinorMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteBalanceDueOnRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const quotesControllerCreateResponseQuoteDealEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const quotesControllerCreateResponseQuoteDealSeatsLeftMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteDealSeatsLeftMax = 9007199254740991;
+
+export const quotesControllerCreateResponseQuoteDepartureSeatsLeftMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteDepartureSeatsLeftMax = 9007199254740991;
+
+
+
+export const QuotesControllerCreateResponse = zod.object({
+  "quoteId": zod.uuid().regex(quotesControllerCreateResponseQuoteIdRegExp).describe('Send this as `quoteId` on `POST /bookings`. It is what the price is checked against.'),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(quotesControllerCreateResponseExpiresAtRegExp).describe('When this price stops standing, 30 minutes from now. Past it a booking is refused with `QUOTE_EXPIRED` and a fresh quote, rather than charged a figure that may have moved.'),
+  "quote": zod.object({
+  "date": zod.iso.date().regex(quotesControllerCreateResponseQuoteDateRegExp).nullable().describe('The departure quoted, or null for the programme\'s standard price.'),
+  "currency": zod.string(),
+  "rate": zod.number().describe('What the amounts were priced at. 1 while USD is the only currency enabled (D26).'),
+  "adults": zod.int().min(quotesControllerCreateResponseQuoteAdultsMin).max(quotesControllerCreateResponseQuoteAdultsMax),
+  "children": zod.int().min(quotesControllerCreateResponseQuoteChildrenMin).max(quotesControllerCreateResponseQuoteChildrenMax).describe('Children **charged**. 0 on a programme with no child rule, whatever was asked for (D43).'),
+  "infants": zod.int().min(quotesControllerCreateResponseQuoteInfantsMin).max(quotesControllerCreateResponseQuoteInfantsMax),
+  "singleRooms": zod.int().min(quotesControllerCreateResponseQuoteSingleRoomsMin).max(quotesControllerCreateResponseQuoteSingleRoomsMax),
+  "pax": zod.int().min(quotesControllerCreateResponseQuotePaxMin).max(quotesControllerCreateResponseQuotePaxMax).describe('Everyone counted towards seats and group tiers.'),
+  "listPriceMinor": zod.int().min(quotesControllerCreateResponseQuoteListPriceMinorMin).max(quotesControllerCreateResponseQuoteListPriceMinorMax).describe('The programme\'s base price, before any rule.'),
+  "adultFullMinor": zod.int().min(quotesControllerCreateResponseQuoteAdultFullMinorMin).max(quotesControllerCreateResponseQuoteAdultFullMinorMax).describe('One adult, before the group tier and the deal.'),
+  "adultMinor": zod.int().min(quotesControllerCreateResponseQuoteAdultMinorMin).max(quotesControllerCreateResponseQuoteAdultMinorMax).describe('One adult, after them.'),
+  "childFullMinor": zod.int().min(quotesControllerCreateResponseQuoteChildFullMinorMin).max(quotesControllerCreateResponseQuoteChildFullMinorMax),
+  "childMinor": zod.int().min(quotesControllerCreateResponseQuoteChildMinorMin).max(quotesControllerCreateResponseQuoteChildMinorMax),
+  "childAges": zod.object({
+  "from": zod.int().min(quotesControllerCreateResponseQuoteChildAgesFromMin).max(quotesControllerCreateResponseQuoteChildAgesFromMax),
+  "to": zod.int().min(quotesControllerCreateResponseQuoteChildAgesToMin).max(quotesControllerCreateResponseQuoteChildAgesToMax)
+}).nullable().describe('The ages a child falls between, inclusive, and null on a programme that charges no child price. A page cannot ask a child\'s age without knowing which ages make a child here; below `from` a traveller is an infant and travels free.'),
+  "seasonPct": zod.number().describe('Per cent the season added or took off.'),
+  "tierPct": zod.number().describe('Per cent the group size took off.'),
+  "dealOffPct": zod.number().describe('Per cent the running deal took off.'),
+  "perVehicle": zod.boolean().describe('The trip is sold by the vehicle, so `adultMinor` is a share of one and not a price.'),
+  "vehicles": zod.int().min(quotesControllerCreateResponseQuoteVehiclesMin).max(quotesControllerCreateResponseQuoteVehiclesMax),
+  "tripMinor": zod.int().min(quotesControllerCreateResponseQuoteTripMinorMin).max(quotesControllerCreateResponseQuoteTripMinorMax).describe('Everyone, before the single supplement.'),
+  "singleSupplementMinor": zod.int().min(quotesControllerCreateResponseQuoteSingleSupplementMinorMin).max(quotesControllerCreateResponseQuoteSingleSupplementMinorMax),
+  "beforeDiscountMinor": zod.int().min(quotesControllerCreateResponseQuoteBeforeDiscountMinorMin).max(quotesControllerCreateResponseQuoteBeforeDiscountMinorMax).describe('The trip total before the deal came off.'),
+  "addons": zod.array(zod.object({
+  "code": zod.string(),
+  "unit": zod.enum(['per_person', 'per_group', 'per_day', 'per_night', 'per_person_per_day', 'per_person_per_night']),
+  "qty": zod.int().min(quotesControllerCreateResponseQuoteAddonsItemQtyMin).max(quotesControllerCreateResponseQuoteAddonsItemQtyMax).describe('Travellers charged for. 1 for anything not priced per person.'),
+  "days": zod.int().min(quotesControllerCreateResponseQuoteAddonsItemDaysMin).max(quotesControllerCreateResponseQuoteAddonsItemDaysMax).describe('Days or nights charged for. 1 for anything not priced by time.'),
+  "totalMinor": zod.int().min(quotesControllerCreateResponseQuoteAddonsItemTotalMinorMin).max(quotesControllerCreateResponseQuoteAddonsItemTotalMinorMax)
+})).describe('The extras picked, priced line by line, in the order they were picked.'),
+  "addonsMinor": zod.int().min(quotesControllerCreateResponseQuoteAddonsMinorMin).max(quotesControllerCreateResponseQuoteAddonsMinorMax).describe('What the extras come to. **The deal does not come off them** — the prototype adds the extras after the per-head price has had every discount, because a discount is on the trip and not on somebody\'s hotel room.'),
+  "totalMinor": zod.int().min(quotesControllerCreateResponseQuoteTotalMinorMin).max(quotesControllerCreateResponseQuoteTotalMinorMax).describe('Everything, extras included — what the booking will charge, and what the deposit is of.'),
+  "depositPct": zod.int().min(quotesControllerCreateResponseQuoteDepositPctMin).max(quotesControllerCreateResponseQuoteDepositPctMax),
+  "depositMinor": zod.int().min(quotesControllerCreateResponseQuoteDepositMinorMin).max(quotesControllerCreateResponseQuoteDepositMinorMax).describe('What confirms the seats.'),
+  "balanceMinor": zod.int().min(quotesControllerCreateResponseQuoteBalanceMinorMin).max(quotesControllerCreateResponseQuoteBalanceMinorMax),
+  "balanceDueOn": zod.iso.date().regex(quotesControllerCreateResponseQuoteBalanceDueOnRegExp).nullable().describe('The day the rest is due, as a Cairo day, or null until a departure is chosen. Computed from `cairoDay()` and not from a UTC timestamp, which dated it a day early for part of every evening (D12).'),
+  "balanceDueNow": zod.boolean().describe('The departure is nearer than the balance window, so the rest is due straight away.'),
+  "deal": zod.object({
+  "offPct": zod.number(),
+  "endsAt": zod.iso.datetime({"offset":true}).regex(quotesControllerCreateResponseQuoteDealEndsAtRegExp).nullable().describe('Null on a deal with no end date.'),
+  "seatsLeft": zod.int().min(quotesControllerCreateResponseQuoteDealSeatsLeftMin).max(quotesControllerCreateResponseQuoteDealSeatsLeftMax).nullable()
+}).nullable().describe('Null when no deal is running.'),
+  "departure": zod.object({
+  "seatsLeft": zod.int().min(quotesControllerCreateResponseQuoteDepartureSeatsLeftMin).max(quotesControllerCreateResponseQuoteDepartureSeatsLeftMax),
+  "guaranteed": zod.boolean()
+}).nullable().describe('Null when no date was asked about.')
+})
 })
 
 

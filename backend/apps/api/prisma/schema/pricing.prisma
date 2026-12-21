@@ -37,3 +37,37 @@ model PricingRule {
   @@index([programmeId, kind])
   @@map("pricing_rules")
 }
+
+/// A quote as it was shown to a visitor, so the price they agreed to can be compared with the
+/// price at the moment they book (`D31 §1`, `TP-369`).
+///
+/// `D7` stops the browser sending a total, which stops tampering. It does not stop the other
+/// failure: a deal ending, a season boundary being crossed or a departure's price being edited
+/// between the price a visitor read and the moment they pay. Without a row like this the booking
+/// endpoint has no way to know what they were shown, so it charges today's price and calls it
+/// agreed.
+model StoredQuote {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  programmeId String    @map("programme_id") @db.Uuid
+  /// The departure day, or null for a programme whose dates are arranged by hand.
+  startDate   DateTime? @map("start_date") @db.Date
+  /// What was asked for: the party, the rooms and the extras. Re-pricing asks the same question,
+  /// so a difference in the answer is a difference in the *price* and never in the request.
+  request     Json
+  /// The answer, in full, so a comparison has something to compare and support can read what was
+  /// shown. The same shape `priceSnapshot` carries on a booking.
+  quote       Json
+  /// Lifted out of the quote so the comparison is an integer and not a walk through JSON.
+  totalMinor  Int       @map("total_minor")
+  currency    String    @db.Char(3)
+  /// Short on purpose. A quote is a promise about a price, and a promise with no end is a price
+  /// list. Past this the visitor is re-quoted rather than charged a stale figure.
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  programme Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+
+  /// The sweep reads this, and only this.
+  @@index([createdAt])
+  @@map("stored_quotes")
+}

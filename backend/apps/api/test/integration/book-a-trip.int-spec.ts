@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
+import { withQuote } from '../setup/quote.js';
 import { startApi, type Browser, type TestApi } from '../setup/test-app.js';
 
 /**
@@ -88,7 +89,9 @@ const post = async (
   const reply = await browser.call<Created & Problem>(BOOKINGS, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'idempotency-key': idempotencyKey },
-    body: JSON.stringify(payload),
+    // Every booking agrees a price first, the way a visitor's browser does (`TP-369`). A payload
+    // that already carries a `quoteId` is left alone, so a case can hand over a stale one.
+    body: JSON.stringify(await withQuote(browser, payload)),
   });
 
   if (reply.status === 201) made.push(reply.body.ref);
@@ -290,18 +293,44 @@ describe('TP-41 pressing Pay twice', () => {
     const browser = api.browser();
     const idem = key();
 
-    const first = await post(browser, body(), idem);
-    const second = await post(browser, body(), idem);
+    // The **same** body twice, quote id included, which is what a browser sends when somebody
+    // presses the button again. Agreeing a fresh quote on the retry would make it a different
+    // request, and the endpoint is right to say so — see the case below (`TP-369`).
+    const payload = await withQuote(browser, body());
+
+    const first = await post(browser, payload, idem);
+    const second = await post(browser, payload, idem);
 
     expect(first.status).toBe(201);
     expect(second.body.ref).toBe(first.body.ref);
     expect(await api.prisma.booking.count({ where: { programmeId } })).toBe(1);
   });
 
-  it('TP-41 takes the seats once, not twice', async () => {
+  // Found by making the quote id required: the idempotency check compares the whole body, so a
+  // retry that agrees a new price is a retry of something else. That is the honest answer — the
+  // caller is asking to be charged a figure the first request never carried — and it is asserted
+  // rather than worked around, because the alternative is an endpoint that silently honours the
+  // first price for a request that asked for the second.
+  it('TP-369 refuses a retry that carries a different quote', async () => {
+    const browser = api.browser();
     const idem = key();
-    await post(api.browser(), body(), idem);
-    await post(api.browser(), body(), idem);
+
+    const first = await post(browser, body(), idem);
+    const second = await post(browser, body(), idem);
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(422);
+    expect(second.body.code).toBe('VALIDATION_FAILED');
+    expect(await api.prisma.booking.count({ where: { programmeId } })).toBe(1);
+  });
+
+  it('TP-41 takes the seats once, not twice', async () => {
+    const browser = api.browser();
+    const idem = key();
+    const payload = await withQuote(browser, body());
+
+    await post(browser, payload, idem);
+    await post(browser, payload, idem);
 
     const departure = await api.prisma.departure.findFirstOrThrow({
       where: { programmeId },
@@ -441,17 +470,59 @@ describe('TP-41 what it refuses', () => {
     expect(await api.prisma.booking.count({ where: { programmeId } })).toBe(0);
   });
 
-  it('TP-41 refuses a date with no departure', async () => {
-    const reply = await post(api.browser(), body({ date: '2099-01-01' }));
+  // Since `TP-369` a date with no departure cannot be *quoted*, so the ordinary path never
+  // reaches the booking at all — which is a better refusal, one step earlier, and is asserted
+  // where it now happens.
+  it('TP-369 refuses to quote a date with no departure', async () => {
+    const reply = await api.browser().call<Problem>('/api/v1/website/quotes', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ programme: slug, date: '2099-01-01', adults: 2, addons: [] }),
+    });
 
     expect(reply.status).toBe(404);
     expect(reply.body.code).toBe('NOT_FOUND');
   });
 
+  // The booking's own check is still there and still worth having: a departure can be withdrawn
+  // between the quote and the booking, which is exactly the window the stored quote exists for.
+  // Reaching it needs a real quote and then no departure, which is what this arranges.
+  it('TP-41 refuses a booking whose departure went after it was quoted', async () => {
+    const browser = api.browser();
+    const payload = await withQuote(browser, body());
+
+    const departure = await api.prisma.departure.findFirstOrThrow({
+      where: { programmeId },
+      select: { id: true, startDate: true, seats: true },
+    });
+    await api.prisma.departure.delete({ where: { id: departure.id } });
+
+    try {
+      const reply = await post(browser, payload);
+
+      expect(reply.status).toBe(404);
+      expect(reply.body.code).toBe('NOT_FOUND');
+      expect(reply.body.details?.date).toBe(departureDate);
+    } finally {
+      // `afterEach` resets `seatsSold` and does not put a departure back, so the next case would
+      // have nothing to book.
+      await api.prisma.departure.create({
+        data: { programmeId, startDate: departure.startDate, seats: departure.seats, seatsSold: 0 },
+      });
+    }
+  });
+
   it('TP-41 refuses an unpublished programme', async () => {
-    const reply = await post(api.browser(), body({ programme: 'no-such-programme' }));
+    // An explicit id, so the test helper does not try to quote a programme that is not there and
+    // fail one step too early. The programme is looked up before the quote is honoured, so this
+    // is the programme's refusal and `details.slug` is what says so.
+    const reply = await post(
+      api.browser(),
+      body({ programme: 'no-such-programme', quoteId: '00000000-0000-7000-8000-000000000000' }),
+    );
 
     expect(reply.status).toBe(404);
+    expect(reply.body.details?.slug).toBe('no-such-programme');
   });
 
   it('TP-41 refuses a group over the booking maximum, and holds no seats for it', async () => {

@@ -42,9 +42,11 @@ import type {
   ProgrammesControllerListParams,
   Quote,
   QuoteControllerGetParams,
+  QuotesControllerCreateBody,
   Reviews,
   ReviewsControllerListParams,
-  StartedPayment
+  StartedPayment,
+  StoredQuote
 } from './models';
 
 import { apiFetch } from '../../http';
@@ -574,7 +576,7 @@ export const getBookingsControllerCreateUrl = () => {
 }
 
 /**
- * Takes the seats under a row lock, attaches the booking to an existing customer where the email or phone matches one, and writes it `held` with the quote and the cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the same request returns the same booking rather than taking more seats; the same key with a different body is refused. 404 for an unknown programme or a date with no departure, 409 when the seats went while the request was in flight.
+ * Takes the seats under a row lock, attaches the booking to an existing customer where the email or phone matches one, and writes it `held` with the quote and the cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the same request returns the same booking rather than taking more seats; the same key with a different body is refused. The price is the one `POST /quotes` agreed: it is computed again and compared, and a difference is returned for the customer to accept rather than charged (`D31 §1`). 404 for an unknown programme, a date with no departure or an unknown quote; 409 when the seats went while the request was in flight or the price moved.
  * @summary Create a booking
  */
 export const bookingsControllerCreate = async (bookingsControllerCreateBody: BookingsControllerCreateBody, options?: Parameters<typeof apiFetch>[1]): Promise<CreatedBooking> => {
@@ -627,7 +629,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BookingsControllerCreateMutationVariables = {data: BookingsControllerCreateBody}
 
     /**
- * Takes the seats under a row lock, attaches the booking to an existing customer where the email or phone matches one, and writes it `held` with the quote and the cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the same request returns the same booking rather than taking more seats; the same key with a different body is refused. 404 for an unknown programme or a date with no departure, 409 when the seats went while the request was in flight.
+ * Takes the seats under a row lock, attaches the booking to an existing customer where the email or phone matches one, and writes it `held` with the quote and the cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the same request returns the same booking rather than taking more seats; the same key with a different body is refused. The price is the one `POST /quotes` agreed: it is computed again and compared, and a difference is returned for the customer to accept rather than charged (`D31 §1`). 404 for an unknown programme, a date with no departure or an unknown quote; 409 when the seats went while the request was in flight or the price moved.
  * @summary Create a booking
  */
 export const useBookingsControllerCreate = <TError = ProblemDetails,
@@ -639,6 +641,82 @@ export const useBookingsControllerCreate = <TError = ProblemDetails,
         TContext
       > => {
       return useMutation(getBookingsControllerCreateMutationOptions(options), queryClient);
+    }
+
+export const getQuotesControllerCreateUrl = () => {
+
+
+
+
+  return `/quotes`
+}
+
+/**
+ * Prices the trip and saves the answer with an id and a 30-minute expiry. Send the id as `quoteId` on `POST /bookings`: the server prices again and compares, and a price that has moved is refused with `QUOTE_CHANGED` carrying both totals and a fresh quote to accept — never charged silently (`D31 §1`). Call it at the last step of the form; `GET /programmes/:slug/quote` is the one to call while the visitor is still choosing.
+ * @summary Store the quote a booking will be made against
+ */
+export const quotesControllerCreate = async (quotesControllerCreateBody: QuotesControllerCreateBody, options?: Parameters<typeof apiFetch>[1]): Promise<StoredQuote> => {
+
+  return apiFetch<StoredQuote>(getQuotesControllerCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(quotesControllerCreateBody)
+  }
+);}
+
+
+
+
+
+export const getQuotesControllerCreateMutationKey = () => ['quotesControllerCreate'] as const;
+
+export const getQuotesControllerCreateMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof quotesControllerCreate>>, TError,QuotesControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof quotesControllerCreate>>, TError,QuotesControllerCreateMutationVariables, TContext> => {
+
+const mutationKey = getQuotesControllerCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof quotesControllerCreate>>, QuotesControllerCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  quotesControllerCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type QuotesControllerCreateMutationResult = NonNullable<Awaited<ReturnType<typeof quotesControllerCreate>>>
+    export type QuotesControllerCreateMutationBody = QuotesControllerCreateBody
+    export type QuotesControllerCreateMutationError = ProblemDetails
+    export type QuotesControllerCreateMutationVariables = {data: QuotesControllerCreateBody}
+
+    /**
+ * Prices the trip and saves the answer with an id and a 30-minute expiry. Send the id as `quoteId` on `POST /bookings`: the server prices again and compares, and a price that has moved is refused with `QUOTE_CHANGED` carrying both totals and a fresh quote to accept — never charged silently (`D31 §1`). Call it at the last step of the form; `GET /programmes/:slug/quote` is the one to call while the visitor is still choosing.
+ * @summary Store the quote a booking will be made against
+ */
+export const useQuotesControllerCreate = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof quotesControllerCreate>>, TError,QuotesControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof quotesControllerCreate>>,
+        TError,
+        QuotesControllerCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getQuotesControllerCreateMutationOptions(options), queryClient);
     }
 
 export const getCheckoutControllerStartUrl = (ref: string,) => {

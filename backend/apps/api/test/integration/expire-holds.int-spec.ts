@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ExpireHoldsJob } from '../../src/modules/payments/jobs/expire-holds.job.js';
 import { FakeGateway } from '../../src/modules/payments/index.js';
 import { PgBossService } from '../../src/platform/jobs/index.js';
+import { withQuote } from '../setup/quote.js';
 import { startApi, type Browser, type TestApi } from '../setup/test-app.js';
 
 /**
@@ -55,22 +56,24 @@ interface Created {
   depositMinor: number;
 }
 
+const bookingBody = (): Record<string, unknown> => ({
+  programme: slug,
+  date: departureDate,
+  adults: 1,
+  children: 0,
+  infants: 0,
+  singleRooms: 0,
+  addons: [],
+  lead: { fullName: 'Sarah Whitfield', email: email('sarah'), phone: leadPhone },
+  travellers: [{ fullName: 'Sarah Whitfield', ageGroup: 'adult' }],
+});
+
 /** Books one adult on the departure, through the real endpoint. */
 async function book(browser: Browser): Promise<Created> {
   const reply = await browser.call<Created>('/api/v1/website/bookings', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'idempotency-key': key() },
-    body: JSON.stringify({
-      programme: slug,
-      date: departureDate,
-      adults: 1,
-      children: 0,
-      infants: 0,
-      singleRooms: 0,
-      addons: [],
-      lead: { fullName: 'Sarah Whitfield', email: email('sarah'), phone: leadPhone },
-      travellers: [{ fullName: 'Sarah Whitfield', ageGroup: 'adult' }],
-    }),
+    body: JSON.stringify(await withQuote(browser, bookingBody())),
   });
 
   if (reply.status !== 201) throw new Error(`booking failed: ${JSON.stringify(reply.body)}`);

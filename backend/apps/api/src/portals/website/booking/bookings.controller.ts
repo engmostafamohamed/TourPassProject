@@ -38,8 +38,10 @@ export class BookingsController {
       'cancellation terms snapshotted onto it. **A booking is never created `confirmed`** — ' +
       'only a payment event moves it on (`D31 §2`). Send `Idempotency-Key` and a repeat of the ' +
       'same request returns the same booking rather than taking more seats; the same key with a ' +
-      'different body is refused. 404 for an unknown programme or a date with no departure, ' +
-      '409 when the seats went while the request was in flight.',
+      'different body is refused. The price is the one `POST /quotes` agreed: it is computed ' +
+      'again and compared, and a difference is returned for the customer to accept rather than ' +
+      'charged (`D31 §1`). 404 for an unknown programme, a date with no departure or an ' +
+      'unknown quote; 409 when the seats went while the request was in flight or the price moved.',
   })
   @ApiBodyFrom(createBookingBodySchema)
   @ApiCreatedResponse({
@@ -50,12 +52,15 @@ export class BookingsController {
     notFound: 'No such published programme, or no departure on that date.',
     conflict:
       'The seats went while this request was in flight (`DEPARTURE_FULL`), the departure is ' +
-      'closed (`DEPARTURE_CLOSED`), or the same idempotency key is still being processed.',
+      'closed (`DEPARTURE_CLOSED`), the quote has run out (`QUOTE_EXPIRED`) or its price has ' +
+      'moved (`QUOTE_CHANGED`) — both carry a fresh `quoteId` to book against — or the same ' +
+      'idempotency key is still being processed.',
   })
   async create(
     @Body(new ZodValidationPipe(createBookingBodySchema)) body: CreateBookingBodyDto,
   ): Promise<CreatedBooking> {
     return this.createBooking.run({
+      quoteId: body.quoteId,
       programmeSlug: body.programme,
       date: body.date,
       adults: body.adults,
