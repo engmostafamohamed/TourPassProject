@@ -7,6 +7,7 @@ import {
   leadTravellerProblem,
   openingParty,
   partyProblem,
+  seatsFor,
   type LeadTraveller,
   type PartyCount,
   type Traveller,
@@ -138,5 +139,36 @@ describe('openingParty', () => {
     // Only the names are missing, which is exactly what the form is for.
     expect(countByAgeGroup(rows)).toEqual(expected);
     expect(partyProblem(rows, expected)).toBe('traveller_name_missing');
+  });
+});
+
+describe('TP-453 how many seats a party takes', () => {
+  it('counts the adults', () => {
+    expect(seatsFor({ adults: 3, children: 0 })).toBe(3);
+  });
+
+  it('counts a child, charged or not — the decision of D48', () => {
+    // None of the twelve seeded programmes configures a child rule, so `quote.pax` is 2 for this
+    // family and the coach still has to carry four people.
+    expect(seatsFor({ adults: 2, children: 2 })).toBe(4);
+  });
+
+  it('agrees with the website, which has said so since TP-42', () => {
+    // frontend/apps/website/src/features/booking/group.ts exports its own `seatsFor` with the
+    // same rule. The website asked for four seats and the API took two; this is the end that
+    // was wrong.
+    expect(seatsFor({ adults: 2, children: 2 })).toBe(2 + 2);
+  });
+
+  it('leaves an infant out: a baby travels on a lap', () => {
+    expect(seatsFor({ adults: 2, children: 0, infants: 2 } as never)).toBe(2);
+  });
+
+  it('never returns a negative seat count', () => {
+    expect(seatsFor({ adults: -4, children: -1 })).toBe(0);
+  });
+
+  it('is zero for nobody', () => {
+    expect(seatsFor({ adults: 0, children: 0 })).toBe(0);
   });
 });
