@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { ExpireIdempotencyKeysJob } from './expire-idempotency-keys.job.js';
 import { IdempotencyInterceptor } from './idempotency.interceptor.js';
 import { IdempotencyService } from './idempotency.service.js';
 
@@ -12,7 +13,7 @@ import { IdempotencyService } from './idempotency.service.js';
  * than running the route unprotected.
  */
 @Module({
-  providers: [IdempotencyService, IdempotencyInterceptor],
+  providers: [IdempotencyService, IdempotencyInterceptor, ExpireIdempotencyKeysJob],
   exports: [IdempotencyService, IdempotencyInterceptor],
 })
 export class IdempotencyModule {}

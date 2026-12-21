@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 
+import { ExpireSessionsJob } from './expire-sessions.job.js';
 import { SessionService } from './session.service.js';
 
 /**
@@ -12,7 +13,9 @@ import { SessionService } from './session.service.js';
  */
 @Global()
 @Module({
-  providers: [SessionService],
+  // The sweep is a provider in both processes and only the worker runs it: `JobRunner` is what
+  // subscribes a `@Job`, and only `WorkerModule` provides that (`D13`, TP-92).
+  providers: [SessionService, ExpireSessionsJob],
   exports: [SessionService],
 })
 export class AuthModule {}
