@@ -1,3 +1,5 @@
+import type { PricingRule, PricingRuleRow, ProgrammeContext } from './rule.js';
+
 /**
  * A room to yourself costs extra, because the price assumes two sharing.
  *
@@ -9,6 +11,24 @@ export interface SingleRoomRule {
   /** The supplement for one room, in minor units. */
   amountMinor: number;
 }
+
+/**
+ * Reads the single-room rule off a programme's rows, or null.
+ *
+ * **A day trip has no night, so there is no room to have to yourself.** The rule is dropped here
+ * rather than ignored later, so the quote cannot report a supplement it did not charge — which is
+ * also the one place a rule needs to know what kind of programme it is being read for.
+ */
+export const singleRoomRule: PricingRule<SingleRoomRule | null> = {
+  kind: 'single_room',
+
+  read(rows: readonly PricingRuleRow[], context: ProgrammeContext): SingleRoomRule | null {
+    const row = rows[0];
+    if (!row || context.programmeType === 'day') return null;
+
+    return { amountMinor: Math.max(0, row.amountMinor ?? 0) };
+  },
+};
 
 /**
  * How many single rooms are charged.

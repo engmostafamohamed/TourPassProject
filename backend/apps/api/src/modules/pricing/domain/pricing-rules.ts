@@ -1,36 +1,24 @@
-import type { ChildRule } from './rules/child.js';
-import type { GroupTier } from './rules/group-tier.js';
-import type { Season } from './rules/season.js';
-import type { SingleRoomRule } from './rules/single-room.js';
-import type { VehicleRule } from './rules/vehicle.js';
+import { childRule, type ChildRule } from './rules/child.js';
+import { groupTierRule, type GroupTier } from './rules/group-tier.js';
+import { seasonRule, type Season } from './rules/season.js';
+import { singleRoomRule, type SingleRoomRule } from './rules/single-room.js';
+import { vehicleRule, type VehicleRule } from './rules/vehicle.js';
+import type { PricingRule, PricingRuleRow, ProgrammeContext } from './rules/rule.js';
 
 /**
  * Turns the `pricing_rules` rows of one programme into the rule set a quote is computed from.
  *
- * One table holds five different rules, so every column is nullable and most are null on any
- * given row. This is the one place that reads them, which is why the defaults and the discarding
- * live here and not in five rules that each have to guess what a half-filled row meant.
+ * **This file is the list of rules and nothing else** (`TP-98`). Each rule reads its own rows,
+ * declares its own defaults and clamps, and puts its own in order; what is left here is naming
+ * the five of them and handing each one the rows of its kind. Before `TP-98` all of it lived in
+ * this one function, which is why `group-tier.ts` had to document a sort that happened in
+ * another file and why `DEFAULT_CHILD_PCT` was declared twice.
  *
- * A rule the editor saved with no effect — a season of 0%, a tier for one traveller — is dropped
- * rather than applied as a no-op, because the quote reports which rules fired and a 0% season in
- * that list is a question the traveller should not have to ask.
+ * `rule.ts` holds the vocabulary — the kinds, the row shape and the interface — and explains why
+ * the interface is the parse layer rather than the arithmetic.
  */
 
-export type PricingRuleKind = 'season' | 'group_tier' | 'child' | 'single_room' | 'vehicle';
-
-/** A `PricingRule` row with its numbers already read out of Prisma's `Decimal`. */
-export interface PricingRuleRow {
-  kind: PricingRuleKind;
-  /** `2026-12-20`: a season runs over calendar days, not instants (D12). */
-  fromDate: string | null;
-  toDate: string | null;
-  minPax: number | null;
-  childAgeFrom: number | null;
-  childAgeTo: number | null;
-  pct: number | null;
-  amountMinor: number | null;
-  vehicleCapacity: number | null;
-}
+export type { PricingRuleKind, PricingRuleRow } from './rules/rule.js';
 
 export interface ProgrammePricing {
   child: ChildRule | null;
@@ -42,15 +30,6 @@ export interface ProgrammePricing {
   vehicle: VehicleRule | null;
 }
 
-/** The prototype's own fallbacks, for a row that names a rule but not all of its numbers. */
-const DEFAULT_CHILD_AGE_FROM = 2;
-const DEFAULT_CHILD_AGE_TO = 11;
-const DEFAULT_CHILD_PCT = 70;
-const DEFAULT_VEHICLE_CAPACITY = 4;
-
-/** The smallest group a tier may be written for: "from 1 traveller up" is just a lower price. */
-const SMALLEST_TIER = 2;
-
 export const NO_PRICING: ProgrammePricing = {
   child: null,
   single: null,
@@ -59,48 +38,35 @@ export const NO_PRICING: ProgrammePricing = {
   vehicle: null,
 };
 
-export function pricingRulesOf(rows: readonly PricingRuleRow[], programmeType: string): ProgrammePricing {
-  const first = (kind: PricingRuleKind): PricingRuleRow | undefined => rows.find((row) => row.kind === kind);
+/**
+ * Every rule that is stored as a `pricing_rules` row, in the order `ProgrammePricing` names them.
+ *
+ * `pricing-rules.spec.ts` asserts this covers each kind the database has exactly once, so a sixth
+ * kind added to `pricing.prisma` without a rule to read it fails a test instead of being silently
+ * ignored — the same guard `worker.module.spec.ts` puts on a queue with no handler.
+ */
+export const PRICING_RULES: readonly PricingRule<unknown>[] = [
+  childRule,
+  singleRoomRule,
+  seasonRule,
+  groupTierRule,
+  vehicleRule,
+];
 
-  const child = first('child');
-  const single = first('single_room');
-  const vehicle = first('vehicle');
+export function pricingRulesOf(rows: readonly PricingRuleRow[], programmeType: string): ProgrammePricing {
+  const context: ProgrammeContext = { programmeType };
+
+  const read = <T>(rule: PricingRule<T>): T =>
+    rule.read(
+      rows.filter((row) => row.kind === rule.kind),
+      context,
+    );
 
   return {
-    child: child
-      ? {
-          ageFrom: child.childAgeFrom ?? DEFAULT_CHILD_AGE_FROM,
-          ageTo: child.childAgeTo ?? DEFAULT_CHILD_AGE_TO,
-          pct: Math.min(100, Math.max(0, child.pct ?? DEFAULT_CHILD_PCT)),
-        }
-      : null,
-
-    // A day trip has no night, so there is no room to have to yourself. The rule is dropped here
-    // rather than ignored later, so the quote cannot report a supplement it did not charge.
-    single: single && programmeType !== 'day' ? { amountMinor: Math.max(0, single.amountMinor ?? 0) } : null,
-
-    seasons: rows
-      .filter((row) => row.kind === 'season' && row.fromDate !== null && (row.pct ?? 0) !== 0)
-      .map((row) => ({
-        from: row.fromDate as string,
-        // A season with no end is one day long, which is how a single blackout date is written.
-        to: row.toDate ?? (row.fromDate as string),
-        pct: row.pct as number,
-      }))
-      .sort((a, b) => (a.from < b.from ? -1 : 1)),
-
-    tiers: rows
-      .filter((row) => row.kind === 'group_tier' && (row.minPax ?? 0) >= SMALLEST_TIER && (row.pct ?? 0) > 0)
-      .map((row) => ({ minPax: row.minPax as number, pct: row.pct as number }))
-      .sort((a, b) => a.minPax - b.minPax),
-
-    // No price check: a vehicle rule of $0 still prices the trip by the car, and a free car is
-    // a configuration mistake the quote should show rather than quietly price by the seat.
-    vehicle: vehicle
-      ? {
-          priceMinor: Math.max(0, vehicle.amountMinor ?? 0),
-          capacity: Math.max(1, vehicle.vehicleCapacity ?? DEFAULT_VEHICLE_CAPACITY),
-        }
-      : null,
+    child: read(childRule),
+    single: read(singleRoomRule),
+    seasons: read(seasonRule),
+    tiers: read(groupTierRule),
+    vehicle: read(vehicleRule),
   };
 }
