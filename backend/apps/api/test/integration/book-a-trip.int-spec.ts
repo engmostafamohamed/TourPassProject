@@ -394,7 +394,7 @@ describe('TP-41 the customer behind it', () => {
   });
 
   it('TP-41 creates a customer for a visitor who has never booked, with no usable password', async () => {
-    const reply = await post(api.browser(), body());
+    await post(api.browser(), body());
     const customer = await api.prisma.customer.findUniqueOrThrow({
       where: { email: email('sarah') },
       select: { firstName: true, lastName: true, phone: true, passwordHash: true },
