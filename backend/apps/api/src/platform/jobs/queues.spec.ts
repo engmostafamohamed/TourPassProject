@@ -7,6 +7,7 @@ import {
   DEFAULT_JOBS_SCHEMA,
   JOBS_SCHEMA_PATTERN,
   QUEUE_DEFAULTS,
+  SCHEDULED_QUEUES,
   SWEEP_QUEUES,
 } from './queues.js';
 
@@ -16,8 +17,21 @@ import {
  * from it is a job that is never created or never run, and the first symptom is silence.
  */
 describe('TP-92: the list of queues', () => {
-  it('holds the dead-letter queue, every sweep and one queue per event', () => {
-    expect(ALL_QUEUES).toEqual([DEAD_LETTER_QUEUE, ...SWEEP_QUEUES, ...DOMAIN_EVENT_NAMES.map(eventQueue)]);
+  it('holds the dead-letter queue, every sweep, every scheduled job and one queue per event', () => {
+    expect(ALL_QUEUES).toEqual([
+      DEAD_LETTER_QUEUE,
+      ...SWEEP_QUEUES,
+      ...SCHEDULED_QUEUES,
+      ...DOMAIN_EVENT_NAMES.map(eventQueue),
+    ]);
+  });
+
+  it('keeps the sweeps and the scheduled work apart, because only one kind is load-bearing', () => {
+    // A sweep that never runs leaves a table growing; `expire-holds` never running leaves seats
+    // blocked on bookings nobody paid for, and no query compensates for that (`TP-76`).
+    for (const queue of SCHEDULED_QUEUES) {
+      expect(SWEEP_QUEUES as readonly string[]).not.toContain(queue);
+    }
   });
 
   it('names no queue twice', () => {
