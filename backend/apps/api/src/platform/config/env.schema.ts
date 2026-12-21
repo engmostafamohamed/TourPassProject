@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { DEFAULT_JOBS_SCHEMA, JOBS_SCHEMA_PATTERN } from '../jobs/queues.js';
+
 /**
  * Every environment variable the API reads, and what a usable value looks like.
  *
@@ -21,6 +23,21 @@ export const envSchema = z
       .refine((url) => url.startsWith('postgres://') || url.startsWith('postgresql://'), {
         message: 'DATABASE_URL must be a PostgreSQL connection string.',
       }),
+
+    /**
+     * The PostgreSQL schema pg-boss keeps its own tables in (`D2`, `TP-92`).
+     *
+     * Its own schema and not `public`, so `prisma db pull` and a reader of the 55 tables are
+     * never looking at a queue's bookkeeping. It is a variable rather than a constant because
+     * the integration suite points a throwaway schema at the same database.
+     *
+     * Only letters, digits and underscores: this value reaches PostgreSQL as an identifier
+     * inside pg-boss's own SQL, not as a bound parameter.
+     */
+    JOBS_SCHEMA: z
+      .string()
+      .regex(JOBS_SCHEMA_PATTERN, 'JOBS_SCHEMA must be a plain lower-case SQL identifier.')
+      .default(DEFAULT_JOBS_SCHEMA),
 
     /**
      * Long enough that guessing it is not worth trying. Sessions are rows in the database (D13),
