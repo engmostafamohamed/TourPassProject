@@ -71,6 +71,21 @@ export class IdempotencyService {
   }
 
   /** What to say to a request whose key has been seen before. */
+  /**
+   * Deletes every key whose window has closed.
+   *
+   * The sweep `TP-93` deferred to `TP-92`. Like the others it is tidiness and not correctness:
+   * `once()` already clears the one key it is about before inserting, so an expired row has
+   * never been honoured. What this removes is the rest of them — every key for a request nobody
+   * ever retried, which is almost all of them.
+   */
+  async deleteExpired(now: Date = new Date()): Promise<number> {
+    const { count } = await this.prisma.idempotencyKey.deleteMany({
+      where: { expiresAt: { lte: now } },
+    });
+    return count;
+  }
+
   private async replay<T>(scope: string, key: string, requestHash: string): Promise<T> {
     const stored = await this.prisma.idempotencyKey.findUnique({
       where: { idemKey: `${scope}:${key}` },

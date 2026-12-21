@@ -47,7 +47,12 @@ compose exec -T postgres sh -c 'until pg_isready -U "$POSTGRES_USER" -d "$POSTGR
 #    MIGRATION_DATABASE_URL is a different user from DATABASE_URL: that one owns the schema,
 #    the API's has no schema rights, so a compromised API cannot drop a table. The split is
 #    only meaningful if the two really are different users — see infra/README.md.
-echo "==> Applying migrations"
+#
+#    Since TP-92 this container does two things, not one: the Prisma migrations, then pg-boss's
+#    own schema and the queues. The API and the worker refuse to start without the second half,
+#    so if this step fails, step 4 below replaces the containers with containers that exit —
+#    which is why `set -e` at the top of this script matters more than it looks.
+echo "==> Applying migrations and creating the queues"
 docker compose -f compose.prod.yml --env-file "$ENV_FILE" --profile migrate run --rm migrate
 
 # 4. Replace the rest. Caddy keeps serving throughout; `--no-deps` stops compose restarting

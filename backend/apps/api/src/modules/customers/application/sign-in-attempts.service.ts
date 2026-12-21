@@ -72,6 +72,29 @@ export class SignInAttemptsService {
   async clear(email: string): Promise<void> {
     await this.prisma.signInAttempt.deleteMany({ where: { emailHash: fingerprintOf(email) } });
   }
+
+  /**
+   * Deletes every attempt older than the window, whoever it belonged to.
+   *
+   * The sweep `D19` asked for, which `TP-92` schedules. It cannot change the outcome of a
+   * limit: `lockStateFrom` already ignores a row outside the window, so this only keeps the
+   * table from growing for the life of the product — and that is worth saying, because a sweep
+   * that *were* load-bearing would be a limit that quietly stops working the day the worker
+   * does.
+   *
+   * It deletes a little beyond the window rather than exactly at it. A row at the boundary is
+   * already ignored, and leaving an hour of slack means a clock that disagrees by a minute
+   * between two servers cannot delete a row that is still being counted.
+   */
+  async deleteExpired(now: Date = new Date()): Promise<number> {
+    const windowMillis = SIGN_IN_LIMITS.windowMinutes * 60_000;
+    const before = new Date(now.getTime() - windowMillis - 3_600_000);
+
+    const { count } = await this.prisma.signInAttempt.deleteMany({
+      where: { createdAt: { lt: before } },
+    });
+    return count;
+  }
 }
 
 /**

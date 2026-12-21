@@ -5,6 +5,7 @@ import { SignInCommand } from './application/commands/sign-in.command.js';
 import { FindCustomerByContactQuery } from './application/queries/find-by-contact.query.js';
 import { MeQuery } from './application/queries/me.query.js';
 import { SignInAttemptsService } from './application/sign-in-attempts.service.js';
+import { ExpireSignInAttemptsJob } from './jobs/expire-sign-in-attempts.job.js';
 
 /**
  * Customers: the `customers` table and every rule about the person behind a booking — their
@@ -24,6 +25,7 @@ import { SignInAttemptsService } from './application/sign-in-attempts.service.js
     MeQuery,
     FindCustomerByContactQuery,
     SignInAttemptsService,
+    ExpireSignInAttemptsJob,
   ],
   // `SignInAttemptsService` is deliberately not exported. It is `SignInCommand`'s counter, and a
   // portal that could clear it could hand somebody back their five attempts (TP-93).

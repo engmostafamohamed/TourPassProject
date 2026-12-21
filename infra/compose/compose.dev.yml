@@ -57,6 +57,41 @@ services:
       - '${MAILPIT_UI_PORT:-8025}:8025'
 
   # ---- backend --------------------------------------------------------------
+
+  # Brings the database up to date, then exits. The API and the worker wait for it.
+  #
+  # It exists because `TP-92` made the queue part of the schema: pg-boss installs its own tables
+  # and the application's user is not allowed to (`D16`), so both processes run with
+  # `migrate: false` and **refuse to start until the step has run**. Without this service the
+  # first `docker compose up` on a new machine would start an API that exits, and the fix would
+  # be a command in the README that somebody has to read.
+  #
+  # `pnpm db:deploy` is the same command CI and `deploy.sh` run, and it is idempotent, so every
+  # `up` re-running it costs a second and keeps the order of a deploy: migrate, then start.
+  #
+  # **`@tourpass/shared` is built first, and that is not optional.** The queue list is read from
+  # `queues.ts`, which reads the event names from that package — and the `dev` target never runs
+  # a build, so without this line the step fails with `Cannot find module …/shared/dist/index.js`.
+  # `pnpm dev` does not hit it because turbo builds the dependency for the API; this command does
+  # not go through turbo. Found by running `docker compose up`, which no test would have.
+  migrate:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api.Dockerfile
+      target: dev
+    profiles: [backend, all]
+    restart: 'no'
+    command: ['sh', '-c', 'pnpm --filter @tourpass/shared build && pnpm db:deploy']
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://tourpass:tourpass@postgres:5432/tourpass
+    depends_on:
+      postgres: { condition: service_healthy }
+    volumes:
+      - ../../backend/apps/api/src:/app/apps/api/src
+      - ../../backend/packages/shared/src:/app/packages/shared/src
+      - /app/apps/api/src/generated
+
   api:
     build:
       context: ../..
@@ -78,6 +113,7 @@ services:
     ports: ['${API_PORT:-4000}:4000']
     depends_on:
       postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
     volumes:
       # Only the source is mounted, never node_modules: the container keeps the Linux
       # dependencies the image installed, and two services can no longer race to seed
@@ -99,8 +135,13 @@ services:
     environment:
       NODE_ENV: development
       DATABASE_URL: postgresql://tourpass:tourpass@postgres:5432/tourpass
+      # The worker reads the same environment schema as the API — it holds the same modules
+      # minus the HTTP layer — so this is required here too. It was not until `TP-92`, because
+      # until then `WorkerModule` was empty and read no configuration at all.
+      SESSION_SECRET: local-development-only-not-a-real-secret
     depends_on:
       postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
     volumes:
       - ../../backend/apps/api/src:/app/apps/api/src
       - ../../backend/packages/shared/src:/app/packages/shared/src

@@ -34,7 +34,8 @@
         "SENTRY_DSN",
         "PORT",
         "ALLOWED_ORIGINS",
-        "TRUST_PROXY_HOPS"
+        "TRUST_PROXY_HOPS",
+        "JOBS_SCHEMA"
       ]
     },
     "lint": {
@@ -65,11 +66,11 @@
     "test:int": {
       "dependsOn": ["^build", "db:generate"],
       "cache": false,
-      "env": ["DATABASE_URL", "SESSION_SECRET", "NODE_ENV", "LOG_LEVEL", "SENTRY_DSN", "PORT"]
+      "env": ["DATABASE_URL", "SESSION_SECRET", "NODE_ENV", "LOG_LEVEL", "SENTRY_DSN", "PORT", "JOBS_SCHEMA"]
     },
     "dev:worker": {
       "dependsOn": ["^build", "db:generate"],
-      "env": ["DATABASE_URL", "SESSION_SECRET", "NODE_ENV", "LOG_LEVEL", "SENTRY_DSN"],
+      "env": ["DATABASE_URL", "SESSION_SECRET", "NODE_ENV", "LOG_LEVEL", "SENTRY_DSN", "JOBS_SCHEMA"],
       "cache": false,
       "persistent": true
     }

@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 636 |
-| Files in the repository | 784 |
-| Files in the plan | 1,856 |
+| Files shown below | 660 |
+| Files in the repository | 808 |
+| Files in the plan | 1,871 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -81,6 +81,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ golden/
 │  │     │  │  ├─ cases.mts
 │  │     │  │  └─ prototype.mts
+│  │     │  ├─ deploy-queues.mts
 │  │     │  ├─ generate-golden-quotes.mts
 │  │     │  └─ generate-openapi.mts
 │  │     ├─ src/
@@ -153,6 +154,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ phone.ts
 │  │     │  │  │  │  ├─ sign-in-window.spec.ts
 │  │     │  │  │  │  └─ sign-in-window.ts
+│  │     │  │  │  ├─ jobs/
+│  │     │  │  │  │  └─ expire-sign-in-attempts.job.ts
 │  │     │  │  │  ├─ customers.module.ts
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ payments/
@@ -238,6 +241,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ auth.module.ts
 │  │     │  │  │  ├─ current-actor.decorator.ts
 │  │     │  │  │  ├─ current-actor.ts
+│  │     │  │  │  ├─ expire-sessions.job.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ portal-audience.spec.ts
 │  │     │  │  │  ├─ portal-audience.ts
@@ -265,6 +269,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ prisma.service.ts
 │  │     │  │  │  └─ transaction.ts
+│  │     │  │  ├─ events/
+│  │     │  │  │  ├─ event-bus.spec.ts
+│  │     │  │  │  ├─ event-bus.ts
+│  │     │  │  │  ├─ events.module.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ on-event.decorator.ts
 │  │     │  │  ├─ health/
 │  │     │  │  │  ├─ health.controller.spec.ts
 │  │     │  │  │  ├─ health.controller.ts
@@ -282,6 +292,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ zod-openapi.ts
 │  │     │  │  │  └─ zod-validation.pipe.ts
 │  │     │  │  ├─ idempotency/
+│  │     │  │  │  ├─ expire-idempotency-keys.job.ts
 │  │     │  │  │  ├─ idempotency-key.spec.ts
 │  │     │  │  │  ├─ idempotency-key.ts
 │  │     │  │  │  ├─ idempotency.interceptor.ts
@@ -289,6 +300,17 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ idempotency.service.ts
 │  │     │  │  │  ├─ idempotent.decorator.ts
 │  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ jobs/
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ job-runner.spec.ts
+│  │     │  │  │  ├─ job-runner.ts
+│  │     │  │  │  ├─ job.decorator.spec.ts
+│  │     │  │  │  ├─ job.decorator.ts
+│  │     │  │  │  ├─ jobs.module.ts
+│  │     │  │  │  ├─ pg-boss.service.spec.ts
+│  │     │  │  │  ├─ pg-boss.service.ts
+│  │     │  │  │  ├─ queues.spec.ts
+│  │     │  │  │  └─ queues.ts
 │  │     │  │  ├─ logger/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ logger.module.ts
@@ -375,6 +397,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ app.setup.ts
 │  │     │  ├─ main.ts
 │  │     │  ├─ service.controller.ts
+│  │     │  ├─ worker.module.spec.ts
 │  │     │  ├─ worker.module.ts
 │  │     │  └─ worker.ts
 │  │     ├─ test/
@@ -388,6 +411,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ customer-register.int-spec.ts
 │  │     │  │  ├─ customer-sign-in.int-spec.ts
 │  │     │  │  ├─ departures-group-size.int-spec.ts
+│  │     │  │  ├─ events-and-jobs.int-spec.ts
 │  │     │  │  ├─ pay-the-deposit.int-spec.ts
 │  │     │  │  ├─ paymob-webhook.int-spec.ts
 │  │     │  │  ├─ programme-addons.int-spec.ts
@@ -425,6 +449,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ errors/
 │  │     │  │  ├─ domain-error.ts
 │  │     │  │  └─ error-codes.ts
+│  │     │  ├─ events/
+│  │     │  │  ├─ domain-event.spec.ts
+│  │     │  │  └─ domain-event.ts
 │  │     │  ├─ time/
 │  │     │  │  ├─ cairo-time.spec.ts
 │  │     │  │  └─ cairo-time.ts
@@ -434,6 +461,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     ├─ eslint.config.mjs
 │  │     ├─ package.json
 │  │     ├─ tsconfig.json
+│  │     ├─ tsconfig.spec.json
 │  │     └─ vitest.config.mts
 │  ├─ .env.example
 │  ├─ .prettierignore

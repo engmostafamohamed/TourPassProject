@@ -9,8 +9,10 @@ import {
 } from './platform/auth/index.js';
 import { ConfigModule } from './platform/config/index.js';
 import { DatabaseModule } from './platform/database/index.js';
+import { EventsModule } from './platform/events/index.js';
 import { HealthController } from './platform/health/index.js';
 import { RequestIdMiddleware } from './platform/http/index.js';
+import { JobsModule } from './platform/jobs/index.js';
 import { LoggerModule } from './platform/logger/index.js';
 import { ClientDashboardModule } from './portals/client-dashboard/index.js';
 import { WebsiteModule } from './portals/website/index.js';
@@ -30,6 +32,13 @@ import { ServiceController } from './service.controller.js';
     LoggerModule,
     DatabaseModule,
     AuthModule,
+
+    // The queue, so a command can publish an event inside the transaction that caused it (D2).
+    // `JobConsumerModule` is deliberately absent: the API enqueues and the worker runs. The same
+    // `@Job` methods are in this graph — they come with the modules that own their tables — and
+    // nothing here subscribes to them (TP-92).
+    JobsModule,
+    EventsModule,
 
     WebsiteModule,
     WebhooksModule,
