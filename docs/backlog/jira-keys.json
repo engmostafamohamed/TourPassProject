@@ -266,7 +266,11 @@
     "T31": "TP-371",
     "T32": "TP-426",
     "T33": "TP-439",
-    "T34": "TP-452"
+    "T34": "TP-452",
+    "T35": "TP-453",
+    "T36": "TP-454",
+    "T37": "TP-455",
+    "T38": "TP-456"
   },
   "subtasks": {
     "UC-W01 · Module command or query": "TP-110",
@@ -677,7 +681,50 @@
           "TP-47"
         ],
         "rankedAfter": "TP-97"
+      },
+      {
+        "issues": [
+          "TP-453",
+          "TP-455",
+          "TP-454",
+          "TP-456"
+        ],
+        "epics": [
+          "TP-6",
+          "TP-1",
+          "TP-3"
+        ],
+        "date": "2026-12-21",
+        "why": "The four tasks created on 2026-12-21 for findings that had no issue. They are not in docs/PLAN.md's phase order at all, so epic order would bury each of them behind its whole epic. Ranked by what each one costs if it waits, not by which epic owns it. TP-453 is first in the whole backlog, ahead of TP-98, at the founder's instruction: GET /departures accepts a family it then under-books, so it is wrong about seats that are really being sold. TP-455 goes before TP-39 because TP-39 is the next website story and every page built without a rendering harness is another untested page. TP-454 and TP-456 follow TP-97: TP-454 changes ProblemDetails and all four contracts, so it is cheapest while only two forms exist, and TP-456 blocks no development at all - it only makes every release need two manual steps. A rerun must not put these back into epic order.",
+        "order": [
+          "TP-453",
+          "TP-98",
+          "TP-369",
+          "TP-452",
+          "TP-455",
+          "TP-39",
+          "TP-97",
+          "TP-454",
+          "TP-456",
+          "TP-46"
+        ],
+        "anchors": {
+          "TP-453": "rankBefore TP-98",
+          "TP-455": "rankBefore TP-39",
+          "TP-454": "rankAfter TP-97",
+          "TP-456": "rankAfter TP-454"
+        },
+        "verifiedInJira": "2026-12-21, by JQL ORDER BY Rank ASC: TP-453, TP-98, TP-369, TP-452, TP-455, TP-39, TP-97, TP-454, TP-456, TP-46, TP-47 ..."
       }
+    ]
+  },
+  "newIssues2026-12-21": {
+    "note": "Four findings that had been recorded in CLAUDE.md as prose and nothing else, created on the founder's standing instruction of 2026-12-21: a finding big enough to matter goes on the board at once. T35 is a correctness bug D43 left open and TP-76 surfaced again: GET /departures counts an unpriced child for fitsGroup while CreateBookingCommand does not take a seat for one, so a date accepts a family it then under-books. T36 is the two shapes of details.field / details.fields, found by TP-431 and left as it is because changing it changes every generated client. T37 is that frontend/apps/website has never had a rendering test and its own config claimed a Playwright suite that does not exist. T38 is release-please being unable to create its pull request, which left the repository half-released on 2026-12-17. None is ranked yet.",
+    "tasks": [
+      "TP-453",
+      "TP-454",
+      "TP-455",
+      "TP-456"
     ]
   }
 }
