@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 669 |
-| Files in the repository | 817 |
-| Files in the plan | 1,878 |
+| Files shown below | 670 |
+| Files in the repository | 818 |
+| Files in the plan | 1,879 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -417,6 +417,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  └─ prototype-quotes.spec.ts
 │  │     │  ├─ integration/
 │  │     │  │  ├─ book-a-trip.int-spec.ts
+│  │     │  │  ├─ child-takes-a-seat.int-spec.ts
 │  │     │  │  ├─ customer-match.int-spec.ts
 │  │     │  │  ├─ customer-register.int-spec.ts
 │  │     │  │  ├─ customer-sign-in.int-spec.ts

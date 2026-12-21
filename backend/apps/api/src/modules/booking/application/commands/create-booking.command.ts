@@ -3,7 +3,7 @@ import { DomainError } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import type { PrismaTransaction } from '../../../../platform/database/index.js';
-import { TakeSeatsCommand } from '../../../availability/index.js';
+import { TakeSeatsCommand, groupLimitsOf, groupSizeProblem } from '../../../availability/index.js';
 import { bookingTermsOf, visibleToVisitorsWhere } from '../../../catalog/index.js';
 import { FindCustomerByContactQuery, normalizePhone } from '../../../customers/index.js';
 import { GetQuoteQuery, type ProgrammeQuote } from '../../../pricing/index.js';
@@ -11,6 +11,7 @@ import { bookingRefFor } from '../../domain/booking-ref.js';
 import {
   leadTravellerProblem,
   partyProblem,
+  seatsFor,
   type LeadTraveller,
   type Traveller,
 } from '../../domain/travellers.js';
@@ -89,7 +90,7 @@ export class CreateBookingCommand {
         policy: true,
         depositPct: true,
         balanceDueDays: true,
-        schedule: { select: { holdHours: true } },
+        schedule: { select: { holdHours: true, minPax: true, maxPax: true } },
         // Code to id and price, so a `BookingAddon` row can name the real add-on and keep the
         // price it was sold at. The quote's lines carry the code; the row needs the id.
         addons: { select: { addon: { select: { id: true, code: true, priceMinor: true } } } },
@@ -126,13 +127,29 @@ export class CreateBookingCommand {
       throw new DomainError('NOT_FOUND', 'No departure on that date.', { date: request.date });
     }
 
+    // The seats this party takes, and the only figure allowed to leave a departure. `quote.pax`
+    // is the *charged* heads and is a different question (`D48`, `TP-453`).
+    const seats = seatsFor(request);
+
+    // Nothing checked this before `TP-453`: `GET /programmes/:slug/departures` answered
+    // `groupProblem` and the booking endpoint accepted whatever it was sent, so a party of
+    // twenty was told it did not fit and could book anyway. The frontend never decides a limit
+    // (`CLAUDE.md`), so the limit has to be refused here as well as reported there.
+    const group = groupSizeProblem(groupLimitsOf(programme.schedule), seats);
+    if (group) {
+      throw new DomainError('VALIDATION_FAILED', 'That number of travellers cannot be booked.', {
+        group,
+        seats,
+      });
+    }
+
     const customerId = await this.customerFor(request.lead);
     const terms = bookingTermsOf(programme);
     const holdHours = programme.schedule?.holdHours ?? 24;
 
     return this.prisma.$transaction(async (tx) => {
       // First, always. A booking row for seats somebody else took is worse than no booking.
-      if (departure) await this.takeSeats.run(tx, departure.id, quote.pax);
+      if (departure) await this.takeSeats.run(tx, departure.id, seats);
 
       const ref = await this.writeBooking(tx, {
         request,
@@ -223,10 +240,15 @@ export class CreateBookingCommand {
             departureId: input.departureId,
             startDate: start,
             endDate: end,
-            adults: quote.adults,
-            children: quote.children,
-            infants: quote.infants,
-            singleRooms: quote.singleRooms,
+            // The party that **travels**, not the party that was charged. `quote.children` is
+            // zero on a programme with no child rule (`D43`), so storing it left the row saying
+            // nobody brought a child while `booking_travellers` listed two of them, and
+            // `seatsHeldBy` then gave back fewer seats than were taken. What was charged is not
+            // lost: the whole quote is in `priceSnapshot` below.
+            adults: request.adults,
+            children: request.children,
+            infants: request.infants,
+            singleRooms: request.singleRooms,
             status: 'held',
             paymentStatus: 'awaiting',
             totalMinor: quote.totalMinor,

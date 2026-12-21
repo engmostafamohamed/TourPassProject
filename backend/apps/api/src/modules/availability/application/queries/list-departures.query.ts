@@ -5,6 +5,7 @@ import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { visibleToVisitorsWhere } from '../../../catalog/index.js';
 import {
   dateHasRoomFor,
+  groupLimitsOf,
   groupSizeProblem,
   type GroupLimits,
   type GroupSizeProblem,
@@ -52,7 +53,6 @@ const DEFAULT_LIMIT = 12;
 const MAX_LIMIT = 60;
 
 /** The prototype's own ceiling for a programme with no schedule row to read one from. */
-const FALLBACK_MAX_PAX = 12;
 
 /**
  * The next departures a visitor can pick from.
@@ -88,12 +88,9 @@ export class ListDeparturesQuery {
 
     const schedule = programme.schedule;
 
-    // Without a schedule row there is nothing to read the limits from, and the prototype's `+`
-    // buttons fall back to 12 — `s.pax + 1` capped at `sch ? … : 12` — so that is the fallback.
-    const limits: GroupLimits = {
-      minPax: schedule?.minPax ?? 1,
-      maxPax: schedule?.maxPax ?? FALLBACK_MAX_PAX,
-    };
+    // One function for both readers. `CreateBookingCommand` enforces the same limits, and until
+    // `TP-453` it read them nowhere and enforced nothing.
+    const limits: GroupLimits = groupLimitsOf(schedule);
     const groupProblem = travellers === null ? null : groupSizeProblem(limits, travellers);
 
     if (!schedule || schedule.mode === 'request') {

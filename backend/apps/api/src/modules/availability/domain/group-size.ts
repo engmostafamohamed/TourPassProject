@@ -23,6 +23,28 @@ export interface GroupLimits {
 }
 
 /**
+ * What the limits are when the programme has no schedule row.
+ *
+ * The prototype's `+` buttons fall back to 12 — `s.pax + 1` capped at `sch ? … : 12` — so that
+ * is the ceiling, and one is the floor because a trip with no stated minimum runs for anybody.
+ */
+export const FALLBACK_MAX_PAX = 12;
+
+/**
+ * The limits a programme sells under, read off its schedule row.
+ *
+ * Here rather than in each caller because **two callers that read them differently are two
+ * different products**: the departures list said a group of twenty did not fit while the booking
+ * endpoint checked no limit at all, which is the half of `TP-453` that is not about children.
+ */
+export function groupLimitsOf(schedule: { minPax: number; maxPax: number } | null): GroupLimits {
+  return {
+    minPax: schedule?.minPax ?? 1,
+    maxPax: schedule?.maxPax ?? FALLBACK_MAX_PAX,
+  };
+}
+
+/**
  * Whether the group itself is allowed, before any date is involved.
  *
  * Date-independent on purpose: this is the message that belongs beside the traveller counts,
