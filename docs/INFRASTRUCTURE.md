@@ -487,7 +487,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,885 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,886 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -1674,7 +1674,8 @@ tourpass/
 │  │        │  ├─ sign-in-rate-limit.int-spec.ts               # UC-B09: the sixth wrong password is refused, per address and per IP (TP-93)
 │  │        │  ├─ events-and-jobs.int-spec.ts                  # An event rolls back with its transaction; a job retries, then dead-letters (TP-92)
 │  │        │  ├─ expire-holds.int-spec.ts                     # UC-J01: the provider is asked, then the seats go back (TP-76, TP-299)
-│  │        │  ├─ stored-quote.int-spec.ts                     # TP-369: the price a visitor saw is the price they are charged, or they are refused
+│  │        │  ├─ child-takes-a-seat.int-spec.ts               # D48: a child takes a seat, and the two paths agree (TP-453)
+│  │        │  ├─ stored-quote.int-spec.ts                     # TP-369: the price a visitor saw is the price they are charged, or they are refused (D49)
 │  │        │  ├─ catalog-publish.int-spec.ts
 │  │        │  ├─ seat-lock.int-spec.ts                        # Two bookings for the last seat at the same moment
 │  │        │  ├─ booking-flow.int-spec.ts

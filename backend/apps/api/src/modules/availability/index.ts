@@ -13,7 +13,9 @@ export {
 } from './domain/schedule.js';
 export { availabilityOf, seatsLeft, waitlistAvailable } from './domain/seat-capacity.js';
 export {
+  FALLBACK_MAX_PAX,
   dateHasRoomFor,
+  groupLimitsOf,
   groupSizeProblem,
   largestGroupFor,
   type GroupLimits,

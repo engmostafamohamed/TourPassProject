@@ -1,4 +1,5 @@
 import type { BookingStatus } from './booking.js';
+import { seatsFor } from './travellers.js';
 
 /**
  * When a hold has run out, and which bookings a hold can run out on (`UC-J01`, `TP-76`).
@@ -66,16 +67,13 @@ export function isHoldExpired(booking: HeldBooking, now: Date): boolean {
  * expired hold until a departure is quietly full of nobody; releasing more oversells it. No
  * column holds the figure, so it is derived, and `expire-hold.command.ts` is the only caller.
  *
- * `CreateBookingCommand` takes `quote.pax` seats, and `pax` is `adults + payingChildren(…)`
- * (`pricing/domain/quote.ts`). The booking row stores the quote's **own** counts, so
- * `booking.children` is already the paying figure — which is zero on a programme with no child
- * rule (`D43`, ruling 3). Adults plus children off the row therefore reproduces `quote.pax`
- * without having to know that, and infants are excluded by both because they travel on a lap.
+ * It is `seatsFor` over the booking's own row, because `CreateBookingCommand` takes `seatsFor`
+ * seats and stores the party it was given — the same function over the same numbers, which is
+ * the only way the two can be guaranteed to agree. **It used to be a copy of the arithmetic**,
+ * written to reproduce `quote.pax` back when the booking took that many seats and stored the
+ * quote's own counts; `TP-453` changed both ends, and a copy would now have been wrong by one
+ * per child.
  *
- * So a child who was never charged was never given a seat either, and does not get one back
- * here. That is `D43`'s open question, not this job's to answer: it is recorded there as "decide
- * it before `TP-5`", and answering it in a release path would make the seats come back differ
- * from the seats that went, which is the one thing this function may not do.
+ * Infants are excluded at both ends, because they travel on a lap.
  */
-export const seatsHeldBy = (booking: { adults: number; children: number }): number =>
-  Math.max(booking.adults, 0) + Math.max(booking.children, 0);
+export const seatsHeldBy = (booking: { adults: number; children: number }): number => seatsFor(booking);

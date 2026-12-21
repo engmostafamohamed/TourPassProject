@@ -286,13 +286,12 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D47 and `D49`**, with `D19` closed and `D44` added on 2026-12-16, `D15`
-  closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`) and `D47` on
-  2026-12-21 (`TP-76`) and **`D49` the same day (`TP-369`)**, plus the `D29` rows for
+- `docs/DECISIONS.md` **D1–D49**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+  closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), and `D47`, `D48` and
+  `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), plus the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16) and `nodemailer` (2026-12-17).
   **`D29` names every library** — one that is not listed there is not added without a new entry.
-  **Neither `TP-76` nor `TP-369` added a library at all.** `D49` is numbered past `D48`, which is
-  `TP-453`'s entry and arrives with pull request `#60`, so the two branches cannot collide.
+  **None of `TP-76`, `TP-453` and `TP-369` added a library at all.**
 - **Jira:** 456 issues, Sprint 1 (`id 6`, closed 2026-12-21) and Sprint 2 (`id 7`, active since 2026-12-21).
 
 **Built — merged into `main`**
@@ -815,7 +814,8 @@ browse, filter and quote and had nowhere for a visitor to go.
   refuses a group of 13**, and 21 Dec with 10 left is refused for 11 and allowed for 10.
 - **A child takes a seat even when nothing is charged for them.** The quote zeroes a child on a
   programme with no child rule (`D43`), so `quote.pax` would have booked a coach with nowhere to
-  put half a family. `seatsFor()` counts adults + children, which is also what the prototype's own
+  put half a family. `seatsFor()` counts adults + children — **in the website since `TP-42` and in
+  the API only since `TP-453`** (`D48`) — which is also what the prototype's own
   seat check does.
 - **Watched failing in both directions.** Dropping `maxPax` from the ceiling failed 2 unit tests
   and 1 integration test; ignoring the seats failed 1 integration test. Both restored, both green.
@@ -1545,21 +1545,66 @@ tests.** The four rulings are `D47`.
 
 **`TP-76` found two things, and one of them is in this file**
 
-- **`CLAUDE.md` named a function that does not exist, and said the opposite of what the code does.**
-  `TP-42`'s note here reads *"A child takes a seat even when nothing is charged for them …
-  `seatsFor()` counts adults + children"*. There is **no `seatsFor` anywhere in the repository**,
-  and `CreateBookingCommand` takes `quote.pax` seats, which is `adults + payingChildren(…)` — zero
-  children on a programme with no child rule (`D43`). So an unpriced child takes **no** seat at
-  booking, while `GET /departures` counts them for `fitsGroup`: the availability check and the
-  booking disagree about the size of a family. That is `D43`'s own open question ("decide it before
-  `TP-5`"), not a new defect, and `seatsHeldBy` deliberately reproduces whatever was taken rather
-  than answering it — the seats that come back must equal the seats that went.
+- **`CLAUDE.md` described the opposite of what the code did.** `TP-42`'s note here reads *"A child
+  takes a seat even when nothing is charged for them … `seatsFor()` counts adults + children"*, and
+  `CreateBookingCommand` took `quote.pax` seats, which is `adults + payingChildren(…)` — zero
+  children on a programme with no child rule (`D43`). So an unpriced child took **no** seat at
+  booking, while `GET /departures` counted them for `fitsGroup`: the availability check and the
+  booking disagreed about the size of a family. Raised as `TP-453` on 2026-12-21 and **fixed the
+  same day** (`D48` — a child takes a seat); the note is true now.
+  **One sentence of this was wrong, and it was mine.** It said "there is **no `seatsFor` anywhere
+  in the repository**". There is: `frontend/apps/website/src/features/booking/group.ts` has
+  exported one since `TP-42`, with a comment stating this exact rule — *"an unpaid child still
+  sits somewhere"*. I had grepped the backend only, and the conclusion I drew from it was the
+  wrong way round: **the website was right all along and the API was the end that was wrong.**
+  Two copies of a rule are one copy and one bug, and the way to find the other copy is to search
+  both workspaces, which this repository's own structure makes easy and I did not do.
 - **The seed holds exactly one booking with a hold, and it lapsed in October 2026.** `seed.mts`
   writes `heldUntil` only for `held === true`, which is one row of the prototype's 73. So any
   environment running the worker cancels that booking within five minutes of seeding and frees its
   seat. Correct behaviour on stale demo data rather than a defect — the seed is a copy of the
   prototype's database, not a fresher version of it — and `pnpm db:seed` puts it back. Worth
   knowing before reading a `seats_sold` total or that booking's status as evidence of anything.
+
+**`TP-453` a child takes a seat (2026-12-21) — the decision, and the two paths made to agree**
+
+`D48`, decided by the founder: **an unpriced child takes a seat.** It answers the half of `D43`
+ruling 3 that was left open, and only that half — **the price is untouched** and all 242 golden
+rows pass unchanged, because `D17` makes that file the reference. **1,198 api tests, 147
+integration tests.**
+
+- **The defect was invisible because both halves were internally consistent.** `GET /departures`
+  counted adults + children for `fitsGroup`; `POST /bookings` took `quote.pax`, the *charged*
+  heads, which is zero children on every programme we have. So the site told a family of four a
+  date had room and reserved two seats — the coach counted wrong **in the opposite direction from
+  overselling**, which is why nothing ever complained.
+- **Two more consequences came from the same mistake.** The booking row stored the quote's counts,
+  so it said nobody brought a child while `booking_travellers` listed two of them; and
+  `seatsHeldBy` reads that row, so an expired hold gave back **two seats of four** and left two
+  sold to nobody for ever. `TP-76` flagged exactly this and could not fix it, because the seats
+  that come back must equal the seats that went.
+- **`seatsFor` is one rule now**, in `booking/domain/travellers.ts`, and `seatsHeldBy` is that
+  function over the booking's own row rather than a copy of the arithmetic. The booking row
+  records **the party that travels**; what was charged is still in `priceSnapshot`.
+- **The booking endpoint enforces the group limits, which nothing did at all.** `GET /departures`
+  has reported `groupProblem` since `TP-42` while `POST /bookings` checked no minimum and no
+  maximum, so a party of twenty was told it did not fit and could book anyway — and the frontend
+  never decides a limit. `groupLimitsOf` is the one place both read them from. No new error code:
+  `VALIDATION_FAILED` with `details.group`, beside the existing `details.party` and `details.lead`.
+- **A test in `TP-41` changed answer, and the new answer is the better one.** "Refuses a group the
+  coach cannot take" expected `409 DEPARTURE_FULL` and now gets `422 above_maximum`: five
+  travellers exceed this programme's maximum on *every* date, and "that date is full" sends them
+  to try all the others for nothing — which is the reason `group-size.ts` keeps the two ceilings
+  apart. A second case was added for the refusal it used to stand in for: within the maximum, no
+  room on the coach, still `DEPARTURE_FULL`.
+- **Watched failing, three times, and the fourth is the one that matters.** Taking `quote.pax`
+  seats → **4 integration tests** red; storing the charged party → **2** red, *including the hold
+  release*, which reported `expected 2 to be +0` — two seats stranded sold to nobody; removing the
+  group-limit check → **1** red. All restored, all green. The release case exists because
+  `TP-76`'s own suite books adults only and could never have caught it.
+- Checked: 1,198 api tests (+9), 18 shared, **147 integration tests (+11)**, `depcruise` clean
+  (277 modules, 887 dependencies), `typecheck` 5/5, `lint` and `format:check` clean, contracts
+  regenerated and unchanged (the 422 was already declared).
 
 **`TP-369` the stored quote (2026-12-21) — the browser can no longer name a price, and now it
 cannot name a stale one either**
@@ -1636,7 +1681,7 @@ same request, and still for the same money. **1,212 api tests, 161 integration t
   the test double that lies this file has twice been caught by.
 
 **Not built**
-- `docs/structure/BUILT.md` has the count: **827 files in the repository of a planned 1,885**, regenerated 2026-12-21 after `TP-369`. It had said 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **828 files in the repository of a planned 1,886**, regenerated 2026-12-21 after `TP-369`. It had said 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -1683,19 +1728,21 @@ is among them any more.
 
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
-**Next, in this order.** The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**,
-is:
+**Next, in this order.** `TP-453` was the top of the backlog and is **done (2026-12-21)**: it was
+ranked there at the founder's instruction because `GET /programmes/:slug/departures` accepted a
+family it then under-booked, so it was wrong about seats that were really being sold. `TP-98` and
+`TP-369` followed it the same day. The order, **verified in Jira by `ORDER BY Rank ASC` and not
+inferred**, is:
 
-`TP-453` → `TP-98` → `TP-369` → `TP-452` → `TP-455` → `TP-39` → `TP-97` → `TP-454` → `TP-456`
+~~`TP-453`~~ → `TP-98` → ~~`TP-369`~~ → `TP-452` → `TP-455` → `TP-39` → `TP-97` → `TP-454` → `TP-456`
 → `TP-46` → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
 
-**The first three of those are built and sitting in open pull requests, so the real top of the
-backlog is `TP-452`.** `TP-453` is `#60` (a child takes a seat, `D48`), `TP-98` is `#61` (each
-pricing rule reads its own rows) and `TP-369` is this one. `TP-453` was put at the top on
-2026-12-21 at the founder's instruction, because `GET /programmes/:slug/departures` accepted a
-family it then under-booked, so it was wrong about seats that were really being sold. **All three
-target `main` rather than stacking**, for the reason this file records twice above: two pull
-requests whose base is `main` cannot strand each other whichever order they merge in.
+**`TP-453` is on `main` (`#60`) and the other two are built and in open pull requests, so the real
+top of the backlog is `TP-452`.** `TP-98` is `#61`, each pricing rule reading its own rows; `TP-369`
+is the stored quote. **All three target `main` rather than stacking**, for the reason this file
+records twice above — and `#60` merging while `TP-369` was being finished is the proof it was the
+right call: two pull requests whose base is `main` cannot strand each other whichever order they
+merge in, so it cost one documentation merge and **no code conflict at all**.
 
 The four new tasks are **not** in `docs/PLAN.md`'s phase order, so they are ranked by what each one
 costs if it waits rather than by which epic owns it, and that is written in `rankExceptions` in

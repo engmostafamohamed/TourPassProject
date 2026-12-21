@@ -63,6 +63,9 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D43 | Four rulings before the first price is computed | Decided |
 | D44 | The sign-in screen, which the prototype does not have | Decided |
 | D45 | `geoPay`: payment by the visitor's location | **Decided — deferred, revisit with D26** |
+| D46 | Where the job queue lives, and who installs it | Decided |
+| D47 | What an unpaid hold costs, and what asking the provider is worth | Decided |
+| D48 | An unpriced child takes a seat | Decided |
 | D49 | What a stored quote promises, and what happens when it cannot keep it | Decided |
 
 ---
@@ -1526,6 +1529,11 @@ The fix belongs where the data is wrong, not where it is read: **a programme may
 without a child rule.** That goes on the publish checklist in `TP-11`, and until that checklist
 exists the risk is live on any programme a traveller could book with a child.
 
+**The seat half of this was answered on 2026-12-21 as `D48`: an unpriced child takes a seat.** The
+sentence above — "occupy no seat" — described what shipped and is no longer true of the booking;
+it is still true of the *price*, which is what this ruling is about. Read `D48` before anything
+that counts a party.
+
 ### 4. A quote states its currency and its rate; only USD is enabled
 
 `TP-36`'s fourth acceptance criterion asks for non-USD amounts at a stored rate. D26 enables USD
@@ -1801,12 +1809,77 @@ handler could re-read the booking, and that exception is the point: by the time 
 - `UC-J05`, daily reconciliation, is now a loop over `ReconcilePaymentCommand` rather than new code. — *open*
 - A pending payment the provider has no record of stays `pending` for ever on a cancelled booking. Harmless — nothing reads it — and `expired` exists for it if `UC-S14` ever wants the tidier row. — *open*
 
+## D48 — An unpriced child takes a seat
+
+**Decided 2026-12-21 by the founder, while starting `TP-453`.** It answers the question `D43`
+ruling 3 left open, and it answers only half of it: **the seat**, not the money.
+
+### What was wrong
+
+Two paths counted the same family differently, and each was internally consistent, so every test
+in the repository passed:
+
+| | Counted | A family of 2 adults + 2 children |
+|---|---|---|
+| `GET /programmes/:slug/departures` → `fitsGroup` | adults + children | **4** |
+| `POST /bookings` → `takeSeats` | `quote.pax` = adults + *charged* children | **2** |
+
+None of the twelve seeded programmes configures a child rule, so `payingChildren` returns 0 on all
+of them and this was the behaviour on every programme we have. The site told a family that a date
+had room for four, then reserved two seats; the coach was counted wrong **in the opposite
+direction from overselling**, which is why nothing ever complained. Two more consequences followed
+from the same mistake: the booking row stored the quote's counts, so it said nobody brought a
+child while `booking_travellers` listed two of them, and `seatsHeldBy` read that row — so an
+expired hold gave back two seats of four and left two sold to nobody for ever (`TP-76` flagged this
+and could not fix it, because the seats that come back must equal the seats that went).
+
+### The ruling
+
+**A child takes a seat, whether or not a child is charged for.** An unpaid child still sits
+somewhere, and a booking that reserved no seat puts a family on a coach with nowhere to put half
+of it. Infants do not: a baby travels on a lap, which both ends already agreed on.
+
+**The price is untouched.** `payingChildren` still returns 0 without a child rule, `quote.pax` is
+still the charged heads, and all 242 golden rows pass unchanged — `D17` makes that file the
+reference and an engine that improves on its reference cannot be checked against it. `D43` ruling
+3's own fix, a publish checklist that refuses a programme with no child rule (`TP-11`), is still
+the answer to the *money* and is still open.
+
+So the price counts charged heads and the coach counts bodies. They are different questions asked
+of the same party, and the defect was one function answering both.
+
+### What follows from it
+
+- **`seatsFor` is the one rule**, in `booking/domain/travellers.ts`, and `seatsHeldBy` is now that
+  function over the booking's own row rather than a copy of the arithmetic.
+  `frontend/apps/website/src/features/booking/group.ts` has had a `seatsFor` saying exactly this
+  since `TP-42` — **the website was right all along and the API was the end that was wrong.**
+  (`CLAUDE.md` said on 2026-12-21 that no `seatsFor` existed anywhere in the repository. It was
+  looking at the backend only; the entry is corrected.)
+- **The booking row records the party that travels**, not the party that was charged. What was
+  charged is not lost: the whole quote is in `priceSnapshot`.
+- **The booking endpoint enforces the group limits**, which nothing did before. `GET /departures`
+  has reported `groupProblem` since `TP-42` while `POST /bookings` checked no minimum and no
+  maximum at all, so a party of twenty was told it did not fit and could book anyway. The limits
+  are read by one function, `groupLimitsOf`, because two callers that read them differently are
+  two different products. No new error code: it is `VALIDATION_FAILED` with
+  `details.group`, beside the existing `details.party` and `details.lead`.
+
+**Follow-ups**
+
+- `D43` ruling 3's publish checklist on `TP-11` — still the fix for the *price*. — *open*
+- A booking made before 2026-12-21 holds the charged party in its row, so its hold releases the
+  old number of seats. One booking in the seed has a hold and it lapsed in October 2026, and no
+  real booking exists yet, so there is nothing to migrate. — *no change needed*
+- The booking page cannot submit a party over the maximum — step one reads `limits` from the API
+  — so the new 422 is a guard against a caller that is not the page, not a message the page has to
+  render. — *no change needed*
+
+---
+
 ## D49 — What a stored quote promises, and what happens when it cannot keep it
 
 **Status:** Decided — 2026-12-21, while building `TP-369`
-
-*`D48` is `TP-453`'s entry and arrives with pull request `#60`; this one is numbered past it so the
-two cannot collide.*
 
 `D31 §1` says a booking is made against a stored quote and `D7` says the browser never sends a
 total. The second was already true before this task — `TP-41` recomputed the price and ignored
@@ -1870,6 +1943,7 @@ browsing history is personal data nobody has asked for (Law 151 of 2020).
 
 | Date | Change |
 |---|---|
+| 2026-12-21 | D48 decided by the founder, starting `TP-453`: **an unpriced child takes a seat.** `GET /departures` counted adults + children for `fitsGroup` while `POST /bookings` took `quote.pax` — the charged heads, which is zero children on every programme we have — so a family of four was told a date had room and given two seats, the booking row said nobody brought a child while `booking_travellers` listed two, and an expired hold gave back two seats of four. The **price is untouched**: `payingChildren` still returns 0 and all 242 golden rows pass, because `D17` makes that file the reference. `seatsFor` becomes the one rule and `seatsHeldBy` is that function over the booking's own row; the row now records the party that travels; and the booking endpoint enforces the group limits, which nothing checked at all. `D43` ruling 3's publish checklist stays open as the fix for the money. |
 | 2026-11-26 | File created. D1–D8 recorded as already settled; D9–D25 opened from a review of the prototype, the docs and the planned structure. |
 | 2026-11-26 | D26 decided: USD only. Supersedes D10, narrows D9 to agent KYC. Two open items: USD support on the Paymob account (blocking), and whether agent payouts stay multi-currency. |
 | 2026-11-26 | D27 opened: there is no registered company yet, and a tourism licence is the project's longest-lead item. It blocks D11, D18 and D26 open item 1, which are marked accordingly. D28 decided so that none of this blocks development: every booking and payment story is built against `FakeGateway` and the Paymob sandbox. |
@@ -1898,5 +1972,5 @@ browsing history is personal data nobody has asked for (Law 151 of 2020).
 | 2026-12-19 | `TP-272` built `D44`'s sign-in screen and its follow-ups are closed. Three rulings came out of building it rather than deciding it: `@tourpass/api-client` now exports each portal's **models and zod schemas** as well as its endpoints — a generated client whose types an app cannot import is half a client, and `D44` asks the form to validate against the generated schema by name; orval's fetch client is configured to return the **success payload alone**, because it had been typing every call as `{ data, status, headers }` while `apiFetch` returns the parsed body and throws, which nothing had noticed in a year because no generated function had ever been called; and `@hookform/resolvers` is declined for fifteen lines of glue, D41's ruling applied again. `i18next` is named in the table beside `react-i18next`, which it had always implied and never said. |
 | 2026-12-19 | `TP-93` built `D19` and closed four of its six follow-ups; the fifth, the sweep that deletes spent rows, waits on `TP-92` for a worker. One **open item 1** is added to `D19` rather than decided quietly: five failures per *IP* is the same number as per *address*, and per IP it locks out everyone behind one hotel or office address after one person's typo — built at five as the entry says, made configurable, and the production figure left to the founder. `@nestjs/throttler` is installed at last, six weeks after `D29` named it. A guard written for the new variables then found a defect nobody had looked for: **a variable set to nothing was a value, not an absence** — `compose.prod.yml` renders `SENTRY_DSN: ""`, so a deploy with no Sentry account would have refused to start, and `backend/.env.example` could not be copied as the docs instruct. `readEnv` now treats a blank as unset. |
 | 2026-12-21 | D47 decided while building `TP-76`: an expired hold is cancelled only on a definite "nobody paid" — a provider that cannot be reached, or whose answer this adapter cannot read, **blocks the cancellation** rather than causing one, because a cancelled booking that was paid for costs a customer and a late hold costs a seat. The port gains `findPayment`, written from Paymob's own Transaction Inquiry collection with the Authorization header and the response shape marked as readings rather than facts; an inquiry and a callback now carry **the same `providerEventId`**, so the unique index on `payment_events` makes whichever arrives second a repeat instead of a contradiction that Paymob would retry for ever. The job sits in `payments` because that is the only module allowed to see both halves without a cycle. Criterion 3's email is **not** built — nothing can send one yet — so `BookingCancelled` is published for `TP-53` and `UC-J03` to read, and that is said on the issue. |
-| 2026-12-21 | D49 decided while building `TP-369`: a stored quote is honoured for 30 minutes, four checks in a fixed order decide whether a booking may use it, every refusal hands back a fresh quote, and the sweep deletes by age so an expired quote can still be refused usefully rather than answering 404. Numbered past `D48`, which is `TP-453`'s entry on another branch. |
+| 2026-12-21 | D49 decided while building `TP-369`: a stored quote is honoured for 30 minutes, four checks in a fixed order decide whether a booking may use it, every refusal hands back a fresh quote, and the sweep deletes by age so an expired quote can still be refused usefully rather than answering 404. |
 | 2026-12-20 | D46 decided while building `TP-92`: pg-boss gets its own PostgreSQL schema, the deploy step installs it as the schema owner (`D16`), and the API and the worker **refuse to start without it** rather than installing it themselves — so `compose.dev.yml` gained a one-shot `migrate` service and `pnpm db:deploy` became both halves of bringing the database up to date. Every queue is declared in one list and a handler for anything else refuses to start; five attempts with capped exponential backoff then one dead-letter queue, watched and logged at `error` level so `D41` reports it. Only the worker consumes, by one module import. A claim in the entry's own first draft is corrected inside it: creating a queue is an `INSERT`, not DDL, unless the queue is partitioned. `D13`'s session sweep and `D19`'s and `TP-93`'s sweeps are closed. |

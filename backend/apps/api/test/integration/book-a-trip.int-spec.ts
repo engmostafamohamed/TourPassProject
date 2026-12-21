@@ -525,7 +525,12 @@ describe('TP-41 what it refuses', () => {
     expect(reply.body.details?.slug).toBe('no-such-programme');
   });
 
-  it('TP-41 refuses a group the coach cannot take, and holds no seats for it', async () => {
+  it('TP-41 refuses a group over the booking maximum, and holds no seats for it', async () => {
+    // **This used to expect 409 `DEPARTURE_FULL`,** because nothing checked the group limits and
+    // the party reached `takeSeats` instead. `TP-453` enforces them, and 422 is the better
+    // answer: five travellers exceed this programme's `maxPax` on *every* date, and telling
+    // somebody "that date is full" sends them to try all the others for nothing — which is the
+    // reason `group-size.ts` keeps the two ceilings apart in the first place.
     const reply = await post(
       api.browser(),
       body({
@@ -537,12 +542,42 @@ describe('TP-41 what it refuses', () => {
       }),
     );
 
-    expect(reply.status).toBe(409);
+    expect(reply.status).toBe(422);
+    expect(reply.body.code).toBe('VALIDATION_FAILED');
+    expect(reply.body.details?.group).toBe('above_maximum');
     const departure = await api.prisma.departure.findFirstOrThrow({
       where: { programmeId },
       select: { seatsSold: true },
     });
     expect(departure.seatsSold).toBe(0);
+  });
+
+  it('TP-41 refuses a group the coach has no room for, which is a different refusal', async () => {
+    // Within `maxPax`, so the limits allow it; the seats do not, because two are already sold.
+    // Kept because the case above no longer reaches `takeSeats`, and `DEPARTURE_FULL` is the
+    // answer a visitor should get when another date would still work.
+    const first = await post(api.browser(), body({ adults: 2 }));
+    expect(first.status).toBe(201);
+
+    const second = await post(
+      api.browser(),
+      body({
+        adults: SEATS,
+        lead: { fullName: 'Omar Said', email: email('omar'), phone: `011${String(Date.now()).slice(-8)}` },
+        travellers: Array.from({ length: SEATS }, (_, index) => ({
+          fullName: `Traveller ${String(index + 1)}`,
+          ageGroup: 'adult',
+        })),
+      }),
+    );
+
+    expect(second.status).toBe(409);
+    expect(second.body.code).toBe('DEPARTURE_FULL');
+    const departure = await api.prisma.departure.findFirstOrThrow({
+      where: { programmeId },
+      select: { seatsSold: true },
+    });
+    expect(departure.seatsSold).toBe(2);
   });
 });
 
