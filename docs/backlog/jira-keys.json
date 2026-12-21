@@ -266,7 +266,11 @@
     "T31": "TP-371",
     "T32": "TP-426",
     "T33": "TP-439",
-    "T34": "TP-452"
+    "T34": "TP-452",
+    "T35": "TP-453",
+    "T36": "TP-454",
+    "T37": "TP-455",
+    "T38": "TP-456"
   },
   "subtasks": {
     "UC-W01 · Module command or query": "TP-110",
@@ -678,6 +682,15 @@
         ],
         "rankedAfter": "TP-97"
       }
+    ]
+  },
+  "newIssues2026-12-21": {
+    "note": "Four findings that had been recorded in CLAUDE.md as prose and nothing else, created on the founder's standing instruction of 2026-12-21: a finding big enough to matter goes on the board at once. T35 is a correctness bug D43 left open and TP-76 surfaced again: GET /departures counts an unpriced child for fitsGroup while CreateBookingCommand does not take a seat for one, so a date accepts a family it then under-books. T36 is the two shapes of details.field / details.fields, found by TP-431 and left as it is because changing it changes every generated client. T37 is that frontend/apps/website has never had a rendering test and its own config claimed a Playwright suite that does not exist. T38 is release-please being unable to create its pull request, which left the repository half-released on 2026-12-17. None is ranked yet.",
+    "tasks": [
+      "TP-453",
+      "TP-454",
+      "TP-455",
+      "TP-456"
     ]
   }
 }

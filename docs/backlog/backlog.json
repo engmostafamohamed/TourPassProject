@@ -69,9 +69,9 @@
     "epicsMvp": 14,
     "epicsLater": 18,
     "stories": 105,
-    "tasks": 34,
+    "tasks": 38,
     "subtasks": 281,
-    "issues": 452,
+    "issues": 456,
     "storiesByVersion": {
       "v1.0.0": 53,
       "v1.1.0": 15,
@@ -4567,6 +4567,68 @@
         "website"
       ],
       "description": "**Done when**\nNothing in the product has a photograph: the seed creates no MediaAsset at all, and MediaAsset relates only to a programme, a customer document, an invoice and a post — not to a city or a place, so neither could hold one even if the rows existed. Every destination tile and every place card therefore renders the placeholder, which is why UC-W15's first acceptance criterion (\"every city shows with its photo\") is not met and UC-W14's cards are plain. Relate assets to cities and places, put the prototype's 30 photographs in design/photos/ into object storage, seed the rows with their alt text in both languages, and serve a URL the pages can use.\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T35",
+      "type": "Task",
+      "epic": "E6",
+      "version": "v1.0.0",
+      "summary": "Availability and booking disagree about a family's size",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "availability",
+        "booking",
+        "pricing"
+      ],
+      "description": "**Done when**\nGET /programmes/:slug/departures counts adults + children when it answers fitsGroup, while CreateBookingCommand takes quote.pax seats — which is adults + payingChildren, so zero children on a programme with no child rule, and none of the twelve seeded programmes has one (D43). So a date with four free seats tells two adults with two children that it fits, then holds two seats; the coach is counted wrong in the other direction from overselling. D43 left this open with \"decide it before TP-5\" and nothing has decided it; TP-76 surfaced it again because seatsHeldBy must give back exactly what was taken. Decide whether an unpriced child takes a seat, then make the two paths agree and cover it with a test that books a family.\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T36",
+      "type": "Task",
+      "epic": "E3",
+      "version": "v1.0.0",
+      "summary": "One shape for which field was wrong",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "platform"
+      ],
+      "description": "**Done when**\nA validation failure answers details.fields: [{ path, message }], a list; a conflict answers details.field: \"email\", a bare string. Every form that handles both is handling our inconsistency, and a form that handles one of them is silently broken on the other. Found while writing the integration suite (TP-431) and asserted as it is rather than as it ought to be, because changing it changes the contract every generated client is built from. Pick one shape, change ProblemDetails and its tests, regenerate the four contracts, and say so in INFRASTRUCTURE.md.\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T37",
+      "type": "Task",
+      "epic": "E1",
+      "version": "v1.0.0",
+      "summary": "The website has no test of rendering, and said it had",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "website"
+      ],
+      "description": "**Done when**\nfrontend/apps/website has never had a single rendering test. Its vitest.config.mts read \"Rendering is covered by the Playwright suite, which runs against a real server\" — there is no Playwright suite: no config, no spec, and the library is in no package.json. That sentence is why nobody looked, and it is why TP-43 verified step two by rendering it from a running build instead. Writing even a renderToStaticMarkup spec is blocked: tsconfig.json sets jsx: \"preserve\" for Next, Vite will not parse that, and overriding it through esbuild does nothing now Vitest is on rolldown. The two ways out — @vitejs/plugin-react, or the browser suite that was claimed — are both D29 entries nobody has written. Write the decision first, then the harness, then a test of a page that exists.\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T38",
+      "type": "Task",
+      "epic": "E1",
+      "version": "v1.0.0",
+      "summary": "release-please cannot open its own pull request",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "infra"
+      ],
+      "description": "**Done when**\nEvery release-please run builds the release branch and the commit, then stops with \"GitHub Actions is not permitted to create or approve pull requests\". Nothing in the code is wrong; the fix is Settings → Actions → General → Allow GitHub Actions to create and approve pull requests, or a PAT. On 2026-12-17 this left the repository half-released: CHANGELOG.md said 1.0.0 and the manifest was bumped, through a release pull request merged by hand, while no v1.0.0 tag and no GitHub release existed and deploy — which fires on a v* tag — never ran for production. It was tagged by hand afterwards. A stale release-please--branches--main--components--tourpass branch still sits on the remote with no pull request. Enable the setting or add the token, delete the stale branch, and prove it by letting one release run end to end.\n\n**Definition of Done:** docs/SDLC.md"
     }
   ]
 }

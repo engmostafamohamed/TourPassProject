@@ -219,7 +219,17 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   Every use case is a story in its version from the start; sub-tasks are written when that version is refined (D32).
 
   **A sub-task carries a summary and no description, and that is on purpose (confirmed 2026-12-11).** All 271 have an empty description, while every epic, story and task has a full one. The six layers are defined in `docs/SDLC.md` and the acceptance criteria live on the parent story; the detail of a sub-task is written when its version is refined, as `D32` says. Do not raise this as a gap again.
-- **Status as of 2026-12-15: every version is in Jira.** All 452 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **105 stories** (one per use case: 53 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), 34 tasks (`TP-33`–`TP-109`, `TP-369`–`TP-371`, `TP-426`, `TP-439` and `TP-452`) and 281 sub-tasks (`TP-110`–`TP-368`, `TP-427`–`TP-438` and `TP-442`–`TP-451`, MVP only). Verified by JQL: 451 issues.
+- **Status as of 2026-12-21: every version is in Jira.** All 456 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **105 stories** (one per use case: 53 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), **38 tasks** (`TP-33`–`TP-109`, `TP-369`–`TP-371`, `TP-426`, `TP-439`, `TP-452` and `TP-453`–`TP-456`) and 281 sub-tasks (`TP-110`–`TP-368`, `TP-427`–`TP-438` and `TP-442`–`TP-451`, MVP only).
+  **`TP-453`–`TP-456` were created on 2026-12-21**, on the standing instruction that a finding big
+  enough to matter goes on the board at once rather than staying a paragraph in this file. All four were
+  already written here and had no issue: **`TP-453`** availability and booking disagree about a family's
+  size (`TP-6`) — `GET /departures` counts an unpriced child for `fitsGroup` and `CreateBookingCommand`
+  takes no seat for one, which is `D43`'s open question and a real under-booking; **`TP-454`** one shape
+  for "which field was wrong" (`TP-3`) — `details.fields` as a list against `details.field` as a
+  string, found by `TP-431`; **`TP-455`** the website has no test of rendering and its own config claimed
+  a Playwright suite that does not exist (`TP-1`); **`TP-456`** `release-please` cannot open its own pull
+  request (`TP-1`), which left the repository half-released on 2026-12-17. **None of the four is ranked
+  yet.**
   `TP-439`–`TP-451` were added on 2026-12-14, after a check against `docs/SCREENS.md` found three
   screens of the prototype with no issue at all: **the home page, the site shell and the
   destinations page**. They became `UC-W14` (`TP-440`) and `UC-W15` (`TP-441`) with ten sub-tasks,
@@ -281,7 +291,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   2026-12-21 (`TP-76`), plus the `D29` rows for `@node-rs/argon2` (2026-12-15),
   `react-router` (2026-12-16) and `nodemailer` (2026-12-17). **`D29` names every library** — one
   that is not listed there is not added without a new entry. **`TP-76` added no library at all.**
-- **Jira:** 451 issues, Sprint 1 (`id 6`) and Sprint 2 (`id 7`).
+- **Jira:** 456 issues, Sprint 1 (`id 6`, closed 2026-12-21) and Sprint 2 (`id 7`, active since 2026-12-21).
 
 **Built — merged into `main`**
 - `TP-82` workspaces · `TP-83` CI · `TP-84` Docker with profiles and a Postman smoke test · `TP-86` module boundaries.
