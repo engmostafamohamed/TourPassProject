@@ -5,6 +5,16 @@ export {
   type CreatedBooking,
   type NewBooking,
 } from './application/commands/create-booking.command.js';
+export { ExpireHoldCommand, type HoldOutcome } from './application/commands/expire-hold.command.js';
+export { FindLapsedHoldsQuery, type LapsedHold } from './application/queries/find-lapsed-holds.query.js';
+export {
+  HOLDABLE_STATUSES,
+  canHoldLapse,
+  isHoldExpired,
+  seatsHeldBy,
+  type HeldBooking,
+  type HoldableStatus,
+} from './domain/hold.js';
 export {
   BOOKING_STATUSES,
   BOOKING_TRANSITIONS,
