@@ -1,0 +1,14 @@
+{
+  "extends": "@tourpass/config/tsconfig/library.json",
+  "compilerOptions": {
+    // Checked, never emitted. `tsconfig.json` is the one that writes `dist`, and it excludes the
+    // specs so they cannot land in a package other code consumes.
+    "noEmit": true
+  },
+  // Everything, specs included. A spec imports the source it tests, and TypeScript refuses a
+  // program that reaches a file its `include` does not match (TS6307) — so narrowing this to
+  // `*.spec.ts` alone does not compile at all. There is no `types` entry: the specs here import
+  // only vitest and this package's own source, and `@types/node` is deliberately not a
+  // dependency — `@tourpass/shared` is "no NestJS, no database, no business rules", and no Node.
+  "include": ["src/**/*.ts"]
+}
