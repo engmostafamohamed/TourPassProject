@@ -42,7 +42,12 @@ RUN pnpm build
 FROM build AS migrate
 WORKDIR /app/apps/api
 # DATABASE_URL is supplied at run time and is the **migration** user's, not the app's.
-CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
+#
+# `db:deploy` and not `prisma migrate deploy` alone: since TP-92 it is both halves of bringing
+# the database up to date — the Prisma migrations, then pg-boss's own schema and the queues. The
+# API and the worker refuse to start without the second half, so a deploy that ran only the
+# first would replace the containers with containers that exit.
+CMD ["pnpm", "db:deploy"]
 
 # ---- runtime ----------------------------------------------------------------
 # pnpm deploy resolves the workspace links into one self-contained folder,

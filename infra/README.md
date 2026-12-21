@@ -227,9 +227,22 @@ None of this is code, and nobody but the owner can do it.
      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO tourpass_app;
    ALTER DEFAULT PRIVILEGES FOR ROLE tourpass_owner IN SCHEMA public
      GRANT USAGE, SELECT ON SEQUENCES TO tourpass_app;
+
+   -- the job queue lives in its own schema, never in public (D46)
+   CREATE SCHEMA IF NOT EXISTS pgboss AUTHORIZATION tourpass_owner;
+   GRANT USAGE ON SCHEMA pgboss TO tourpass_app;
+   ALTER DEFAULT PRIVILEGES FOR ROLE tourpass_owner IN SCHEMA pgboss
+     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO tourpass_app;
+   ALTER DEFAULT PRIVILEGES FOR ROLE tourpass_owner IN SCHEMA pgboss
+     GRANT USAGE, SELECT ON SEQUENCES TO tourpass_app;
    ```
 
-   `MIGRATION_DATABASE_URL` is the owner; `DATABASE_URL` is the app.
+   `MIGRATION_DATABASE_URL` is the owner; `DATABASE_URL` is the app. **Without the four `pgboss`
+   lines the API and the worker will not start**: they run pg-boss with `migrate: false`, so a
+   missing or unreadable queue schema is refused at boot rather than found out when the first job
+   is dropped. `pnpm db:deploy` installs the queue tables as the owner; the schema itself has to
+   exist first, and `CREATE SCHEMA IF NOT EXISTS` is what pg-boss would run anyway, so running it
+   here costs nothing.
 7. **Five GitHub secrets** on the `staging` environment, and again on `production`: `DEPLOY_HOST`,
    `DEPLOY_USER`, `DEPLOY_PATH`, `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS` from
    `ssh-keyscan <host>`. The host key is pinned rather than trusted on first use: a fresh runner
