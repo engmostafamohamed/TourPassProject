@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { FakeGateway } from '../../src/modules/payments/index.js';
+import { withQuote } from '../setup/quote.js';
 import { startApi, type Browser, type TestApi } from '../setup/test-app.js';
 
 /**
@@ -69,7 +70,7 @@ async function book(browser: Browser): Promise<Created> {
   const reply = await browser.call<Created>('/api/v1/website/bookings', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'idempotency-key': key() },
-    body: JSON.stringify(bookingBody()),
+    body: JSON.stringify(await withQuote(browser, bookingBody())),
   });
 
   if (reply.status !== 201) throw new Error(`booking failed: ${JSON.stringify(reply.body)}`);
