@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 705 |
-| Files in the repository | 853 |
-| Files in the plan | 1,901 |
+| Files shown below | 739 |
+| Files in the repository | 887 |
+| Files in the plan | 1,906 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -221,8 +221,6 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  └─ vehicle.ts
 │  │     │  │  │  │  ├─ addon-quote.spec.ts
 │  │     │  │  │  │  ├─ addon-quote.ts
-│  │     │  │  │  │  ├─ currency.spec.ts
-│  │     │  │  │  │  ├─ currency.ts
 │  │     │  │  │  │  ├─ deposit.spec.ts
 │  │     │  │  │  │  ├─ deposit.ts
 │  │     │  │  │  │  ├─ money.spec.ts
@@ -257,6 +255,18 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ visible-reviews.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ reviews.module.ts
+│  │     │  │  ├─ settings/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     ├─ enabled-currencies.query.ts
+│  │     │  │  │  │     ├─ resolve-currency.query.spec.ts
+│  │     │  │  │  │     └─ resolve-currency.query.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ currency.spec.ts
+│  │     │  │  │  │  ├─ currency.ts
+│  │     │  │  │  │  └─ setting-keys.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ settings.module.ts
 │  │     │  │  └─ .gitkeep
 │  │     │  ├─ platform/
 │  │     │  │  ├─ auth/
@@ -411,6 +421,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ programmes.controller.ts
 │  │     │  │  │  │  ├─ quote.controller.ts
 │  │     │  │  │  │  └─ reviews.controller.ts
+│  │     │  │  │  ├─ settings/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ currency.query.dto.ts
+│  │     │  │  │  │  │  └─ settings.response.dto.ts
+│  │     │  │  │  │  └─ settings.controller.ts
 │  │     │  │  │  ├─ shared/
 │  │     │  │  │  │  ├─ photo.schema.ts
 │  │     │  │  │  │  └─ translated.schema.ts
@@ -444,6 +459,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ integration/
 │  │     │  │  ├─ book-a-trip.int-spec.ts
 │  │     │  │  ├─ child-takes-a-seat.int-spec.ts
+│  │     │  │  ├─ currency-switch.int-spec.ts
 │  │     │  │  ├─ customer-match.int-spec.ts
 │  │     │  │  ├─ customer-register.int-spec.ts
 │  │     │  │  ├─ customer-sign-in.int-spec.ts
@@ -551,8 +567,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  ├─ i18n.ts
 │  │  │  │  │  │  ├─ language-switch.module.css
 │  │  │  │  │  │  ├─ language-switch.tsx
-│  │  │  │  │  │  ├─ language.spec.ts
-│  │  │  │  │  │  └─ language.ts
+│  │  │  │  │  │  └─ messages.spec.ts
 │  │  │  │  │  ├─ routing/
 │  │  │  │  │  │  ├─ require-session.ts
 │  │  │  │  │  │  ├─ return-to.spec.ts
@@ -600,139 +615,160 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  ├─ vite.config.ts
 │  │  │  └─ vitest.config.mts
 │  │  ├─ website/
+│  │  │  ├─ messages/
+│  │  │  │  ├─ ar.json
+│  │  │  │  └─ en.json
 │  │  │  ├─ public/
 │  │  │  │  └─ .gitkeep
 │  │  │  ├─ src/
 │  │  │  │  ├─ app/
-│  │  │  │  │  ├─ book/
-│  │  │  │  │  │  ├─ [slug]/
+│  │  │  │  │  ├─ [locale]/
+│  │  │  │  │  │  ├─ book/
+│  │  │  │  │  │  │  ├─ [slug]/
+│  │  │  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  │  │  └─ payment-return/
+│  │  │  │  │  │  │     └─ page.tsx
+│  │  │  │  │  │  ├─ destinations/
 │  │  │  │  │  │  │  └─ page.tsx
-│  │  │  │  │  │  └─ payment-return/
-│  │  │  │  │  │     └─ page.tsx
-│  │  │  │  │  ├─ destinations/
-│  │  │  │  │  │  └─ page.tsx
-│  │  │  │  │  ├─ programs/
-│  │  │  │  │  │  ├─ [slug]/
+│  │  │  │  │  │  ├─ programs/
+│  │  │  │  │  │  │  ├─ [slug]/
+│  │  │  │  │  │  │  │  └─ page.tsx
 │  │  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  │  ├─ layout.tsx
+│  │  │  │  │  │  ├─ not-found.module.css
+│  │  │  │  │  │  ├─ not-found.tsx
 │  │  │  │  │  │  └─ page.tsx
-│  │  │  │  │  ├─ layout.tsx
-│  │  │  │  │  ├─ not-found.module.css
-│  │  │  │  │  ├─ not-found.tsx
-│  │  │  │  │  └─ page.tsx
+│  │  │  │  │  └─ layout.tsx
 │  │  │  │  ├─ core/
 │  │  │  │  │  ├─ layout/
+│  │  │  │  │  │  ├─ currency-switcher.module.css
+│  │  │  │  │  │  ├─ currency-switcher.tsx
 │  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ language-switcher.module.css
+│  │  │  │  │  │  ├─ language-switcher.tsx
 │  │  │  │  │  │  ├─ site-footer.module.css
 │  │  │  │  │  │  ├─ site-footer.tsx
 │  │  │  │  │  │  ├─ site-header.module.css
 │  │  │  │  │  │  ├─ site-header.tsx
 │  │  │  │  │  │  ├─ site-shell.module.css
-│  │  │  │  │  │  ├─ site-shell.tsx
-│  │  │  │  │  │  └─ strings.ts
+│  │  │  │  │  │  └─ site-shell.tsx
 │  │  │  │  │  ├─ lib/
-│  │  │  │  │  │  └─ api.ts
+│  │  │  │  │  │  ├─ api.spec.ts
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ currency-choice.ts
+│  │  │  │  │  │  └─ currency.ts
 │  │  │  │  │  ├─ media/
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  ├─ photo.module.css
 │  │  │  │  │  │  └─ photo.tsx
+│  │  │  │  │  ├─ messages.spec.ts
 │  │  │  │  │  └─ stylesheets.spec.ts
-│  │  │  │  └─ features/
-│  │  │  │     ├─ booking/
-│  │  │  │     │  ├─ components/
-│  │  │  │     │  │  ├─ booking-flow.module.css
-│  │  │  │     │  │  ├─ booking-flow.tsx
-│  │  │  │     │  │  ├─ booking-summary.module.css
-│  │  │  │     │  │  ├─ booking-summary.tsx
-│  │  │  │     │  │  ├─ step-addons.module.css
-│  │  │  │     │  │  ├─ step-addons.tsx
-│  │  │  │     │  │  ├─ step-confirmed.module.css
-│  │  │  │     │  │  ├─ step-confirmed.tsx
-│  │  │  │     │  │  ├─ step-date-travellers.module.css
-│  │  │  │     │  │  ├─ step-date-travellers.tsx
-│  │  │  │     │  │  ├─ step-travellers.module.css
-│  │  │  │     │  │  ├─ step-travellers.spec.tsx
-│  │  │  │     │  │  └─ step-travellers.tsx
-│  │  │  │     │  ├─ pages/
-│  │  │  │     │  │  ├─ booking-page.module.css
-│  │  │  │     │  │  ├─ booking-page.tsx
-│  │  │  │     │  │  ├─ payment-return-page.module.css
-│  │  │  │     │  │  └─ payment-return-page.tsx
-│  │  │  │     │  ├─ api.ts
-│  │  │  │     │  ├─ group.spec.ts
-│  │  │  │     │  ├─ group.ts
-│  │  │  │     │  ├─ index.ts
-│  │  │  │     │  ├─ steps.ts
-│  │  │  │     │  ├─ travellers.spec.ts
-│  │  │  │     │  └─ travellers.ts
-│  │  │  │     ├─ destinations/
-│  │  │  │     │  ├─ components/
-│  │  │  │     │  │  ├─ city-card.module.css
-│  │  │  │     │  │  ├─ city-card.spec.tsx
-│  │  │  │     │  │  └─ city-card.tsx
-│  │  │  │     │  ├─ pages/
-│  │  │  │     │  │  ├─ destinations-page.module.css
-│  │  │  │     │  │  └─ destinations-page.tsx
-│  │  │  │     │  ├─ api.ts
-│  │  │  │     │  ├─ index.ts
-│  │  │  │     │  └─ strings.ts
-│  │  │  │     ├─ home/
-│  │  │  │     │  ├─ components/
-│  │  │  │     │  │  ├─ countdown.spec.ts
-│  │  │  │     │  │  ├─ countdown.ts
-│  │  │  │     │  │  ├─ deal-ticker.module.css
-│  │  │  │     │  │  └─ deal-ticker.tsx
-│  │  │  │     │  ├─ pages/
-│  │  │  │     │  │  └─ home-page.tsx
-│  │  │  │     │  ├─ sections/
-│  │  │  │     │  │  ├─ deals.module.css
-│  │  │  │     │  │  ├─ deals.tsx
-│  │  │  │     │  │  ├─ featured.module.css
-│  │  │  │     │  │  ├─ featured.tsx
-│  │  │  │     │  │  ├─ hero.module.css
-│  │  │  │     │  │  ├─ hero.tsx
-│  │  │  │     │  │  ├─ places.module.css
-│  │  │  │     │  │  ├─ places.tsx
-│  │  │  │     │  │  ├─ section.module.css
-│  │  │  │     │  │  ├─ section.tsx
-│  │  │  │     │  │  ├─ strip.tsx
-│  │  │  │     │  │  ├─ text-sections.module.css
-│  │  │  │     │  │  ├─ text-sections.tsx
-│  │  │  │     │  │  ├─ trust.module.css
-│  │  │  │     │  │  └─ trust.tsx
-│  │  │  │     │  ├─ api.ts
-│  │  │  │     │  ├─ index.ts
-│  │  │  │     │  └─ strings.ts
-│  │  │  │     ├─ programmes/
-│  │  │  │     │  ├─ components/
-│  │  │  │     │  │  ├─ departures-list.module.css
-│  │  │  │     │  │  ├─ departures-list.tsx
-│  │  │  │     │  │  ├─ price-calculator.module.css
-│  │  │  │     │  │  ├─ price-calculator.tsx
-│  │  │  │     │  │  ├─ price-panel.module.css
-│  │  │  │     │  │  ├─ price-panel.tsx
-│  │  │  │     │  │  ├─ programme-card.module.css
-│  │  │  │     │  │  ├─ programme-card.spec.tsx
-│  │  │  │     │  │  ├─ programme-card.tsx
-│  │  │  │     │  │  ├─ programme-filters.module.css
-│  │  │  │     │  │  ├─ programme-filters.tsx
-│  │  │  │     │  │  ├─ reviews-list.module.css
-│  │  │  │     │  │  └─ reviews-list.tsx
-│  │  │  │     │  ├─ pages/
-│  │  │  │     │  │  ├─ programme-page.module.css
-│  │  │  │     │  │  ├─ programme-page.tsx
-│  │  │  │     │  │  ├─ programmes-page.module.css
-│  │  │  │     │  │  └─ programmes-page.tsx
-│  │  │  │     │  ├─ api.ts
-│  │  │  │     │  ├─ filters.spec.ts
-│  │  │  │     │  ├─ filters.ts
-│  │  │  │     │  └─ index.ts
-│  │  │  │     └─ .gitkeep
+│  │  │  │  ├─ features/
+│  │  │  │  │  ├─ booking/
+│  │  │  │  │  │  ├─ components/
+│  │  │  │  │  │  │  ├─ booking-flow.module.css
+│  │  │  │  │  │  │  ├─ booking-flow.tsx
+│  │  │  │  │  │  │  ├─ booking-summary.module.css
+│  │  │  │  │  │  │  ├─ booking-summary.tsx
+│  │  │  │  │  │  │  ├─ step-addons.module.css
+│  │  │  │  │  │  │  ├─ step-addons.tsx
+│  │  │  │  │  │  │  ├─ step-confirmed.module.css
+│  │  │  │  │  │  │  ├─ step-confirmed.tsx
+│  │  │  │  │  │  │  ├─ step-date-travellers.module.css
+│  │  │  │  │  │  │  ├─ step-date-travellers.tsx
+│  │  │  │  │  │  │  ├─ step-travellers.module.css
+│  │  │  │  │  │  │  ├─ step-travellers.spec.tsx
+│  │  │  │  │  │  │  └─ step-travellers.tsx
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  ├─ booking-page.module.css
+│  │  │  │  │  │  │  ├─ booking-page.tsx
+│  │  │  │  │  │  │  ├─ payment-return-page.module.css
+│  │  │  │  │  │  │  └─ payment-return-page.tsx
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ group.spec.ts
+│  │  │  │  │  │  ├─ group.ts
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ steps.ts
+│  │  │  │  │  │  ├─ travellers.spec.ts
+│  │  │  │  │  │  └─ travellers.ts
+│  │  │  │  │  ├─ destinations/
+│  │  │  │  │  │  ├─ components/
+│  │  │  │  │  │  │  ├─ city-card.module.css
+│  │  │  │  │  │  │  ├─ city-card.spec.tsx
+│  │  │  │  │  │  │  └─ city-card.tsx
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  ├─ destinations-page.module.css
+│  │  │  │  │  │  │  └─ destinations-page.tsx
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  └─ index.ts
+│  │  │  │  │  ├─ home/
+│  │  │  │  │  │  ├─ components/
+│  │  │  │  │  │  │  ├─ countdown.spec.ts
+│  │  │  │  │  │  │  ├─ countdown.ts
+│  │  │  │  │  │  │  ├─ deal-ticker.module.css
+│  │  │  │  │  │  │  └─ deal-ticker.tsx
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  └─ home-page.tsx
+│  │  │  │  │  │  ├─ sections/
+│  │  │  │  │  │  │  ├─ deals.module.css
+│  │  │  │  │  │  │  ├─ deals.tsx
+│  │  │  │  │  │  │  ├─ featured.module.css
+│  │  │  │  │  │  │  ├─ featured.tsx
+│  │  │  │  │  │  │  ├─ hero.module.css
+│  │  │  │  │  │  │  ├─ hero.tsx
+│  │  │  │  │  │  │  ├─ places.module.css
+│  │  │  │  │  │  │  ├─ places.tsx
+│  │  │  │  │  │  │  ├─ section.module.css
+│  │  │  │  │  │  │  ├─ section.tsx
+│  │  │  │  │  │  │  ├─ strip.tsx
+│  │  │  │  │  │  │  ├─ text-sections.module.css
+│  │  │  │  │  │  │  ├─ text-sections.tsx
+│  │  │  │  │  │  │  ├─ trust.module.css
+│  │  │  │  │  │  │  └─ trust.tsx
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  └─ index.ts
+│  │  │  │  │  ├─ programmes/
+│  │  │  │  │  │  ├─ components/
+│  │  │  │  │  │  │  ├─ departures-list.module.css
+│  │  │  │  │  │  │  ├─ departures-list.tsx
+│  │  │  │  │  │  │  ├─ price-calculator.module.css
+│  │  │  │  │  │  │  ├─ price-calculator.tsx
+│  │  │  │  │  │  │  ├─ price-panel.module.css
+│  │  │  │  │  │  │  ├─ price-panel.tsx
+│  │  │  │  │  │  │  ├─ programme-card.module.css
+│  │  │  │  │  │  │  ├─ programme-card.spec.tsx
+│  │  │  │  │  │  │  ├─ programme-card.tsx
+│  │  │  │  │  │  │  ├─ programme-filters.module.css
+│  │  │  │  │  │  │  ├─ programme-filters.tsx
+│  │  │  │  │  │  │  ├─ reviews-list.module.css
+│  │  │  │  │  │  │  └─ reviews-list.tsx
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  ├─ programme-page.module.css
+│  │  │  │  │  │  │  ├─ programme-page.tsx
+│  │  │  │  │  │  │  ├─ programmes-page.module.css
+│  │  │  │  │  │  │  └─ programmes-page.tsx
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ filters.spec.ts
+│  │  │  │  │  │  ├─ filters.ts
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ length.ts
+│  │  │  │  │  │  └─ travellers-text.ts
+│  │  │  │  │  └─ .gitkeep
+│  │  │  │  ├─ i18n/
+│  │  │  │  │  ├─ navigation.ts
+│  │  │  │  │  ├─ request.ts
+│  │  │  │  │  ├─ routing.spec.ts
+│  │  │  │  │  └─ routing.ts
+│  │  │  │  ├─ test/
+│  │  │  │  │  └─ intl.tsx
+│  │  │  │  └─ proxy.ts
 │  │  │  ├─ .env.example
 │  │  │  ├─ next-env.d.ts
 │  │  │  ├─ next.config.ts
 │  │  │  ├─ package.json
 │  │  │  ├─ tsconfig.json
-│  │  │  └─ vitest.config.mts
+│  │  │  ├─ vitest.config.mts
+│  │  │  └─ vitest.setup.ts
 │  │  └─ README.md
 │  ├─ packages/
 │  │  ├─ api-client/
@@ -774,6 +810,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     ├─ models/
 │  │  │  │  │     │  ├─ addonLine.ts
 │  │  │  │  │     │  ├─ addonLineUnit.ts
+│  │  │  │  │     │  ├─ addonsControllerListParams.ts
 │  │  │  │  │     │  ├─ bookingPaymentStatus.ts
 │  │  │  │  │     │  ├─ bookingsControllerCreateBody.ts
 │  │  │  │  │     │  ├─ bookingsControllerCreateBodyAddonsItem.ts
@@ -786,6 +823,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ cityRef.ts
 │  │  │  │  │     │  ├─ createdBooking.ts
 │  │  │  │  │     │  ├─ deal.ts
+│  │  │  │  │     │  ├─ dealsControllerListParams.ts
 │  │  │  │  │     │  ├─ departure.ts
 │  │  │  │  │     │  ├─ departures.ts
 │  │  │  │  │     │  ├─ departuresControllerListParams.ts
@@ -812,6 +850,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ programmeListItem.ts
 │  │  │  │  │     │  ├─ programmesControllerListParams.ts
 │  │  │  │  │     │  ├─ programmeSeo.ts
+│  │  │  │  │     │  ├─ publicCurrency.ts
+│  │  │  │  │     │  ├─ publicSettings.ts
 │  │  │  │  │     │  ├─ quote.ts
 │  │  │  │  │     │  ├─ quoteChildAges.ts
 │  │  │  │  │     │  ├─ quoteControllerGetParams.ts
@@ -855,6 +895,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  ├─ format/
 │  │  │  │  │  ├─ money.spec.ts
 │  │  │  │  │  └─ money.ts
+│  │  │  │  ├─ i18n/
+│  │  │  │  │  ├─ language.spec.ts
+│  │  │  │  │  ├─ language.ts
+│  │  │  │  │  ├─ text.spec.ts
+│  │  │  │  │  └─ text.ts
 │  │  │  │  └─ index.ts
 │  │  │  ├─ package.json
 │  │  │  ├─ tsconfig.json
