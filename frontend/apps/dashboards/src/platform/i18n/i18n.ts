@@ -3,7 +3,16 @@ import { initReactI18next } from 'react-i18next';
 
 import ar from './ar.json';
 import en from './en.json';
-import { DEFAULT_LANGUAGE, LANGUAGE_KEY, type Language, directionOf, languageFrom } from './language.js';
+import { DEFAULT_LANGUAGE, type Language, directionOf, languageFrom } from '@tourpass/shared';
+
+/**
+ * Where this app remembers the choice.
+ *
+ * It stays here rather than in `@tourpass/shared` because it is this app's storage and not a
+ * fact about languages: the website remembers the same choice in a cookie `next-intl` owns, so
+ * a shared constant would describe neither of them.
+ */
+const LANGUAGE_KEY = 'tp.lang';
 
 /**
  * The interface's own words, in English and Arabic (`react-i18next`, `D29`).
