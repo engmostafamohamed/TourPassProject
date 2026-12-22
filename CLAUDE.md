@@ -2045,8 +2045,91 @@ in the website, which had 138 (`TP-457` landed six of those while this branch wa
   and only `'ar-EG'` gives Arabic-Indic, which is why `LANGUAGE_LOCALE` and
   `LANGUAGE_PROSE_LOCALE` are two different maps.
 
+**`TP-97` the catalogue and availability domain (2026-12-23) — and the departure calendar can now
+refill itself, which nothing had ever done**
+
+The last issue of `TP-4`. The catalogue half was already built — days, the guide and the rating
+have been in `GetProgrammeQuery` since `TP-34`/`TP-35`/`TP-37` — so what this task found was all
+on the availability side, and the largest piece of it was **a job the whole stored-departure
+design has been resting on and never had**. **1,316 api tests, 196 integration tests.**
+
+- **Nothing but `pnpm db:seed` had ever created a `Departure`.** `TP-99` locks one, `TP-41` takes
+  seats on one and `TP-76` gives them back, and `ListDeparturesQuery`'s own comment has said
+  *"generating them is the seed's job today and a job's when `TP-92` lands"* since `TP-42`.
+  `TP-92` landed on 2026-12-20. The horizon counts forward from **today**, so a seeded catalogue
+  loses a date off the far end every midnight and gains nothing: a package programme seeded today
+  offers its last date 180 days from now and **nothing at all the day after**. It fails in the
+  worst possible way — the list simply gets shorter, and a programme with no dates looks exactly
+  like one that is fully booked. No error, no empty state, nothing in a log.
+  `GenerateDeparturesCommand` and the daily `roll-departure-horizon` job are that, and the job is
+  in `SCHEDULED_QUEUES` rather than `SWEEP_QUEUES` because **nothing compensates for it**: unlike
+  a sweep, whose window the reading query enforces anyway, if this does not run the catalogue
+  empties.
+- **It only ever adds, and never deletes.** By the time it runs again a row may carry `seatsSold`,
+  a guide, a price the team set or a `closed` status somebody chose. Removing a date is an admin
+  action with a customer to answer for, not something a job does at three in the morning. So a
+  date that has since fallen inside a blackout **keeps its row and stops being offered** — which
+  is `isBookable`'s answer, asked on every read.
+- **`blackout_periods` had a table, an index and no reader at all.** `isBlocked` has existed and
+  been unit-tested since `TP-35`, and **both call sites passed `[]`** — `scheduledDates` in the
+  seed and `isBookable` in the query — so a blacked-out date was generated and then offered. Both
+  read the real rows now.
+- **Three copies of the schedule defaults had grown, and they disagreed.** `seed.mts` wrote the
+  prototype's numbers by hand; `ListDeparturesQuery` built the same object again as a literal
+  **with `weekdays: []`**, true only because `isBookable` happens not to read them; and
+  `availability.prisma`'s column defaults said something different from both. `scheduleFrom(row,
+  type)` is the one reader now. **Two copies of one rule is one copy and one bug** — the fifth
+  time (`seatsFor`, `DEFAULT_CHILD_PCT`, the photo maps, `travellers-text`, this) — and three
+  copies is that twice.
+- **Two column defaults were wrong, and one of them sold four seats too many.** `max_pax`
+  defaulted to **16** while every path with no schedule row at all falls back to **12**
+  (`groupLimitsOf`, `FALLBACK_MAX_PAX`, the prototype's own `+` buttons): the same programme
+  allowed a different largest booking depending on whether its row existed. And `mode` defaulted
+  to **`dates`**, which generates nothing — a schedule row created without naming a mode would
+  have published a programme with **no date on it and nothing saying why**. Migration
+  `20261223003000_schedule_defaults` changes only the defaults and touches no row: all twelve name
+  every field, and rewriting a schedule somebody set by hand would be a migration deciding their
+  programme.
+- **The defaults are the behaviour of the whole catalogue, not a corner case.** The prototype
+  configures **no schedule at all** — the same thing `TP-90` found for pricing — so all twelve
+  programmes take `pxSched`'s numbers. `schedule-defaults.spec.ts` therefore reads
+  `design/tp-store.js` **as text** and lifts `pxSched`'s own ternaries out of it, the way
+  `photos.spec.mts` keeps the photo maps equal to `tour-photos.js`; it cannot be imported, because
+  it reaches for `window.TPData` as it loads. It reads `availability.prisma` the same way, so a
+  column default and a domain default that drift apart fail a test.
+- **Watched failing, six times.** The command ignoring blackouts → 2 integration tests red; the
+  query ignoring them → 1 red; the command overwriting an existing row instead of only adding →
+  1 red (`seatsSold 4 → 0`, a guaranteed departure reopened and a price erased); the job dropped
+  from `AvailabilityModule` → 2 unit tests red, naming the queue; `max_pax` put back to 16 → 1
+  red; and **the prototype's own `cutoffH` default changed from 12 to 6 in `design/tp-store.js`**
+  → 1 red, which is the only way to know the text guard reads what it claims to. All six restored,
+  `design/` put back with `git checkout`.
+- **Seen running on the real worker**, started on the host against the Docker PostgreSQL. It logs
+  `Running 6 job handlers: … roll-departure-horizon, …` where it logged five; the three furthest
+  departures were deleted by hand (487 → 484), a job was sent to the queue, and the worker
+  answered **`Departure horizon: 12 programmes read, 3 new dates`** with `context:
+  "RollDepartureHorizon"`. All three dates are back at `0/16 seats open` and the count is 487
+  again. Reseeded afterwards: 12 programmes, 73 bookings, 25 customers, 116 add-ons, 487
+  departures, 15 photographs.
+- Checked: **1,316 api tests (+17)**, 18 shared, **196 integration tests (+19)**, `depcruise`
+  clean (310 modules, 1,036 dependencies), `typecheck` 5/5, `lint` and `format:check` clean.
+
+**`TP-97` found two things about running it, neither of them in the code**
+
+- **A new queue does not exist until the deploy step creates it, and the worker says so by
+  refusing to start.** Adding `roll-departure-horizon` to `ALL_QUEUES` turned
+  `events-and-jobs.int-spec.ts` red with `Queue roll-departure-horizon not found` — which is
+  exactly `D46`'s design working: the API and the worker run `migrate: false` and will not install
+  pg-boss's own schema, so a deploy that skipped the step is found at boot rather than by a queue
+  going quiet. `pnpm jobs:deploy` (inside `pnpm db:deploy`) fixed it in one run, and CI needed no
+  change because it already runs that command. **Adding a queue means running the deploy step
+  locally before the suite will pass.**
+- **`pg-boss` has no default export.** A throwaway script written with `import PgBoss from
+  'pg-boss'` failed at load; the app imports `{ fromPrisma, PgBoss }`, which is what the package
+  actually exports. Worth knowing before concluding that a queue is unreachable.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **887 files in the repository of a planned 1,906**, regenerated 2026-12-22 after `TP-39`. It had said 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **892 files in the repository of a planned 1,909**, regenerated 2026-12-23 after `TP-97`. It had said 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -2077,7 +2160,7 @@ in the website, which had 138 (`TP-457` landed six of those while this branch wa
   `list-places.query.spec.ts`, `deal-offers.query.spec.ts`, `countdown.spec.ts`, the 40 golden
   rows) but carry no key, so nothing ties those back to an issue. Worth one small pass over the
   names.
-- In `TP-4`, after `TP-39`: `TP-97` (the catalogue and availability domain task) — the last issue of the epic.
+- **`TP-4` is finished.** `TP-97` closed it on 2026-12-23; every one of its seven stories and both its tasks are built.
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
 **Open decisions — 12, and one of them blocks work now**
@@ -2093,12 +2176,12 @@ is among them any more.
 
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
-**Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21 and **`TP-452`,
-`TP-455` and `TP-39` on 2026-12-22**, so the next thing is **`TP-97`**, the catalogue and
-availability domain task — the last issue of `TP-4`. The order, **verified in Jira by
+**Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21, `TP-452`,
+`TP-455` and `TP-39` on 2026-12-22, and **`TP-97` on 2026-12-23**, which finished `TP-4`. The next
+thing is **`TP-454`**, one shape for "which field was wrong". The order, **verified in Jira by
 `ORDER BY Rank ASC` and not inferred**, is:
 
-~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → `TP-97` →
+~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 `TP-454` → `TP-456` → `TP-46` → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
 
 **`TP-39` was bigger than this file's "English and Arabic" rule suggested**, and the 27-language
@@ -2202,9 +2285,10 @@ was built ahead of the backlog on 2026-12-15 at the founder's request (`TP-48`, 
    the price a visitor saw is the price they are charged).
 5. ~~**`TP-452` the photographs**~~ — **done 2026-12-22**. `TP-441`'s first acceptance criterion
    is met and `TP-440`'s cards carry real photographs.
-6. **Finish `TP-4`**: `TP-39` (language and currency — read the 27-language finding
-   above first; it is bigger than this file's "English and Arabic" rule suggests) was **done
-   2026-12-22**, so what is left in `TP-4` is `TP-97` alone.
+6. ~~**Finish `TP-4`**~~ — **done.** `TP-39` landed on 2026-12-22 and `TP-97` on 2026-12-23. The
+   epic that holds the programme catalogue is complete: browse, filter, the programme page, the
+   home page, the site shell, destinations, the photographs, two languages, two currencies, and
+   the schedule and departure generation underneath them.
 7. **`TP-85`'s server.** The code is **on `main`** (PR #39); what is left is a VPS, five DNS
    records for the hosts plus **three more for email** (`D15`), the certificate choice, two
    database users and five GitHub secrets — the eight steps in `infra/README.md`, none of which
