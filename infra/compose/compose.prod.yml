@@ -70,6 +70,19 @@ services:
       # One proxy in front: Caddy. It verifies Cloudflare's own ranges before it writes the
       # address, so this value is the visitor's and not a header they sent (D19).
       TRUST_PROXY_HOPS: 1
+      # The bucket photographs and documents live in: R2 in production (D1, TP-452). Blank
+      # means no bucket, which the API supports — it starts, /health reports storage `skipped`
+      # and the catalogue answers no photograph — so a deploy is never blocked on this, and
+      # `readEnv` drops an empty value so a blank is an absence and not a bucket named "".
+      #
+      # All four together or none: three of them refuses to start, by design.
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-}
+      STORAGE_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:-}
+      STORAGE_SECRET_ACCESS_KEY: ${STORAGE_SECRET_ACCESS_KEY:-}
+      # Where a browser fetches one, which is the CDN and not the endpoint. Every photograph
+      # URL the API serves is built from this line.
+      STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL:-}
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:

@@ -5,16 +5,30 @@
 }
 
 /*
- * The frame holds the photograph. There is none in the database yet — `MediaAsset` has no
- * relation to a city — so what shows is the tint, which is how the prototype draws a card whose
- * file is missing. The aspect ratio is reserved either way, so nothing moves when a photograph
- * arrives.
+ * The frame holds the photograph, and the tint shows through where there is none — three of the
+ * ten cities, whose file the prototype names and never bundled. That is how the prototype draws
+ * a card with a missing file too. The aspect ratio is reserved either way, so a grid of ten does
+ * not reflow depending on which cities have a picture.
+ *
+ * One grid cell, so the photograph and the waiting word stack in the same place: the photograph
+ * stretches to fill it, the word is centred in it.
  */
 .frame {
   display: grid;
+  grid-template-areas: 'slot';
   place-items: center;
+  overflow: hidden;
   aspect-ratio: 1 / 1.15;
   box-shadow: inset 0 0 0 1px rgb(28 36 54 / 0.1);
+}
+
+.frame > * {
+  grid-area: slot;
+}
+
+.frame > img {
+  width: 100%;
+  height: 100%;
 }
 
 .tone1 {

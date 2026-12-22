@@ -41,6 +41,12 @@ import {
   voucherScope,
 } from './mapping.mts';
 import { daysFrom, nightsFrom } from './duration.mts';
+import { jpegSize } from './jpeg-size.mts';
+import { ALT, CITY_PHOTOS, PLACE_PHOTOS, photoKey, slugOf } from './photos.mts';
+// The same client the API serves the URLs with, so the key it writes and the key it reads
+// cannot drift. It carries no decorator for exactly this reason (`s3.client.ts`).
+import { StorageClient } from '../platform/storage/s3.client.ts';
+import { storageSettings } from '../platform/storage/storage.settings.ts';
 // The same functions the API uses to decide which dates exist, so the seed cannot drift from
 // what the site then shows (TP-35).
 import { scheduledDates, startOfUtcDay, type ScheduleMode } from '../modules/availability/domain/schedule.ts';
@@ -97,12 +103,89 @@ async function clear(): Promise<void> {
     prisma.guide.deleteMany(),
     prisma.place.deleteMany(),
     prisma.city.deleteMany(),
+    // After the two tables that point at one. The foreign keys are `ON DELETE SET NULL`, so the
+    // order is not strictly forced — but a row deleted before its referrers is a row whose
+    // referrers were silently blanked, which is not what "children first" means.
+    prisma.mediaAsset.deleteMany(),
     prisma.programmeType.deleteMany(),
     prisma.staff.deleteMany(),
     prisma.rolePermission.deleteMany(),
     prisma.role.deleteMany(),
     prisma.permission.deleteMany(),
   ]);
+}
+
+/**
+ * Puts the prototype's photographs in the bucket and hangs one on each city and place.
+ *
+ * `design/photos/` holds fifteen, cut from the original design so the prototype works where
+ * outside images are blocked; `CITY_PHOTOS` and `PLACE_PHOTOS` say which belongs where, and
+ * `photos.spec.mts` keeps our copy of those two maps equal to the prototype's.
+ *
+ * **Skipped, loudly, when no bucket is configured.** A clone with no MinIO running still gets a
+ * full database; the cities simply have no photograph and the pages render the tint they wore
+ * before this existed. Failing the whole seed over a photograph would be the wrong trade.
+ *
+ * Only the 1000-pixel copies are stored. `design/photos/s/` holds a 480-pixel twin of each,
+ * which the prototype needs because it has no server to resize anything; we do, and the column
+ * for a second size does not exist. Resizing on upload is `sharp`'s job (`D29`) in the admin
+ * upload path, which nothing has built.
+ */
+async function seedPhotographs(cityIds: Map<string, string>): Promise<void> {
+  const storage = new StorageClient(storageSettings(process.env));
+  if (!storage.configured) {
+    console.log(
+      'No STORAGE_BUCKET is configured, so no photographs were stored. ' +
+        'Cities and places are seeded without one; see backend/.env.example.',
+    );
+    return;
+  }
+
+  const photoDir = join(SEED_DIR, '..', 'design', 'photos');
+
+  // One row per file, keyed by slug, so the Citadel photograph is stored once and worn by both
+  // the city of Cairo and the place `citadel`.
+  const assetIds = new Map<string, string>();
+  for (const [slug, alt] of Object.entries(ALT)) {
+    const body = readFileSync(join(photoDir, `${slug}.jpg`));
+    const { width, height } = jpegSize(body);
+    const key = photoKey(slug);
+
+    await storage.put({ key, body, contentType: 'image/jpeg' });
+
+    const row = await prisma.mediaAsset.create({
+      data: {
+        storageKey: key,
+        mime: 'image/jpeg',
+        bytes: body.byteLength,
+        // Measured from the file, so a page can reserve the space and nothing jumps.
+        width,
+        height,
+        alt,
+        // A catalogue photograph is served straight from the bucket. `private` is the column's
+        // default, and it is the right default for a passport scan (`D21`), not for this.
+        visibility: 'public',
+      },
+    });
+    assetIds.set(slug, row.id);
+  }
+
+  // `undefined` where the prototype names a file it never bundled — Hurghada, Marsa Alam and
+  // the White Desert. Those rows keep a null photo, which is what the pages already handle.
+  for (const [cityId, file] of Object.entries(CITY_PHOTOS)) {
+    const id = cityIds.get(cityId);
+    const photoId = assetIds.get(slugOf(file));
+    if (id && photoId) await prisma.city.update({ where: { id }, data: { photoId } });
+  }
+
+  for (const [placeSlug, file] of Object.entries(PLACE_PHOTOS)) {
+    const photoId = assetIds.get(slugOf(file));
+    if (photoId) {
+      await prisma.place.updateMany({ where: { slug: placeSlug }, data: { photoId } });
+    }
+  }
+
+  console.log(`Stored ${String(assetIds.size)} photographs in the bucket.`);
 }
 
 async function main(): Promise<void> {
@@ -148,6 +231,8 @@ async function main(): Promise<void> {
       },
     });
   }
+
+  await seedPhotographs(cityIds);
 
   const guideIds: string[] = [];
   for (const guide of db.guides ?? []) {

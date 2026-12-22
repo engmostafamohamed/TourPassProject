@@ -487,7 +487,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,886 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,897 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -561,6 +561,10 @@ tourpass/
 │  │     │     ├─ seed.mts                                     # Reads seed/*.json from the repo root and writes them through Prisma
 │  │     │     ├─ mapping.mts                                  # The prototype vocabulary translated to the schema enums, one fold per comment
 │  │     │     ├─ duration.mts                                 # "8 hours" is one day, not eight — the unit the first seed ignored (TP-33)
+│  │     │     ├─ photos.mts                                   # Which photograph belongs to which city and place, copied from the prototype, plus the alt text in both languages (TP-452)
+│  │     │     ├─ photos.spec.mts                              # Reads design/tour-photos.js and asserts our copy of its two maps still equals it
+│  │     │     ├─ jpeg-size.mts                                # How wide and how tall, read from the file: a hand-typed size is a layout jump nobody sees coming (TP-452)
+│  │     │     ├─ jpeg-size.spec.mts
 │  │     │     ├─ duration.spec.mts
 │  │     │     ├─ prototype.mts                                # The shape of the two JSON files, as they actually are
 │  │     │     ├─ tsconfig.json                                # The script is ESM and imports .ts by name; the app cannot share this
@@ -637,8 +641,10 @@ tourpass/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ password-hash.ts +spec                    # argon2id, for customers and staff alike (D29)
 │  │     │  │  ├─ storage/
-│  │     │  │  │  ├─ storage.module.ts
-│  │     │  │  │  └─ s3.client.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ storage.module.ts                         # Not global: a module that stores or serves a file says so by importing this (TP-452)
+│  │     │  │  │  ├─ storage.settings.ts                       # The bucket read off the environment. No imports at all, so the seed can load it too
+│  │     │  │  │  └─ s3.client.ts +spec                        # put, head and the public URL. R2 in production, MinIO locally — one client, because both speak S3 (TP-452)
 │  │     │  │  ├─ mail/
 │  │     │  │  │  ├─ mail.module.ts
 │  │     │  │  │  └─ mail.client.ts
@@ -660,7 +666,8 @@ tourpass/
 │  │     │  │  ├─ website/                                     # /api/v1/website/...: public pages and booking, no sign-in, rate-limited
 │  │     │  │  │  ├─ website.module.ts                         # Imports only the domain modules this portal uses
 │  │     │  │  │  ├─ shared/
-│  │     │  │  │  │  └─ translated.schema.ts                   # Text in both languages: the one shape every title and name takes
+│  │     │  │  │  │  ├─ translated.schema.ts                   # Text in both languages: the one shape every title and name takes
+│  │     │  │  │  │  └─ photo.schema.ts                        # A photograph: the whole address, the alt text, and the stored size so a page reserves the space (TP-452)
 │  │     │  │  │  ├─ home/
 │  │     │  │  │  │  ├─ home.controller.ts                     # GET /home: the section order staff set in the admin (UC-S22)
 │  │     │  │  │  │  ├─ deals.controller.ts                    # GET /deals: every live deal, priced before and after (TP-440)
@@ -983,8 +990,8 @@ tourpass/
 │  │     │     │  │     ├─ list-programmes.query.ts
 │  │     │     │  │     ├─ get-programme.query.ts
 │  │     │     │  │     ├─ programme-reviews.query.ts          # Resolves the slug, then asks the reviews module (TP-37)
-│  │     │     │  │     ├─ list-cities.query.ts +spec          # With the count of programmes a visitor can see (TP-440)
-│  │     │     │  │     ├─ list-places.query.ts +spec          # All of them or one city's, each carrying its city (TP-440)
+│  │     │     │  │     ├─ list-cities.query.ts +spec          # With the count of programmes a visitor can see (TP-440) and its photograph (TP-452)
+│  │     │     │  │     ├─ list-places.query.ts +spec          # All of them or one city's, each carrying its city (TP-440) and its photograph (TP-452)
 │  │     │     │  │     ├─ list-addons.query.ts
 │  │     │     │  │     ├─ list-guides.query.ts
 │  │     │     │  │     └─ list-revisions.query.ts
@@ -1676,6 +1683,7 @@ tourpass/
 │  │        │  ├─ expire-holds.int-spec.ts                     # UC-J01: the provider is asked, then the seats go back (TP-76, TP-299)
 │  │        │  ├─ child-takes-a-seat.int-spec.ts               # D48: a child takes a seat, and the two paths agree (TP-453)
 │  │        │  ├─ stored-quote.int-spec.ts                     # TP-369: the price a visitor saw is the price they are charged, or they are refused (D49)
+│  │        │  ├─ photographs.int-spec.ts                      # TP-452: a city and a place carry a photograph, and moving one variable moves every address
 │  │        │  ├─ catalog-publish.int-spec.ts
 │  │        │  ├─ seat-lock.int-spec.ts                        # Two bookings for the last seat at the same moment
 │  │        │  ├─ booking-flow.int-spec.ts
@@ -1848,6 +1856,9 @@ tourpass/
 │  │  │  │  │                 └─ [ref]/
 │  │  │  │  │                    └─ page.tsx                   # ← booking: BookingConfirmedPage: links to the client dashboard
 │  │  │  │  ├─ core/                                           # App shell shared by all features
+│  │  │  │  │  ├─ media/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  └─ photo.tsx                                 # One <img> with the alt text, the stored size and lazy loading. Not next/image: the optimiser wants the bucket in an allowlist and sharp in the image, which is a D29 entry nobody asked for (TP-452)
 │  │  │  │  │  ├─ layout/
 │  │  │  │  │  │  ├─ index.ts                                  # What a route may use: the shell, and the words the chrome wears
 │  │  │  │  │  │  ├─ site-shell.tsx                            # The frame: a banner, the header, the page, the footer (TP-440). It knows nothing about what the banner holds, so it depends on no feature

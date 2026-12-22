@@ -14,6 +14,7 @@ import { HealthController } from './platform/health/index.js';
 import { RequestIdMiddleware } from './platform/http/index.js';
 import { JobsModule } from './platform/jobs/index.js';
 import { LoggerModule } from './platform/logger/index.js';
+import { StorageModule } from './platform/storage/index.js';
 import { ClientDashboardModule } from './portals/client-dashboard/index.js';
 import { WebsiteModule } from './portals/website/index.js';
 import { WebhooksModule } from './portals/webhooks/index.js';
@@ -39,6 +40,10 @@ import { ServiceController } from './service.controller.js';
     // nothing here subscribes to them (TP-92).
     JobsModule,
     EventsModule,
+
+    // For `/health`, which asks the bucket whether it is there. The catalogue imports it too,
+    // for the URL of a photograph (`TP-452`).
+    StorageModule,
 
     WebsiteModule,
     WebhooksModule,

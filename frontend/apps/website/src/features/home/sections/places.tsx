@@ -1,3 +1,4 @@
+import { Photo } from '../../../core/media';
 import type { Place } from '../../destinations';
 import * as copy from '../strings';
 import { Section, SectionGrid } from './section';
@@ -18,7 +19,7 @@ export function PlacesSection({ places }: { places: Place[] }) {
       <SectionGrid>
         {places.map((place) => (
           <article key={place.slug} className={styles.place}>
-            <span className={styles.frame} aria-hidden="true" />
+            <span className={styles.frame}>{place.photo ? <Photo photo={place.photo} /> : null}</span>
             {place.kicker ? <p className={styles.kicker}>{place.kicker.en}</p> : null}
             <h3 className={styles.name}>{place.name.en}</h3>
             <p className={styles.city}>{place.city.name.en}</p>

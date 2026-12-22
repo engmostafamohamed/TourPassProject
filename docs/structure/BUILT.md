@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 684 |
-| Files in the repository | 832 |
-| Files in the plan | 1,886 |
+| Files shown below | 701 |
+| Files in the repository | 849 |
+| Files in the plan | 1,897 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -59,6 +59,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ 20261219183232_sign_in_attempts/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261221204409_stored_quotes/
+│  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261222050039_city_and_place_photo/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
@@ -123,15 +125,16 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ catalog/
 │  │     │  │  │  ├─ application/
-│  │     │  │  │  │  └─ queries/
-│  │     │  │  │  │     ├─ get-programme.query.ts
-│  │     │  │  │  │     ├─ list-cities.query.spec.ts
-│  │     │  │  │  │     ├─ list-cities.query.ts
-│  │     │  │  │  │     ├─ list-places.query.spec.ts
-│  │     │  │  │  │     ├─ list-places.query.ts
-│  │     │  │  │  │     ├─ list-programme-addons.query.ts
-│  │     │  │  │  │     ├─ list-programmes.query.ts
-│  │     │  │  │  │     └─ programme-reviews.query.ts
+│  │     │  │  │  │  ├─ queries/
+│  │     │  │  │  │  │  ├─ get-programme.query.ts
+│  │     │  │  │  │  │  ├─ list-cities.query.spec.ts
+│  │     │  │  │  │  │  ├─ list-cities.query.ts
+│  │     │  │  │  │  │  ├─ list-places.query.spec.ts
+│  │     │  │  │  │  │  ├─ list-places.query.ts
+│  │     │  │  │  │  │  ├─ list-programme-addons.query.ts
+│  │     │  │  │  │  │  ├─ list-programmes.query.ts
+│  │     │  │  │  │  │  └─ programme-reviews.query.ts
+│  │     │  │  │  │  └─ photo.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ addon-nights.spec.ts
 │  │     │  │  │  │  ├─ addon-nights.ts
@@ -337,9 +340,15 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ pino.config.ts
 │  │     │  │  │  ├─ pino.logger.ts
 │  │     │  │  │  └─ request-context.ts
-│  │     │  │  └─ observability/
+│  │     │  │  ├─ observability/
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ sentry.ts
+│  │     │  │  └─ storage/
 │  │     │  │     ├─ index.ts
-│  │     │  │     └─ sentry.ts
+│  │     │  │     ├─ s3.client.spec.ts
+│  │     │  │     ├─ s3.client.ts
+│  │     │  │     ├─ storage.module.ts
+│  │     │  │     └─ storage.settings.ts
 │  │     │  ├─ portals/
 │  │     │  │  ├─ client-dashboard/
 │  │     │  │  │  ├─ auth/
@@ -403,6 +412,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ quote.controller.ts
 │  │     │  │  │  │  └─ reviews.controller.ts
 │  │     │  │  │  ├─ shared/
+│  │     │  │  │  │  ├─ photo.schema.ts
 │  │     │  │  │  │  └─ translated.schema.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ website.module.ts
@@ -410,7 +420,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ seed/
 │  │     │  │  ├─ duration.mts
 │  │     │  │  ├─ duration.spec.mts
+│  │     │  │  ├─ jpeg-size.mts
+│  │     │  │  ├─ jpeg-size.spec.mts
 │  │     │  │  ├─ mapping.mts
+│  │     │  │  ├─ photos.mts
+│  │     │  │  ├─ photos.spec.mts
 │  │     │  │  ├─ prototype.mts
 │  │     │  │  ├─ seed.mts
 │  │     │  │  └─ tsconfig.json
@@ -438,6 +452,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ expire-holds.int-spec.ts
 │  │     │  │  ├─ pay-the-deposit.int-spec.ts
 │  │     │  │  ├─ paymob-webhook.int-spec.ts
+│  │     │  │  ├─ photographs.int-spec.ts
 │  │     │  │  ├─ programme-addons.int-spec.ts
 │  │     │  │  ├─ seat-locking.int-spec.ts
 │  │     │  │  ├─ sign-in-rate-limit.int-spec.ts
@@ -614,8 +629,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  ├─ site-shell.module.css
 │  │  │  │  │  │  ├─ site-shell.tsx
 │  │  │  │  │  │  └─ strings.ts
-│  │  │  │  │  └─ lib/
-│  │  │  │  │     └─ api.ts
+│  │  │  │  │  ├─ lib/
+│  │  │  │  │  │  └─ api.ts
+│  │  │  │  │  └─ media/
+│  │  │  │  │     ├─ index.ts
+│  │  │  │  │     ├─ photo.module.css
+│  │  │  │  │     └─ photo.tsx
 │  │  │  │  └─ features/
 │  │  │  │     ├─ booking/
 │  │  │  │     │  ├─ components/
@@ -770,6 +789,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ groupLimits.ts
 │  │  │  │  │     │  ├─ index.ts
 │  │  │  │  │     │  ├─ leadTraveller.ts
+│  │  │  │  │     │  ├─ photo.ts
 │  │  │  │  │     │  ├─ place.ts
 │  │  │  │  │     │  ├─ placeCity.ts
 │  │  │  │  │     │  ├─ placesControllerListParams.ts

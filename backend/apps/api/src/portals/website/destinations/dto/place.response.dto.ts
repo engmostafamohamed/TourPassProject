@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { PlaceListItem } from '../../../../modules/catalog/index.js';
+import { photoOrNull } from '../../shared/photo.schema.js';
 import { translated, translatedOrNull } from '../../shared/translated.schema.js';
 
 /**
@@ -33,6 +34,7 @@ export const placeResponseSchema = z
     city: z
       .object({ slug: z.string(), name: translated })
       .describe('The city it is in, so a card can say so without a second request.'),
+    photo: photoOrNull.describe("The place's photograph. Null when none was bundled for it."),
   })
   .meta({
     id: 'Place',
@@ -44,6 +46,15 @@ export const placeResponseSchema = z
       openingHours: '06:00 – 17:30',
       visitLength: '3 hrs',
       city: { slug: 'luxor', name: { en: 'Luxor', ar: 'الأقصر' } },
+      photo: {
+        url: 'https://cdn.tourpass.com/catalog/photos/great-hypostyle-hall-karnak.jpg',
+        alt: {
+          en: 'The carved columns of the Great Hypostyle Hall at Karnak',
+          ar: 'أعمدة قاعة الأعمدة الكبرى المنقوشة في الكرنك',
+        },
+        width: 1000,
+        height: 741,
+      },
     },
   });
 

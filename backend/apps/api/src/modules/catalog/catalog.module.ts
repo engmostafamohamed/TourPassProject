@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { StorageModule } from '../../platform/storage/index.js';
 import { ReviewsModule } from '../reviews/index.js';
 import { GetProgrammeQuery } from './application/queries/get-programme.query.js';
 import { ListCitiesQuery } from './application/queries/list-cities.query.js';
@@ -19,7 +20,9 @@ import { ListProgrammesQuery } from './application/queries/list-programmes.query
  * reviews table is not the catalogue's to read.
  */
 @Module({
-  imports: [ReviewsModule],
+  // The bucket, for a city's and a place's photograph. Imported here rather than global, so the
+  // module that serves a file is the module whose imports say so (`TP-452`).
+  imports: [ReviewsModule, StorageModule],
   providers: [
     ListProgrammesQuery,
     GetProgrammeQuery,

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { CityListItem } from '../../../../modules/catalog/index.js';
+import { photoOrNull } from '../../shared/photo.schema.js';
 import { translated } from '../../shared/translated.schema.js';
 
 /**
@@ -18,10 +19,23 @@ export const cityResponseSchema = z
       .int()
       .describe('How many programmes a visitor can see in this city. Counted on request, never stored.')
       .meta({ example: 3 }),
+    photo: photoOrNull.describe(
+      "The city's photograph. Null for the three cities the prototype names a file for and never bundled.",
+    ),
   })
   .meta({
     id: 'City',
-    example: { slug: 'luxor', name: { en: 'Luxor', ar: 'الأقصر' }, programmeCount: 3 },
+    example: {
+      slug: 'luxor',
+      name: { en: 'Luxor', ar: 'الأقصر' },
+      programmeCount: 3,
+      photo: {
+        url: 'https://cdn.tourpass.com/catalog/photos/luxor-temple-luxor-egypt.jpg',
+        alt: { en: 'Luxor Temple lit after sunset', ar: 'معبد الأقصر مضاءً بعد الغروب' },
+        width: 1000,
+        height: 746,
+      },
+    },
   });
 
 export const cityListResponseSchema = z.array(cityResponseSchema).describe('Active cities, in slug order.');

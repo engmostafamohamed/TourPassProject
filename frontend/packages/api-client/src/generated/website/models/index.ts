@@ -26,6 +26,7 @@ export * from './departuresControllerListParams';
 export * from './departuresGroupProblem';
 export * from './groupLimits';
 export * from './leadTraveller';
+export * from './photo';
 export * from './place';
 export * from './placeCity';
 export * from './placesControllerListParams';

@@ -6,6 +6,7 @@
  * two, which is why they live here and not beside the page that happened to need them first.
  */
 
+import type { Photo } from '../../core/media';
 import { getJson } from '../../core/lib/api';
 
 /** One city, as `GET /cities` returns it. Mirrors the API's own shape. */
@@ -13,6 +14,8 @@ export interface City {
   slug: string;
   name: { en: string; ar: string };
   programmeCount: number;
+  /** Null for the three cities the prototype names a file for and never bundled. */
+  photo: Photo | null;
 }
 
 /** One sight, as `GET /places` returns it. */
@@ -26,6 +29,8 @@ export interface Place {
   /** How long to allow for the visit. A different question from the opening hours. */
   visitLength: string | null;
   city: { slug: string; name: { en: string; ar: string } };
+  /** Null when no photograph was bundled for it. */
+  photo: Photo | null;
 }
 
 export async function fetchCities(): Promise<City[]> {

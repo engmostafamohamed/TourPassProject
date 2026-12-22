@@ -1750,8 +1750,107 @@ same request, and still for the same money. **1,212 api tests, 161 integration t
   the pull requests were merged anyway. The difference is only that this one was fixed rather than
   ignored, which is the whole value of the check being there.
 
+**`TP-452` the photographs (2026-12-22) — the first file this product has ever stored**
+
+`UC-W15`'s first acceptance criterion, *"every city shows with its photo"*, which had no data
+behind it: the seed created **no `MediaAsset` at all**, and `MediaAsset` reached a programme, a
+document, an invoice and a post but **no city and no place**, so neither could have held one.
+Now `platform/storage/` exists, the fifteen bundled photographs are in the bucket, and
+`GET /cities` and `GET /places` answer an address a page can use. **1,262 api tests, 177
+integration tests.**
+
+- **No URL is written down anywhere, and that is the design.** The API sends the **whole
+  address**, built from `STORAGE_PUBLIC_URL`, and never a bare key — so putting the catalogue
+  behind a CDN is one environment variable and a restart, with no page rebuilt and no row
+  changed. A page that joined a base URL to a key would need redeploying to follow the bucket,
+  and the website and the three dashboards would each need their own copy of the rule. An
+  integration test serves **the same stored row from two different hosts** by moving that one
+  variable, which is the only way to prove it.
+- **It is inert when nothing is configured**, the same shape as `SENTRY_DSN` (`D41`). All four
+  bucket variables or none — three is refused at startup, because three is a bucket that accepts
+  a file and cannot be read, and that fails on the first upload rather than on boot. With none:
+  the API starts, `/health` reports storage **`skipped`**, `pnpm db:seed` says it stored no
+  photographs, and every card renders the tint it wore before. **CI configures no bucket**, so
+  that is the state the whole suite runs in and it had to be a state that works.
+- **`/health` asks the bucket now.** It has said `storage: skipped, "platform/storage is not
+  built yet"` since `TP-94`; it sends `HeadBucket` and reports `failed` with the error's **name
+  only** — a bucket's message carries the endpoint and sometimes the key id. The two checks run
+  together, not one after the other, on a path a balancer polls every few seconds.
+- **The maps are copied out of the prototype and a spec keeps them equal to it.**
+  `photos.spec.mts` reads `design/tour-photos.js` as **text**, lifts `CITY_PHOTOS` and
+  `PLACE_PHOTOS` out of it and asserts ours still match — it cannot be imported, because it
+  reaches for `import.meta.url`, `window.TPData` and `URL.createObjectURL` the moment it loads.
+  **Two copies of one rule is one copy and one bug** (`TP-76`'s `seatsFor`, two days later);
+  watched failing by changing one entry, which turned 2 tests red.
+- **The sizes are measured, not typed.** `jpeg-size.mts` is a 25-line reader of the one segment
+  that carries them, because `media_assets.width` and `.height` exist so a page can reserve the
+  space, and a wrong number there is a visible jump. A table of fifteen dimensions copied by
+  hand is right until somebody replaces a photograph. No library: `sharp` is named in `D29` for
+  resizing on upload, which nothing has built.
+- **The alt text is ours, in English and Arabic.** The prototype has none — it draws every
+  photograph as a CSS background, which needs no alt and tells a screen reader nothing. Keyed by
+  slug, so the Citadel photograph is described once and worn by both the city of Cairo and the
+  place `citadel`.
+- **Eight cities of ten and twelve places of thirteen, and the gap is the prototype's.** It names
+  a file for Hurghada, Marsa Alam and Bahariya that it **never bundled**; `design/photos/` holds
+  fifteen, one of which (`sphinx-and-pyramids-of-giza-panorama`) belongs to a programme and not
+  to this task. A spec asserts exactly those four ids are the ones left without, so a missing
+  photograph is a recorded fact rather than something nobody noticed.
+- **Only the 1000-pixel copies are stored.** `design/photos/s/` holds a 480-pixel twin of each,
+  which the prototype needs because it has no server to resize anything. The column for a second
+  size does not exist, and a plain `<img>` with `width`, `height`, `loading="lazy"` and
+  `decoding="async"` is what the pages use — **not `next/image`**, whose optimiser wants the
+  bucket's hostname in an allowlist and `sharp` in the production image, and that is a `D29`
+  entry nobody has asked for.
+- **`@aws-sdk/client-s3` is the one new library**, with a `D29` row: chosen over the `minio`
+  client because the bucket in production is **R2, not MinIO** — MinIO is only the local stand-in
+  — and over hand-rolling SigV4. **`@aws-sdk/s3-request-presigner` is deliberately not added**:
+  a public catalogue photograph must not have an expiring URL, and `D21`, which is Open, is what
+  decides how a private file is served.
+- **Watched failing, three times.** Changing one map entry → 2 unit tests red; ignoring
+  `storage.configured` in `photoFrom` → 1 unit and 1 integration test red; building the public
+  URL from the endpoint instead of the variable → **4 unit and 3 integration tests** red. All
+  three restored, all green.
+- **Seen running.** `pnpm db:seed` stored 15 photographs (1.55 MB) and linked 8 of 10 cities and
+  12 of 13 places; `/health` answered `storage: ok` against the real MinIO; `GET /cities` carried
+  `http://localhost:9000/tourpass/catalog/photos/great-sphinx-of-giza-2.jpg` with its alt text in
+  both languages and `1000 × 746`; that URL fetched **anonymously** returned `200 image/jpeg
+  105,029 bytes` and an unknown key returned 404; `/destinations` rendered **8 `<img>` tags and
+  kept the tinted "Photo" placeholder for Hurghada and Marsa Alam**, and the home page rendered
+  12, every one of them lazy and carrying its dimensions.
+- Checked: **1,262 api tests (+50)**, 18 shared, **177 integration tests (+16)**, 145 frontend,
+  `depcruise` clean (298 modules, 972 dependencies), `typecheck` 5/5 both sides, `lint` and
+  `format:check` clean, `next build` and all three `vite build`s passing, and both contract
+  halves regenerated — `website.json` went from 25 models to **26**, with `Photo` in it.
+
+**`TP-452` found three things, and two of them were only found by running it**
+
+- **Node's type stripping refuses a parameter property, and `pnpm db:seed` is what says so.**
+  `StorageClient` was written `constructor(private readonly settings: …)`, which `tsc`, ESLint and
+  every unit test accept; the seed is an ES module Node runs from source, and it failed with
+  `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`. That is also why the class carries **no `@Injectable()`**
+  and `StorageModule` builds it with a factory, the way `ConfigModule` builds `ConfigService`: a
+  decorator cannot be stripped either, and the seed has to be able to load the same client the
+  API serves URLs with, or the key it writes and the key it reads are two copies of one rule.
+- **`minio/mc` is not on Docker Hub any more**, so the bucket service pulls `minio/minio` — the
+  server image, which already carries `mc` and is already pulled, because its own healthcheck
+  calls `mc ready local`. One image fewer, and it cannot drift from the server's version.
+- **A bucket needs an anonymous download policy or every `<img>` gets a 403.** `createbucket`
+  does both steps — `mc mb` then `mc anonymous set download` — and neither is something the API
+  may do: the credentials it holds are deliberately not allowed to create a bucket, because a
+  process that can make one can make one nobody is watching. R2's is created by hand
+  (`infra/README.md` item 9).
+
+**And one thing about this machine, not about the code.** Docker Desktop stopped being able to
+create *new* containers with a bind mount from `D:` — `mkdir /run/desktop/mnt/host/d: file
+exists` — while the containers created 35 hours earlier went on running with the same mount. The
+api and worker containers could not be recreated for the new Prisma model. Everything above was
+therefore verified with the API and the website **run on the host** against the same PostgreSQL
+and the same MinIO, which is the documented second way to run the stack (`infra/README.md`). It
+needs a Docker Desktop restart, and nothing in the repository causes or fixes it.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **832 files in the repository of a planned 1,886**, regenerated 2026-12-21 after `TP-369`. It had said 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **849 files in the repository of a planned 1,897**, regenerated 2026-12-22 after `TP-452`. It had said 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -1798,12 +1897,18 @@ is among them any more.
 
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
-**Next, in this order.** `TP-453`, `TP-98` and `TP-369` are **all done (2026-12-21)**, so the next
-thing is **`TP-452`**, the photographs. The order, **verified in Jira by `ORDER BY Rank ASC` and
-not inferred**, is:
+**Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21 and **`TP-452` on
+2026-12-22**, so the next thing is **`TP-455`**, the website's rendering tests. The order,
+**verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
-~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → `TP-452` → `TP-455` → `TP-39` → `TP-97` → `TP-454` →
-`TP-456` → `TP-46` → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
+~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → `TP-455` → `TP-39` → `TP-97` →
+`TP-454` → `TP-456` → `TP-46` → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
+
+**`TP-455` needs a `D29` entry before a line of it is written.** `frontend/apps/website` has
+never had a test of rendering and its `vitest.config.mts` claimed a Playwright suite that does
+not exist; writing even a `renderToStaticMarkup` spec is blocked because `tsconfig.json` sets
+`jsx: "preserve"` for Next and Vite will not parse that. The two ways out are
+`@vitejs/plugin-react` and the browser suite that was claimed, and **neither is in `D29`**.
 
 `TP-453` and `TP-98` are on `main` (`#60` and `#61`); **`TP-369` is `#62`**. All three targeted
 `main` rather than stacking, and that is what kept the cost of merging them in any order down to
@@ -1898,8 +2003,8 @@ was built ahead of the backlog on 2026-12-15 at the founder's request (`TP-48`, 
    behind `PricingRule`, and the arithmetic deliberately did not become a strategy chain — so what
    is left is `TP-369` (the stored quote — nothing persists a quote today, so nothing guarantees
    the price a visitor saw is the price they are charged).
-5. **`TP-452` the photographs**, which unblocks `TP-441`'s first acceptance criterion and makes
-   `TP-440`'s cards look like the design.
+5. ~~**`TP-452` the photographs**~~ — **done 2026-12-22**. `TP-441`'s first acceptance criterion
+   is met and `TP-440`'s cards carry real photographs.
 6. **Finish `TP-4`**: `TP-39` (language and currency — read the 27-language finding
    above first; it is bigger than this file's "English and Arabic" rule suggests) and `TP-97`.
 7. **`TP-85`'s server.** The code is **on `main`** (PR #39); what is left is a VPS, five DNS
