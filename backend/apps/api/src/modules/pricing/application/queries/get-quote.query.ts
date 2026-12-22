@@ -6,7 +6,7 @@ import { startOfUtcDay } from '../../../availability/index.js';
 import { bookingTermsOf, visibleToVisitorsWhere } from '../../../catalog/index.js';
 import { ActiveDealQuery } from '../../../promotions/index.js';
 import { addonQuote, type AddonPick, type AddonUnit } from '../../domain/addon-quote.js';
-import { convert, isEnabled } from '../../domain/currency.js';
+import { convertMinor, US_DOLLAR, type Currency } from '../../../settings/index.js';
 import { amountsDue } from '../../domain/deposit.js';
 import { pricingRulesOf, type PricingRuleRow } from '../../domain/pricing-rules.js';
 import { quote, type Travellers } from '../../domain/quote.js';
@@ -121,7 +121,20 @@ export class GetQuoteQuery {
     private readonly activeDeal: ActiveDealQuery,
   ) {}
 
-  async run(slug: string, request: QuoteRequest, now: Date = new Date()): Promise<ProgrammeQuote> {
+  /**
+   * `currency` is what the amounts come back in; the arithmetic below is all in dollars.
+   *
+   * Computing in the base and converting once at the end is the order that matters. A
+   * deposit taken as a percentage of an already-rounded pound figure drifts from the
+   * percentage of the dollars we actually charge, and the two would disagree by a few
+   * pounds on the one screen a traveller reads most carefully.
+   */
+  async run(
+    slug: string,
+    request: QuoteRequest,
+    now: Date = new Date(),
+    currency: Currency = US_DOLLAR,
+  ): Promise<ProgrammeQuote> {
     const programme = await this.prisma.programme.findFirst({
       where: { slug, ...visibleToVisitorsWhere(now) },
       select: {
@@ -165,10 +178,10 @@ export class GetQuoteQuery {
     // Reachable only by a programme priced in a currency nobody has enabled, which is our
     // configuration mistake and not the caller's: `INTERNAL` logs the detail and tells them
     // nothing they could act on. Refusing beats quoting an amount no gateway will take.
-    if (!isEnabled(programme.currency)) {
+    if (programme.currency !== US_DOLLAR.code) {
       throw new DomainError(
         'INTERNAL',
-        `Programme ${slug} is priced in ${programme.currency}, which is not enabled.`,
+        `Programme ${slug} is priced in ${programme.currency}, and every rate is against ${US_DOLLAR.code}.`,
         {
           currency: programme.currency,
         },
@@ -191,10 +204,6 @@ export class GetQuoteQuery {
       request.date,
     );
 
-    // One currency is enabled, so the rate is 1 and nothing moves. When a second one is turned
-    // on, the day's rate arrives here and every amount below goes through `convert` (D10).
-    const rate = 1;
-
     const extras = addonQuote(
       request.addons ?? [],
       programme.addons.map((link) => ({
@@ -210,15 +219,16 @@ export class GetQuoteQuery {
       { days: programme.days, nights: programme.nights },
     );
 
-    const addonsMinor = convert(extras.totalMinor, rate);
-    const total = convert(priced.totalMinor, rate) + addonsMinor;
+    // Dollars, every one of them, down to `due`. Only the return below leaves the base.
+    const totalUsdMinor = priced.totalMinor + extras.totalMinor;
+    const due = amountsDue(totalUsdMinor, terms.depositPct, terms.balanceDueDays, request.date, now);
 
-    const due = amountsDue(total, terms.depositPct, terms.balanceDueDays, request.date, now);
+    const shown = (usdMinor: number): number => convertMinor(usdMinor, currency);
 
     return {
       date: request.date,
-      currency: programme.currency,
-      rate,
+      currency: currency.code,
+      rate: currency.rate,
 
       adults: priced.adults,
       children: priced.children,
@@ -226,11 +236,11 @@ export class GetQuoteQuery {
       singleRooms: priced.singleRooms,
       pax: priced.pax,
 
-      listPriceMinor: convert(priced.listPriceMinor, rate),
-      adultFullMinor: convert(priced.adultFullMinor, rate),
-      adultMinor: convert(priced.adultMinor, rate),
-      childFullMinor: convert(priced.childFullMinor, rate),
-      childMinor: convert(priced.childMinor, rate),
+      listPriceMinor: shown(priced.listPriceMinor),
+      adultFullMinor: shown(priced.adultFullMinor),
+      adultMinor: shown(priced.adultMinor),
+      childFullMinor: shown(priced.childFullMinor),
+      childMinor: shown(priced.childMinor),
       childAges: pricing.child ? { from: pricing.child.ageFrom, to: pricing.child.ageTo } : null,
 
       seasonPct: priced.seasonPct,
@@ -239,22 +249,22 @@ export class GetQuoteQuery {
       perVehicle: priced.perVehicle,
       vehicles: priced.vehicles,
 
-      tripMinor: convert(priced.tripMinor, rate),
-      singleSupplementMinor: convert(priced.singleSupplementMinor, rate),
-      beforeDiscountMinor: convert(priced.beforeDiscountMinor, rate),
+      tripMinor: shown(priced.tripMinor),
+      singleSupplementMinor: shown(priced.singleSupplementMinor),
+      beforeDiscountMinor: shown(priced.beforeDiscountMinor),
       addons: extras.lines.map(({ code, unit, qty, days, totalMinor }) => ({
         code,
         unit,
         qty,
         days,
-        totalMinor,
+        totalMinor: shown(totalMinor),
       })),
-      addonsMinor,
-      totalMinor: total,
+      addonsMinor: shown(extras.totalMinor),
+      totalMinor: shown(totalUsdMinor),
 
       depositPct: terms.depositPct,
-      depositMinor: due.depositMinor,
-      balanceMinor: due.balanceMinor,
+      depositMinor: shown(due.depositMinor),
+      balanceMinor: shown(due.balanceMinor),
       balanceDueOn: due.balanceDueOn,
       balanceDueNow: due.balanceDueNow,
 

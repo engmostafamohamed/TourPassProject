@@ -6,6 +6,7 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 // this into `import type` leaves the application unable to start while tsc and ESLint stay
 // green — see `src/app.module.spec.ts`, which is the test that catches it.
 import { GetQuoteQuery, type ProgrammeQuote } from '../../../modules/pricing/index.js';
+import { ResolveCurrencyQuery } from '../../../modules/settings/index.js';
 import {
   ApiParamFrom,
   ApiProblemResponses,
@@ -30,7 +31,10 @@ const ONE_ADULT = 1;
 @ApiTags('programmes')
 @Controller('programmes/:slug/quote')
 export class QuoteController {
-  constructor(private readonly getQuote: GetQuoteQuery) {}
+  constructor(
+    private readonly getQuote: GetQuoteQuery,
+    private readonly resolveCurrency: ResolveCurrencyQuery,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -57,13 +61,18 @@ export class QuoteController {
     @Param('slug', new ZodValidationPipe(programmeSlugSchema)) slug: string,
     @Query(new ZodValidationPipe(quoteQuerySchema)) query: QuoteQueryDto,
   ): Promise<ProgrammeQuote> {
-    return this.getQuote.run(slug, {
-      date: query.date ?? null,
-      adults: query.adults ?? ONE_ADULT,
-      children: query.children ?? 0,
-      infants: query.infants ?? 0,
-      singleRooms: query.singleRooms ?? 0,
-      addons: addonPicksFrom(query.addons),
-    });
+    return this.getQuote.run(
+      slug,
+      {
+        date: query.date ?? null,
+        adults: query.adults ?? ONE_ADULT,
+        children: query.children ?? 0,
+        infants: query.infants ?? 0,
+        singleRooms: query.singleRooms ?? 0,
+        addons: addonPicksFrom(query.addons),
+      },
+      new Date(),
+      await this.resolveCurrency.run(query.currency),
+    );
   }
 }

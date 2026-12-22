@@ -1,4 +1,4 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 // A value import, not `import type`: `emitDecoratorMetadata` writes this class into the
@@ -6,12 +6,14 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 // "organises" it into `import type` leaves an application that cannot start while tsc and
 // ESLint stay green — `src/app.module.spec.ts` is the test that catches it.
 import { GetProgrammeQuery, type ProgrammeDetail } from '../../../modules/catalog/index.js';
+import { ResolveCurrencyQuery } from '../../../modules/settings/index.js';
 import {
   ApiParamFrom,
   ApiProblemResponses,
   jsonSchema,
   ZodValidationPipe,
 } from '../../../platform/http/index.js';
+import { currencyQuerySchema, type CurrencyQueryDto } from '../settings/dto/currency.query.dto.js';
 import { programmeSlugSchema } from './dto/programme-slug.param.dto.js';
 import { programmeResponseSchema } from './dto/programme.response.dto.js';
 
@@ -25,7 +27,10 @@ import { programmeResponseSchema } from './dto/programme.response.dto.js';
 @ApiTags('programmes')
 @Controller('programmes')
 export class ProgrammeController {
-  constructor(private readonly getProgramme: GetProgrammeQuery) {}
+  constructor(
+    private readonly getProgramme: GetProgrammeQuery,
+    private readonly resolveCurrency: ResolveCurrencyQuery,
+  ) {}
 
   @Get(':slug')
   @ApiOperation({
@@ -46,7 +51,8 @@ export class ProgrammeController {
   })
   async read(
     @Param('slug', new ZodValidationPipe(programmeSlugSchema)) slug: string,
+    @Query(new ZodValidationPipe(currencyQuerySchema)) query: CurrencyQueryDto,
   ): Promise<ProgrammeDetail> {
-    return this.getProgramme.run(slug);
+    return this.getProgramme.run(slug, new Date(), await this.resolveCurrency.run(query.currency));
   }
 }

@@ -8,6 +8,7 @@
 
 export * from './addonLine';
 export * from './addonLineUnit';
+export * from './addonsControllerListParams';
 export * from './bookingPaymentStatus';
 export * from './bookingsControllerCreateBody';
 export * from './bookingsControllerCreateBodyAddonsItem';
@@ -20,6 +21,7 @@ export * from './city';
 export * from './cityRef';
 export * from './createdBooking';
 export * from './deal';
+export * from './dealsControllerListParams';
 export * from './departure';
 export * from './departures';
 export * from './departuresControllerListParams';
@@ -45,6 +47,8 @@ export * from './programmeList';
 export * from './programmeListItem';
 export * from './programmesControllerListParams';
 export * from './programmeSeo';
+export * from './publicCurrency';
+export * from './publicSettings';
 export * from './quote';
 export * from './quoteChildAges';
 export * from './quoteControllerGetParams';

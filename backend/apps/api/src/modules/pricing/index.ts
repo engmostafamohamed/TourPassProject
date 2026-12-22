@@ -41,5 +41,4 @@ export {
   type PricingRuleRow,
   type ProgrammePricing,
 } from './domain/pricing-rules.js';
-export { convert, ENABLED_CURRENCIES, isEnabled, type EnabledCurrency } from './domain/currency.js';
 export { pctOf, wholeUnits } from './domain/money.js';

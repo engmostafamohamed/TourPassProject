@@ -4,6 +4,7 @@ export {
   EnabledCurrenciesQuery,
   type EnabledCurrencies,
 } from './application/queries/enabled-currencies.query.js';
+export { ResolveCurrencyQuery } from './application/queries/resolve-currency.query.js';
 export {
   US_DOLLAR,
   ROUNDING_STEPS,

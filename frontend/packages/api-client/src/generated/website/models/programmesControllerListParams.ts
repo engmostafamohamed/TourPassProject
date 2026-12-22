@@ -60,4 +60,9 @@ export type ProgrammesControllerListParams = {
    * @maximum 9007199254740991
    */
   offset?: number;
+  /**
+   * ISO 4217, three letters, case ignored. Omit it for the site default. A code that is not enabled falls back to the default rather than failing, and the response names the currency its amounts are in.
+   * @pattern ^[A-Za-z]{3}$
+   */
+  currency?: string;
 };

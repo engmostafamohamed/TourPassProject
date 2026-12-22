@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { currencyCodeSchema } from '../../settings/dto/currency.query.dto.js';
+
 /**
  * What `/programmes/:slug/quote` accepts in its query string.
  *
@@ -69,6 +71,9 @@ export const quoteQuerySchema = z.object({
         'change the price, and the booking is what records it.',
     )
     .meta({ example: 'soundlight:2,insurance' }),
+
+  /** Which currency to read the prices in. Omit it for the site default. */
+  currency: currencyCodeSchema,
 });
 
 /**

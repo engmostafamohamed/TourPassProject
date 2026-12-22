@@ -2,6 +2,7 @@ import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { ListDeparturesQuery, type Departures } from '../../../modules/availability/index.js';
+import { ResolveCurrencyQuery } from '../../../modules/settings/index.js';
 import {
   ApiParamFrom,
   ApiProblemResponses,
@@ -23,7 +24,10 @@ import { programmeSlugSchema } from './dto/programme-slug.param.dto.js';
 @ApiTags('programmes')
 @Controller('programmes/:slug/departures')
 export class DeparturesController {
-  constructor(private readonly listDepartures: ListDeparturesQuery) {}
+  constructor(
+    private readonly listDepartures: ListDeparturesQuery,
+    private readonly resolveCurrency: ResolveCurrencyQuery,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -46,6 +50,12 @@ export class DeparturesController {
     @Param('slug', new ZodValidationPipe(programmeSlugSchema)) slug: string,
     @Query(new ZodValidationPipe(departureListQuerySchema)) query: DepartureListQueryDto,
   ): Promise<Departures> {
-    return this.listDepartures.run(slug, query.limit, query.travellers ?? null);
+    return this.listDepartures.run(
+      slug,
+      query.limit,
+      query.travellers ?? null,
+      new Date(),
+      await this.resolveCurrency.run(query.currency),
+    );
   }
 }

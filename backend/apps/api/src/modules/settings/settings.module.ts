@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { EnabledCurrenciesQuery } from './application/queries/enabled-currencies.query.js';
+import { ResolveCurrencyQuery } from './application/queries/resolve-currency.query.js';
 
 /**
  * Settings: the `settings` and `feature_flags` tables — the values staff change without a deploy.
@@ -13,7 +14,7 @@ import { EnabledCurrenciesQuery } from './application/queries/enabled-currencies
  * so a payment key in one would be a payment key on the internet.
  */
 @Module({
-  providers: [EnabledCurrenciesQuery],
-  exports: [EnabledCurrenciesQuery],
+  providers: [EnabledCurrenciesQuery, ResolveCurrencyQuery],
+  exports: [EnabledCurrenciesQuery, ResolveCurrencyQuery],
 })
 export class SettingsModule {}

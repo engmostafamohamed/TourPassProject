@@ -3,6 +3,7 @@ import { DomainError } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { ProgrammeRatingsQuery } from '../../../reviews/index.js';
+import { convertMinor, US_DOLLAR, type Currency } from '../../../settings/index.js';
 import { bookingTermsOf, type BookingTerms } from '../../domain/booking-terms.js';
 import { visibleToVisitorsWhere } from '../../domain/visibility.js';
 
@@ -57,7 +58,8 @@ export class GetProgrammeQuery {
     private readonly ratings: ProgrammeRatingsQuery,
   ) {}
 
-  async run(slug: string, now: Date = new Date()): Promise<ProgrammeDetail> {
+  /** `currency` is what the price comes back in. Every programme is priced in dollars (D26). */
+  async run(slug: string, now: Date = new Date(), currency: Currency = US_DOLLAR): Promise<ProgrammeDetail> {
     const row = await this.prisma.programme.findFirst({
       where: { slug, ...visibleToVisitorsWhere(now) },
       select: {
@@ -116,8 +118,8 @@ export class GetProgrammeQuery {
       })),
       days: row.days,
       nights: row.nights,
-      priceFromMinor: row.basePriceMinor,
-      currency: row.currency,
+      priceFromMinor: convertMinor(row.basePriceMinor, currency),
+      currency: currency.code,
       featured: row.featured,
       rating: rating.average,
       reviewCount: rating.count,

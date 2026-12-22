@@ -3,6 +3,7 @@ import { cairoDay, DomainError } from '@tourpass/shared';
 
 import type { AddonKind, AddonUnit } from '../../../../generated/prisma/enums.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
+import { convertMinor, US_DOLLAR, type Currency } from '../../../settings/index.js';
 import { isSoldByNight, offerableNights, type OfferableNight } from '../../domain/addon-nights.js';
 import { visibleToVisitorsWhere } from '../../domain/visibility.js';
 
@@ -21,6 +22,8 @@ export interface ProgrammeAddon {
   /** What the price is per: the only thing that says how to multiply it. */
   unit: AddonUnit;
   priceMinor: number;
+  /** Which currency `priceMinor` is in, so nothing downstream has to assume one. */
+  currency: string;
   /** Hotel stars, 3 to 5, and null for everything that is not a hotel. */
   stars: number | null;
   /** Preselected when the form opens. */
@@ -55,7 +58,8 @@ export interface ProgrammeAddon {
 export class ListProgrammeAddonsQuery {
   constructor(private readonly prisma: PrismaService) {}
 
-  async run(slug: string, now: Date = new Date()): Promise<ProgrammeAddon[]> {
+  /** `currency` is what every price comes back in. Add-ons are priced in dollars (D26). */
+  async run(slug: string, now: Date = new Date(), currency: Currency = US_DOLLAR): Promise<ProgrammeAddon[]> {
     const programme = await this.prisma.programme.findFirst({
       where: { slug, ...visibleToVisitorsWhere(now) },
       select: {
@@ -110,7 +114,8 @@ export class ListProgrammeAddonsQuery {
             description: addon.description === null ? null : translated(addon.description),
             kind: addon.kind,
             unit: addon.unit,
-            priceMinor: addon.priceMinor,
+            priceMinor: convertMinor(addon.priceMinor, currency),
+            currency: currency.code,
             stars: addon.stars,
             selectedByDefault: link.selectedByDefault,
             locked: link.locked,

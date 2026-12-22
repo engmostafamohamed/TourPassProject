@@ -33,6 +33,7 @@ export const programmesControllerListQueryLimitMax = 60;
 export const programmesControllerListQueryOffsetMin = 0;
 export const programmesControllerListQueryOffsetMax = 9007199254740991;
 
+export const programmesControllerListQueryCurrencyRegExp = new RegExp('^[A-Za-z]{3}$');
 
 
 export const ProgrammesControllerListQueryParams = zod.object({
@@ -45,7 +46,8 @@ export const ProgrammesControllerListQueryParams = zod.object({
   "search": zod.string().max(programmesControllerListQuerySearchMax).optional().describe('Free text matched against the programme title and summary, in English and Arabic. Long enough for a sentence, short enough not to be a payload.'),
   "featured": zod.string().optional().describe('`true` keeps only the programmes the team has featured. Omitted, featured and ordinary programmes are returned alike.'),
   "limit": zod.int().min(programmesControllerListQueryLimitMin).max(programmesControllerListQueryLimitMax).optional().describe('How many programmes to return, 1 to 60. 12 if omitted.'),
-  "offset": zod.int().min(programmesControllerListQueryOffsetMin).max(programmesControllerListQueryOffsetMax).optional().describe('How many to skip, for the page after the first. `total` says how many there are in all.')
+  "offset": zod.int().min(programmesControllerListQueryOffsetMin).max(programmesControllerListQueryOffsetMax).optional().describe('How many to skip, for the page after the first. `total` says how many there are in all.'),
+  "currency": zod.string().regex(programmesControllerListQueryCurrencyRegExp).optional().describe('ISO 4217, three letters, case ignored. Omit it for the site default. A code that is not enabled falls back to the default rather than failing, and the response names the currency its amounts are in.')
 })
 
 export const programmesControllerListResponseItemsItemDaysMin = -9007199254740991;
@@ -227,11 +229,13 @@ export const departuresControllerListQueryLimitMax = 60;
 export const departuresControllerListQueryTravellersMin = 0;
 export const departuresControllerListQueryTravellersMax = 24;
 
+export const departuresControllerListQueryCurrencyRegExp = new RegExp('^[A-Za-z]{3}$');
 
 
 export const DeparturesControllerListQueryParams = zod.object({
   "limit": zod.int().min(departuresControllerListQueryLimitMin).max(departuresControllerListQueryLimitMax).optional().describe('How many dates to return. Twelve if omitted, and sixty however much more is asked for.'),
-  "travellers": zod.int().min(departuresControllerListQueryTravellersMin).max(departuresControllerListQueryTravellersMax).optional().describe('Everyone who takes a seat: adults and charged children, never infants. Given it, each date says whether it has room for them and `groupProblem` says whether the group may book at all. Omitted, both are null — the list is the raw one.')
+  "travellers": zod.int().min(departuresControllerListQueryTravellersMin).max(departuresControllerListQueryTravellersMax).optional().describe('Everyone who takes a seat: adults and charged children, never infants. Given it, each date says whether it has room for them and `groupProblem` says whether the group may book at all. Omitted, both are null — the list is the raw one.'),
+  "currency": zod.string().regex(departuresControllerListQueryCurrencyRegExp).optional().describe('ISO 4217, three letters, case ignored. Omit it for the site default. A code that is not enabled falls back to the default rather than failing, and the response names the currency its amounts are in.')
 })
 
 export const departuresControllerListResponseLimitsMinPaxMin = -9007199254740991;
@@ -285,6 +289,13 @@ export const AddonsControllerListParams = zod.object({
   "slug": zod.string().min(addonsControllerListPathSlugMin).max(addonsControllerListPathSlugMax).regex(addonsControllerListPathSlugRegExp).describe('The programme\'s slug: lower-case letters, digits and hyphens. Anything else is a 422, not a 404.')
 })
 
+export const addonsControllerListQueryCurrencyRegExp = new RegExp('^[A-Za-z]{3}$');
+
+
+export const AddonsControllerListQueryParams = zod.object({
+  "currency": zod.string().regex(addonsControllerListQueryCurrencyRegExp).optional().describe('ISO 4217, three letters, case ignored. Omit it for the site default. A code that is not enabled falls back to the default rather than failing, and the response names the currency its amounts are in.')
+})
+
 export const addonsControllerListResponsePriceMinorMin = -9007199254740991;
 export const addonsControllerListResponsePriceMinorMax = 9007199254740991;
 
@@ -309,7 +320,8 @@ export const AddonsControllerListResponseItem = zod.object({
 }),zod.null()]),
   "kind": zod.enum(['ticket', 'activity', 'hotel', 'transfer', 'flight', 'meal', 'guide', 'vehicle']).describe('What sort of extra it is, which is what the page groups them by.'),
   "unit": zod.enum(['per_person', 'per_group', 'per_day', 'per_night', 'per_person_per_day', 'per_person_per_night']).describe('What the price is per, and the only thing that says how to multiply it. The quote does the multiplying; a page showing a price must show this beside it or the figure means nothing.'),
-  "priceMinor": zod.int().min(addonsControllerListResponsePriceMinorMin).max(addonsControllerListResponsePriceMinorMax).describe('Minor units, in the programme\'s currency.'),
+  "priceMinor": zod.int().min(addonsControllerListResponsePriceMinorMin).max(addonsControllerListResponsePriceMinorMax).describe('Minor units, in the currency named beside it.'),
+  "currency": zod.string().describe('ISO 4217: which currency `priceMinor` is in. It follows `?currency=` and falls back to the site default, so a page never has to assume one.'),
   "stars": zod.int().min(addonsControllerListResponseStarsMin).max(addonsControllerListResponseStarsMax).nullable().describe('Hotel stars, 3 to 5. Null for everything that is not a hotel.'),
   "selectedByDefault": zod.boolean().describe('Preselected when the form opens.'),
   "locked": zod.boolean().describe('Preselected and **not removable** — a compulsory extra, such as the insurance a programme will not run without. It is still charged: this flag says the traveller cannot take it off, not that the base price already covers it. The prototype has two flags where the schema has one — `it.on` for an item the trip includes and `it.lock` for one that cannot be changed — and `ProgrammeAddon` carries only the second. An add-on that should cost nothing needs a price of 0 until there is a column for "included". Returned rather than hidden either way: a visitor is entitled to see what they are being charged for and cannot decline.'),
@@ -745,6 +757,7 @@ export const quoteControllerGetQueryInfantsMax = 24;
 export const quoteControllerGetQuerySingleRoomsMin = 0;
 export const quoteControllerGetQuerySingleRoomsMax = 24;
 
+export const quoteControllerGetQueryCurrencyRegExp = new RegExp('^[A-Za-z]{3}$');
 
 
 export const QuoteControllerGetQueryParams = zod.object({
@@ -753,7 +766,8 @@ export const QuoteControllerGetQueryParams = zod.object({
   "children": zod.int().min(quoteControllerGetQueryChildrenMin).max(quoteControllerGetQueryChildrenMax).optional().describe('Charged only where the programme has a child rule; otherwise 0 is returned (D43).'),
   "infants": zod.int().min(quoteControllerGetQueryInfantsMin).max(quoteControllerGetQueryInfantsMax).optional().describe('Carried free, and never counted towards seats.'),
   "singleRooms": zod.int().min(quoteControllerGetQuerySingleRoomsMin).max(quoteControllerGetQuerySingleRoomsMax).optional().describe('Rooms for travellers not sharing. Never charged beyond the number of adults.'),
-  "addons": zod.string().optional().describe('The extras picked, as codes separated by commas, each optionally with how many travellers it is for: `soundlight:2,insurance`. Omit the number and it is taken for the whole group, which is what the prototype does. A code this programme does not sell is ignored. The *night* an event add-on is for is not sent here — it does not change the price, and the booking is what records it.')
+  "addons": zod.string().optional().describe('The extras picked, as codes separated by commas, each optionally with how many travellers it is for: `soundlight:2,insurance`. Omit the number and it is taken for the whole group, which is what the prototype does. A code this programme does not sell is ignored. The *night* an event add-on is for is not sent here — it does not change the price, and the booking is what records it.'),
+  "currency": zod.string().regex(quoteControllerGetQueryCurrencyRegExp).optional().describe('ISO 4217, three letters, case ignored. Omit it for the site default. A code that is not enabled falls back to the default rather than failing, and the response names the currency its amounts are in.')
 })
 
 export const quoteControllerGetResponseDateRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
@@ -989,6 +1003,13 @@ export const PlacesControllerListResponse = zod.array(PlacesControllerListRespon
  * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
  * @summary List deals
  */
+export const dealsControllerListQueryCurrencyRegExp = new RegExp('^[A-Za-z]{3}$');
+
+
+export const DealsControllerListQueryParams = zod.object({
+  "currency": zod.string().regex(dealsControllerListQueryCurrencyRegExp).optional().describe('ISO 4217, three letters, case ignored. Omit it for the site default. A code that is not enabled falls back to the default rather than failing, and the response names the currency its amounts are in.')
+})
+
 export const dealsControllerListResponseEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 export const dealsControllerListResponseSeatsLeftMin = -9007199254740991;
 export const dealsControllerListResponseSeatsLeftMax = 9007199254740991;
@@ -1015,3 +1036,19 @@ export const DealsControllerListResponseItem = zod.object({
   "currency": zod.string().describe('ISO 4217. USD is the only one enabled at launch (D26).')
 })
 export const DealsControllerListResponse = zod.array(DealsControllerListResponseItem)
+
+
+/**
+ * The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.
+ * @summary Public settings
+ */
+export const SettingsControllerReadResponse = zod.object({
+  "currencies": zod.array(zod.object({
+  "code": zod.string().describe('ISO 4217. What `?currency=` takes, and what the price is then quoted in.'),
+  "name": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What the switch calls it, in each language.')
+})).describe('The currencies a visitor may be shown prices in, the dollar first. **One of them means no switch is shown** — adding a second is a settings row, not a deploy (D26).'),
+  "defaultCurrency": zod.string().describe('Which one a visitor who has never chosen is shown. Always one of `currencies`.')
+})

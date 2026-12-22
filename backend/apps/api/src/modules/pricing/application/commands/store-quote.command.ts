@@ -30,6 +30,16 @@ export class StoreQuoteCommand {
     private readonly getQuote: GetQuoteQuery,
   ) {}
 
+  /**
+   * **No `currency` parameter, and that is the point of this one.**
+   *
+   * `GET /programmes/:slug/quote` prices a page and takes `?currency=`, because a visitor reads
+   * prices in their own money. This writes down what is *agreed*, and what is agreed is dollars
+   * (`D26`): the row is what `AgreedQuoteQuery` prices against when the booking arrives, so a
+   * quote stored in pounds and re-priced in dollars would be refused as `QUOTE_CHANGED` every
+   * single time. `stored_quotes.currency` exists for the day a second currency is genuinely
+   * charged in (`D45`), and this is the line to change then.
+   */
   async run(slug: string, request: QuotedRequest, now: Date = new Date()): Promise<StoredQuoteResult> {
     const programme = await this.prisma.programme.findFirst({
       where: { slug, ...visibleToVisitorsWhere(now) },
