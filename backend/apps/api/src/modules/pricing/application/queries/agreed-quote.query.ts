@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DomainError } from '@tourpass/shared';
+import { DomainError, fieldProblem } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { hasExpired, quotedRequestMismatch, type QuotedRequest } from '../../domain/stored-quote.js';
@@ -80,9 +80,13 @@ export class AgreedQuoteQuery {
 
     const mismatch = quotedRequestMismatch(stored.request as unknown as QuotedRequest, asked);
     if (mismatch) {
-      throw new DomainError('VALIDATION_FAILED', 'That quote is not a price for this booking.', {
-        quote: mismatch,
-      });
+      throw new DomainError(
+        'VALIDATION_FAILED',
+        'That quote is not a price for this booking.',
+        // The path is the field itself, so a form marks the control the visitor changed rather
+        // than the quote id they have never seen (`D51`).
+        fieldProblem(mismatch, 'does_not_match_quote', `${mismatch} is not what this quote was priced for.`),
+      );
     }
 
     const quote = await this.getQuote.run(slug, asked, now);

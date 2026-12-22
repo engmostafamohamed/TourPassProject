@@ -12,6 +12,8 @@
  * `min(maxPax, dep.left)`.
  */
 
+import type { FieldProblem } from '@tourpass/shared';
+
 /** Why a group may not book at all, whatever date it picks. */
 export type GroupSizeProblem = 'below_minimum' | 'above_maximum';
 
@@ -56,6 +58,32 @@ export function groupSizeProblem(limits: GroupLimits, travellers: number): Group
   if (travellers > limits.maxPax) return 'above_maximum';
 
   return null;
+}
+
+/**
+ * The same problem as the one shape an error names an input with (`D51`).
+ *
+ * **`groupSizeProblem` keeps its reason code and does not return this**, because the departures
+ * response reports it as `groupProblem` on a perfectly successful read — it is a fact about a
+ * group, not only a refusal, and the contract has carried those two words since `TP-42`. So the
+ * reason stays the vocabulary and this is the translation into `details.fields`, asked for only
+ * where a booking is actually refused.
+ *
+ * The limit is in the message because a number is the whole of what the reader needs: "at most
+ * 12" is actionable and "too many" is not.
+ */
+export function groupFieldProblem(problem: GroupSizeProblem, limits: GroupLimits): FieldProblem {
+  return problem === 'below_minimum'
+    ? {
+        path: 'travellers',
+        reason: problem,
+        message: `This trip runs for at least ${limits.minPax} travellers.`,
+      }
+    : {
+        path: 'travellers',
+        reason: problem,
+        message: `One booking may hold at most ${limits.maxPax} travellers.`,
+      };
 }
 
 /**

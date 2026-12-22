@@ -443,7 +443,7 @@ describe('TP-369 a quote for something else', () => {
         ],
       },
     ],
-    ['single_rooms', { singleRooms: 1 }],
+    ['singleRooms', { singleRooms: 1 }],
     [
       'infants',
       {
@@ -463,7 +463,8 @@ describe('TP-369 a quote for something else', () => {
 
     expect(reply.status).toBe(422);
     expect(reply.body.code).toBe('VALIDATION_FAILED');
-    expect(reply.body.details?.quote).toBe(field);
+    // The field itself is the path, so a form marks the control the visitor changed (`D51`).
+    expect(reply.body.details?.fields).toMatchObject([{ path: field, reason: 'does_not_match_quote' }]);
   });
 
   it('TP-369 says it is the wrong quote, not that the price moved', async () => {

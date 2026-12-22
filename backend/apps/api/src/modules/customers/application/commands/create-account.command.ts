@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DomainError } from '@tourpass/shared';
+import { DomainError, fieldProblem } from '@tourpass/shared';
 
 import { hashPassword } from '../../../../platform/crypto/index.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
@@ -103,12 +103,18 @@ function alreadyTaken(error: unknown): DomainError | undefined {
   if (!index) return undefined;
 
   if (index.includes('email')) {
-    return new DomainError('EMAIL_TAKEN', 'That email already has an account.', { field: 'email' });
+    return new DomainError(
+      'EMAIL_TAKEN',
+      'That email already has an account.',
+      fieldProblem('email', 'taken', 'That email already has an account.'),
+    );
   }
   if (index.includes('phone')) {
-    return new DomainError('PHONE_TAKEN', 'That phone number is already on another account.', {
-      field: 'phone',
-    });
+    return new DomainError(
+      'PHONE_TAKEN',
+      'That phone number is already on another account.',
+      fieldProblem('phone', 'taken', 'That phone number is already on another account.'),
+    );
   }
 
   // A unique index we did not expect to hit. Saying EMAIL_TAKEN here would send the person to

@@ -544,7 +544,7 @@ describe('TP-41 what it refuses', () => {
 
     expect(reply.status).toBe(422);
     expect(reply.body.code).toBe('VALIDATION_FAILED');
-    expect(reply.body.details?.group).toBe('above_maximum');
+    expect(reply.body.details?.['fields']).toMatchObject([{ path: 'travellers', reason: 'above_maximum' }]);
     const departure = await api.prisma.departure.findFirstOrThrow({
       where: { programmeId },
       select: { seatsSold: true },

@@ -3,7 +3,12 @@ import { DomainError } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import type { PrismaTransaction } from '../../../../platform/database/index.js';
-import { TakeSeatsCommand, groupLimitsOf, groupSizeProblem } from '../../../availability/index.js';
+import {
+  TakeSeatsCommand,
+  groupFieldProblem,
+  groupLimitsOf,
+  groupSizeProblem,
+} from '../../../availability/index.js';
 import { bookingTermsOf, visibleToVisitorsWhere } from '../../../catalog/index.js';
 import { FindCustomerByContactQuery, normalizePhone } from '../../../customers/index.js';
 import { AgreedQuoteQuery, type ProgrammeQuote } from '../../../pricing/index.js';
@@ -12,6 +17,7 @@ import {
   leadTravellerProblem,
   partyProblem,
   seatsFor,
+  travellerFieldProblem,
   type LeadTraveller,
   type Traveller,
 } from '../../domain/travellers.js';
@@ -80,7 +86,11 @@ export class CreateBookingCommand {
 
   async run(request: NewBooking, now: Date = new Date()): Promise<CreatedBooking> {
     const lead = leadTravellerProblem(request.lead);
-    if (lead) throw new DomainError('VALIDATION_FAILED', 'The lead traveller is incomplete.', { lead });
+    if (lead) {
+      throw new DomainError('VALIDATION_FAILED', 'The lead traveller is incomplete.', {
+        fields: [travellerFieldProblem(lead)],
+      });
+    }
 
     const party = partyProblem(request.travellers, {
       adults: request.adults,
@@ -88,7 +98,9 @@ export class CreateBookingCommand {
       infants: request.infants,
     });
     if (party) {
-      throw new DomainError('VALIDATION_FAILED', 'The travellers do not match the booking.', { party });
+      throw new DomainError('VALIDATION_FAILED', 'The travellers do not match the booking.', {
+        fields: [travellerFieldProblem(party)],
+      });
     }
 
     const programme = await this.prisma.programme.findFirst({
@@ -151,10 +163,13 @@ export class CreateBookingCommand {
     // `groupProblem` and the booking endpoint accepted whatever it was sent, so a party of
     // twenty was told it did not fit and could book anyway. The frontend never decides a limit
     // (`CLAUDE.md`), so the limit has to be refused here as well as reported there.
-    const group = groupSizeProblem(groupLimitsOf(programme.schedule), seats);
+    const limits = groupLimitsOf(programme.schedule);
+    const group = groupSizeProblem(limits, seats);
     if (group) {
       throw new DomainError('VALIDATION_FAILED', 'That number of travellers cannot be booked.', {
-        group,
+        fields: [groupFieldProblem(group, limits)],
+        // Not a field problem: `seats` is what the server worked out, not something the request
+        // got wrong, and a form has no control to put it beside (`D51`).
         seats,
       });
     }

@@ -30,6 +30,7 @@ export {
   leadTravellerProblem,
   openingParty,
   partyProblem,
+  travellerFieldProblem,
   seatsFor,
   type AgeGroup,
   type LeadTraveller,
