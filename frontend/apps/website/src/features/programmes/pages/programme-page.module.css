@@ -133,3 +133,19 @@
   font-weight: var(--tp-weight-heavy);
   white-space: nowrap;
 }
+
+/*
+ * What a section says when the API could not answer it — the price, the dates, the reviews.
+ *
+ * **Missing until `TP-455`.** `programme-page.tsx` has read `styles.failed` in three places
+ * since `TP-37` and only `programmes-page.module.css` declared it, so the one text a visitor
+ * reads when something has gone wrong was the one text with no styling at all. Same rule as the
+ * list page's, because it is the same message in the same product.
+ */
+.failed {
+  padding: var(--tp-space-5);
+  background: var(--tp-surface);
+  border: 1px solid var(--tp-danger);
+  border-radius: var(--tp-radius-lg);
+  color: var(--tp-danger);
+}
