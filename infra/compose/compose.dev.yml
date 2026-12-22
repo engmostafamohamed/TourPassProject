@@ -139,6 +139,13 @@ services:
       # cross-origin with a cookie. Without this a browser blocks them here exactly as it
       # would on a server (TP-85).
       ALLOWED_ORIGINS: http://localhost:${CLIENT_PORT:-5173},http://localhost:${AGENT_PORT:-5174},http://localhost:${ADMIN_PORT:-5175}
+      # Where the outside world reaches us, which here is the developer's own browser. Written
+      # out rather than left to the schema's default so that moving a port moves the address:
+      # the API hands the first to the payment provider as its callback and sends a paying
+      # visitor to the second. In a deployed environment these are the real hostnames, and the
+      # API refuses to start on a localhost one there.
+      PUBLIC_API_URL: http://localhost:${API_PORT:-4000}
+      PUBLIC_WEBSITE_URL: http://localhost:${WEBSITE_PORT:-3000}
       # The bucket (TP-452). Local MinIO credentials, which are in this file already.
       #
       # Two addresses, for the same reason the website has two: the API writes through

@@ -72,10 +72,13 @@ async function bootstrap(): Promise<void> {
 
   await app.listen(config.port);
 
-  Logger.log(`API listening on http://localhost:${config.port}/api/v1 (${config.nodeEnv})`, 'Bootstrap');
-  Logger.log(`health at http://localhost:${config.port}/health`, 'Bootstrap');
+  // The address the outside world uses, not `localhost`, which these lines said in every
+  // environment: on a server that is the one machine the API is certainly *not* reached at,
+  // and a boot log is read when something is already wrong.
+  Logger.log(`API listening on ${config.publicApiUrl}/api/v1 (${config.nodeEnv})`, 'Bootstrap');
+  Logger.log(`health at ${config.publicApiUrl}/health`, 'Bootstrap');
   if (docs) {
-    Logger.log(`API docs at http://localhost:${config.port}/api/docs/website`, 'Bootstrap');
+    Logger.log(`API docs at ${config.publicApiUrl}/api/docs/website`, 'Bootstrap');
   }
   if (!reporting) Logger.log('SENTRY_DSN is not set, so errors are logged and not reported', 'Bootstrap');
 }

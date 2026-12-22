@@ -3,6 +3,28 @@ import { z } from 'zod';
 import { DEFAULT_JOBS_SCHEMA, JOBS_SCHEMA_PATTERN } from '../jobs/queues.js';
 
 /**
+ * Hostnames that mean "whichever machine is reading this".
+ *
+ * Correct for a developer and never correct for a deployed environment, where the reader is a
+ * payment provider's server or a customer's browser rather than us.
+ */
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '::1', '[::1]']);
+
+/** What each public address should look like once it is real, for the message below. */
+const PUBLIC_URL_EXAMPLES = {
+  PUBLIC_API_URL: 'https://api.tourpass.com',
+  PUBLIC_WEBSITE_URL: 'https://tourpass.com',
+} as const;
+
+function pointsAtThisMachine(url: string): boolean {
+  try {
+    return LOCAL_HOSTS.has(new URL(url).hostname);
+  } catch {
+    return false; // Not a URL at all; `z.url()` has already said so.
+  }
+}
+
+/**
  * Every environment variable the API reads, and what a usable value looks like.
  *
  * Checked once at startup. A missing or malformed variable stops the process with a message
@@ -127,10 +149,17 @@ export const envSchema = z
      * from that provider exists, and behind a proxy `req.host` is whatever a caller put in a
      * header. It is also the one value a caller must never choose — a `notification_url` taken
      * from a request body is a caller pointing our payment callbacks at their own server.
+     *
+     * The default is the developer's own API and nothing else: **production refuses it below**,
+     * so it cannot be what a deployed environment runs on.
      */
     PUBLIC_API_URL: z.url().default('http://localhost:4000'),
 
-    /** Where a visitor's browser is sent back to after paying. */
+    /**
+     * Where a visitor's browser is sent back to after paying.
+     *
+     * Same default and same refusal as `PUBLIC_API_URL`.
+     */
     PUBLIC_WEBSITE_URL: z.url().default('http://localhost:3000'),
 
     /**
@@ -204,6 +233,27 @@ export const envSchema = z
         message:
           'PAYMENT_GATEWAY must not be `fake` in production: it accepts every payment without taking any money (D28).',
       });
+    }
+
+    // The two public addresses, for the same reason and with more at stake than a default looks
+    // like it carries. `PUBLIC_API_URL` is what a payment provider is told to call back on and
+    // `PUBLIC_WEBSITE_URL` is where a paying visitor's browser is sent afterwards. Left at their
+    // defaults in production, Paymob is asked to call the machine it is running on — so the
+    // webhook never arrives, and a held booking is confirmed *only* by a payment event (`D31 §2`)
+    // — and the customer who has just paid lands on a dead page on their own computer.
+    //
+    // Checking the value and not merely that one was set is the stronger guard: it catches the
+    // variable nobody set *and* the deploy that copied `.env.example` without editing it.
+    if (env.NODE_ENV === 'production') {
+      for (const name of ['PUBLIC_API_URL', 'PUBLIC_WEBSITE_URL'] as const) {
+        if (pointsAtThisMachine(env[name])) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [name],
+            message: `${name} is ${env[name]}, which is this machine. In production set it to the address the outside world reaches, e.g. ${PUBLIC_URL_EXAMPLES[name]}.`,
+          });
+        }
+      }
     }
 
     // All of the bucket or none of it. Three variables out of four is a bucket that accepts a

@@ -18,7 +18,7 @@ function storageOver(bucket = true): StorageClient {
   return new StorageClient(
     bucket
       ? storageSettings({
-          STORAGE_ENDPOINT: 'http://minio:9000',
+          STORAGE_ENDPOINT: 'http://minio.test:9000',
           STORAGE_BUCKET: 'tourpass',
           STORAGE_ACCESS_KEY_ID: 'an-access-key-id',
           STORAGE_SECRET_ACCESS_KEY: 'a-secret-access-key',

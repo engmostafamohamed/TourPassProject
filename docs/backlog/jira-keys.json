@@ -270,7 +270,8 @@
     "T35": "TP-453",
     "T36": "TP-454",
     "T37": "TP-455",
-    "T38": "TP-456"
+    "T38": "TP-456",
+    "T39": "TP-457"
   },
   "subtasks": {
     "UC-W01 · Module command or query": "TP-110",
@@ -726,5 +727,12 @@
       "TP-455",
       "TP-456"
     ]
+  },
+  "newIssues2026-12-22": {
+    "why": "TP-457, created while answering the founder's rule that every URL must come from the environment and none may be hard-coded. A finding big enough to matter goes on the board at once rather than staying a paragraph in CLAUDE.md. It is a production defect, not staging setup: PUBLIC_API_URL defaulted to localhost, was in no environment file, and is what Paymob is handed as its callback.",
+    "keys": [
+      "TP-457"
+    ],
+    "notRankedYet": true
   }
 }

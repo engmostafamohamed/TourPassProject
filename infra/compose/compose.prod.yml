@@ -15,6 +15,37 @@
 
 name: tourpass
 
+# What the API and the worker both need. They run the same image and load the same environment
+# schema, so a variable missing from one of them is a container that refuses to start — which is
+# exactly what had happened: the worker's block was a shortened copy of the API's and had drifted
+# four variables behind it. One block, used twice, cannot drift.
+x-app-environment: &app-environment
+  NODE_ENV: production
+  DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+  SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET, at least 32 characters}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  # The schema pg-boss owns (D2, TP-92). Blank means the schema's own default, `pgboss`:
+  # `readEnv` drops an empty value, so a blank here is an absence and not a schema named "".
+  JOBS_SCHEMA: ${JOBS_SCHEMA:-}
+  # Where the outside world reaches us. Paymob is handed the first as its `notification_url`
+  # and the paying visitor's browser follows the second afterwards, so neither can be left to
+  # the schema's localhost default: the API refuses to start on one of those in production,
+  # which is how a deploy that forgot them fails loudly instead of taking payments that nothing
+  # ever confirms. Derived from SITE_DOMAIN, like every other hostname in this file.
+  PUBLIC_API_URL: https://api.${SITE_DOMAIN}
+  PUBLIC_WEBSITE_URL: https://${SITE_DOMAIN}
+  # Which payment provider is real here (D28). `fake` takes no money and is refused outright in
+  # production by the environment schema, so this must be set — and the worker needs it as much
+  # as the API does, because `expire-holds` asks the provider about a booking before it cancels
+  # it (TP-76). The four PAYMOB_* values are required by the schema when this is `paymob`, and
+  # it names whichever one is missing.
+  PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:?set PAYMENT_GATEWAY — `paymob` in any deployed environment, never `fake` (D28)}
+  PAYMOB_SECRET_KEY: ${PAYMOB_SECRET_KEY:-}
+  PAYMOB_PUBLIC_KEY: ${PAYMOB_PUBLIC_KEY:-}
+  PAYMOB_HMAC_SECRET: ${PAYMOB_HMAC_SECRET:-}
+  PAYMOB_INTEGRATION_IDS: ${PAYMOB_INTEGRATION_IDS:-}
+
 services:
   caddy:
     image: caddy:2-alpine
@@ -55,15 +86,8 @@ services:
     image: ${REGISTRY:-ghcr.io/engmostafamohamed/tourpassproject}/api:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
-      NODE_ENV: production
+      <<: *app-environment
       PORT: 4000
-      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
-      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET, at least 32 characters}
-      LOG_LEVEL: ${LOG_LEVEL:-info}
-      SENTRY_DSN: ${SENTRY_DSN:-}
-      # The schema pg-boss owns (D2, TP-92). Blank means the schema's own default, `pgboss`:
-      # `readEnv` drops an empty value, so a blank here is an absence and not a schema named "".
-      JOBS_SCHEMA: ${JOBS_SCHEMA:-}
       # The dashboards are separate hosts, so every call they make is cross-origin with a
       # cookie. Without this the browser blocks them while every test still passes (TP-85).
       ALLOWED_ORIGINS: https://app.${SITE_DOMAIN},https://partners.${SITE_DOMAIN},https://admin.${SITE_DOMAIN}
@@ -121,13 +145,11 @@ services:
     image: ${REGISTRY:-ghcr.io/engmostafamohamed/tourpassproject}/api:${IMAGE_TAG:-latest}
     restart: unless-stopped
     command: ['node', 'dist/worker.js']
+    # The same block the API gets, and nothing of its own: it serves no HTTP, so it needs no
+    # port, no CORS origins and no proxy count. It does need the payment provider — `expire-holds`
+    # asks about a booking before it cancels it (TP-76).
     environment:
-      NODE_ENV: production
-      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
-      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET, at least 32 characters}
-      LOG_LEVEL: ${LOG_LEVEL:-info}
-      SENTRY_DSN: ${SENTRY_DSN:-}
-      JOBS_SCHEMA: ${JOBS_SCHEMA:-}
+      <<: *app-environment
     depends_on:
       postgres: { condition: service_healthy }
 
