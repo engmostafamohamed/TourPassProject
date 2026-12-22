@@ -289,9 +289,12 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - `docs/DECISIONS.md` **D1–D49**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), and `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), plus the `D29` rows for
-  `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16) and `nodemailer` (2026-12-17).
+  `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
+  `@aws-sdk/client-s3` (2026-12-22, `TP-452`) and `@vitejs/plugin-react` (2026-12-22, `TP-455`).
   **`D29` names every library** — one that is not listed there is not added without a new entry.
-  **None of `TP-76`, `TP-453` and `TP-369` added a library at all.**
+  **None of `TP-76`, `TP-453`, `TP-369` and `TP-98` added a library at all.** `TP-455`'s row is a
+  correction as much as a choice: the package had been in `apps/dashboards` since `TP-272` and in
+  no decision, which is the one thing that rule exists to stop.
 - **Jira:** 456 issues, Sprint 1 (`id 6`, closed 2026-12-21) and Sprint 2 (`id 7`, active since 2026-12-21).
 
 **Built — merged into `main`**
@@ -913,6 +916,9 @@ it** — a test that needs a future night builds one.
   The ways out are `@vitejs/plugin-react` or the browser suite that was claimed, and **both are
   `D29` entries nobody has written**, so `TP-43` stopped rather than add a library on its own
   account. Step two was verified by rendering it from a running build instead.
+  *(This became `TP-455` and was closed on 2026-12-22: `@vitejs/plugin-react` is the `D29` row,
+  the app has 138 tests where it had 45, and the guard written with it found two classes the
+  stylesheets had never declared. Playwright is still not written and `D29` now says so.)*
 - **A comment of mine lied in exactly the way this file keeps warning about.** `afterAll` deleted
   the add-ons first, saying "`ProgrammeAddon` and `AddonEvent` both cascade from the add-on".
   Only `AddonEvent` does; `ProgrammeAddon` cascades from the *programme*. The cleanup failed on
@@ -1849,8 +1855,82 @@ therefore verified with the API and the website **run on the host** against the 
 and the same MinIO, which is the documented second way to run the stack (`infra/README.md`). It
 needs a Docker Desktop restart, and nothing in the repository causes or fixes it.
 
+**`TP-455` the website's rendering tests (2026-12-22) — and the harness found two live defects in
+the first second it ran**
+
+`frontend/apps/website` had **no test of rendering at all** and its `vitest.config.mts` said
+rendering was "covered by the Playwright suite, which runs against a real server". There is no
+Playwright suite — no config, no spec, and neither it nor `@axe-core/playwright` is in any
+`package.json`. **That sentence is the whole finding**: it is why nobody looked for three weeks,
+and why `TP-43` verified a step of the booking flow by rendering it from a running build instead
+of writing a test. **239 frontend tests now (was 145), 138 of them in this app, which had 45.**
+
+- **The decision first, as the issue asks.** `@vitejs/plugin-react` and `renderToStaticMarkup`,
+  the same harness `apps/dashboards` has had since `TP-272`. **The library was already in this
+  repository and absent from `D29`** — `TP-272` added it on 2026-12-19 and the table's own rule
+  says a library not listed there is not added — so the entry records that as much as the choice.
+  Not `jsdom`, not `@testing-library/react`: these pages are server-rendered, so the markup *is*
+  what the visitor receives, and reading a string needs neither. Playwright stays planned for
+  behaviour, and `D29` now says plainly that it does not exist.
+- **The plugin is what compiles the `.tsx` here.** `tsconfig.json` sets `jsx: "preserve"` because
+  that is what Next.js wants; Vite will not parse it, and overriding it through `esbuild` has had
+  no effect since Vitest moved to rolldown. No `tsconfig.spec.json` split was needed, unlike the
+  dashboards': the website's ESLint config already scopes Node globals to this app and `next-env`
+  brings the rest, so `pnpm typecheck` covers the specs through the one config it already runs.
+- **`src/core/stylesheets.spec.ts` asks the two questions that fail silently**, as text, rendering
+  nothing. Does the `*.module.css` a component imports exist, and is every `styles.x` it reads
+  declared inside it — the `TP-440` fault, where five renamed stylesheets passed `typecheck`,
+  `lint` and all 18 tests and `next build` caught them. And is every `var(--tp-…)` one
+  `@tourpass/ui` declares — the `TP-272` fault, which **not even a build reports**: the browser
+  drops the declaration and the element inherits whatever was above it. This app reads 52 tokens
+  across 31 stylesheets and nothing had ever checked one.
+- **It went red on its first run, twice, and both were real.**
+
+  | Where | What | What a visitor saw |
+  |---|---|---|
+  | `text-sections.tsx:22` | `styles.pillar`, and the stylesheet declares `.pillars`, `.pillarTitle` and `.pillarBody` — **no `.pillar`** | The home page's three claims rendered `class="undefined"` |
+  | `programme-page.tsx`, three places | `styles.failed`, declared only in the *sibling* `programmes-page.module.css` | The one text shown when the API cannot answer was the one text with no styling |
+
+  **The pillars one is bigger than a missing class.** The prototype draws each claim as a white
+  card on the dark band (`background:#fff; box-shadow:0 14px 36px …; padding:clamp(28px,3vw,44px)`)
+  with dark text; what shipped is white text directly on the band. The card being absent is *why*
+  `.pillarTitle` inherited white and `.pillarBody` was written `rgb(255 255 255 / 0.82)` —
+  readable by accident, and wrong the moment the card exists. Fixed to the prototype's own rule
+  from the tokens that already match it (`--tp-surface`, `--tp-shadow-md`, `--tp-text`,
+  `--tp-text-muted`), rather than raised as an issue: it is two declarations and a colour, found
+  by the guard built in the same task.
+- **The first test of a form on this site.** `CLAUDE.md` asks for "a label on every control" and
+  **nothing anywhere enforced it** — a missing label type-checks, lints, builds, and looks right
+  to anyone who can see the placeholder. `step-travellers.spec.tsx` counts every `<input id>` and
+  every `<label for>` and asserts the sets agree, then checks the `aria-describedby` that carries
+  the hint *and* the error together, and that the party opens as blank rows rather than the
+  prototype's prefilled "Traveller 2".
+- **`UC-W15`'s first criterion is a test now, not a `curl`.** `city-card.spec.tsx` asserts the
+  whole address the API sent, the real dimensions, `loading="lazy"` and the alt text — and, for a
+  city the prototype never bundled a photograph for, the tinted slot with **no `<img>` at all**.
+  `TP-452` proved that by starting the site and counting `<img>` tags, which proves the day it
+  was run.
+- **Watched failing, four times.** A token renamed to one that does not exist → 1 red; a `<label>`
+  with its `htmlFor` removed → 1 red, naming all six controls; a `<img>` with its `width` dropped
+  → 1 red; a stylesheet import renamed → 1 red saying which file is imported and missing. All
+  four restored, all green. The two real defects above are stronger evidence than any of them.
+- Checked: **239 frontend tests** (9 shared, 32 ui, 138 website, 60 dashboards), `typecheck` 5/5,
+  `lint` 0 errors, `format:check` clean, and `next build` compiled with all seven routes.
+
+**`TP-455` found one thing it deliberately did not fix**
+
+**`formatMoney` rounds a part-dollar amount away, and every case in its spec was a whole dollar.**
+`$190.50` reads as **`$191`** — fifty cents more than is charged — because the formatter is
+`maximumFractionDigits: 0`, which the file documents as deliberate ("TourPass prices trips in
+whole dollars"). The premise holds today and was checked rather than assumed: the pricing engine
+rounds every step with `wholeUnits`, and the one path it leaves unrounded on purpose — an add-on
+multiplied to the cent — starts from a whole-dollar price in **all 116 seeded add-ons**. So it is
+pinned by a test in `money.spec.ts` that says what it does and names the condition that would make
+it wrong. The day an add-on is priced at $12.50 the question is whether a trip is quoted in whole
+dollars at all (`D26`, `D43`), which is a decision and not a format string.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **849 files in the repository of a planned 1,897**, regenerated 2026-12-22 after `TP-452`. It had said 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **853 files in the repository of a planned 1,901**, regenerated 2026-12-22 after `TP-455`. It had said 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -1897,18 +1977,18 @@ is among them any more.
 
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
-**Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21 and **`TP-452` on
-2026-12-22**, so the next thing is **`TP-455`**, the website's rendering tests. The order,
-**verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
+**Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21 and **`TP-452`
+and `TP-455` on 2026-12-22**, so the next thing is **`TP-39`**, the language and currency switch.
+The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
-~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → `TP-455` → `TP-39` → `TP-97` →
+~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → `TP-39` → `TP-97` →
 `TP-454` → `TP-456` → `TP-46` → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
 
-**`TP-455` needs a `D29` entry before a line of it is written.** `frontend/apps/website` has
-never had a test of rendering and its `vitest.config.mts` claimed a Playwright suite that does
-not exist; writing even a `renderToStaticMarkup` spec is blocked because `tsconfig.json` sets
-`jsx: "preserve"` for Next and Vite will not parse that. The two ways out are
-`@vitejs/plugin-react` and the browser suite that was claimed, and **neither is in `D29`**.
+**`TP-39` is bigger than this file's "English and Arabic" rule suggests** — read the 27-language
+finding under *Reading `index.html`* above before planning it. It is also the first website story
+with a rendering harness under it (`TP-455`), so a page rendered in both languages can be asserted
+rather than looked at: `dir="rtl"` above everything, Arabic digits, and no translation key left in
+the markup are all things `renderToStaticMarkup` settles.
 
 `TP-453` and `TP-98` are on `main` (`#60` and `#61`); **`TP-369` is `#62`**. All three targeted
 `main` rather than stacking, and that is what kept the cost of merging them in any order down to

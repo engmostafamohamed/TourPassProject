@@ -21,15 +21,32 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 }
 
+/*
+ * One claim: a white card standing on the dark band, as the prototype draws it
+ * (`background:#fff; box-shadow:0 14px 36px …; padding:clamp(28px,3vw,44px)`).
+ *
+ * **This rule was missing until `TP-455`**, which is why the three claims rendered as white text
+ * directly on the band: `text-sections.tsx` has always read `styles.pillar`, the stylesheet
+ * never declared it, and a class that does not exist renders `class="undefined"` without a word
+ * from `tsc`, ESLint or `next build`. The card being absent is also why the two rules below used
+ * to set white text — readable on the band by accident, and wrong on the card.
+ */
+.pillar {
+  padding: var(--tp-space-6);
+  background: var(--tp-surface);
+  box-shadow: var(--tp-shadow-md);
+}
+
 .pillarTitle {
   margin: 0;
+  color: var(--tp-text);
   font-size: var(--tp-text-xl);
   font-weight: var(--tp-weight-bold);
 }
 
 .pillarBody {
   margin: var(--tp-space-3) 0 0;
-  color: rgb(255 255 255 / 0.82);
+  color: var(--tp-text-muted);
   font-size: var(--tp-text-md);
   line-height: var(--tp-leading-normal);
   text-wrap: pretty;

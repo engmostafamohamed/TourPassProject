@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 701 |
-| Files in the repository | 849 |
-| Files in the plan | 1,897 |
+| Files shown below | 705 |
+| Files in the repository | 853 |
+| Files in the plan | 1,901 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -631,10 +631,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  └─ strings.ts
 │  │  │  │  │  ├─ lib/
 │  │  │  │  │  │  └─ api.ts
-│  │  │  │  │  └─ media/
-│  │  │  │  │     ├─ index.ts
-│  │  │  │  │     ├─ photo.module.css
-│  │  │  │  │     └─ photo.tsx
+│  │  │  │  │  ├─ media/
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ photo.module.css
+│  │  │  │  │  │  └─ photo.tsx
+│  │  │  │  │  └─ stylesheets.spec.ts
 │  │  │  │  └─ features/
 │  │  │  │     ├─ booking/
 │  │  │  │     │  ├─ components/
@@ -649,6 +650,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │  ├─ step-date-travellers.module.css
 │  │  │  │     │  │  ├─ step-date-travellers.tsx
 │  │  │  │     │  │  ├─ step-travellers.module.css
+│  │  │  │     │  │  ├─ step-travellers.spec.tsx
 │  │  │  │     │  │  └─ step-travellers.tsx
 │  │  │  │     │  ├─ pages/
 │  │  │  │     │  │  ├─ booking-page.module.css
@@ -665,6 +667,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     ├─ destinations/
 │  │  │  │     │  ├─ components/
 │  │  │  │     │  │  ├─ city-card.module.css
+│  │  │  │     │  │  ├─ city-card.spec.tsx
 │  │  │  │     │  │  └─ city-card.tsx
 │  │  │  │     │  ├─ pages/
 │  │  │  │     │  │  ├─ destinations-page.module.css
@@ -708,6 +711,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │  ├─ price-panel.module.css
 │  │  │  │     │  │  ├─ price-panel.tsx
 │  │  │  │     │  │  ├─ programme-card.module.css
+│  │  │  │     │  │  ├─ programme-card.spec.tsx
 │  │  │  │     │  │  ├─ programme-card.tsx
 │  │  │  │     │  │  ├─ programme-filters.module.css
 │  │  │  │     │  │  ├─ programme-filters.tsx

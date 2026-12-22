@@ -1,25 +1,34 @@
+import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 /**
- * Unit tests for the website's own logic — the filters that live in the URL, and anything else
- * that is a function rather than a screen.
+ * The website's tests: its own logic, and what its components put in the markup.
  *
- * **Nothing here covers rendering, and nothing anywhere else does either.** This file used to
- * say rendering was "covered by the Playwright suite, which runs against a real server". There
- * is no Playwright suite: no config, no spec, and the library is in no `package.json`. The
- * sentence is why nobody looked.
+ * **There was no rendering coverage here at all until `TP-455`**, and this file said there was
+ * — "covered by the Playwright suite, which runs against a real server", a suite that has never
+ * existed in any form. That sentence is why nobody looked, and it is why `TP-43` verified a step
+ * of the booking flow by rendering it from a running build instead of writing a test.
  *
- * Getting any rendering coverage needs a decision, not a line here. A component spec cannot even
- * import a `.tsx` file today: `tsconfig.json` sets `jsx: "preserve"`, which is what Next.js
- * wants and what Vite will not parse, and overriding it through `esbuild` has no effect since
- * Vitest moved to rolldown — the error says so outright. The ways out are
- * `@vitejs/plugin-react`, or the browser suite that was claimed, and both are **`D29` entries
- * nobody has written**. `TP-43` found this and stopped here rather than adding a library on its
- * own account.
+ * The harness is `@vitejs/plugin-react` and `renderToStaticMarkup`, the same one
+ * `apps/dashboards` has had since `TP-272`. The plugin is what compiles `.tsx` here:
+ * `tsconfig.json` sets `jsx: "preserve"` because that is what Next.js wants, Vite will not parse
+ * that on its own, and overriding it through `esbuild` has no effect since Vitest moved to
+ * rolldown. The environment stays `node`: **what these components must get right is what arrives
+ * in the HTML** — a label bound to its input, an `<img>` with its dimensions, a price already
+ * formatted — and the website renders on the server, so the markup *is* the product.
+ *
+ * What this cannot test is behaviour: typing, submitting, following a link. That is the
+ * Playwright suite `INFRASTRUCTURE.md` and `D29` both plan and nobody has written. The
+ * difference from before is that this file no longer claims it is here.
  */
 export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+  },
   test: {
-    include: ['src/**/*.spec.ts'],
+    include: ['src/**/*.spec.ts', 'src/**/*.spec.tsx'],
     environment: 'node',
   },
 });
