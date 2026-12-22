@@ -32,6 +32,131 @@ export interface Blackout {
   toDate: Date;
 }
 
+/**
+ * What a programme departs on when nobody has said.
+ *
+ * **Every one of the twelve seeded programmes takes these**, because the prototype configures no
+ * schedule at all — the same thing `TP-90` found for pricing. So these are not a fallback nobody
+ * reaches: they are the behaviour of the whole catalogue, and `pxSched` in `design/tp-store.js`
+ * is where each number comes from. `schedule.spec.ts` reads that file as text and fails if ours
+ * stop matching it.
+ *
+ * **They depend on the programme type, which is why they are here and not a column default.**
+ * A day trip runs every day, closes 12 hours ahead and is offered 60 days out; anything longer
+ * runs on Saturdays, closes 48 hours ahead and is offered 180 days out. PostgreSQL cannot
+ * express "it depends on a column in another table", so a `@default` can only ever be right for
+ * one of the two — and `availability.prisma`'s were right for neither.
+ */
+export const SCHEDULE_DEFAULTS = {
+  day: {
+    mode: 'daily',
+    weekdays: [0, 1, 2, 3, 4, 5, 6],
+    cutoffHours: 12,
+    horizonDays: 60,
+  },
+  package: {
+    mode: 'weekly',
+    /** Saturday. The prototype's `[6]`, and the week starts on Sunday in its numbering. */
+    weekdays: [6],
+    cutoffHours: 48,
+    horizonDays: 180,
+  },
+} as const satisfies Record<
+  string,
+  { mode: ScheduleMode; weekdays: number[]; cutoffHours: number; horizonDays: number }
+>;
+
+/** Seats on a departure nobody has sized, and the floor the prototype clamps every count to. */
+export const DEFAULT_SEATS_PER_DEPARTURE = 16;
+
+/**
+ * The shortest horizon the prototype will accept: `Math.max(7, …)`.
+ *
+ * Without it a schedule saved with a horizon of 0 offers one date for ever — today's — and a
+ * programme whose only bookable day has already passed its cut-off offers nothing at all, with
+ * nothing in the admin to say why.
+ */
+export const MIN_HORIZON_DAYS = 7;
+
+/** A programme type as the catalogue stores it: `package`, `route` or `day` (`TP-33`). */
+type ProgrammeType = string;
+
+/** Which set of defaults a type takes. Only a day trip differs; a route is a package by length. */
+function defaultsFor(type: ProgrammeType): (typeof SCHEDULE_DEFAULTS)['day' | 'package'] {
+  return type === 'day' ? SCHEDULE_DEFAULTS.day : SCHEDULE_DEFAULTS.package;
+}
+
+/** A stored `Schedule` row, as Prisma hands one over. `weekdays` is `Json`, so it is `unknown`. */
+export interface ScheduleRow {
+  mode: ScheduleMode;
+  weekdays: unknown;
+  seatsPerDeparture: number;
+  cutoffHours: number;
+  runsFrom: Date | null;
+  runsUntil: Date | null;
+  horizonDays: number;
+  paused: boolean;
+}
+
+/**
+ * The weekdays a `Json` column holds, or the default when it holds anything else.
+ *
+ * It is `Json`, so it holds whatever was last written to it — the same reason
+ * `currenciesFrom` guards the currencies setting. A weekly programme whose weekdays are
+ * unreadable would otherwise generate no date at all and look merely unpopular.
+ */
+function weekdaysFrom(stored: unknown, fallback: readonly number[]): number[] {
+  if (!Array.isArray(stored)) return [...fallback];
+
+  // `typeof day === 'number'` and not `Number(day)`: `Number(null)` is 0, which is a valid
+  // weekday, so coercing would turn a null in the column into "it departs on Sundays".
+  const days = stored.filter(
+    (day): day is number => typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 6,
+  );
+
+  return days.length > 0 ? [...new Set(days)] : [...fallback];
+}
+
+/**
+ * The rules a programme departs under: its stored row where it has one, the defaults where it
+ * does not, and the prototype's clamps over both.
+ *
+ * **One reader, because three had grown and they disagreed.** `seed.mts` built these by hand,
+ * `list-departures.query.ts` built them again as an object literal with `weekdays: []` — true
+ * only because `isBookable` happens not to read them — and `availability.prisma`'s column
+ * defaults said something different from both. Two copies of one rule is one copy and one bug,
+ * and this repository has written that down four times; three copies is the same thing twice.
+ */
+export function scheduleFrom(row: ScheduleRow | null, type: ProgrammeType): Schedule {
+  const defaults = defaultsFor(type);
+
+  if (!row) {
+    return {
+      mode: defaults.mode,
+      weekdays: [...defaults.weekdays],
+      seatsPerDeparture: DEFAULT_SEATS_PER_DEPARTURE,
+      cutoffHours: defaults.cutoffHours,
+      runsFrom: null,
+      runsUntil: null,
+      horizonDays: defaults.horizonDays,
+      paused: false,
+    };
+  }
+
+  return {
+    mode: row.mode,
+    weekdays: weekdaysFrom(row.weekdays, defaults.weekdays),
+    // `Math.max(1, …)`: the prototype's own floor. A departure with no seats is not a departure,
+    // and a schedule saved with zero would create rows that are full the moment they exist.
+    seatsPerDeparture: Math.max(1, row.seatsPerDeparture),
+    cutoffHours: Math.max(0, row.cutoffHours),
+    runsFrom: row.runsFrom,
+    runsUntil: row.runsUntil,
+    horizonDays: Math.max(MIN_HORIZON_DAYS, row.horizonDays),
+    paused: row.paused,
+  };
+}
+
 const DAY_MS = 86_400_000;
 
 /** A calendar day in UTC, with no time: trip dates are `date`, not an instant (D12). */
