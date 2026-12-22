@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 
 import { CatalogModule } from '../catalog/index.js';
+import { GenerateDeparturesCommand } from './application/commands/generate-departures.command.js';
 import { TakeSeatsCommand } from './application/commands/take-seats.command.js';
 import { ListDeparturesQuery } from './application/queries/list-departures.query.js';
+import { RollDepartureHorizonJob } from './jobs/roll-departure-horizon.job.js';
 
 /**
  * Departures, seats and the waitlist: what is open to book and on which date.
@@ -13,7 +15,7 @@ import { ListDeparturesQuery } from './application/queries/list-departures.query
  */
 @Module({
   imports: [CatalogModule],
-  providers: [ListDeparturesQuery, TakeSeatsCommand],
-  exports: [ListDeparturesQuery, TakeSeatsCommand],
+  providers: [ListDeparturesQuery, TakeSeatsCommand, GenerateDeparturesCommand, RollDepartureHorizonJob],
+  exports: [ListDeparturesQuery, TakeSeatsCommand, GenerateDeparturesCommand],
 })
 export class AvailabilityModule {}

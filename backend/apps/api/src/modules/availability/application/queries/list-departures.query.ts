@@ -12,7 +12,13 @@ import {
   type GroupSizeProblem,
 } from '../../domain/group-size.js';
 import { availabilityOf, waitlistAvailable } from '../../domain/seat-capacity.js';
-import { bookingClosesAt, isBookable, startOfUtcDay } from '../../domain/schedule.js';
+import {
+  bookingClosesAt,
+  isBookable,
+  scheduleFrom,
+  startOfUtcDay,
+  type Blackout,
+} from '../../domain/schedule.js';
 
 export interface DepartureOption {
   /** `2027-03-06`, a calendar day: a trip date is a date, not an instant (D12). */
@@ -60,7 +66,8 @@ const MAX_LIMIT = 60;
  *
  * Reads stored `Departure` rows rather than computing dates, which is the difference from the
  * prototype: a row is something the booking transaction can lock, and a computed date is not
- * (CLAUDE.md). Generating them is the seed's job today and a job's when `TP-92` lands.
+ * (CLAUDE.md). `GenerateDeparturesCommand` is what creates them, and the `roll-departure-horizon`
+ * job is what keeps doing it (`TP-97`).
  *
  * Past dates and dates past their cut-off are filtered out here rather than in the page: a
  * date that cannot be booked is not an option, and showing it greyed out only invites the
@@ -81,22 +88,33 @@ export class ListDeparturesQuery {
 
     const programme = await this.prisma.programme.findFirst({
       where: { slug, ...visibleToVisitorsWhere(now) },
-      select: { id: true, schedule: true },
+      // The type is read because the schedule defaults depend on it: a day trip closes 12 hours
+      // ahead and a package 48, and a programme with no schedule row has to be told apart.
+      select: {
+        id: true,
+        schedule: true,
+        type: { select: { code: true } },
+        blackouts: { select: { fromDate: true, toDate: true } },
+      },
     });
 
     // The same 404 the programme itself gives, for the same reason: an unpublished slug must
     // not be distinguishable from one that never existed.
     if (!programme) throw new DomainError('NOT_FOUND', 'No such programme.', { slug });
 
-    const schedule = programme.schedule;
-
     // One function for both readers. `CreateBookingCommand` enforces the same limits, and until
     // `TP-453` it read them nowhere and enforced nothing.
-    const limits: GroupLimits = groupLimitsOf(schedule);
+    const limits: GroupLimits = groupLimitsOf(programme.schedule);
+
+    // The row where there is one, the type's defaults where there is not, the prototype's clamps
+    // over both. Built here by hand until `TP-97`, with `weekdays: []` — true only because
+    // `isBookable` happens not to read them.
+    const schedule = scheduleFrom(programme.schedule, programme.type.code);
+    const blackouts: Blackout[] = programme.blackouts;
     const groupProblem = travellers === null ? null : groupSizeProblem(limits, travellers);
 
-    if (!schedule || schedule.mode === 'request') {
-      return { onRequest: true, paused: schedule?.paused ?? false, limits, groupProblem, items: [] };
+    if (schedule.mode === 'request') {
+      return { onRequest: true, paused: schedule.paused, limits, groupProblem, items: [] };
     }
 
     const rows = await this.prisma.departure.findMany({
@@ -118,21 +136,13 @@ export class ListDeparturesQuery {
       },
     });
 
-    const rules = {
-      mode: schedule.mode,
-      weekdays: [],
-      seatsPerDeparture: schedule.seatsPerDeparture,
-      cutoffHours: schedule.cutoffHours,
-      runsFrom: schedule.runsFrom,
-      runsUntil: schedule.runsUntil,
-      horizonDays: schedule.horizonDays,
-      paused: schedule.paused,
-    };
-
     const items = rows
       .map((row) => {
         const seats = availabilityOf(row);
-        const bookable = isBookable(rules, [], row.startDate, now);
+        // The blackouts are read now. Both call sites passed `[]` until `TP-97`, so a date
+        // inside a blackout was still offered — `blackout_periods` had a table, an index and no
+        // reader at all.
+        const bookable = isBookable(schedule, blackouts, row.startDate, now);
 
         return {
           date: row.startDate.toISOString().slice(0, 10),

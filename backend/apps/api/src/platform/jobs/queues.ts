@@ -85,7 +85,7 @@ export type SweepQueue = (typeof SWEEP_QUEUES)[number];
  * idempotency TTL compensate for their sweeps never running. So this list is the one to look at
  * first when something is wrong, and `worker.module.spec.ts` asserts every entry has a handler.
  */
-export const SCHEDULED_QUEUES = ['expire-holds'] as const;
+export const SCHEDULED_QUEUES = ['expire-holds', 'roll-departure-horizon'] as const;
 
 export type ScheduledQueue = (typeof SCHEDULED_QUEUES)[number];
 
