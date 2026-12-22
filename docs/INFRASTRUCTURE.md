@@ -487,7 +487,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,906 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,909 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -1008,7 +1008,8 @@ tourpass/
 │  │     │     │  ├─ permissions.ts                            # departures.view, departures.edit, waitlist.manage
 │  │     │     │  ├─ listeners.ts                              # BookingCancelled -> offer the seat to the waitlist
 │  │     │     │  ├─ domain/
-│  │     │     │  │  ├─ schedule.ts +spec                      # dates | weekly | daily | request, the cut-off, blackout and paused, and the dates a schedule produces (TP-35)
+│  │     │     │  │  ├─ schedule.ts +spec                      # dates | weekly | daily | request, the cut-off, blackout and paused, and the dates a schedule produces (TP-35). scheduleFrom is the one reader of the defaults: three places had grown their own and they disagreed (TP-97)
+│  │     │     │  │  ├─ schedule-defaults.spec.ts              # Keeps the defaults equal to pxSched in design/tp-store.js, read as text, and to availability.prisma's own column defaults (TP-97)
 │  │     │     │  │  ├─ seat-capacity.ts +spec                 # Seats left, full, guaranteed, and when the waitlist is offered (TP-35)
 │  │     │     │  │  └─ waitlist.ts +spec
 │  │     │     │  ├─ application/
@@ -1017,6 +1018,7 @@ tourpass/
 │  │     │     │  │  │  ├─ add-blackout.command.ts
 │  │     │     │  │  │  ├─ remove-blackout.command.ts
 │  │     │     │  │  │  ├─ set-departure.command.ts            # Seats, price, status and guide
+│  │     │     │  │  │  ├─ generate-departures.command.ts      # Creates the rows a schedule calls for and does not have. It only ever adds: an existing date may carry seats, a guide or a price (TP-97)
 │  │     │     │  │  │  ├─ hold-seats.command.ts               # SELECT … FOR UPDATE
 │  │     │     │  │  │  ├─ release-seats.command.ts
 │  │     │     │  │  │  ├─ join-waitlist.command.ts
@@ -1031,6 +1033,7 @@ tourpass/
 │  │     │     │  │  ├─ prisma-schedule.repository.ts
 │  │     │     │  │  └─ prisma-waitlist.repository.ts
 │  │     │     │  └─ jobs/
+│  │     │     │     ├─ roll-departure-horizon.job.ts          # Daily at 02:10 UTC. The horizon counts forward from today, so without it a seeded catalogue only ever gets shorter and an empty list looks like a sold-out trip (TP-97)
 │  │     │     │     ├─ waitlist-offers.job.ts
 │  │     │     │     └─ expire-waitlist-offers.job.ts
 │  │     │     ├─ pricing/

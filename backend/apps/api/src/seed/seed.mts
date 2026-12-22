@@ -51,7 +51,8 @@ import { CURRENCIES_KEY, DEFAULT_CURRENCY_KEY } from '../modules/settings/domain
 import { US_DOLLAR } from '../modules/settings/domain/currency.ts';
 // The same functions the API uses to decide which dates exist, so the seed cannot drift from
 // what the site then shows (TP-35).
-import { scheduledDates, startOfUtcDay, type ScheduleMode } from '../modules/availability/domain/schedule.ts';
+import { FALLBACK_MAX_PAX } from '../modules/availability/domain/group-size.ts';
+import { scheduleFrom, scheduledDates, startOfUtcDay } from '../modules/availability/domain/schedule.ts';
 import type { Catalog, Db, ProtoProgramme } from './prototype.mts';
 
 // Node does not load .env on its own, and neither does Prisma 7. Same two files, same order
@@ -571,6 +572,12 @@ async function main(): Promise<void> {
    * No programme in the prototype configures a schedule, so every one of them takes the
    * defaults from `pxSched`: a day trip runs daily with a 12-hour cut-off over 60 days, and
    * everything else weekly on Saturday with 48 hours over 180.
+   *
+   * **Those numbers are `scheduleFrom`'s, not this file's.** They were written out here by hand
+   * until `TP-97`, which made three copies of them — this one, the object literal in
+   * `ListDeparturesQuery`, and `availability.prisma`'s column defaults, which agreed with
+   * neither. Asking the domain is also what makes the seed's rows *the same rows the API reads*:
+   * a seed that invents its own schedule is a seed that tests nothing.
    */
   const departuresByKey = new Map<string, string>();
   let departureCount = 0;
@@ -578,16 +585,7 @@ async function main(): Promise<void> {
   for (const [slug, programmeId] of programmeIds) {
     const isDayTrip = typeOfProgramme.get(slug) === 'day';
 
-    const schedule = {
-      mode: (isDayTrip ? 'daily' : 'weekly') as ScheduleMode,
-      weekdays: isDayTrip ? [0, 1, 2, 3, 4, 5, 6] : [6],
-      seatsPerDeparture: 16,
-      cutoffHours: isDayTrip ? 12 : 48,
-      runsFrom: null,
-      runsUntil: null,
-      horizonDays: isDayTrip ? 60 : 180,
-      paused: false,
-    };
+    const schedule = scheduleFrom(null, isDayTrip ? 'day' : 'package');
 
     await prisma.schedule.create({
       data: {
@@ -597,8 +595,10 @@ async function main(): Promise<void> {
         seatsPerDeparture: schedule.seatsPerDeparture,
         cutoffHours: schedule.cutoffHours,
         horizonDays: schedule.horizonDays,
+        // Written out although both are now the column defaults: a seeded row should say what it
+        // is, not depend on a default agreeing with the prototype at the moment it was inserted.
         minPax: 1,
-        maxPax: 12,
+        maxPax: FALLBACK_MAX_PAX,
       },
     });
 

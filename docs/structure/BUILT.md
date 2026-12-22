@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 739 |
-| Files in the repository | 887 |
-| Files in the plan | 1,906 |
+| Files shown below | 744 |
+| Files in the repository | 892 |
+| Files in the plan | 1,909 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -62,6 +62,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261222050039_city_and_place_photo/
 │  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261223003000_schedule_defaults/
+│  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
 │  │     │     ├─ _base.prisma
@@ -93,16 +95,20 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ availability/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ generate-departures.command.ts
 │  │     │  │  │  │  │  └─ take-seats.command.ts
 │  │     │  │  │  │  └─ queries/
 │  │     │  │  │  │     └─ list-departures.query.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ group-size.spec.ts
 │  │     │  │  │  │  ├─ group-size.ts
+│  │     │  │  │  │  ├─ schedule-defaults.spec.ts
 │  │     │  │  │  │  ├─ schedule.spec.ts
 │  │     │  │  │  │  ├─ schedule.ts
 │  │     │  │  │  │  ├─ seat-capacity.spec.ts
 │  │     │  │  │  │  └─ seat-capacity.ts
+│  │     │  │  │  ├─ jobs/
+│  │     │  │  │  │  └─ roll-departure-horizon.job.ts
 │  │     │  │  │  ├─ availability.module.ts
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ booking/
@@ -463,6 +469,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ customer-match.int-spec.ts
 │  │     │  │  ├─ customer-register.int-spec.ts
 │  │     │  │  ├─ customer-sign-in.int-spec.ts
+│  │     │  │  ├─ departure-generation.int-spec.ts
 │  │     │  │  ├─ departures-group-size.int-spec.ts
 │  │     │  │  ├─ events-and-jobs.int-spec.ts
 │  │     │  │  ├─ expire-holds.int-spec.ts
