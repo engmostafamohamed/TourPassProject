@@ -1,3 +1,5 @@
+import { PHASE_PRODUCTION_BUILD } from 'next/constants';
+
 /**
  * Where the website asks the API, and how.
  *
@@ -15,9 +17,22 @@
  * running everything on one machine.
  */
 export function apiBase(): string {
-  return (
-    process.env['API_URL'] ?? process.env['NEXT_PUBLIC_API_URL'] ?? 'http://localhost:4000/api/v1/website'
-  );
+  const configured = process.env['API_URL'] ?? process.env['NEXT_PUBLIC_API_URL'];
+  if (configured) return configured;
+
+  // A fallback is a developer's convenience and a deployed outage. On a server this address is
+  // the machine the renderer happens to be running on, so every page renders "could not be
+  // loaded" and the log says a connection was refused — which reads as the API being down
+  // rather than as this variable being unset. Both compose files set it; if one stops, say so.
+  //
+  // `NODE_ENV` alone is the wrong question, and asking it that way broke the build: `next build`
+  // sets it to `production` and prerenders these pages, with no API anywhere — CI builds the
+  // image with nothing running. The phase is what separates building from serving.
+  if (process.env['NODE_ENV'] === 'production' && process.env['NEXT_PHASE'] !== PHASE_PRODUCTION_BUILD) {
+    throw new Error('API_URL is not set, so the website has no API to ask.');
+  }
+
+  return 'http://localhost:4000/api/v1/website';
 }
 
 /**

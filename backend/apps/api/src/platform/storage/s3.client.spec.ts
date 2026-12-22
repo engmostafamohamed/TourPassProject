@@ -18,13 +18,13 @@ function clientFor(env: Record<string, string>): StorageClient {
 
 /** What any environment needs before the bucket is even looked at. */
 const REQUIRED = {
-  DATABASE_URL: 'postgresql://tourpass:tourpass@localhost:5432/tourpass',
+  DATABASE_URL: 'postgresql://a-user:a-password@db.test:5432/tourpass',
   SESSION_SECRET: 'a'.repeat(32),
 };
 
 /** One configured bucket, as four variables and nothing else. */
 const CONFIGURED = {
-  STORAGE_ENDPOINT: 'http://minio:9000',
+  STORAGE_ENDPOINT: 'http://minio.test:9000',
   STORAGE_BUCKET: 'tourpass',
   STORAGE_ACCESS_KEY_ID: 'an-access-key-id',
   STORAGE_SECRET_ACCESS_KEY: 'a-secret-access-key',
@@ -51,8 +51,8 @@ describe('StorageClient', () => {
 
       // Local MinIO, the bucket served as a path.
       expect(
-        clientFor({ ...CONFIGURED, STORAGE_PUBLIC_URL: 'http://localhost:9000/tourpass' }).publicUrl(key),
-      ).toBe(`http://localhost:9000/tourpass/${key}`);
+        clientFor({ ...CONFIGURED, STORAGE_PUBLIC_URL: 'http://cdn.test/tourpass' }).publicUrl(key),
+      ).toBe(`http://cdn.test/tourpass/${key}`);
 
       // Production: a CDN hostname that shares nothing with the endpoint. One variable moved,
       // no code changed, and every photograph in the catalogue is served from somewhere else.
@@ -63,7 +63,7 @@ describe('StorageClient', () => {
 
     it('falls back to the endpoint and the bucket when the public address is not set', () => {
       expect(clientFor(CONFIGURED).publicUrl('catalog/photos/pyramids.jpg')).toBe(
-        'http://minio:9000/tourpass/catalog/photos/pyramids.jpg',
+        'http://minio.test:9000/tourpass/catalog/photos/pyramids.jpg',
       );
     });
 
@@ -82,7 +82,7 @@ describe('the environment it reads', () => {
     expect(() =>
       readEnv({
         ...REQUIRED,
-        STORAGE_ENDPOINT: 'http://minio:9000',
+        STORAGE_ENDPOINT: 'http://minio.test:9000',
         STORAGE_BUCKET: 'tourpass',
       }),
     ).toThrow(/STORAGE_ACCESS_KEY_ID/);

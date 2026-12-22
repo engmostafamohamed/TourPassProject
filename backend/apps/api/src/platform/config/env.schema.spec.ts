@@ -15,7 +15,7 @@ import { readEnv } from './env.schema.js';
  * or a path survives unnoticed.
  */
 const base = {
-  DATABASE_URL: 'postgresql://tourpass:tourpass@localhost:5432/tourpass',
+  DATABASE_URL: 'postgresql://a-user:a-password@db.test:5432/tourpass',
   SESSION_SECRET: 'x'.repeat(32),
 };
 
@@ -107,6 +107,11 @@ describe('choosing a payment gateway', () => {
       PAYMOB_PUBLIC_KEY: 'pk_live_x',
       PAYMOB_HMAC_SECRET: 'hmac-secret',
       PAYMOB_INTEGRATION_IDS: '1256, 1257',
+      // This test called itself complete while leaving out the one thing a payment
+      // configuration cannot work without: the address Paymob is told to call back on. It
+      // passed because the schema defaulted that to this machine. See the describe below.
+      PUBLIC_API_URL: 'https://api.tourpass.com',
+      PUBLIC_WEBSITE_URL: 'https://tourpass.com',
     });
 
     expect(env.PAYMENT_GATEWAY).toBe('paymob');
@@ -143,6 +148,81 @@ describe('choosing a payment gateway', () => {
  * refused either way, which is right. A variable with a default must not be *destroyed* by the
  * blank that documents it. Nothing is listed here — both cases are read off the schema.
  */
+/**
+ * The two addresses the outside world reaches us at.
+ *
+ * Both defaulted to this machine and neither was named in `backend/.env.example`, in
+ * `compose.prod.yml` or in either deployment example, so "unset" was the deployed state and
+ * nothing anywhere said so. What that bought: Paymob is handed
+ * `http://localhost:4000/api/v1/webhooks/paymob` as its callback, so it calls the machine it is
+ * running on, the webhook never arrives, and a held booking is confirmed *only* by a payment
+ * event (`D31 §2`) — while the customer who has just paid is redirected to
+ * `http://localhost:3000`, a dead page on their own computer.
+ *
+ * Tested by value rather than by presence, which is the stronger of the two: it catches the
+ * variable nobody set *and* the deploy that copied an example without editing it.
+ */
+describe('the public addresses in production', () => {
+  // Production refuses the fake gateway (above), so a production environment that is otherwise
+  // valid has to name a real one. Without this every test here would pass for the wrong reason.
+  const inProduction = {
+    ...base,
+    NODE_ENV: 'production',
+    PAYMENT_GATEWAY: 'paymob',
+    PAYMOB_SECRET_KEY: 'sk_test_x',
+    PAYMOB_PUBLIC_KEY: 'pk_test_x',
+    PAYMOB_HMAC_SECRET: 'hmac-secret',
+    PAYMOB_INTEGRATION_IDS: '1',
+  };
+
+  const deployed = {
+    PUBLIC_API_URL: 'https://api.tourpass.com',
+    PUBLIC_WEBSITE_URL: 'https://tourpass.com',
+  };
+
+  it('refuses to start when neither was set, which is what production was', () => {
+    expect(() => readEnv(inProduction)).toThrowError(/PUBLIC_API_URL .* which is this machine/s);
+  });
+
+  it.each([
+    ['localhost', 'http://localhost:4000'],
+    ['127.0.0.1', 'http://127.0.0.1:4000'],
+    ['0.0.0.0', 'http://0.0.0.0:4000'],
+    ['an IPv6 loopback', 'http://[::1]:4000'],
+  ])('refuses PUBLIC_API_URL at %s', (_name, url) => {
+    expect(() => readEnv({ ...inProduction, ...deployed, PUBLIC_API_URL: url })).toThrowError(
+      /PUBLIC_API_URL/,
+    );
+  });
+
+  it('refuses PUBLIC_WEBSITE_URL at this machine, so a payer is never sent to their own computer', () => {
+    expect(() =>
+      readEnv({ ...inProduction, ...deployed, PUBLIC_WEBSITE_URL: 'http://localhost:3000' }),
+    ).toThrowError(/PUBLIC_WEBSITE_URL/);
+  });
+
+  it('says which variable is wrong and what a real one looks like', () => {
+    expect(() => readEnv(inProduction)).toThrowError(/e\.g\. https:\/\/api\.tourpass\.com/);
+  });
+
+  it('accepts real hostnames, a port and a path included', () => {
+    const env = readEnv({
+      ...inProduction,
+      PUBLIC_API_URL: 'https://api.staging.tourpass.com:8443',
+      PUBLIC_WEBSITE_URL: 'https://staging.tourpass.com',
+    });
+
+    expect(env.PUBLIC_API_URL).toBe('https://api.staging.tourpass.com:8443');
+  });
+
+  it('leaves a developer alone: outside production the defaults are this machine, and that is right', () => {
+    const env = readEnv({ ...base, NODE_ENV: 'development' });
+
+    expect(env.PUBLIC_API_URL).toBe('http://localhost:4000');
+    expect(env.PUBLIC_WEBSITE_URL).toBe('http://localhost:3000');
+  });
+});
+
 describe('TP-93: backend/.env.example can be copied as it is', () => {
   const example = readFileSync(join(process.cwd(), '..', '..', '.env.example'), 'utf8');
 

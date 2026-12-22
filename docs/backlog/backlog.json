@@ -69,9 +69,9 @@
     "epicsMvp": 14,
     "epicsLater": 18,
     "stories": 105,
-    "tasks": 38,
+    "tasks": 39,
     "subtasks": 281,
-    "issues": 456,
+    "issues": 457,
     "storiesByVersion": {
       "v1.0.0": 53,
       "v1.1.0": 15,
@@ -4629,6 +4629,23 @@
         "infra"
       ],
       "description": "**Done when**\nEvery release-please run builds the release branch and the commit, then stops with \"GitHub Actions is not permitted to create or approve pull requests\". Nothing in the code is wrong; the fix is Settings → Actions → General → Allow GitHub Actions to create and approve pull requests, or a PAT. On 2026-12-17 this left the repository half-released: CHANGELOG.md said 1.0.0 and the manifest was bumped, through a release pull request merged by hand, while no v1.0.0 tag and no GitHub release existed and deploy — which fires on a v* tag — never ran for production. It was tagged by hand afterwards. A stale release-please--branches--main--components--tourpass branch still sits on the remote with no pull request. Enable the setting or add the token, delete the stale branch, and prove it by letting one release run end to end.\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T39",
+      "type": "Task",
+      "epic": "E1",
+      "version": "v1.0.0",
+      "summary": "A deployed environment resolves every public address to localhost",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "platform",
+        "infra",
+        "website"
+      ],
+      "description": "**Done when**\nPUBLIC_API_URL defaults to http://localhost:4000 and PUBLIC_WEBSITE_URL to http://localhost:3000, neither is named in backend/.env.example, in compose.prod.yml or in either deployment example, and the first is what Paymob is handed as its notification_url (TP-45). So \"unset\" is the deployed state, the API starts anyway, Paymob is told to call the machine it is running on, the webhook never arrives and a held booking is confirmed only by a payment event (D31 §2) — while the customer who has just paid is redirected to a dead page on their own computer. The schema's own rule about the bucket, thirty lines above, is the one not applied: \"a default would be a guess at somebody else's bucket\". Refuse a localhost address in production, by value and not by presence, so the deploy that copied an example is caught too, and put both variables in every environment file. Writing them out also showed that neither the API nor the worker could have started in a deployed environment at all: PAYMENT_GATEWAY is in no compose file and falls to its fake default, which production already refuses, and the worker's environment block had drifted four variables behind the API's. The website's own apiBase() falls back to localhost the same way, and the boot log names localhost in every environment.\n\n**Definition of Done:** docs/SDLC.md"
     }
   ]
 }
