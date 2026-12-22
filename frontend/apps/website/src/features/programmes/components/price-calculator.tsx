@@ -1,5 +1,7 @@
 'use client';
 
+import { formatDay, type Language } from '@tourpass/shared';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 
 import { fetchQuote, type Departures, type ProgrammeQuote } from '../api';
@@ -14,16 +16,6 @@ interface Group {
   children: number;
   infants: number;
   singleRooms: number;
-}
-
-/** `2027-03-06` as `Sat 6 March` — short, because it sits in a select. */
-function dayLabel(date: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T00:00:00.000Z`));
 }
 
 /**
@@ -48,6 +40,8 @@ export function PriceCalculator({
   /** The dates that can be picked. Empty when they could not be loaded or are on request. */
   departures: Departures | null;
 }) {
+  const locale = useLocale() as Language;
+  const t = useTranslations('programmes');
   const [group, setGroup] = useState<Group>(DEFAULT_GROUP);
   const [date, setDate] = useState<string>('');
   const [quote, setQuote] = useState<ProgrammeQuote>(initialQuote);
@@ -63,7 +57,7 @@ export function PriceCalculator({
     startTransition(() => {
       void (async () => {
         try {
-          setQuote(await fetchQuote(slug, { ...nextGroup, date: nextDate || null }));
+          setQuote(await fetchQuote(slug, { ...nextGroup, date: nextDate || null }, initialQuote.currency));
           setFailed(false);
         } catch {
           // The last good quote stays on screen rather than being replaced by nothing: a blank
@@ -81,6 +75,9 @@ export function PriceCalculator({
         className={styles.input}
         type="number"
         inputMode="numeric"
+        // A number field reads Latin digits in every browser, so it stays left-to-right inside
+        // an Arabic page rather than putting the minus sign where the thousands go.
+        dir="ltr"
         min={0}
         max={max}
         value={group[field]}
@@ -98,11 +95,11 @@ export function PriceCalculator({
   return (
     <div className={styles.calculator}>
       <fieldset className={styles.group}>
-        <legend className={styles.legend}>Who is travelling, and when</legend>
+        <legend className={styles.legend}>{t('whoAndWhen')}</legend>
 
         {dates.length > 0 && (
           <label className={styles.field}>
-            <span className={styles.label}>Departure</span>
+            <span className={styles.label}>{t('departure')}</span>
             <select
               className={styles.input}
               value={date}
@@ -110,28 +107,27 @@ export function PriceCalculator({
                 requote(group, event.target.value);
               }}
             >
-              <option value="">Standard price</option>
+              <option value="">{t('standardPrice')}</option>
               {dates.map((item) => (
                 <option key={item.date} value={item.date}>
-                  {dayLabel(item.date)}
+                  {formatDay(item.date, locale, 'weekday')}
                 </option>
               ))}
             </select>
           </label>
         )}
 
-        {count('adults', 'Adults', 24)}
-        {count('children', 'Children', 24)}
-        {count('infants', 'Infants', 24)}
-        {count('singleRooms', 'Single rooms', 24)}
+        {count('adults', t('adults'), 24)}
+        {count('children', t('children'), 24)}
+        {count('infants', t('infants'), 24)}
+        {count('singleRooms', t('singleRooms'), 24)}
       </fieldset>
 
       <div aria-live="polite" aria-busy={pending}>
         <PricePanel quote={quote} />
         {failed && (
           <p className={styles.failed} role="status">
-            We could not work out that combination just now. The price above is the last one we checked —
-            please try again in a moment.
+            {t('quoteUnavailable')}
           </p>
         )}
       </div>

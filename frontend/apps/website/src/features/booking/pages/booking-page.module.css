@@ -18,6 +18,22 @@
   color: var(--tp-text);
 }
 
+/* "Back" points the way the page came from, which is the other way in Arabic. */
+.back::before {
+  content: '\2190 ';
+}
+
+[dir='rtl'] .back::before {
+  content: '\2192 ';
+}
+
+/* Only drawn when the checkout's currency is not the one the visitor was browsing in. */
+.charged {
+  margin: 0 0 var(--tp-space-4);
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-sm);
+}
+
 .title {
   margin: var(--tp-space-2) 0 var(--tp-space-4);
   font-size: var(--tp-heading-md);

@@ -5,5 +5,14 @@ packages:
 # pnpm refuses to run a dependency's install scripts until it is named here.
 # esbuild needs its own: the script fetches the platform's native binary, and without it
 # Vite and orval have nothing to run.
+#
+# `next-intl` brings @swc/core and @parcel/watcher, and both are **false**: they are needed only
+# by its message extractor, which this project does not use — `messages/en.json` and
+# `messages/ar.json` are written by hand. Both also ship prebuilt platform binaries as optional
+# dependencies, which pnpm installs with no script at all, so their install step is a node-gyp
+# fallback nothing here reaches. Measured, not assumed: `next build` and all three `vite build`s
+# pass with the scripts denied.
 allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false
   esbuild: true

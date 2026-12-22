@@ -1,40 +1,51 @@
 'use client';
 
-import { formatMoney } from '@tourpass/shared';
+import { formatDay, formatList, formatMoney, formatNumber, pickText, type Language } from '@tourpass/shared';
+import { useLocale, useTranslations } from 'next-intl';
 
 import type { ProgrammeAddon, ProgrammeQuote } from '../../programmes';
 import styles from './step-addons.module.css';
 
-/** What the price is per, in the prototype's own words (`adPer` in `booking-strings.js`). */
-const UNIT_LABEL: Record<string, string> = {
-  per_person: 'per person',
-  per_group: 'per booking',
-  per_day: 'per day',
-  per_night: 'per night',
-  per_person_per_day: 'per person, per day',
-  per_person_per_night: 'per person, per night',
+/** Just enough of `useTranslations` to name a message and fill its holes. */
+type Translate = (key: string, values?: Record<string, string>) => string;
+
+/**
+ * What the price is per, as message keys (`adPer` in `booking-strings.js`).
+ *
+ * A map from the API's own enum to a key, so a unit the database grows and nobody translates
+ * falls through to the raw value rather than reading as an empty cell.
+ */
+const UNIT_KEY: Record<string, string> = {
+  per_person: 'unitPerPerson',
+  per_group: 'unitPerGroup',
+  per_day: 'unitPerDay',
+  per_night: 'unitPerNight',
+  per_person_per_day: 'unitPerPersonPerDay',
+  per_person_per_night: 'unitPerPersonPerNight',
 };
 
-/** The headings the prototype groups the extras under. */
-const KIND_LABEL: Record<string, string> = {
-  hotel: 'Where you stay',
-  transfer: 'Getting around',
-  flight: 'Flights',
-  meal: 'Meals',
-  guide: 'Your guide',
-  vehicle: 'Vehicle',
-  ticket: 'Tickets',
-  activity: 'Things to do',
+/** The headings the prototype groups the extras under, as message keys. */
+const KIND_KEY: Record<string, string> = {
+  hotel: 'groupStay',
+  transfer: 'groupTransfer',
+  flight: 'groupFlight',
+  meal: 'groupMeal',
+  guide: 'groupGuide',
+  vehicle: 'groupVehicle',
+  ticket: 'groupTicket',
+  activity: 'groupActivity',
 };
 
-/** `2027-03-06` as `Sat 6 Mar`. Short, because it sits in a select. */
-function nightLabel(date: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T00:00:00.000Z`));
+/**
+ * A message for one of the API's own enum values, or the value itself when nothing names it.
+ *
+ * The fallback is the point: a unit or a kind the database grows and nobody translates reads as
+ * `per_week` rather than as an empty cell, which says what is missing instead of hiding it.
+ */
+function labelFor(keys: Record<string, string>, value: string, t: Translate): string {
+  const key = keys[value];
+
+  return key === undefined ? value : t(key);
 }
 
 /** Just the code, out of a pick that may carry a quantity: `soundlight:2` → `soundlight`. */
@@ -61,6 +72,8 @@ export function StepAddons({
   quote: ProgrammeQuote;
   onPicks: (picks: string[]) => void;
 }) {
+  const locale = useLocale() as Language;
+  const t = useTranslations('booking');
   const picked = new Set(picks.map(codeOf));
   const lineFor = (code: string) => quote.addons.find((line) => line.code === code) ?? null;
 
@@ -104,11 +117,7 @@ export function StepAddons({
   }
 
   if (addons.length === 0) {
-    return (
-      <p className={styles.note}>
-        There is nothing to add to this trip — everything it includes is already in the price.
-      </p>
-    );
+    return <p className={styles.note}>{t('nothingToAdd')}</p>;
   }
 
   const kinds = [...new Set(addons.map((addon) => addon.kind))];
@@ -118,7 +127,7 @@ export function StepAddons({
       {kinds.map((kind) => (
         <section key={kind} aria-labelledby={`addons-${kind}`}>
           <h2 className={styles.heading} id={`addons-${kind}`}>
-            {KIND_LABEL[kind] ?? kind}
+            {labelFor(KIND_KEY, kind, t)}
           </h2>
 
           <ul className={styles.list}>
@@ -140,29 +149,33 @@ export function StepAddons({
                       />
                       <span>
                         <span className={styles.name}>
-                          {addon.name.en}
+                          {pickText(addon.name, locale)}
                           {addon.stars === null ? null : (
                             <span className={styles.stars}> {'★'.repeat(addon.stars)}</span>
                           )}
-                          {addon.locked ? <span className={styles.included}>Included</span> : null}
+                          {addon.locked ? (
+                            <span className={styles.included}>{t('addonIncluded')}</span>
+                          ) : null}
                         </span>
-                        {addon.description === null || addon.description.en === '' ? null : (
-                          <span className={styles.blurb}>{addon.description.en}</span>
+                        {blurbOf(addon, locale) === null ? null : (
+                          <span className={styles.blurb}>{blurbOf(addon, locale)}</span>
                         )}
                         {addon.exclusiveGroup === null ? null : (
-                          <span className={styles.blurb}>One of these only.</span>
+                          <span className={styles.blurb}>{t('addonOneOnly')}</span>
                         )}
                       </span>
                     </label>
 
                     <span className={styles.price}>
                       <span className={styles.priceEach}>
-                        {formatMoney(addon.priceMinor, quote.currency)}{' '}
-                        <span className={styles.unit}>{UNIT_LABEL[addon.unit] ?? addon.unit}</span>
+                        {formatMoney(addon.priceMinor, quote.currency, locale)}{' '}
+                        <span className={styles.unit}>{labelFor(UNIT_KEY, addon.unit, t)}</span>
                       </span>
                       {line === null ? null : (
                         <span className={styles.priceTotal}>
-                          {formatMoney(line.totalMinor, quote.currency)} in total
+                          {t('addonInTotal', {
+                            amount: formatMoney(line.totalMinor, quote.currency, locale),
+                          })}
                         </span>
                       )}
                     </span>
@@ -172,12 +185,7 @@ export function StepAddons({
                         {/* `TP-41` records which night was picked (`BookingAddon.onDate`). The
                             night does not change the price, so the quote does not ask for it. */}
                         <span className={styles.unit}>
-                          {String(addon.nights.length)} night
-                          {addon.nights.length === 1 ? '' : 's'} on offer:{' '}
-                          {addon.nights
-                            .slice(0, 3)
-                            .map((night) => `${nightLabel(night.date)} (${String(night.seatsLeft)} left)`)
-                            .join(', ')}
+                          {nightsLine(addon.nights, locale, t)}
                           {addon.nights.length > 3 ? ' …' : ''}
                         </span>
                       </span>
@@ -190,4 +198,28 @@ export function StepAddons({
       ))}
     </>
   );
+}
+
+/** A description, in the page's language, or null when nobody has written one. */
+function blurbOf(addon: ProgrammeAddon, locale: Language): string | null {
+  if (addon.description === null) return null;
+  const text = pickText(addon.description, locale);
+
+  return text === '' ? null : text;
+}
+
+/** "3 nights on offer: Sat, 6 Mar (9 left), …" — the first three, with what is left of each. */
+function nightsLine(nights: { date: string; seatsLeft: number }[], locale: Language, t: Translate): string {
+  const shown = nights.slice(0, 3).map((night) =>
+    t('nightSeatsLeft', {
+      date: formatDay(night.date, locale, 'weekday'),
+      count: formatNumber(night.seatsLeft, locale),
+    }),
+  );
+
+  const shownList = formatList(shown, locale, 'unit');
+
+  return nights.length === 1
+    ? t('nightsOnOfferOne', { nights: shownList })
+    : t('nightsOnOfferMany', { count: formatNumber(nights.length, locale), nights: shownList });
 }

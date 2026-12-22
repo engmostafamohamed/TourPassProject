@@ -1,5 +1,6 @@
+import { getTranslations } from 'next-intl/server';
+
 import { CityCard, type City } from '../../destinations';
-import * as copy from '../strings';
 import { Section, SectionGrid } from './section';
 
 /**
@@ -12,12 +13,13 @@ import { Section, SectionGrid } from './section';
  * The card itself belongs to `features/destinations`, which is where cities live; this section
  * chooses which of them to draw and in what order the tints run.
  */
-export function DestinationsStrip({ cities }: { cities: City[] }) {
+export async function DestinationsStrip({ cities }: { cities: City[] }) {
+  const t = await getTranslations('home');
   const bookable = cities.filter((city) => city.programmeCount > 0);
   if (bookable.length === 0) return null;
 
   return (
-    <Section kicker={copy.destinations.kicker} title={copy.destinations.title}>
+    <Section kicker={t('destinationsKicker')} title={t('destinationsTitle')}>
       <SectionGrid>
         {bookable.map((city, i) => (
           <CityCard key={city.slug} city={city} tone={i} />

@@ -1,5 +1,6 @@
-import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 
+import { Link } from '@/i18n/navigation';
 import styles from './not-found.module.css';
 
 /**
@@ -12,21 +13,20 @@ import styles from './not-found.module.css';
  * It offers a way on rather than only an apology: most people arriving here mistyped a link
  * or followed an old one, and the programme list is where they were going.
  */
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await getTranslations('notFound');
+
   return (
     <main className={styles.page}>
-      <p className={styles.code}>404</p>
-      <h1 className={styles.title}>We could not find that page</h1>
-      <p className={styles.body}>
-        The link may be old, or the trip may no longer be on sale. Everything we are running right now is on
-        the programmes page.
-      </p>
+      <p className={styles.code}>{t('code')}</p>
+      <h1 className={styles.title}>{t('title')}</h1>
+      <p className={styles.body}>{t('body')}</p>
       <div className={styles.actions}>
         <Link href="/programs" className={styles.primary}>
-          See all programmes
+          {t('seeProgrammes')}
         </Link>
         <Link href="/" className={styles.secondary}>
-          Go to the home page
+          {t('goHome')}
         </Link>
       </div>
     </main>

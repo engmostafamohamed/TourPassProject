@@ -71,6 +71,15 @@
   color: var(--tp-text);
 }
 
+/* The arrow is CSS, not copy, so it turns round with the page rather than pointing back into it. */
+.back::before {
+  content: '\2190 ';
+}
+
+[dir='rtl'] .back::before {
+  content: '\2192 ';
+}
+
 .pay {
   display: flex;
   flex-wrap: wrap;

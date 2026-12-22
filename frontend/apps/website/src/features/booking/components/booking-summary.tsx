@@ -1,35 +1,26 @@
-import { formatMoney } from '@tourpass/shared';
+import { formatDay, formatMoney, formatNumber, pickText, type Language } from '@tourpass/shared';
+import { useLocale, useTranslations } from 'next-intl';
 
-import type { ProgrammeAddon, ProgrammeQuote } from '../../programmes';
+import { partyParts, type ProgrammeAddon, type ProgrammeQuote } from '../../programmes';
 import type { Group } from '../group';
 import styles from './booking-summary.module.css';
 
-/** `2027-03-06` as `Saturday 6 March 2027` — the panel has room for the long form. */
-function fullDate(date: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T00:00:00.000Z`));
-}
+/** Just enough of `useTranslations` to name a message and fill its holes. */
+type Translate = (key: string, values?: Record<string, string>) => string;
 
-/** "2 adults · 1 child · 1 baby", in the prototype's own words. */
-function who(group: Group): string {
-  const parts = [`${String(group.adults)} adult${group.adults === 1 ? '' : 's'}`];
-
-  if (group.children > 0) {
-    parts.push(`${String(group.children)} child${group.children === 1 ? '' : 'ren'}`);
-  }
-  if (group.infants > 0) {
-    parts.push(`${String(group.infants)} bab${group.infants === 1 ? 'y' : 'ies'}`);
-  }
-  if (group.singleRooms > 0) {
-    parts.push(`${String(group.singleRooms)} single room${group.singleRooms === 1 ? '' : 's'}`);
-  }
-
-  return parts.join(' · ');
+/**
+ * "2 adults · 1 child · 1 baby", in the prototype's own words.
+ *
+ * Joined with the prototype's middle dot rather than by `Intl.ListFormat`, which is what the
+ * price panel uses: this is a summary column where each part is read on its own, and the dot is
+ * the separator the prototype draws there. It reads the same way round in Arabic.
+ *
+ * The counting itself is `partyParts`, shared with the price panel, and its messages are in the
+ * `pricing` namespace — which is the bug this replaced: a second copy here asked `booking` for
+ * them and the page printed `booking.adultsMany` instead of "2 adults".
+ */
+function who(group: Group, locale: Language, t: Translate): string {
+  return partyParts(group, locale, t).join(' · ');
 }
 
 /**
@@ -75,21 +66,29 @@ export function BookingSummary({
   /** What the button says. Step three writes, so "Continue" would undersell it. */
   continueLabel: string;
 }) {
-  const nameOf = (code: string): string => addons.find((addon) => addon.code === code)?.name.en ?? code;
+  const locale = useLocale() as Language;
+  const t = useTranslations('booking');
+  // The party is counted out of `pricing`, where the price panel reads the same eight messages.
+  const tPricing = useTranslations('pricing');
+  const nameOf = (code: string): string => {
+    const name = addons.find((addon) => addon.code === code)?.name;
+
+    return name ? pickText(name, locale) : code;
+  };
 
   return (
-    <aside className={styles.summary} aria-label="Your booking">
-      <h2 className={styles.heading}>Your booking</h2>
+    <aside className={styles.summary} aria-label={t('summaryHeading')}>
+      <h2 className={styles.heading}>{t('summaryHeading')}</h2>
 
       <dl className={stale ? `${styles.lines} ${styles.stale}` : styles.lines} aria-busy={stale}>
         <div className={styles.line}>
-          <dt>Departure</dt>
-          <dd>{date === '' ? 'Not chosen yet' : fullDate(date)}</dd>
+          <dt>{t('departure')}</dt>
+          <dd>{date === '' ? t('notChosenYet') : formatDay(date, locale, 'long')}</dd>
         </div>
 
         <div className={styles.line}>
-          <dt>Travellers</dt>
-          <dd>{who(group)}</dd>
+          <dt>{t('travellers')}</dt>
+          <dd>{who(group, locale, tPricing)}</dd>
         </div>
 
         {quote.addons.map((line) => (
@@ -97,37 +96,41 @@ export function BookingSummary({
             <dt>
               {nameOf(line.code)}
               {line.qty > 1 || line.days > 1 ? (
-                <span className={styles.lineNote}> × {String(line.qty * line.days)}</span>
+                <span className={styles.lineNote}> × {formatNumber(line.qty * line.days, locale)}</span>
               ) : null}
             </dt>
-            <dd>{formatMoney(line.totalMinor, quote.currency)}</dd>
+            <dd>{formatMoney(line.totalMinor, quote.currency, locale)}</dd>
           </div>
         ))}
 
         <div className={`${styles.line} ${styles.total}`}>
-          <dt>Total</dt>
-          <dd>{formatMoney(quote.totalMinor, quote.currency)}</dd>
+          <dt>{t('total')}</dt>
+          <dd>{formatMoney(quote.totalMinor, quote.currency, locale)}</dd>
         </div>
 
         <div className={styles.line}>
-          <dt>Due today</dt>
+          <dt>{t('dueToday')}</dt>
           <dd>
-            {formatMoney(quote.depositMinor, quote.currency)}
-            <span className={styles.lineNote}> · {String(quote.depositPct)}% deposit</span>
+            {formatMoney(quote.depositMinor, quote.currency, locale)}
+            <span className={styles.lineNote}>
+              {' · '}
+              {t('depositPctNote', { pct: formatNumber(quote.depositPct, locale) })}
+            </span>
           </dd>
         </div>
 
         {quote.balanceMinor > 0 ? (
           <div className={styles.line}>
-            <dt>Rest</dt>
+            <dt>{t('rest')}</dt>
             <dd>
-              {formatMoney(quote.balanceMinor, quote.currency)}
+              {formatMoney(quote.balanceMinor, quote.currency, locale)}
               <span className={styles.lineNote}>
+                {' · '}
                 {quote.balanceDueNow
-                  ? ' · due with the deposit'
+                  ? t('dueWithDeposit')
                   : quote.balanceDueOn === null
-                    ? ' · once a date is chosen'
-                    : ` · by ${fullDate(quote.balanceDueOn)}`}
+                    ? t('onceDateChosen')
+                    : t('byDate', { date: formatDay(quote.balanceDueOn, locale, 'long') })}
               </span>
             </dd>
           </div>
@@ -136,8 +139,7 @@ export function BookingSummary({
 
       {failed ? (
         <p className={styles.error} role="alert">
-          The price could not be checked just now. The figures above may be out of date — try changing
-          something to ask again.
+          {t('priceCheckFailed')}
         </p>
       ) : null}
 
@@ -147,7 +149,7 @@ export function BookingSummary({
 
       {canGoBack ? (
         <button type="button" className={styles.back} onClick={onBack}>
-          Back
+          {t('back')}
         </button>
       ) : null}
 

@@ -1,3 +1,2 @@
-/** The frame every page is drawn inside, and the words it wears. */
+/** The frame every page is drawn inside. */
 export { SiteShell } from './site-shell';
-export * as chrome from './strings';

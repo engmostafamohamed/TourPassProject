@@ -66,8 +66,23 @@ export const LANGUAGE_NAME: Record<Language, string> = {
   ar: 'العربية',
 };
 
-/** The Intl locale each language formats numbers and dates with. */
+/** The Intl locale each language formats numbers and money with. */
 export const LANGUAGE_LOCALE: Record<Language, string> = {
   en: 'en-US',
+  ar: 'ar-EG',
+};
+
+/**
+ * The Intl locale each language writes **prose** in — dates and lists — which is not the same
+ * answer as the one above.
+ *
+ * English money is `en-US`, because the prototype says so and because `$1,340` is what a dollar
+ * price looks like. English *prose* on this site is British: it writes "programmes", "licence"
+ * and `19 Dec 2026`, and has done on every departure list and booking summary since `TP-33`.
+ * `en-US` would turn all of those dates into `Dec 19, 2026` and put an Oxford comma in every
+ * list. Two maps with the reason written down beats one map and a silent change of voice.
+ */
+export const LANGUAGE_PROSE_LOCALE: Record<Language, string> = {
+  en: 'en-GB',
   ar: 'ar-EG',
 };

@@ -1,6 +1,6 @@
-import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 
-import * as copy from '../strings';
+import { Link } from '@/i18n/navigation';
 import styles from './hero.module.css';
 
 /**
@@ -15,17 +15,19 @@ import styles from './hero.module.css';
  * The photo is not copied either: nothing in the database can yet say which picture belongs
  * to the home page. It arrives with the admin's media editor.
  */
-export function Hero() {
+export async function Hero() {
+  const t = await getTranslations('home');
+
   return (
     <section className={styles.hero}>
       <div className={styles.inner}>
-        <p className={styles.kicker}>{copy.hero.kicker}</p>
-        <h1 className={styles.title}>{copy.hero.title}</h1>
-        <p className={styles.body}>{copy.hero.body}</p>
+        <p className={styles.kicker}>{t('heroKicker')}</p>
+        <h1 className={styles.title}>{t('heroTitle')}</h1>
+        <p className={styles.body}>{t('heroBody')}</p>
 
         <div className={styles.actions}>
           <Link href="/programs" className={styles.primary}>
-            {copy.hero.browse}
+            {t('heroBrowse')}
           </Link>
           {/*
             The prototype's second button goes to the contact page, which is UC-W08 and is not
@@ -37,7 +39,7 @@ export function Hero() {
           <span className={styles.star} aria-hidden="true">
             ★
           </span>
-          {copy.hero.rated}
+          {t('heroRated')}
         </p>
       </div>
     </section>

@@ -12,3 +12,13 @@
 .link:hover {
   color: var(--tp-ink);
 }
+
+/* The arrow points the way the page reads. Written in the markup it would point out of an
+   Arabic page, which is the small wrongness that makes a mirrored site feel unfinished. */
+.link::after {
+  content: ' \2192';
+}
+
+[dir='rtl'] .link::after {
+  content: ' \2190';
+}

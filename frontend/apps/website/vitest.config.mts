@@ -1,6 +1,9 @@
 import react from '@vitejs/plugin-react';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+
+const require = createRequire(import.meta.url);
 
 /**
  * The website's tests: its own logic, and what its components put in the markup.
@@ -25,10 +28,20 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // `next-intl` resolves `next/navigation` from its own folder, where pnpm has not put a
+      // `next`. Next.js itself does the resolving at build time, so this is a test-only gap and
+      // the alias points at the very copy the app depends on.
+      'next/navigation': require.resolve('next/navigation'),
+    },
   },
   test: {
     include: ['src/**/*.spec.ts', 'src/**/*.spec.tsx'],
     environment: 'node',
+    setupFiles: ['./vitest.setup.ts'],
+    // Without this `next-intl` is left external, Node resolves its imports itself, and the
+    // alias above is never consulted. Inlining it is what puts the package through Vite.
+    server: { deps: { inline: ['next-intl'] } },
   },
 });

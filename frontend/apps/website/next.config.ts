@@ -1,8 +1,9 @@
 import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
 
 /**
  * The public site: SEO, server rendering and RTL (INFRASTRUCTURE.md §2).
- * Arabic routing under /ar with next-intl arrives with the first screens (D29).
+ * Arabic routing under /ar, by next-intl (`TP-39`, `D29`).
  */
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -23,4 +24,12 @@ const nextConfig: NextConfig = {
   experimental: { agentUpgrade: false },
 };
 
-export default nextConfig;
+/**
+ * Tells next-intl where the request configuration is.
+ *
+ * It is not a convention it can guess: the default is `./i18n/request.ts` beside `app/`, and
+ * this app keeps its `src/` tree. Without the path the build compiles and then **fails while
+ * prerendering**, with "Couldn't find next-intl config file" — so a page that renders in `dev`
+ * can still break the build, which is why `next build` is run before this is believed.
+ */
+export default createNextIntlPlugin('./src/i18n/request.ts')(nextConfig);

@@ -13,6 +13,15 @@
   text-decoration: none;
 }
 
+/* "Back" points the way the page came from, which is the other way in Arabic. */
+.back::before {
+  content: '\2190 ';
+}
+
+[dir='rtl'] .back::before {
+  content: '\2192 ';
+}
+
 .title {
   font-size: var(--tp-heading-lg);
 }

@@ -231,13 +231,15 @@ export async function fetchPaymentStatus(ref: string): Promise<PaymentStatus | n
 }
 
 /** Why a payment could not be started, in words a traveller can act on. */
-export function paymentMessage(problem: BookingProblem): string {
+export function paymentMessage(problem: BookingProblem): { key: string } | { title: string } {
   switch (problem.code) {
+    // The server's own sentence, which says which move was refused and in which language it
+    // asked for. Nothing here can improve on it, and a key would have to guess at the reason.
     case 'BOOKING_STATE_INVALID':
-      return problem.title;
+      return { title: problem.title };
     case 'NOT_FOUND':
-      return 'We cannot find that booking. Check the reference on your confirmation.';
+      return { key: 'bookingNotFound' };
     default:
-      return 'The payment could not be started just now. Nothing has been charged — try again in a moment.';
+      return { key: 'payStartFailed' };
   }
 }

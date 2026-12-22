@@ -1,0 +1,30 @@
+/* The same shape as the language switcher, because they sit together and are one choice to
+   a visitor. Buttons rather than links, so they carry the button reset. */
+
+.group {
+  display: flex;
+  gap: var(--tp-space-1);
+}
+
+.off,
+.on {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 var(--tp-space-3);
+  border: 1px solid var(--tp-border);
+  border-radius: var(--tp-radius-sm);
+  background: var(--tp-surface);
+  font-family: inherit;
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-semibold);
+  color: var(--tp-ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.on {
+  border-color: var(--tp-ink);
+  background: var(--tp-section);
+}

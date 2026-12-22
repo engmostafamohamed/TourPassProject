@@ -1,17 +1,32 @@
 import type { Metadata } from 'next';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { currencyToShow, fetchSettings } from '@/core/lib/currency';
 import { BookingPage, lockedAndDefault, openingGroup, seatsFor } from '@/features/booking';
 import { fetchDepartures, fetchProgramme, fetchProgrammeAddons, fetchQuote } from '@/features/programmes';
 
 /** Never indexed: a booking form is not a landing page, and it holds nothing to search for. */
-export const metadata: Metadata = {
-  title: 'Book your trip · TourPass',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const t = await getTranslations({ locale: (await params).locale, namespace: 'meta' });
 
-export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  const slug = (await params).slug;
+  return { title: t('bookTitle'), robots: { index: false, follow: false } };
+}
+
+export default async function Page({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+  const { locale, slug } = await params;
+  setRequestLocale(locale);
+
+  // Everything below is asked for **with no currency**, so it comes back in the one the payment
+  // is taken in (`D26`). The chosen currency is read only to decide whether to tell the visitor
+  // the two differ. A quote agreed in one currency and charged in another is the one thing
+  // `POST /quotes` refuses outright (`TP-369`), so a converted checkout would be a dead end.
+  const shownCurrency = await currencyToShow(await fetchSettings());
+
   const programme = await fetchProgramme(slug);
 
   // A draft, an archived programme and a slug that never existed all land here, because the
@@ -35,6 +50,13 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const quote = await fetchQuote(slug, { ...group, addons: lockedAndDefault(addons) });
 
   return (
-    <BookingPage programme={programme} group={group} departures={departures} addons={addons} quote={quote} />
+    <BookingPage
+      programme={programme}
+      group={group}
+      departures={departures}
+      addons={addons}
+      quote={quote}
+      shownCurrency={shownCurrency}
+    />
   );
 }
