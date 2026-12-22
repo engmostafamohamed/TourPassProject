@@ -487,7 +487,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,897 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,901 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -1776,8 +1776,8 @@ tourpass/
 │  │  │  ├─ next.config.ts
 │  │  │  ├─ tsconfig.json
 │  │  │  ├─ postcss.config.mjs
-│  │  │  ├─ vitest.config.ts
-│  │  │  ├─ playwright.config.ts
+│  │  │  ├─ vitest.config.mts                                  # Unit tests and, since TP-455, rendering: @vitejs/plugin-react compiles the .tsx and renderToStaticMarkup reads the markup
+│  │  │  ├─ playwright.config.ts                               # Behaviour in a real browser. Named in INFRASTRUCTURE.md and D29 from the start and still not written; this file's own config claimed it existed until TP-455
 │  │  │  ├─ .env.example                                       # NEXT_PUBLIC_API_URL only, no secrets
 │  │  │  ├─ messages/
 │  │  │  │  ├─ en.json                                         # UI strings
@@ -1856,6 +1856,7 @@ tourpass/
 │  │  │  │  │                 └─ [ref]/
 │  │  │  │  │                    └─ page.tsx                   # ← booking: BookingConfirmedPage: links to the client dashboard
 │  │  │  │  ├─ core/                                           # App shell shared by all features
+│  │  │  │  │  ├─ stylesheets.spec.ts                          # Every *.module.css a component imports exists, every class it reads is declared, and every --tp- is one @tourpass/ui declares (TP-455). It found .pillar and .failed missing on its first run
 │  │  │  │  │  ├─ media/
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  └─ photo.tsx                                 # One <img> with the alt text, the stored size and lazy loading. Not next/image: the optimiser wants the bucket in an allowlist and sharp in the image, which is a D29 entry nobody asked for (TP-452)
@@ -1903,7 +1904,7 @@ tourpass/
 │  │  │  │  │  │  │  ├─ programmes-page.tsx                    # List and filters
 │  │  │  │  │  │  │  └─ programme-page.tsx                     # Price, departures, day by day, guide, before you book, gallery, reviews
 │  │  │  │  │  │  └─ components/
-│  │  │  │  │  │     ├─ programme-card.tsx
+│  │  │  │  │  │     ├─ programme-card.tsx +spec               # +spec reads the markup: the price already formatted, "New" rather than nought stars, the length as a sentence (TP-455)
 │  │  │  │  │  │     ├─ programme-grid.tsx
 │  │  │  │  │  │     ├─ programme-filters.tsx
 │  │  │  │  │  │     ├─ price-box.tsx
@@ -1927,7 +1928,7 @@ tourpass/
 │  │  │  │  │  │  │  ├─ city-guide-page.tsx                    # Uses ai-chat for place suggestions
 │  │  │  │  │  │  │  └─ place-page.tsx
 │  │  │  │  │  │  └─ components/
-│  │  │  │  │  │     ├─ city-card.tsx                          # A city, its tint and its programme count (TP-441). The home page's strip draws the same card
+│  │  │  │  │  │     ├─ city-card.tsx +spec                    # A city, its tint and its programme count (TP-441). The home page's strip draws the same card. +spec covers UC-W15's first criterion both ways: the photograph at its real size, and the tinted slot for a city the prototype never bundled one for (TP-455)
 │  │  │  │  │  │     ├─ city-guide.tsx                         # Replaces TpExplore
 │  │  │  │  │  │     ├─ interest-picker.tsx
 │  │  │  │  │  │     ├─ place-card.tsx
@@ -1962,7 +1963,7 @@ tourpass/
 │  │  │  │  │  │     ├─ booking-wizard.tsx
 │  │  │  │  │  │     ├─ step-date-travellers.tsx
 │  │  │  │  │  │     ├─ step-addons.tsx
-│  │  │  │  │  │     ├─ step-travellers.tsx
+│  │  │  │  │  │     ├─ step-travellers.tsx +spec              # +spec is the first test of a form on this site: a label bound to every control, the aria wiring, and a blank row per traveller rather than the prototype's "Traveller 2" (TP-455)
 │  │  │  │  │  │     ├─ step-payment.tsx
 │  │  │  │  │  │     ├─ booking-summary.tsx
 │  │  │  │  │  │     ├─ price-breakdown.tsx
