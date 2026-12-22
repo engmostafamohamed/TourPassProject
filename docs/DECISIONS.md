@@ -2009,10 +2009,96 @@ seed.
 - A second currency must not be enabled in production before `D26` open item 1 is answered, or a
   visitor will be quoted in a currency we cannot charge in.
 
+## D51 — One shape for "which input was wrong"
+
+**Status:** Decided — 2026-12-23, while building `TP-454`.
+**Decision owner:** engineering, inside `TP-3`.
+**Found by:** `TP-431` (2026-12-16), which asserted two of the shapes as they were rather than as
+they ought to be, and wrote the disagreement on the issue because changing it changes the contract.
+
+**Context**
+
+`ProblemDetails.details` is `Record<string, unknown>` and has to be: it carries the seats left,
+`retryAfterSeconds`, a fresh quote id and a slug as well as the name of a field. So nothing
+type-checks what goes in it, and over three weeks **six shapes** grew for the one question a form
+actually asks — *which input do I mark?*
+
+| Where | What it answered |
+|---|---|
+| `zod-validation.pipe.ts` | `fields: [{ path, message }]` |
+| `domain/password.ts` | the same, written out again |
+| `create-booking.command.ts` | `{ lead }`, `{ party }`, each a reason code |
+| `create-booking.command.ts` | `{ group, seats }` |
+| `agreed-quote.query.ts` | `{ quote: 'single_rooms' }` — a field name, in a spelling no field has |
+| `create-account.command.ts` | `{ field: 'email' }`, `{ field: 'phone' }` — a bare string |
+
+Each was written by somebody looking at the error in front of them. A form that handled one was
+silently broken on the other five; a form that handled all six was handling our inconsistency
+rather than a contract. Nothing in the frontend read any of them yet, which is the only reason
+this could still be changed at no cost.
+
+**Decision**
+
+1. **`details.fields` is always a list, and it is the only place an input is named.** A conflict
+   about one field answers a list of one. Everything else a failure carries stays its own key,
+   because the seats left and a retry delay are facts about the failure, not inputs a person can
+   correct — `{ fields: [...], seats: 6 }`, never `seats` inside the list.
+2. **An entry is `{ path, reason, message }`, all three required.**
+   - `path` is a **dotted path into the request body** — `email`, `lead.email`, `travellers` — so a
+     form finds its control without a map from one vocabulary to another. Never a label, never the
+     name of the rule that refused it.
+   - `reason` is a **stable name**, never renamed and never reused. The same argument that put
+     `code` on `ProblemDetails`, one level down: a client branches on a name, not on a sentence,
+     and `TP-39` settled that the server names the problem and the client writes the words.
+   - `message` is **English for the developer**, like `title`. A client that shows it to a
+     traveller is showing them untranslated text.
+3. **The rule that refused it owns its path.** `travellerFieldProblem` and `groupFieldProblem` live
+   beside the rules they translate, because a command that decided `lead_email_invalid` means
+   `lead.email` would be a second opinion about a rule it does not own.
+4. **A domain rule keeps its reason vocabulary.** `groupSizeProblem` still returns
+   `'above_maximum'`, because `GET /departures` reports it as `groupProblem` on a **successful**
+   read: it is a fact about a group, not only a refusal.
+5. **The contract declares it.** `FieldProblem` is a named model in all four documents and
+   `ProblemDetails.details.properties.fields` points at it, so a generated client gets
+   `fields?: FieldProblem[]` instead of an untyped bag. It is kept wherever `ProblemDetails` is
+   kept, including the two portals with no paths — a kept schema whose `$ref` was pruned is a
+   dangling reference.
+
+**Rejected**
+
+- **Typing `details` itself.** It would have to be a union of every failure's extras, and every
+  new fact would widen a type every client reads. The shape worth pinning is the one a form
+  consumes.
+- **Leaving the conflicts as `field`.** Two spellings for one question is the whole defect; the
+  cost of a list of one is a pair of brackets.
+- **Dropping `reason` and matching on `message`.** That is the thing `code` exists to prevent,
+  and the Arabic interface `TP-39` shipped cannot match English text at all.
+
+**Consequences**
+
+- `quotedRequestMismatch` is now `keyof QuotedRequest`, so its answer is the body's own spelling.
+  `'single_rooms'` matched no field on any request this API accepts and is corrected to
+  `singleRooms`.
+- `assertPasswordAllowed`'s `too_short` is **unreachable through `POST /auth/register`**: the DTO
+  bounds the password with the same exported constants, so the pipe answers first with zod's
+  `too_small`. Both name `password`, which is the point — one path, whichever layer refuses. The
+  domain rule stays as the defence for a caller that does not come through that DTO.
+- A guard reads the source as text and fails if any of the five removed spellings comes back
+  (`field-problem-shape.spec.ts`). It does not catch a *new* word nobody has used yet, and says so.
+
+**Follow-ups**
+
+- A form that shows a field problem must read `path`, branch on `reason`, and write its own
+  words. Nothing reads these yet; `TP-425` and the booking steps are the first that will.
+- `reason` is a `string` and not a union, because its vocabulary is three layers' worth — zod's,
+  the domain's and `taken`. If a client ever needs exhaustiveness, that is an enum in the contract
+  and a decision of its own.
+
 ## Changelog
 
 | Date | Change |
 |---|---|
+| 2026-12-23 | D51 decided while building `TP-454`: **one shape for "which input was wrong"**. Six had grown in four modules, because `ProblemDetails.details` is an untyped bag and each was written by somebody looking at the error in front of them. `details.fields` is now always a list of `{ path, reason, message }` and the only place an input is named; a conflict about one field is a list of one, and a fact about the failure keeps its own key. The path is a **dotted path into the request body**, owned by the rule that refused it, so a form finds its control; the reason is a stable name, because `TP-39`'s Arabic interface cannot match English text. `FieldProblem` is a named model in all four contracts, so a generated client gets a type where it had an untyped bag. Two corrections came with it: `quotedRequestMismatch` becomes `keyof QuotedRequest` — `'single_rooms'` matched no field on any request this API accepts — and `assertPasswordAllowed`'s `too_short` is recorded as unreachable through the register route, which the test that claimed to cover it had never noticed. |
 | 2026-12-21 | D48 decided by the founder, starting `TP-453`: **an unpriced child takes a seat.** `GET /departures` counted adults + children for `fitsGroup` while `POST /bookings` took `quote.pax` — the charged heads, which is zero children on every programme we have — so a family of four was told a date had room and given two seats, the booking row said nobody brought a child while `booking_travellers` listed two, and an expired hold gave back two seats of four. The **price is untouched**: `payingChildren` still returns 0 and all 242 golden rows pass, because `D17` makes that file the reference. `seatsFor` becomes the one rule and `seatsHeldBy` is that function over the booking's own row; the row now records the party that travels; and the booking endpoint enforces the group limits, which nothing checked at all. `D43` ruling 3's publish checklist stays open as the fix for the money. |
 | 2026-11-26 | File created. D1–D8 recorded as already settled; D9–D25 opened from a review of the prototype, the docs and the planned structure. |
 | 2026-11-26 | D26 decided: USD only. Supersedes D10, narrows D9 to agent KYC. Two open items: USD support on the Paymob account (blocking), and whether agent payouts stay multi-currency. |
