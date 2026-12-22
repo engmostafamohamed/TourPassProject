@@ -80,11 +80,45 @@
           "details": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Safe extra fields — which field failed, how many seats are left."
+            "description": "Safe extra facts about the failure: how many seats are left, when to retry, a fresh quote id. `fields` is the one place an input is named (`D51`); everything else is a fact about the failure rather than something a person can correct.",
+            "properties": {
+              "fields": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FieldProblem"
+                },
+                "description": "Which inputs were wrong. One entry for a conflict about a single field."
+              }
+            }
           },
           "requestId": {
             "type": "string",
             "description": "The same id as the x-request-id header and the log line."
+          }
+        }
+      },
+      "FieldProblem": {
+        "type": "object",
+        "description": "Which input was wrong and why. The one shape for this: a validation failure lists several, a conflict about one field lists one.",
+        "required": [
+          "path",
+          "reason",
+          "message"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "example": "lead.email",
+            "description": "A dotted path into the request body, so a form can find the control."
+          },
+          "reason": {
+            "type": "string",
+            "example": "lead_email_invalid",
+            "description": "A stable name for why, never renamed and never reused. Branch on this."
+          },
+          "message": {
+            "type": "string",
+            "description": "For the developer reading it. The text a person sees is the client's."
           }
         }
       }

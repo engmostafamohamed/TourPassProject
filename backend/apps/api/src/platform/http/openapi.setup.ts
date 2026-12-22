@@ -53,11 +53,54 @@ function problemDetailsSchema(): Record<string, unknown> {
       details: {
         type: 'object',
         additionalProperties: true,
-        description: 'Safe extra fields — which field failed, how many seats are left.',
+        description:
+          'Safe extra facts about the failure: how many seats are left, when to retry, a fresh ' +
+          'quote id. `fields` is the one place an input is named (`D51`); everything else is a ' +
+          'fact about the failure rather than something a person can correct.',
+        properties: {
+          fields: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/FieldProblem' },
+            description: 'Which inputs were wrong. One entry for a conflict about a single field.',
+          },
+        },
       },
       requestId: {
         type: 'string',
         description: 'The same id as the x-request-id header and the log line.',
+      },
+    },
+  };
+}
+
+/**
+ * One input the request got wrong (`D51`, `TP-454`).
+ *
+ * Written here rather than generated from a zod schema, because no request body holds it: it is
+ * the shape of an *answer*, and the only schema a response-side model could be generated from
+ * would be one written for this and nothing else.
+ */
+function fieldProblemSchema(): Record<string, unknown> {
+  return {
+    type: 'object',
+    description:
+      'Which input was wrong and why. The one shape for this: a validation failure lists several, ' +
+      'a conflict about one field lists one.',
+    required: ['path', 'reason', 'message'],
+    properties: {
+      path: {
+        type: 'string',
+        example: 'lead.email',
+        description: 'A dotted path into the request body, so a form can find the control.',
+      },
+      reason: {
+        type: 'string',
+        example: 'lead_email_invalid',
+        description: 'A stable name for why, never renamed and never reused. Branch on this.',
+      },
+      message: {
+        type: 'string',
+        description: "For the developer reading it. The text a person sees is the client's.",
       },
     },
   };
@@ -79,7 +122,12 @@ export function buildDocument(app: INestApplication): OpenApiDocument {
 
   document.components = {
     ...document.components,
-    schemas: { ...document.components?.schemas, ...hoisted, ProblemDetails: problemDetailsSchema() },
+    schemas: {
+      ...document.components?.schemas,
+      ...hoisted,
+      ProblemDetails: problemDetailsSchema(),
+      FieldProblem: fieldProblemSchema(),
+    },
   };
 
   return document;
@@ -208,10 +256,12 @@ export function documentForPortal(whole: OpenApiDocument, portal: ContractPortal
   );
 
   const schemas = whole.components?.schemas ?? {};
-  const kept = reachableSchemas(paths, schemas);
   // Every endpoint can fail, so the error body belongs in every contract whether or not a path
-  // happens to name it. Without this the pruning below would drop it.
-  kept.add('ProblemDetails');
+  // happens to name it — and so does whatever it points at. `ProblemDetails.details.fields` refs
+  // `FieldProblem` (`D51`), and a kept schema whose `$ref` was pruned is a dangling reference:
+  // orval refuses such a document outright. Keeping it as a *root* rather than adding the name
+  // afterwards is what makes the walk follow it.
+  const kept = reachableSchemas(paths, schemas, ['ProblemDetails']);
 
   return {
     ...whole,
@@ -231,9 +281,13 @@ export function documentForPortal(whole: OpenApiDocument, portal: ContractPortal
  * A schema reached only by another schema still has to be kept, or the file references a
  * definition it does not contain — which generates a client that will not compile.
  */
-function reachableSchemas(paths: Record<string, unknown>, schemas: Record<string, unknown>): Set<string> {
+function reachableSchemas(
+  paths: Record<string, unknown>,
+  schemas: Record<string, unknown>,
+  alwaysKeep: readonly string[] = [],
+): Set<string> {
   const reached = new Set<string>();
-  const queue = refsIn(paths);
+  const queue = [...refsIn(paths), ...alwaysKeep];
 
   while (queue.length > 0) {
     const name = queue.pop();

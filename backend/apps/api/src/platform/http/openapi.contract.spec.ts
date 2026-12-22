@@ -148,4 +148,30 @@ describe('the published contracts', () => {
       expect(schemas?.['ProblemDetails'], `${portal} has no ProblemDetails`).toBeDefined();
     }
   });
+
+  // `details.fields` is the one shape for "which input was wrong" (`D51`), and a contract that
+  // describes it as a bare object is a contract a client has to guess at — which is how six
+  // shapes grew in the first place. Every portal carries the model, because every portal can
+  // refuse a body.
+  it('TP-454 describes the one shape a field problem has, in every contract', () => {
+    for (const { portal, document } of DOCUMENTS) {
+      const components = (
+        document as unknown as {
+          components?: { schemas?: Record<string, { properties?: Record<string, unknown> }> };
+        }
+      ).components;
+      const schemas = components?.schemas;
+
+      expect(schemas?.['FieldProblem'], `${portal} has no FieldProblem`).toBeDefined();
+      expect(schemas?.['FieldProblem']).toMatchObject({
+        required: ['path', 'reason', 'message'],
+      });
+
+      const details = schemas?.['ProblemDetails']?.properties?.['details'] as
+        { properties?: { fields?: { items?: { $ref?: string } } } } | undefined;
+      expect(details?.properties?.fields?.items?.$ref, `${portal} does not point details.fields at it`).toBe(
+        '#/components/schemas/FieldProblem',
+      );
+    }
+  });
 });

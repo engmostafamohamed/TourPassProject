@@ -7,11 +7,26 @@
  */
 import * as zod from 'zod';
 
+export const FieldProblem = zod.object({
+  "path": zod.string().describe('A dotted path into the request body, so a form can find the control.'),
+  "reason": zod.string().describe('A stable name for why, never renamed and never reused. Branch on this.'),
+  "message": zod.string().describe('For the developer reading it. The text a person sees is the client\'s.')
+}).describe('Which input was wrong and why. The one shape for this: a validation failure lists several, a conflict about one field lists one.')
+
+export type FieldProblem = zod.input<typeof FieldProblem>;
+export type FieldProblemOutput = zod.output<typeof FieldProblem>;
+
 export const ProblemDetails = zod.object({
   "code": zod.enum(['VALIDATION_FAILED', 'UNAUTHENTICATED', 'FORBIDDEN', 'NOT_FOUND', 'RATE_LIMITED', 'VERSION_CONFLICT', 'DEPARTURE_FULL', 'DEPARTURE_CLOSED', 'HOLD_EXPIRED', 'BOOKING_STATE_INVALID', 'PAYMENT_STATE_INVALID', 'QUOTE_EXPIRED', 'QUOTE_CHANGED', 'VOUCHER_INVALID', 'SIGN_IN_INVALID', 'RESET_CODE_INVALID', 'EMAIL_TAKEN', 'PHONE_TAKEN', 'UPSTREAM_FAILED', 'INTERNAL']).describe('Never renamed and never reused, so a client may depend on it.'),
   "status": zod.int(),
   "title": zod.string().describe('For the developer reading it. The text a person sees is the client\'s.'),
-  "details": zod.record(zod.string(), zod.unknown()).optional().describe('Safe extra fields — which field failed, how many seats are left.'),
+  "details": zod.looseObject({
+  "fields": zod.array(zod.object({
+  "path": zod.string().describe('A dotted path into the request body, so a form can find the control.'),
+  "reason": zod.string().describe('A stable name for why, never renamed and never reused. Branch on this.'),
+  "message": zod.string().describe('For the developer reading it. The text a person sees is the client\'s.')
+}).describe('Which input was wrong and why. The one shape for this: a validation failure lists several, a conflict about one field lists one.')).optional().describe('Which inputs were wrong. One entry for a conflict about a single field.')
+}).optional().describe('Safe extra facts about the failure: how many seats are left, when to retry, a fresh quote id. `fields` is the one place an input is named (`D51`); everything else is a fact about the failure rather than something a person can correct.'),
   "requestId": zod.string().describe('The same id as the x-request-id header and the log line.')
 }).describe('RFC 9457 problem details, with a stable `code` added — a client branches on the name, not on the sentence. Returned by any endpoint, with the status the code carries.')
 
