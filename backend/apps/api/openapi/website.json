@@ -1263,6 +1263,49 @@
           "deals"
         ]
       }
+    },
+    "/settings": {
+      "get": {
+        "description": "The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.",
+        "operationId": "SettingsController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The settings a public page may read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public settings",
+        "tags": [
+          "settings"
+        ]
+      }
     }
   },
   "info": {
@@ -2879,6 +2922,66 @@
           "wasMinor": 78000,
           "nowMinor": 64000,
           "currency": "USD"
+        }
+      },
+      "PublicSettings": {
+        "type": "object",
+        "properties": {
+          "currencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCurrency"
+            },
+            "description": "The currencies a visitor may be shown prices in, the dollar first. **One of them means no switch is shown** — adding a second is a settings row, not a deploy (D26)."
+          },
+          "defaultCurrency": {
+            "type": "string",
+            "description": "Which one a visitor who has never chosen is shown. Always one of `currencies`.",
+            "example": "USD"
+          }
+        },
+        "required": [
+          "currencies",
+          "defaultCurrency"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "currencies": [
+            {
+              "code": "USD",
+              "name": {
+                "en": "US dollar",
+                "ar": "دولار أمريكي"
+              }
+            }
+          ],
+          "defaultCurrency": "USD"
+        }
+      },
+      "PublicCurrency": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "ISO 4217. What `?currency=` takes, and what the price is then quoted in.",
+            "example": "USD"
+          },
+          "name": {
+            "description": "What the switch calls it, in each language.",
+            "$ref": "#/components/schemas/Translated"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "code": "USD",
+          "name": {
+            "en": "US dollar",
+            "ar": "دولار أمريكي"
+          }
         }
       },
       "ProblemDetails": {
