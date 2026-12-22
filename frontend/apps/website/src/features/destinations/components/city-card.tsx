@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { Photo } from '../../../core/media';
 import { programmesHref } from '../../programmes';
 import type { City } from '../api';
 import { card as copy } from '../strings';
@@ -9,6 +10,11 @@ const TONES = [styles.tone1, styles.tone2, styles.tone3, styles.tone4, styles.to
 
 /**
  * One city: a framed photograph, its name, and how much runs from it.
+ *
+ * Three of the ten have no photograph — the prototype names a file for Hurghada, Marsa Alam
+ * and Bahariya that it never bundled — and those keep the tint and the word the prototype
+ * prints in an empty slot. The frame reserves the same shape either way, so a grid of ten does
+ * not reflow depending on which cities have a picture.
  *
  * `tone` rotates the five tints the prototype rotates, so a grid of ten does not read as one
  * colour. The caller passes the card's position rather than the card choosing at random: the
@@ -29,9 +35,13 @@ export function CityCard({ city, tone }: { city: City; tone: number }) {
     // the module that reads it back, so the two cannot drift apart.
     <Link href={programmesHref({ city: city.slug })} className={styles.card}>
       <span className={`${styles.frame} ${TONES[tone % TONES.length] ?? ''}`}>
-        <span className={styles.waiting} aria-hidden="true">
-          {copy.photo}
-        </span>
+        {city.photo ? (
+          <Photo photo={city.photo} />
+        ) : (
+          <span className={styles.waiting} aria-hidden="true">
+            {copy.photo}
+          </span>
+        )}
       </span>
       <h3 className={styles.name}>{city.name.en}</h3>
       <p className={styles.count}>{count}</p>
