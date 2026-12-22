@@ -1444,6 +1444,10 @@
             "description": "A programme type code: `package`, `route` or `day`. A row in `programme_types`, not an enum.",
             "example": "package"
           },
+          "typeName": {
+            "description": "What to call that type on a screen. The code is for filtering, not for reading.",
+            "$ref": "#/components/schemas/Translated"
+          },
           "cities": {
             "type": "array",
             "items": {
@@ -1497,6 +1501,7 @@
           "title",
           "blurb",
           "type",
+          "typeName",
           "cities",
           "days",
           "nights",
@@ -1575,6 +1580,10 @@
             "type": "string",
             "description": "A programme type code: `package`, `route` or `day`. A row in `programme_types`, not an enum.",
             "example": "package"
+          },
+          "typeName": {
+            "description": "What to call that type on a screen. The code is for filtering, not for reading.",
+            "$ref": "#/components/schemas/Translated"
           },
           "cities": {
             "type": "array",
@@ -1731,6 +1740,7 @@
           "title",
           "blurb",
           "type",
+          "typeName",
           "cities",
           "days",
           "nights",

@@ -17,7 +17,10 @@ export interface ProgrammeDetail {
   slug: string;
   title: { en: string; ar: string };
   blurb: { en: string; ar: string } | null;
+  /** The code, e.g. `package`. A row in `programme_types`, not an enum. */
   type: string;
+  /** What to call that type on a screen, in both languages. */
+  typeName: { en: string; ar: string };
   cities: { slug: string; name: { en: string; ar: string } }[];
   days: number;
   nights: number;
@@ -80,7 +83,7 @@ export class GetProgrammeQuery {
         balanceDueDays: true,
         policy: true,
         seo: true,
-        type: { select: { code: true } },
+        type: { select: { code: true, name: true } },
         cities: {
           orderBy: { position: 'asc' },
           select: { city: { select: { slug: true, name: true } } },
@@ -112,6 +115,7 @@ export class GetProgrammeQuery {
       title,
       blurb,
       type: row.type.code,
+      typeName: translated(row.type.name),
       cities: row.cities.map((link) => ({
         slug: link.city.slug,
         name: translated(link.city.name),

@@ -79,6 +79,10 @@ export const ProgrammesControllerListResponse = zod.object({
   "ar": zod.string()
 }),zod.null()]).describe('One sentence for a card. Null when nobody has written one.'),
   "type": zod.string().describe('A programme type code: `package`, `route` or `day`. A row in `programme_types`, not an enum.'),
+  "typeName": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What to call that type on a screen. The code is for filtering, not for reading.'),
   "cities": zod.array(zod.object({
   "slug": zod.string(),
   "name": zod.object({
@@ -150,6 +154,10 @@ export const ProgrammeControllerReadResponse = zod.object({
   "ar": zod.string()
 }),zod.null()]).describe('One sentence for a card. Null when nobody has written one.'),
   "type": zod.string().describe('A programme type code: `package`, `route` or `day`. A row in `programme_types`, not an enum.'),
+  "typeName": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What to call that type on a screen. The code is for filtering, not for reading.'),
   "cities": zod.array(zod.object({
   "slug": zod.string(),
   "name": zod.object({
