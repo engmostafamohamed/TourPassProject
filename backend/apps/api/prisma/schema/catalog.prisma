@@ -133,18 +133,23 @@ model City {
   id        String   @id @default(uuid(7)) @db.Uuid
   slug      String   @unique
   name      Json
+  /// The one photograph that stands for this city, on its tile and in the home strip.
+  /// Nullable: three of the prototype's cities have no bundled photograph (`TP-452`).
+  photoId   String?  @map("photo_id") @db.Uuid
   lat       Decimal? @db.Decimal(9, 6)
   lng       Decimal? @db.Decimal(9, 6)
   active    Boolean  @default(true)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  photo      MediaAsset?     @relation(fields: [photoId], references: [id], onDelete: SetNull)
   places     Place[]
   programmes ProgrammeCity[]
   addons     AddonCity[]
   routeStops RouteStop[]
   guides     Guide[]
 
+  @@index([photoId])
   @@map("cities")
 }
 
@@ -171,6 +176,8 @@ model Place {
   name         Json
   /// kicker, body, tip
   body         Json     @default("{}")
+  /// The photograph shown beside this place. Nullable, as on a city.
+  photoId      String?  @map("photo_id") @db.Uuid
   openingHours String?  @map("opening_hours")
   /// How long to allow for the visit, as written: "3 hrs". Free text, because the prototype
   /// writes it by hand per place and nothing computes with it.
@@ -180,10 +187,12 @@ model Place {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  city City           @relation(fields: [cityId], references: [id])
-  days ProgrammeDay[]
+  city  City           @relation(fields: [cityId], references: [id])
+  photo MediaAsset?    @relation(fields: [photoId], references: [id], onDelete: SetNull)
+  days  ProgrammeDay[]
 
   @@index([cityId])
+  @@index([photoId])
   @@map("places")
 }
 

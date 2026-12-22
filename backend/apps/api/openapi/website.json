@@ -2604,12 +2604,22 @@
             "maximum": 9007199254740991,
             "description": "How many programmes a visitor can see in this city. Counted on request, never stored.",
             "example": 3
+          },
+          "photo": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Photo"
+              }
+            ],
+            "description": "The city's photograph. Null for the three cities the prototype names a file for and never bundled."
           }
         },
         "required": [
           "slug",
           "name",
-          "programmeCount"
+          "programmeCount",
+          "photo"
         ],
         "additionalProperties": false,
         "example": {
@@ -2618,7 +2628,65 @@
             "en": "Luxor",
             "ar": "الأقصر"
           },
-          "programmeCount": 3
+          "programmeCount": 3,
+          "photo": {
+            "url": "https://cdn.tourpass.com/catalog/photos/luxor-temple-luxor-egypt.jpg",
+            "alt": {
+              "en": "Luxor Temple lit after sunset",
+              "ar": "معبد الأقصر مضاءً بعد الغروب"
+            },
+            "width": 1000,
+            "height": 746
+          }
+        }
+      },
+      "Photo": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The whole address of the file, built by the API from its configuration."
+          },
+          "alt": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              }
+            ],
+            "description": "What the photograph shows, for somebody who cannot see it. Null when nobody has written it."
+          },
+          "width": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The stored width in pixels, measured from the file."
+          },
+          "height": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The stored height in pixels."
+          }
+        },
+        "required": [
+          "url",
+          "alt",
+          "width",
+          "height"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "url": "https://cdn.tourpass.com/catalog/photos/great-sphinx-of-giza-2.jpg",
+          "alt": {
+            "en": "The Great Sphinx of Giza",
+            "ar": "أبو الهول بالجيزة"
+          },
+          "width": 1000,
+          "height": 746
         }
       },
       "Place": {
@@ -2679,6 +2747,15 @@
             ],
             "additionalProperties": false,
             "description": "The city it is in, so a card can say so without a second request."
+          },
+          "photo": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Photo"
+              }
+            ],
+            "description": "The place's photograph. Null when none was bundled for it."
           }
         },
         "required": [
@@ -2688,7 +2765,8 @@
           "body",
           "openingHours",
           "visitLength",
-          "city"
+          "city",
+          "photo"
         ],
         "additionalProperties": false,
         "example": {
@@ -2713,6 +2791,15 @@
               "en": "Luxor",
               "ar": "الأقصر"
             }
+          },
+          "photo": {
+            "url": "https://cdn.tourpass.com/catalog/photos/great-hypostyle-hall-karnak.jpg",
+            "alt": {
+              "en": "The carved columns of the Great Hypostyle Hall at Karnak",
+              "ar": "أعمدة قاعة الأعمدة الكبرى المنقوشة في الكرنك"
+            },
+            "width": 1000,
+            "height": 741
           }
         }
       },

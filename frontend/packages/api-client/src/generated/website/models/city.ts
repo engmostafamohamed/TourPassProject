@@ -5,6 +5,7 @@
  * Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.
  * OpenAPI spec version: v1
  */
+import type { Photo } from './photo';
 import type { Translated } from './translated';
 
 export interface City {
@@ -18,4 +19,6 @@ export interface City {
      * @maximum 9007199254740991
      */
   programmeCount: number;
+  /** The city's photograph. Null for the three cities the prototype names a file for and never bundled. */
+  photo: Photo | null;
 }

@@ -898,6 +898,12 @@ export const QuoteControllerGetResponse = zod.object({
 export const citiesControllerListResponseProgrammeCountMin = -9007199254740991;
 export const citiesControllerListResponseProgrammeCountMax = 9007199254740991;
 
+export const citiesControllerListResponsePhotoOneWidthMin = -9007199254740991;
+export const citiesControllerListResponsePhotoOneWidthMax = 9007199254740991;
+
+export const citiesControllerListResponsePhotoOneHeightMin = -9007199254740991;
+export const citiesControllerListResponsePhotoOneHeightMax = 9007199254740991;
+
 
 
 export const CitiesControllerListResponseItem = zod.object({
@@ -906,7 +912,16 @@ export const CitiesControllerListResponseItem = zod.object({
   "en": zod.string(),
   "ar": zod.string()
 }).describe('The city, in both languages.'),
-  "programmeCount": zod.int().min(citiesControllerListResponseProgrammeCountMin).max(citiesControllerListResponseProgrammeCountMax).describe('How many programmes a visitor can see in this city. Counted on request, never stored.')
+  "programmeCount": zod.int().min(citiesControllerListResponseProgrammeCountMin).max(citiesControllerListResponseProgrammeCountMax).describe('How many programmes a visitor can see in this city. Counted on request, never stored.'),
+  "photo": zod.union([zod.object({
+  "url": zod.url().describe('The whole address of the file, built by the API from its configuration.'),
+  "alt": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()]).describe('What the photograph shows, for somebody who cannot see it. Null when nobody has written it.'),
+  "width": zod.int().min(citiesControllerListResponsePhotoOneWidthMin).max(citiesControllerListResponsePhotoOneWidthMax).nullable().describe('The stored width in pixels, measured from the file.'),
+  "height": zod.int().min(citiesControllerListResponsePhotoOneHeightMin).max(citiesControllerListResponsePhotoOneHeightMax).nullable().describe('The stored height in pixels.')
+}),zod.null()]).describe('The city\'s photograph. Null for the three cities the prototype names a file for and never bundled.')
 })
 export const CitiesControllerListResponse = zod.array(CitiesControllerListResponseItem)
 
@@ -925,6 +940,14 @@ export const placesControllerListQueryCityRegExp = new RegExp('^[a-z0-9-]+$');
 export const PlacesControllerListQueryParams = zod.object({
   "city": zod.string().min(placesControllerListQueryCityMin).max(placesControllerListQueryCityMax).regex(placesControllerListQueryCityRegExp).optional().describe('A city slug. Omit for every city. An unknown slug is refused rather than ignored.')
 })
+
+export const placesControllerListResponsePhotoOneWidthMin = -9007199254740991;
+export const placesControllerListResponsePhotoOneWidthMax = 9007199254740991;
+
+export const placesControllerListResponsePhotoOneHeightMin = -9007199254740991;
+export const placesControllerListResponsePhotoOneHeightMax = 9007199254740991;
+
+
 
 export const PlacesControllerListResponseItem = zod.object({
   "slug": zod.string().describe('The place in a URL.'),
@@ -948,7 +971,16 @@ export const PlacesControllerListResponseItem = zod.object({
   "en": zod.string(),
   "ar": zod.string()
 })
-}).describe('The city it is in, so a card can say so without a second request.')
+}).describe('The city it is in, so a card can say so without a second request.'),
+  "photo": zod.union([zod.object({
+  "url": zod.url().describe('The whole address of the file, built by the API from its configuration.'),
+  "alt": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()]).describe('What the photograph shows, for somebody who cannot see it. Null when nobody has written it.'),
+  "width": zod.int().min(placesControllerListResponsePhotoOneWidthMin).max(placesControllerListResponsePhotoOneWidthMax).nullable().describe('The stored width in pixels, measured from the file.'),
+  "height": zod.int().min(placesControllerListResponsePhotoOneHeightMin).max(placesControllerListResponsePhotoOneHeightMax).nullable().describe('The stored height in pixels.')
+}),zod.null()]).describe('The place\'s photograph. Null when none was bundled for it.')
 })
 export const PlacesControllerListResponse = zod.array(PlacesControllerListResponseItem)
 

@@ -1,9 +1,39 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PrismaService } from '../../../../platform/database/prisma.service.js';
+import { StorageClient, storageSettings } from '../../../../platform/storage/index.js';
 import { ListCitiesQuery } from './list-cities.query.js';
 
-function queryOver(rows: unknown[]): { query: ListCitiesQuery; lastArgs: () => unknown } {
+/**
+ * A real `StorageClient`, not a double: `publicUrl` is a pure function over the environment and
+ * touches no network, so faking it would only prove the fake agrees with itself.
+ */
+function storageOver(bucket = true): StorageClient {
+  return new StorageClient(
+    bucket
+      ? storageSettings({
+          STORAGE_ENDPOINT: 'http://minio:9000',
+          STORAGE_BUCKET: 'tourpass',
+          STORAGE_ACCESS_KEY_ID: 'an-access-key-id',
+          STORAGE_SECRET_ACCESS_KEY: 'a-secret-access-key',
+          STORAGE_PUBLIC_URL: 'https://cdn.example.test',
+        })
+      : undefined,
+  );
+}
+
+/** One stored photograph, as `PHOTO_SELECT` returns it. */
+const PHOTO = {
+  storageKey: 'catalog/photos/great-sphinx-of-giza-2.jpg',
+  alt: { en: 'The Great Sphinx of Giza', ar: 'أبو الهول بالجيزة' },
+  width: 1000,
+  height: 746,
+};
+
+function queryOver(
+  rows: unknown[],
+  storage: StorageClient = storageOver(),
+): { query: ListCitiesQuery; lastArgs: () => unknown } {
   let seen: unknown;
   const prisma = {
     city: {
@@ -14,7 +44,7 @@ function queryOver(rows: unknown[]): { query: ListCitiesQuery; lastArgs: () => u
     },
   } as unknown as PrismaService;
 
-  return { query: new ListCitiesQuery(prisma), lastArgs: () => seen };
+  return { query: new ListCitiesQuery(prisma, storage), lastArgs: () => seen };
 }
 
 describe('the cities a visitor can start from', () => {
@@ -24,7 +54,7 @@ describe('the cities a visitor can start from', () => {
     ]);
 
     expect(await query.run()).toEqual([
-      { slug: 'luxor', name: { en: 'Luxor', ar: 'الأقصر' }, programmeCount: 4 },
+      { slug: 'luxor', name: { en: 'Luxor', ar: 'الأقصر' }, programmeCount: 4, photo: null },
     ]);
   });
 
@@ -64,6 +94,34 @@ describe('the cities a visitor can start from', () => {
         },
       },
     });
+  });
+
+  it('answers the whole address of its photograph, built from the environment', async () => {
+    const { query } = queryOver([
+      { slug: 'giza', name: { en: 'Giza', ar: 'الجيزة' }, _count: { programmes: 2 }, photo: PHOTO },
+    ]);
+
+    const [city] = await query.run();
+
+    // The address and not the key: a page that joined a base URL to a key would have to be
+    // redeployed to follow the bucket, and this one does not (`TP-452`).
+    expect(city?.photo).toEqual({
+      url: 'https://cdn.example.test/catalog/photos/great-sphinx-of-giza-2.jpg',
+      alt: { en: 'The Great Sphinx of Giza', ar: 'أبو الهول بالجيزة' },
+      width: 1000,
+      height: 746,
+    });
+  });
+
+  it('answers no photograph when no bucket is configured, rather than a broken address', async () => {
+    // A clone with no MinIO running has rows whose bytes are nowhere. A URL pointing at nothing
+    // is worse than none: the page reserves the space and then shows a broken image.
+    const { query } = queryOver(
+      [{ slug: 'giza', name: { en: 'Giza', ar: 'الجيزة' }, _count: { programmes: 2 }, photo: PHOTO }],
+      storageOver(false),
+    );
+
+    expect((await query.run())[0]?.photo).toBeNull();
   });
 
   it('leaves out a city switched off in the admin', async () => {

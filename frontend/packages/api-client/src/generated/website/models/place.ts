@@ -5,6 +5,7 @@
  * Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.
  * OpenAPI spec version: v1
  */
+import type { Photo } from './photo';
 import type { PlaceCity } from './placeCity';
 import type { Translated } from './translated';
 
@@ -29,4 +30,6 @@ export interface Place {
   visitLength: string | null;
   /** The city it is in, so a card can say so without a second request. */
   city: PlaceCity;
+  /** The place's photograph. Null when none was bundled for it. */
+  photo: Photo | null;
 }

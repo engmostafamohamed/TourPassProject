@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PrismaService } from '../../../../platform/database/prisma.service.js';
+import { StorageClient, storageSettings } from '../../../../platform/storage/index.js';
 import { ListPlacesQuery } from './list-places.query.js';
 
 /**
@@ -9,7 +10,36 @@ import { ListPlacesQuery } from './list-places.query.js';
  * does, so it is the only thing worth a test — and it is the thing that would otherwise be
  * done in the screen, once per screen.
  */
-function queryOver(rows: unknown[]): { query: ListPlacesQuery; lastArgs: () => unknown } {
+/**
+ * A real `StorageClient`, not a double: `publicUrl` is a pure function over the environment and
+ * touches no network, so faking it would only prove the fake agrees with itself.
+ */
+function storageOver(bucket = true): StorageClient {
+  return new StorageClient(
+    bucket
+      ? storageSettings({
+          STORAGE_ENDPOINT: 'http://minio:9000',
+          STORAGE_BUCKET: 'tourpass',
+          STORAGE_ACCESS_KEY_ID: 'an-access-key-id',
+          STORAGE_SECRET_ACCESS_KEY: 'a-secret-access-key',
+          STORAGE_PUBLIC_URL: 'https://cdn.example.test',
+        })
+      : undefined,
+  );
+}
+
+/** One stored photograph, as `PHOTO_SELECT` returns it. */
+const PHOTO = {
+  storageKey: 'catalog/photos/great-sphinx-of-giza-2.jpg',
+  alt: { en: 'The Great Sphinx of Giza', ar: 'أبو الهول بالجيزة' },
+  width: 1000,
+  height: 746,
+};
+
+function queryOver(
+  rows: unknown[],
+  storage: StorageClient = storageOver(),
+): { query: ListPlacesQuery; lastArgs: () => unknown } {
   let seen: unknown;
   const prisma = {
     place: {
@@ -20,7 +50,7 @@ function queryOver(rows: unknown[]): { query: ListPlacesQuery; lastArgs: () => u
     },
   } as unknown as PrismaService;
 
-  return { query: new ListPlacesQuery(prisma), lastArgs: () => seen };
+  return { query: new ListPlacesQuery(prisma, storage), lastArgs: () => seen };
 }
 
 const CAIRO = { slug: 'cairo', name: { en: 'Cairo', ar: 'القاهرة' } };
@@ -89,6 +119,36 @@ describe('the places a visitor reads about', () => {
     ]);
 
     await expect(query.run()).resolves.toHaveLength(1);
+  });
+
+  it('answers the whole address of its photograph, and null when there is none', async () => {
+    const { query } = queryOver([
+      {
+        slug: 'pyramids',
+        name: { en: 'The Pyramids', ar: 'الأهرامات' },
+        body: {},
+        openingHours: null,
+        visitLength: null,
+        city: CAIRO,
+        photo: PHOTO,
+      },
+      {
+        // `giftun` is the one place whose photograph the prototype names and never bundled.
+        slug: 'giftun',
+        name: { en: 'Giftun Island', ar: 'جزيرة الجفتون' },
+        body: {},
+        openingHours: null,
+        visitLength: null,
+        city: CAIRO,
+        photo: null,
+      },
+    ]);
+
+    const [withPhoto, without] = await query.run();
+
+    expect(withPhoto?.photo?.url).toBe('https://cdn.example.test/catalog/photos/great-sphinx-of-giza-2.jpg');
+    expect(withPhoto?.photo?.width).toBe(1000);
+    expect(without?.photo).toBeNull();
   });
 
   it('narrows to one city when asked, and to none when not', async () => {

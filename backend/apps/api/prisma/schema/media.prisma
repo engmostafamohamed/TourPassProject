@@ -26,6 +26,10 @@ model MediaAsset {
 
   uploadedByStaff Staff?             @relation(fields: [uploadedBy], references: [id])
   programmes      ProgrammeMedia[]
+  // One photograph each, not a gallery: a city tile and a place card show exactly one, and a
+  // join table for a single value is a join table somebody has to remember to read (`TP-452`).
+  cities          City[]
+  places          Place[]
   documents       CustomerDocument[]
   invoices        Invoice[]
   posts           Post[]

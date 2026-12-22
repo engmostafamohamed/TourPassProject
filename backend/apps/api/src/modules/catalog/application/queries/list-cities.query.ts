@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
+import { StorageClient } from '../../../../platform/storage/index.js';
 import { visibleToVisitorsWhere } from '../../domain/visibility.js';
+import { PHOTO_SELECT, photoFrom, type Photo } from '../photo.js';
 
 export interface CityListItem {
   slug: string;
@@ -14,6 +16,8 @@ export interface CityListItem {
    * programme is archived.
    */
   programmeCount: number;
+  /** The city's photograph, or null — three of the ten have none (`TP-452`). */
+  photo: Photo | null;
 }
 
 /**
@@ -23,15 +27,18 @@ export interface CityListItem {
  * no filter, and a city reading "0 programmes" is honest about where we do not operate yet.
  * The screen decides whether to show it; the query does not decide for it.
  *
- * There is no photo here, and that is not an oversight. `MediaAsset` has no relation to a city
- * — it reaches programmes, documents, invoices and posts — so nothing in the database can say
- * which picture belongs to Luxor. The prototype keeps that mapping in `tour-photos.js`, a file.
- * Until the admin's places editor gives a city a photo, the screen shows its placeholder, which
- * is what the prototype does for a city whose file is missing.
+ * The photograph is `cities.photo_id`, added by `TP-452` — before that `MediaAsset` reached
+ * programmes, documents, invoices and posts but no city, so nothing in the database could say
+ * which picture belonged to Luxor. It is still nullable and three of the ten cities have none:
+ * the prototype names a file for Hurghada, Marsa Alam and Bahariya that it never bundled. The
+ * screen shows its tinted placeholder for those, which is what the prototype does too.
  */
 @Injectable()
 export class ListCitiesQuery {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageClient,
+  ) {}
 
   async run(now: Date = new Date()): Promise<CityListItem[]> {
     const cities = await this.prisma.city.findMany({
@@ -39,6 +46,7 @@ export class ListCitiesQuery {
       select: {
         slug: true,
         name: true,
+        photo: { select: PHOTO_SELECT },
         _count: { select: { programmes: { where: { programme: visibleToVisitorsWhere(now) } } } },
       },
       orderBy: { slug: 'asc' },
@@ -48,6 +56,7 @@ export class ListCitiesQuery {
       slug: city.slug,
       name: city.name as { en: string; ar: string },
       programmeCount: city._count.programmes,
+      photo: photoFrom(city.photo, this.storage),
     }));
   }
 }
