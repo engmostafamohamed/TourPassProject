@@ -1,7 +1,13 @@
 'use client';
 
-import { AGE_GROUP_LABEL, leadMessages, unnamedTravellers, type Lead, type Traveller } from '../travellers';
+import { formatNumber, type Language } from '@tourpass/shared';
+import { useLocale, useTranslations } from 'next-intl';
+
+import { AGE_GROUP_KEY, leadMessages, unnamedTravellers, type Lead, type Traveller } from '../travellers';
 import styles from './step-travellers.module.css';
+
+/** Just enough of `useTranslations` to name a message and fill its holes. */
+type Translate = (key: string, values?: Record<string, string>) => string;
 
 /**
  * Step three of four: who is actually travelling.
@@ -35,53 +41,56 @@ export function StepTravellers({
   onLead: (lead: Lead) => void;
   onTraveller: (index: number, traveller: Traveller) => void;
 }) {
+  const locale = useLocale() as Language;
+  const t = useTranslations('booking');
   const messages = showProblems ? leadMessages(lead) : {};
   const unnamed = showProblems ? new Set(unnamedTravellers(travellers)) : new Set<number>();
+
+  /** A rule names its message; this is where the name becomes a sentence. */
+  const say = (key: string | undefined) => (key === undefined ? undefined : t(key));
 
   return (
     <>
       <section aria-labelledby="lead-traveller">
         <h2 className={styles.heading} id="lead-traveller">
-          Lead traveller
+          {t('leadTraveller')}
         </h2>
-        <p className={styles.blurb}>
-          The person we write to and call. Everything about the booking goes to these details.
-        </p>
+        <p className={styles.blurb}>{t('leadBlurb')}</p>
 
         <Field
-          label="Full name"
+          label={t('fullNameLabel')}
           id="lead-name"
           value={lead.fullName}
-          placeholder="Sarah Whitfield"
+          placeholder={t('fullNamePlaceholder')}
           autoComplete="name"
-          message={messages.fullName}
+          message={say(messages.fullName)}
           onChange={(fullName) => {
             onLead({ ...lead, fullName });
           }}
         />
 
         <Field
-          label="Email"
+          label={t('emailLabel')}
           id="lead-email"
           type="email"
           value={lead.email}
-          placeholder="sarah@example.com"
+          placeholder={t('emailPlaceholder')}
           autoComplete="email"
-          message={messages.email}
+          message={say(messages.email)}
           onChange={(email) => {
             onLead({ ...lead, email });
           }}
         />
 
         <Field
-          label="Mobile"
+          label={t('mobileLabel')}
           id="lead-phone"
           type="tel"
           value={lead.phone}
-          placeholder="01001234567"
+          placeholder={t('phonePlaceholder')}
           autoComplete="tel"
-          hint="Starts 010, 011, 012 or 015 — your driver calls this number. From abroad, include your country code."
-          message={messages.phone}
+          hint={t('phoneHint')}
+          message={say(messages.phone)}
           onChange={(phone) => {
             onLead({ ...lead, phone });
           }}
@@ -90,22 +99,20 @@ export function StepTravellers({
 
       <section aria-labelledby="the-party">
         <h2 className={styles.heading} id="the-party">
-          Everyone travelling
+          {t('everyoneTravelling')}
         </h2>
-        <p className={styles.blurb}>
-          Names as they appear on each passport. We do not need the passport itself yet.
-        </p>
+        <p className={styles.blurb}>{t('partyBlurb')}</p>
 
         {travellers.map((traveller, index) => (
           <Field
             // The rows are fixed by the group chosen in step one and are never reordered, so the
             // index is the identity. Nothing here is added, removed or moved.
             key={`${traveller.ageGroup}-${String(index)}`}
-            label={`${AGE_GROUP_LABEL[traveller.ageGroup]} ${String(index + 1)}${index === 0 ? ' · lead traveller' : ''}`}
+            label={rowLabel(traveller.ageGroup, index, locale, t)}
             id={`traveller-${String(index)}`}
             value={traveller.fullName}
-            placeholder={index === 0 ? 'Sarah Whitfield' : 'Full name'}
-            message={unnamed.has(index) ? 'This traveller needs a name.' : undefined}
+            placeholder={index === 0 ? t('fullNamePlaceholder') : t('fullNameLabel')}
+            message={unnamed.has(index) ? t('travellerNeedsName') : undefined}
             onChange={(fullName) => {
               onTraveller(index, { ...traveller, fullName });
             }}
@@ -115,6 +122,22 @@ export function StepTravellers({
     </>
   );
 }
+
+/** "Adult 1 · lead traveller", "Adult 2", "Child 1" — what this row of the party is called. */
+function rowLabel(ageGroup: Traveller['ageGroup'], index: number, locale: Language, t: Translate): string {
+  const values = { group: t(AGE_GROUP_KEY[ageGroup]), number: formatNumber(index + 1, locale) };
+
+  return index === 0 ? t('travellerRowLead', values) : t('travellerRow', values);
+}
+
+/**
+ * Field types whose content is not language: an address, a number, a link.
+ *
+ * They are written left to right whichever way the page runs, so they carry `dir="ltr"`. Without
+ * it `+20 100 123 4567` renders as `4567 123 100 20+` inside an Arabic page and a visitor cannot
+ * tell what they have typed. The sign-in screen has done this since `TP-272`; this form had not.
+ */
+const LEFT_TO_RIGHT = new Set(['email', 'tel', 'url', 'number']);
 
 /** One labelled input, with its hint and whatever is wrong with it. */
 function Field({
@@ -155,6 +178,7 @@ function Field({
         className={message === undefined ? styles.input : `${styles.input} ${styles.inputWrong}`}
         id={id}
         type={type}
+        dir={LEFT_TO_RIGHT.has(type) ? 'ltr' : undefined}
         value={value}
         placeholder={placeholder}
         autoComplete={autoComplete}

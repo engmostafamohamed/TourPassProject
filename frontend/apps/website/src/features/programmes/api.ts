@@ -1,4 +1,5 @@
 import { apiBase } from '../../core/lib/api';
+import { currencyParam } from '../../core/lib/currency-choice';
 import { paramsFromFilters, type ProgrammeFilters } from './filters';
 
 /** One programme as the list endpoint returns it. Mirrors the API's own shape. */
@@ -7,6 +8,7 @@ export interface ProgrammeListItem {
   title: { en: string; ar: string };
   blurb: { en: string; ar: string } | null;
   type: string;
+  typeName: { en: string; ar: string };
   cities: { slug: string; name: { en: string; ar: string } }[];
   days: number;
   nights: number;
@@ -45,8 +47,10 @@ export interface ProgrammeDetail extends ProgrammeListItem {
  * A 404 from the API is not an error here — it is the answer, and the page turns it into
  * Next's own not-found. Anything else is a failure and is allowed to throw.
  */
-export async function fetchProgramme(slug: string): Promise<ProgrammeDetail | null> {
-  const response = await fetch(`${apiBase()}/programmes/${encodeURIComponent(slug)}`, {
+export async function fetchProgramme(slug: string, currency?: string): Promise<ProgrammeDetail | null> {
+  const query = currencyParam(currency);
+  const url = `${apiBase()}/programmes/${encodeURIComponent(slug)}${query ? `?${query}` : ''}`;
+  const response = await fetch(url, {
     cache: 'no-store',
     headers: { accept: 'application/json' },
   });
@@ -94,9 +98,15 @@ export interface Departures {
  * left and the booking maximum, and a page checking only the seats would offer a date it
  * cannot sell.
  */
-export async function fetchDepartures(slug: string, travellers?: number): Promise<Departures> {
-  const suffix = travellers === undefined ? '' : `?travellers=${String(travellers)}`;
-  const url = `${apiBase()}/programmes/${encodeURIComponent(slug)}/departures${suffix}`;
+export async function fetchDepartures(
+  slug: string,
+  travellers?: number,
+  currency?: string,
+): Promise<Departures> {
+  const query = [travellers === undefined ? '' : `travellers=${String(travellers)}`, currencyParam(currency)]
+    .filter(Boolean)
+    .join('&');
+  const url = `${apiBase()}/programmes/${encodeURIComponent(slug)}/departures${query ? `?${query}` : ''}`;
   const response = await fetch(url, { cache: 'no-store', headers: { accept: 'application/json' } });
 
   if (!response.ok) {
@@ -113,8 +123,10 @@ export async function fetchDepartures(slug: string, travellers?: number): Promis
  * how a visitor books a departure that filled an hour ago. Caching belongs here later as a
  * short revalidate with a tag the publish step clears — a decision, not a default.
  */
-export async function fetchProgrammes(filters: ProgrammeFilters): Promise<ProgrammeList> {
-  const query = paramsFromFilters(filters).toString();
+export async function fetchProgrammes(filters: ProgrammeFilters, currency?: string): Promise<ProgrammeList> {
+  const params = paramsFromFilters(filters);
+  if (currency) params.set('currency', currency);
+  const query = params.toString();
   const url = `${apiBase()}/programmes${query ? `?${query}` : ''}`;
 
   const response = await fetch(url, { cache: 'no-store', headers: { accept: 'application/json' } });
@@ -190,8 +202,10 @@ export interface ProgrammeAddon {
  * Its own request, like the departures: an event add-on's nights sell out while somebody is
  * reading the page. An add-on sold by the night with none left is not returned at all.
  */
-export async function fetchProgrammeAddons(slug: string): Promise<ProgrammeAddon[]> {
-  const response = await fetch(`${apiBase()}/programmes/${encodeURIComponent(slug)}/addons`, {
+export async function fetchProgrammeAddons(slug: string, currency?: string): Promise<ProgrammeAddon[]> {
+  const query = currencyParam(currency);
+  const url = `${apiBase()}/programmes/${encodeURIComponent(slug)}/addons${query ? `?${query}` : ''}`;
+  const response = await fetch(url, {
     cache: 'no-store',
     headers: { accept: 'application/json' },
   });
@@ -279,8 +293,13 @@ export interface QuoteRequest {
  * price, what each rule took off, the deposit and the day the balance falls due — comes from
  * here, so the figure on the screen is the figure the booking will charge.
  */
-export async function fetchQuote(slug: string, request: QuoteRequest = {}): Promise<ProgrammeQuote> {
+export async function fetchQuote(
+  slug: string,
+  request: QuoteRequest = {},
+  currency?: string,
+): Promise<ProgrammeQuote> {
   const query = new URLSearchParams();
+  if (currency) query.set('currency', currency);
   if (request.date) query.set('date', request.date);
   if (request.adults !== undefined) query.set('adults', String(request.adults));
   if (request.children !== undefined) query.set('children', String(request.children));

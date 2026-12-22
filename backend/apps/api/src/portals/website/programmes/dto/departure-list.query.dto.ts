@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { currencyCodeSchema } from '../../settings/dto/currency.query.dto.js';
+
 /**
  * What `/programmes/:slug/departures` accepts in its query string.
  *
@@ -34,6 +36,9 @@ export const departureListQuerySchema = z.object({
         'book at all. Omitted, both are null — the list is the raw one.',
     )
     .meta({ example: 2 }),
+
+  /** Which currency to read the prices in. Omit it for the site default. */
+  currency: currencyCodeSchema,
 });
 
 export type DepartureListQueryDto = z.infer<typeof departureListQuerySchema>;

@@ -1,5 +1,7 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { type Language } from '@tourpass/shared';
 import { describe, expect, it } from 'vitest';
+
+import { renderIn } from '@/test/intl';
 
 import { openingParty, type Lead } from '../travellers';
 import { StepTravellers } from './step-travellers';
@@ -14,6 +16,9 @@ import { StepTravellers } from './step-travellers';
  *
  * What is asserted is the markup, because this page is server-rendered: the bound label, the
  * `aria-*` wiring and the blank rows all arrive before any JavaScript does.
+ *
+ * Rendered inside the app's own provider, against the real catalogues (`TP-39`), so a label that
+ * names a key nobody has written fails here as well as in `messages.spec.ts`.
  */
 
 const lead: Lead = { fullName: 'Sarah Whitfield', email: 'sarah@example.com', phone: '01001234567' };
@@ -21,8 +26,12 @@ const lead: Lead = { fullName: 'Sarah Whitfield', email: 'sarah@example.com', ph
 /** Two adults and a child, which is how a real family reaches this step. */
 const party = openingParty(lead.fullName, { adults: 2, children: 1, infants: 0 });
 
-function render(changes: { lead?: Partial<Lead>; showProblems?: boolean } = {}): string {
-  return renderToStaticMarkup(
+function render(
+  changes: { lead?: Partial<Lead>; showProblems?: boolean } = {},
+  locale: Language = 'en',
+): string {
+  return renderIn(
+    locale,
     <StepTravellers
       lead={{ ...lead, ...changes.lead }}
       travellers={party}
@@ -123,5 +132,32 @@ describe('StepTravellers', () => {
 
     // The phone field is the only one with both, and listing one would silence the other.
     expect(markup).toContain('aria-describedby="lead-phone-hint lead-phone-error"');
+  });
+
+  it('TP-39 labels every control in Arabic too, and leaves no key in the markup', () => {
+    const markup = render({ lead: { email: 'sarah@' }, showProblems: true }, 'ar');
+    const ids = inputIds(markup);
+
+    // The same wiring, in the other language: a form whose labels are bound in English and
+    // broken in Arabic is a form half the visitors cannot use.
+    expect(ids).toHaveLength(3 + party.length);
+    expect(ids.filter((id) => !labelledIds(markup).has(id))).toEqual([]);
+
+    expect(markup).toContain('المسافر الرئيسي');
+    expect(markup).toContain('مطلوب بريد إلكتروني صحيح.');
+    // "بالغ ١ · المسافر الرئيسي": the age group, an Arabic-Indic digit, and the lead's note.
+    expect(markup).toContain('بالغ ١ · المسافر الرئيسي');
+    // The one thing a missing key looks like: next-intl prints the key path in place of a
+    // sentence and nothing else goes wrong.
+    expect(markup).not.toMatch(/booking\.[a-zA-Z]/);
+  });
+
+  it('TP-39 keeps the e-mail and the phone number left-to-right inside an Arabic page', () => {
+    // An address and a number are not Arabic text. Rendered right-to-left, `+20 100` reads as
+    // `100 20+` and a visitor cannot tell what they typed.
+    const markup = render({}, 'ar');
+
+    expect(/<input\b[^>]*id="lead-email"[^>]*dir="ltr"/.test(markup)).toBe(true);
+    expect(/<input\b[^>]*id="lead-phone"[^>]*dir="ltr"/.test(markup)).toBe(true);
   });
 });

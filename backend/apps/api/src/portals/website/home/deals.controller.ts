@@ -1,10 +1,17 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 // A value import. See the note in ../destinations/cities.controller.ts.
 import { DealOffersQuery } from '../../../modules/pricing/index.js';
 import type { DealOffer } from '../../../modules/pricing/index.js';
-import { ApiProblemResponses, jsonSchema } from '../../../platform/http/index.js';
+import { ResolveCurrencyQuery } from '../../../modules/settings/index.js';
+import {
+  ApiProblemResponses,
+  ApiQueriesFrom,
+  jsonSchema,
+  ZodValidationPipe,
+} from '../../../platform/http/index.js';
+import { currencyQuerySchema, type CurrencyQueryDto } from '../settings/dto/currency.query.dto.js';
 import { dealListResponseSchema } from './dto/deal.response.dto.js';
 
 /**
@@ -20,7 +27,10 @@ import { dealListResponseSchema } from './dto/deal.response.dto.js';
 @ApiTags('deals')
 @Controller('deals')
 export class DealsController {
-  constructor(private readonly dealOffers: DealOffersQuery) {}
+  constructor(
+    private readonly dealOffers: DealOffersQuery,
+    private readonly resolveCurrency: ResolveCurrencyQuery,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -33,7 +43,10 @@ export class DealsController {
   })
   @ApiOkResponse({ description: 'The live deals, newest first.', schema: jsonSchema(dealListResponseSchema) })
   @ApiProblemResponses()
-  async list(): Promise<DealOffer[]> {
-    return this.dealOffers.run();
+  @ApiQueriesFrom(currencyQuerySchema)
+  async list(
+    @Query(new ZodValidationPipe(currencyQuerySchema)) query: CurrencyQueryDto,
+  ): Promise<DealOffer[]> {
+    return this.dealOffers.run(new Date(), await this.resolveCurrency.run(query.currency));
   }
 }

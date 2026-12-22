@@ -72,9 +72,10 @@
 
 .actions {
   display: flex;
-  flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--tp-space-3);
+  justify-content: flex-end;
+  gap: var(--tp-space-2) var(--tp-space-3);
 }
 
 .book {
@@ -92,7 +93,10 @@
   background: var(--tp-accent-strong);
 }
 
-/* At 390px the wordmark is what goes: the ring still says whose site this is. */
+/* At 390px the wordmark is what goes: the ring still says whose site this is. The two
+   preference switches stay — a visitor who cannot read the page is the one who most needs
+   them — and `.actions` wraps rather than scrolls, because nothing on this site may scroll
+   sideways at 390px. */
 @media (width <= 480px) {
   .wordmark {
     display: none;
@@ -100,5 +104,13 @@
 
   .link {
     font-size: var(--tp-text-base);
+  }
+
+  .inner {
+    flex-wrap: wrap;
+  }
+
+  .actions {
+    flex: 1;
   }
 }

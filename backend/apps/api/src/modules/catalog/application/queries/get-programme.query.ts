@@ -3,6 +3,7 @@ import { DomainError } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { ProgrammeRatingsQuery } from '../../../reviews/index.js';
+import { convertMinor, US_DOLLAR, type Currency } from '../../../settings/index.js';
 import { bookingTermsOf, type BookingTerms } from '../../domain/booking-terms.js';
 import { visibleToVisitorsWhere } from '../../domain/visibility.js';
 
@@ -16,7 +17,10 @@ export interface ProgrammeDetail {
   slug: string;
   title: { en: string; ar: string };
   blurb: { en: string; ar: string } | null;
+  /** The code, e.g. `package`. A row in `programme_types`, not an enum. */
   type: string;
+  /** What to call that type on a screen, in both languages. */
+  typeName: { en: string; ar: string };
   cities: { slug: string; name: { en: string; ar: string } }[];
   days: number;
   nights: number;
@@ -57,7 +61,8 @@ export class GetProgrammeQuery {
     private readonly ratings: ProgrammeRatingsQuery,
   ) {}
 
-  async run(slug: string, now: Date = new Date()): Promise<ProgrammeDetail> {
+  /** `currency` is what the price comes back in. Every programme is priced in dollars (D26). */
+  async run(slug: string, now: Date = new Date(), currency: Currency = US_DOLLAR): Promise<ProgrammeDetail> {
     const row = await this.prisma.programme.findFirst({
       where: { slug, ...visibleToVisitorsWhere(now) },
       select: {
@@ -78,7 +83,7 @@ export class GetProgrammeQuery {
         balanceDueDays: true,
         policy: true,
         seo: true,
-        type: { select: { code: true } },
+        type: { select: { code: true, name: true } },
         cities: {
           orderBy: { position: 'asc' },
           select: { city: { select: { slug: true, name: true } } },
@@ -110,14 +115,15 @@ export class GetProgrammeQuery {
       title,
       blurb,
       type: row.type.code,
+      typeName: translated(row.type.name),
       cities: row.cities.map((link) => ({
         slug: link.city.slug,
         name: translated(link.city.name),
       })),
       days: row.days,
       nights: row.nights,
-      priceFromMinor: row.basePriceMinor,
-      currency: row.currency,
+      priceFromMinor: convertMinor(row.basePriceMinor, currency),
+      currency: currency.code,
       featured: row.featured,
       rating: rating.average,
       reviewCount: rating.count,

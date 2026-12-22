@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useRef, useState, useTransition } from 'react';
 
 import {
@@ -45,6 +46,7 @@ export function BookingFlow({
   initialAddons: ProgrammeAddon[];
   initialQuote: ProgrammeQuote;
 }) {
+  const t = useTranslations('booking');
   const [step, setStep] = useState(1);
   const [group, setGroup] = useState<Group>(initialGroup);
   const [date, setDate] = useState('');
@@ -230,13 +232,13 @@ export function BookingFlow({
   return (
     <>
       <ol className={styles.steps}>
-        {BOOKING_STEPS.map((name, index) => (
+        {BOOKING_STEPS.map((key, index) => (
           <li
-            key={name}
+            key={key}
             className={index + 1 === step ? styles.stepNow : index + 1 < step ? styles.stepDone : styles.step}
             aria-current={index + 1 === step ? 'step' : undefined}
           >
-            <span className={styles.stepNo}>{index + 1}</span> {name}
+            <span className={styles.stepNo}>{index + 1}</span> {t(key)}
           </li>
         ))}
       </ol>
@@ -283,8 +285,8 @@ export function BookingFlow({
             onBack={() => {
               setStep(step - 1);
             }}
-            hint={step === 1 ? 'Choose a departure with room for your group to carry on.' : null}
-            continueLabel={step === 3 ? 'Book these seats' : 'Continue'}
+            hint={step === 1 ? t('pickDepartureFirst') : null}
+            continueLabel={step === 3 ? t('bookSeats') : t('continue')}
             note={refused}
           />
         )}

@@ -6,7 +6,11 @@
  * without a round trip. The server checks all of it again, and the server's answer is the one
  * that counts — this is a convenience, never a gate (CLAUDE.md: the frontend never decides).
  *
- * The messages are the prototype's own, out of `design/booking-strings.js`.
+ * **The rules name their message, they do not write it.** `leadMessages` and `phoneMessage`
+ * return a key into the `booking` namespace, never a sentence: a rule that carried its own
+ * English could never be read in Arabic, and the wording belongs in `messages/`, beside every
+ * other word on the page. The wording itself is still the prototype's, out of
+ * `design/booking-strings.js`.
  */
 
 export type AgeGroup = 'adult' | 'child' | 'infant';
@@ -39,7 +43,7 @@ const EGYPTIAN_MOBILE = /^1[0125]\d{8}$/;
  */
 export function phoneMessage(value: string): string | null {
   const trimmed = value.trim();
-  if (trimmed === '') return 'A mobile number is required — your driver calls it.';
+  if (trimmed === '') return 'phoneRequired';
 
   const digits = trimmed.replace(/\D/g, '');
   const local = digits.startsWith('0020')
@@ -53,20 +57,18 @@ export function phoneMessage(value: string): string | null {
   if (EGYPTIAN_MOBILE.test(local)) return null;
 
   if (trimmed.startsWith('+') && !digits.startsWith('20')) {
-    return digits.length >= 8 && digits.length <= 15
-      ? null
-      : 'That does not look like a phone number. Include the country code, as +44 7700 900123.';
+    return digits.length >= 8 && digits.length <= 15 ? null : 'phoneNotANumber';
   }
 
-  return 'Egyptian mobiles are 10 digits starting 10, 11, 12 or 15.';
+  return 'phoneEgyptian';
 }
 
-/** What is wrong with the lead traveller, field by field, in the prototype's own words. */
+/** What is wrong with the lead traveller, field by field, each as a message key. */
 export function leadMessages(lead: Lead): { fullName?: string; email?: string; phone?: string } {
   const messages: { fullName?: string; email?: string; phone?: string } = {};
 
-  if (lead.fullName.trim() === '') messages.fullName = 'Please enter the lead traveller name.';
-  if (!EMAIL.test(lead.email.trim())) messages.email = 'A valid email address is required.';
+  if (lead.fullName.trim() === '') messages.fullName = 'nameRequired';
+  if (!EMAIL.test(lead.email.trim())) messages.email = 'emailRequired';
 
   const phone = phoneMessage(lead.phone);
   if (phone !== null) messages.phone = phone;
@@ -100,11 +102,11 @@ export function partyIsReady(lead: Lead, travellers: readonly Traveller[]): bool
   return Object.keys(leadMessages(lead)).length === 0 && unnamedTravellers(travellers).length === 0;
 }
 
-/** "Adult", "Child", "Baby" — what the row is called beside its name field. */
-export const AGE_GROUP_LABEL: Record<AgeGroup, string> = {
-  adult: 'Adult',
-  child: 'Child',
-  infant: 'Baby',
+/** "Adult", "Child", "Baby" — the message key for what the row is called beside its name field. */
+export const AGE_GROUP_KEY: Record<AgeGroup, string> = {
+  adult: 'ageAdult',
+  child: 'ageChild',
+  infant: 'ageInfant',
 };
 
 /**

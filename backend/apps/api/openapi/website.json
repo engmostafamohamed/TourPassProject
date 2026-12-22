@@ -120,6 +120,17 @@
               "minimum": 0,
               "maximum": 9007199254740991
             }
+          },
+          {
+            "name": "currency",
+            "required": false,
+            "in": "query",
+            "description": "ISO 4217, three letters, case ignored. Omit it for the site default. A code that is not enabled falls back to the default rather than failing, and the response names the currency its amounts are in.",
+            "schema": {
+              "example": "EGP",
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            }
           }
         ],
         "responses": {
@@ -268,6 +279,17 @@
               "minimum": 0,
               "maximum": 24
             }
+          },
+          {
+            "name": "currency",
+            "required": false,
+            "in": "query",
+            "description": "ISO 4217, three letters, case ignored. Omit it for the site default. A code that is not enabled falls back to the default rather than failing, and the response names the currency its amounts are in.",
+            "schema": {
+              "example": "EGP",
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            }
           }
         ],
         "responses": {
@@ -334,6 +356,17 @@
               "maxLength": 80,
               "pattern": "^[a-z0-9-]+$",
               "example": "cairo4"
+            }
+          },
+          {
+            "name": "currency",
+            "required": false,
+            "in": "query",
+            "description": "ISO 4217, three letters, case ignored. Omit it for the site default. A code that is not enabled falls back to the default rather than failing, and the response names the currency its amounts are in.",
+            "schema": {
+              "example": "EGP",
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
             }
           }
         ],
@@ -1059,6 +1092,17 @@
               "example": "soundlight:2,insurance",
               "type": "string"
             }
+          },
+          {
+            "name": "currency",
+            "required": false,
+            "in": "query",
+            "description": "ISO 4217, three letters, case ignored. Omit it for the site default. A code that is not enabled falls back to the default rather than failing, and the response names the currency its amounts are in.",
+            "schema": {
+              "example": "EGP",
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            }
           }
         ],
         "responses": {
@@ -1221,7 +1265,19 @@
       "get": {
         "description": "Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.",
         "operationId": "DealsController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "currency",
+            "required": false,
+            "in": "query",
+            "description": "ISO 4217, three letters, case ignored. Omit it for the site default. A code that is not enabled falls back to the default rather than failing, and the response names the currency its amounts are in.",
+            "schema": {
+              "example": "EGP",
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The live deals, newest first.",
@@ -1261,6 +1317,49 @@
         "summary": "List deals",
         "tags": [
           "deals"
+        ]
+      }
+    },
+    "/settings": {
+      "get": {
+        "description": "The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.",
+        "operationId": "SettingsController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The settings a public page may read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public settings",
+        "tags": [
+          "settings"
         ]
       }
     }
@@ -1345,6 +1444,10 @@
             "description": "A programme type code: `package`, `route` or `day`. A row in `programme_types`, not an enum.",
             "example": "package"
           },
+          "typeName": {
+            "description": "What to call that type on a screen. The code is for filtering, not for reading.",
+            "$ref": "#/components/schemas/Translated"
+          },
           "cities": {
             "type": "array",
             "items": {
@@ -1398,6 +1501,7 @@
           "title",
           "blurb",
           "type",
+          "typeName",
           "cities",
           "days",
           "nights",
@@ -1476,6 +1580,10 @@
             "type": "string",
             "description": "A programme type code: `package`, `route` or `day`. A row in `programme_types`, not an enum.",
             "example": "package"
+          },
+          "typeName": {
+            "description": "What to call that type on a screen. The code is for filtering, not for reading.",
+            "$ref": "#/components/schemas/Translated"
           },
           "cities": {
             "type": "array",
@@ -1632,6 +1740,7 @@
           "title",
           "blurb",
           "type",
+          "typeName",
           "cities",
           "days",
           "nights",
@@ -1900,8 +2009,13 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Minor units, in the programme's currency.",
+            "description": "Minor units, in the currency named beside it.",
             "example": 3000
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217: which currency `priceMinor` is in. It follows `?currency=` and falls back to the site default, so a page never has to assume one.",
+            "example": "USD"
           },
           "stars": {
             "nullable": true,
@@ -1957,6 +2071,7 @@
           "kind",
           "unit",
           "priceMinor",
+          "currency",
           "stars",
           "selectedByDefault",
           "locked",
@@ -2879,6 +2994,66 @@
           "wasMinor": 78000,
           "nowMinor": 64000,
           "currency": "USD"
+        }
+      },
+      "PublicSettings": {
+        "type": "object",
+        "properties": {
+          "currencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCurrency"
+            },
+            "description": "The currencies a visitor may be shown prices in, the dollar first. **One of them means no switch is shown** — adding a second is a settings row, not a deploy (D26)."
+          },
+          "defaultCurrency": {
+            "type": "string",
+            "description": "Which one a visitor who has never chosen is shown. Always one of `currencies`.",
+            "example": "USD"
+          }
+        },
+        "required": [
+          "currencies",
+          "defaultCurrency"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "currencies": [
+            {
+              "code": "USD",
+              "name": {
+                "en": "US dollar",
+                "ar": "دولار أمريكي"
+              }
+            }
+          ],
+          "defaultCurrency": "USD"
+        }
+      },
+      "PublicCurrency": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "ISO 4217. What `?currency=` takes, and what the price is then quoted in.",
+            "example": "USD"
+          },
+          "name": {
+            "description": "What the switch calls it, in each language.",
+            "$ref": "#/components/schemas/Translated"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "code": "USD",
+          "name": {
+            "en": "US dollar",
+            "ar": "دولار أمريكي"
+          }
         }
       },
       "ProblemDetails": {

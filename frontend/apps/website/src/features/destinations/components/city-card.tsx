@@ -1,9 +1,10 @@
-import Link from 'next/link';
+import { formatNumber, pickText, type Language } from '@tourpass/shared';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { Photo } from '../../../core/media';
 import { programmesHref } from '../../programmes';
 import type { City } from '../api';
-import { card as copy } from '../strings';
+import { Link } from '@/i18n/navigation';
 import styles from './city-card.module.css';
 
 const TONES = [styles.tone1, styles.tone2, styles.tone3, styles.tone4, styles.tone5] as const;
@@ -24,11 +25,19 @@ const TONES = [styles.tone1, styles.tone2, styles.tone3, styles.tone4, styles.to
  * A city with nothing on sale still links to the filtered list, which then says so. The home
  * page leaves those out; the destinations page is where a visitor asked to see all of them.
  */
-export function CityCard({ city, tone }: { city: City; tone: number }) {
+export async function CityCard({ city, tone }: { city: City; tone: number }) {
+  const locale = (await getLocale()) as Language;
+  const t = await getTranslations('destinations');
+
+  // Three forms, not a number and a word joined at the call site. English needs two and Arabic
+  // needs its own for one — the prototype prints "1 programmes", which is a defect in its copy
+  // and not a rule to carry across.
   const count =
     city.programmeCount === 0
-      ? copy.none
-      : `${String(city.programmeCount)} ${city.programmeCount === 1 ? copy.programmeIn : copy.programmesIn}`;
+      ? t('none')
+      : city.programmeCount === 1
+        ? t('programmesOne')
+        : t('programmesMany', { count: formatNumber(city.programmeCount, locale) });
 
   return (
     // The type filter is cleared by not being in the link at all, and the link is built by
@@ -36,14 +45,14 @@ export function CityCard({ city, tone }: { city: City; tone: number }) {
     <Link href={programmesHref({ city: city.slug })} className={styles.card}>
       <span className={`${styles.frame} ${TONES[tone % TONES.length] ?? ''}`}>
         {city.photo ? (
-          <Photo photo={city.photo} />
+          <Photo photo={city.photo} locale={locale} />
         ) : (
           <span className={styles.waiting} aria-hidden="true">
-            {copy.photo}
+            {t('photo')}
           </span>
         )}
       </span>
-      <h3 className={styles.name}>{city.name.en}</h3>
+      <h3 className={styles.name}>{pickText(city.name, locale)}</h3>
       <p className={styles.count}>{count}</p>
     </Link>
   );

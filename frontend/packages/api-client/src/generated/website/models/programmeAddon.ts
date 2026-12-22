@@ -19,11 +19,13 @@ export interface ProgrammeAddon {
   /** What the price is per, and the only thing that says how to multiply it. The quote does the multiplying; a page showing a price must show this beside it or the figure means nothing. */
   unit: ProgrammeAddonUnit;
   /**
-     * Minor units, in the programme's currency.
+     * Minor units, in the currency named beside it.
      * @minimum -9007199254740991
      * @maximum 9007199254740991
      */
   priceMinor: number;
+  /** ISO 4217: which currency `priceMinor` is in. It follows `?currency=` and falls back to the site default, so a page never has to assume one. */
+  currency: string;
   /**
      * Hotel stars, 3 to 5. Null for everything that is not a hotel.
      * @minimum -9007199254740991

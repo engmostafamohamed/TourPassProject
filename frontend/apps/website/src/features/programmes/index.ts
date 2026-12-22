@@ -23,3 +23,5 @@ export {
   type QuoteRequest,
 } from './api';
 export { filtersFromParams, programmesHref, type ProgrammeFilters } from './filters';
+// The booking summary counts the same party the price panel does (`TP-39`).
+export { partyParts, partyText, type Party } from './travellers-text';

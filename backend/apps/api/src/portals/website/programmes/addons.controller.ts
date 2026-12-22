@@ -1,13 +1,16 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { ListProgrammeAddonsQuery, type ProgrammeAddon } from '../../../modules/catalog/index.js';
+import { ResolveCurrencyQuery } from '../../../modules/settings/index.js';
 import {
   ApiParamFrom,
   ApiProblemResponses,
+  ApiQueriesFrom,
   jsonSchema,
   ZodValidationPipe,
 } from '../../../platform/http/index.js';
+import { currencyQuerySchema, type CurrencyQueryDto } from '../settings/dto/currency.query.dto.js';
 import { addonsResponseSchema } from './dto/addons.response.dto.js';
 import { programmeSlugSchema } from './dto/programme-slug.param.dto.js';
 
@@ -20,7 +23,10 @@ import { programmeSlugSchema } from './dto/programme-slug.param.dto.js';
 @ApiTags('programmes')
 @Controller('programmes/:slug/addons')
 export class AddonsController {
-  constructor(private readonly listAddons: ListProgrammeAddonsQuery) {}
+  constructor(
+    private readonly listAddons: ListProgrammeAddonsQuery,
+    private readonly resolveCurrency: ResolveCurrencyQuery,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -37,10 +43,12 @@ export class AddonsController {
     schema: jsonSchema(addonsResponseSchema),
   })
   @ApiParamFrom('slug', programmeSlugSchema)
+  @ApiQueriesFrom(currencyQuerySchema)
   @ApiProblemResponses({ notFound: 'No such published programme.' })
   async list(
     @Param('slug', new ZodValidationPipe(programmeSlugSchema)) slug: string,
+    @Query(new ZodValidationPipe(currencyQuerySchema)) query: CurrencyQueryDto,
   ): Promise<ProgrammeAddon[]> {
-    return this.listAddons.run(slug);
+    return this.listAddons.run(slug, new Date(), await this.resolveCurrency.run(query.currency));
   }
 }

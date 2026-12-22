@@ -19,6 +19,8 @@ import { ProgrammeController } from './programmes/programme.controller.js';
 import { ProgrammesController } from './programmes/programmes.controller.js';
 import { QuoteController } from './programmes/quote.controller.js';
 import { ReviewsController } from './programmes/reviews.controller.js';
+import { SettingsController } from './settings/settings.controller.js';
+import { SettingsModule } from '../../modules/settings/index.js';
 
 /**
  * The public website's HTTP surface, under `/api/v1/website`.
@@ -34,6 +36,7 @@ import { ReviewsController } from './programmes/reviews.controller.js';
     BookingModule,
     IdempotencyModule,
     PaymentsModule,
+    SettingsModule,
     ConfigModule,
   ],
   controllers: [
@@ -49,6 +52,7 @@ import { ReviewsController } from './programmes/reviews.controller.js';
     CitiesController,
     PlacesController,
     DealsController,
+    SettingsController,
   ],
 })
 export class WebsiteModule {}

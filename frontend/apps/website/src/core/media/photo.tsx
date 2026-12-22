@@ -1,3 +1,5 @@
+import { pickTextOrNull, type Language, type Translated } from '@tourpass/shared';
+
 import styles from './photo.module.css';
 
 /**
@@ -9,7 +11,7 @@ import styles from './photo.module.css';
  */
 export interface Photo {
   url: string;
-  alt: { en: string; ar: string } | null;
+  alt: Translated | null;
   width: number | null;
   height: number | null;
 }
@@ -24,16 +26,23 @@ export interface Photo {
  * `width` and `height` are the file's real dimensions, so the browser knows the shape before
  * the bytes arrive even inside a frame that sets its own aspect ratio — a `<img>` with neither
  * is what makes a page jump while it loads.
+ *
+ * **The language is a prop, not something this reads for itself.** Reading it would make the
+ * component `async`, and an async component cannot be rendered by `renderToStaticMarkup` — so
+ * every card that contains a photograph would become untestable to get one string. Both callers
+ * already know the language.
  */
-export function Photo({ photo, className }: { photo: Photo; className?: string }) {
+export function Photo({ photo, locale, className }: { photo: Photo; locale: Language; className?: string }) {
   return (
     <img
       className={className === undefined ? styles.photo : `${styles.photo} ${className}`}
       src={photo.url}
       // Empty, not missing, when nobody has written one: an alt that repeats the heading beside
       // it makes a screen reader say everything twice, and `alt=""` is how a decorative image
-      // is skipped. A missing attribute makes it read the file name instead.
-      alt={photo.alt?.en ?? ''}
+      // is skipped. A missing attribute makes it read the file name instead. Falling back to
+      // the English rather than to nothing is `pickTextOrNull`'s job — a photograph described
+      // in one language is still described.
+      alt={(photo.alt === null ? null : pickTextOrNull(photo.alt, locale)) ?? ''}
       width={photo.width ?? undefined}
       height={photo.height ?? undefined}
       loading="lazy"

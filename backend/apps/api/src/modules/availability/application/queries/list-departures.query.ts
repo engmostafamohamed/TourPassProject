@@ -3,6 +3,7 @@ import { DomainError } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { visibleToVisitorsWhere } from '../../../catalog/index.js';
+import { convertMinor, US_DOLLAR, type Currency } from '../../../settings/index.js';
 import {
   dateHasRoomFor,
   groupLimitsOf,
@@ -74,6 +75,7 @@ export class ListDeparturesQuery {
     limit = DEFAULT_LIMIT,
     travellers: number | null = null,
     now: Date = new Date(),
+    currency: Currency = US_DOLLAR,
   ): Promise<Departures> {
     const take = Math.min(Math.max(limit, 1), MAX_LIMIT);
 
@@ -140,7 +142,10 @@ export class ListDeparturesQuery {
           bookable,
           waitlistOpen: waitlistAvailable(row, bookable),
           fitsGroup: travellers === null ? null : dateHasRoomFor(limits, seats.seatsLeft, travellers),
-          priceOverrideMinor: row.priceOverrideMinor,
+          // Null stays null: "this date costs the usual" is not an amount, and converting
+          // it would turn no-override into a price of nothing.
+          priceOverrideMinor:
+            row.priceOverrideMinor === null ? null : convertMinor(row.priceOverrideMinor, currency),
         };
       })
       .filter((option) => option.bookable)

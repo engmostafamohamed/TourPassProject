@@ -47,6 +47,8 @@ import { ALT, CITY_PHOTOS, PLACE_PHOTOS, photoKey, slugOf } from './photos.mts';
 // cannot drift. It carries no decorator for exactly this reason (`s3.client.ts`).
 import { StorageClient } from '../platform/storage/s3.client.ts';
 import { storageSettings } from '../platform/storage/storage.settings.ts';
+import { CURRENCIES_KEY, DEFAULT_CURRENCY_KEY } from '../modules/settings/domain/setting-keys.ts';
+import { US_DOLLAR } from '../modules/settings/domain/currency.ts';
 // The same functions the API uses to decide which dates exist, so the seed cannot drift from
 // what the site then shows (TP-35).
 import { scheduledDates, startOfUtcDay, type ScheduleMode } from '../modules/availability/domain/schedule.ts';
@@ -112,6 +114,7 @@ async function clear(): Promise<void> {
     prisma.rolePermission.deleteMany(),
     prisma.role.deleteMany(),
     prisma.permission.deleteMany(),
+    prisma.setting.deleteMany(),
   ]);
 }
 
@@ -372,6 +375,33 @@ async function main(): Promise<void> {
       }
     }
   }
+
+  // ---- settings: what staff can change without a deploy -----------------------
+
+  /**
+   * The launch state, written as rows rather than left absent.
+   *
+   * `D26` enables the US dollar and nothing else, so `money.currencies` holds one entry and the
+   * website shows no currency switch. **Adding a second is this one row**, which is what
+   * `UC-W07`'s third acceptance criterion asks for in those words: no code change and no deploy.
+   *
+   * The prototype's own settings are the source: `defCur: 'usd'`, with `usdEgp` and `usdEur`
+   * held as separate rows beside a `currencies` array for anything the team added. One list is
+   * simpler and says the same thing. The rates it ships with (48.6 and 0.92) are **not** seeded:
+   * a rate written in October 2026 is wrong by the time anybody reads it, and a currency nobody
+   * has enabled has no business carrying a stale one.
+   *
+   * `settings.langs` is not ported at all. It names Spanish, German and French, which are the
+   * *overlay* languages the Admin writes over the English (`cms.prisma`, keyed
+   * `[textKey, locale]`) — a different feature from the two languages every text is authored in.
+   */
+  await prisma.setting.createMany({
+    data: [
+      { settingKey: CURRENCIES_KEY, value: [] },
+      { settingKey: DEFAULT_CURRENCY_KEY, value: US_DOLLAR.code },
+    ],
+  });
+  console.log('  settings: the dollar only, so the website shows no currency switch');
 
   // ---- staff, their roles, and what each role may do --------------------------
 

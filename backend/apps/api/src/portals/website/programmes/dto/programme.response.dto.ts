@@ -27,6 +27,9 @@ const programmeCore = z.object({
     .string()
     .describe('A programme type code: `package`, `route` or `day`. A row in `programme_types`, not an enum.')
     .meta({ example: 'package' }),
+  typeName: translated.describe(
+    'What to call that type on a screen. The code is for filtering, not for reading.',
+  ),
   cities: z.array(cityRef).describe('Every city the programme visits, in the order it visits them.'),
   days: z.int().meta({ example: 4 }),
   nights: z.int().meta({ example: 3 }),

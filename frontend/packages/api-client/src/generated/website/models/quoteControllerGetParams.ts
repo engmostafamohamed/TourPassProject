@@ -38,4 +38,9 @@ export type QuoteControllerGetParams = {
   singleRooms?: number;
   /** The extras picked, as codes separated by commas, each optionally with how many travellers it is for: `soundlight:2,insurance`. Omit the number and it is taken for the whole group, which is what the prototype does. A code this programme does not sell is ignored. The *night* an event add-on is for is not sent here — it does not change the price, and the booking is what records it. */
   addons?: string;
+  /**
+   * ISO 4217, three letters, case ignored. Omit it for the site default. A code that is not enabled falls back to the default rather than failing, and the response names the currency its amounts are in.
+   * @pattern ^[A-Za-z]{3}$
+   */
+  currency?: string;
 };

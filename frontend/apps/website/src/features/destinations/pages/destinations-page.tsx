@@ -1,6 +1,7 @@
+import { getTranslations } from 'next-intl/server';
+
 import { fetchCities } from '../api';
 import { CityCard } from '../components/city-card';
-import { page as copy } from '../strings';
 import styles from './destinations-page.module.css';
 
 /**
@@ -15,15 +16,16 @@ import styles from './destinations-page.module.css';
  * so the page ends at the grid today.
  */
 export async function DestinationsPage() {
+  const t = await getTranslations('destinations');
   const cities = await fetchCities();
 
   return (
     <>
       <section className={styles.intro}>
         <div className={styles.inner}>
-          <p className={styles.kicker}>{copy.kicker}</p>
-          <h1 className={styles.title}>{copy.title}</h1>
-          <p className={styles.body}>{copy.body}</p>
+          <p className={styles.kicker}>{t('kicker')}</p>
+          <h1 className={styles.title}>{t('title')}</h1>
+          <p className={styles.body}>{t('body')}</p>
         </div>
       </section>
 

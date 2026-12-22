@@ -25,11 +25,21 @@ and tell me what changed since the last copy before writing any code.
   holds one. Nothing in `design/`, `docs/` or the schema has been changed for it. `tourpass.html`,
   `tour-data.js`, `tour-strings.js`, `index.html`, `seed/*.json` and `docs/SCREENS.md` are
   **unchanged**, so the website work built so far is unaffected.
-- **The artifact is not reachable from every session.** `get_artifact` on the slug above answered
-  `not found` on 2026-12-15 and again on 2026-12-17 — it is private to the owner's claude.ai
-  account and a session in another account context cannot read it. So "re-read it at the start of
-  every task" is a step that can simply fail, and when it does, **say so rather than reporting the
-  last known comparison as a fresh one**.
+- **The artifact is not reachable from every session, but it was read on 2026-12-22.**
+  `get_artifact` answered `not found` on 2026-12-15 and again on 2026-12-17 — it is private to the
+  owner's claude.ai account and a session in another account context cannot read it — and then
+  answered in full on **2026-12-22** (version `1797008103-4fcf`, 81 files, `read: public`,
+  `owned_by_user: true`). So "re-read it at the start of every task" is a step that can simply
+  fail, and when it does, **say so rather than reporting the last known comparison as a fresh
+  one**.
+- **Compared file by file on 2026-12-22, and nothing has moved since 2026-12-13.** 43 of the 51
+  text files and all 30 photographs hash identically after `tr -d '\r'`; the eight that differ are
+  exactly `D45`'s eight under `design/`, and `docs/DATA-MODEL.md` is the ninth. The arithmetic on
+  that one is exact: ours is 15,973 bytes, the nine `geoPay` lines the artifact adds measure 658,
+  and 15,973 + 658 is the artifact's 16,631 — so the difference is those nine lines and nothing
+  else. `docs/SCREENS.md` and both `seed/*.json` are identical; `docs/PLAN.md` differs on purpose.
+  **`D45` stands, and no new change has to be acted on.** Not claimed: the 2.9 MB
+  `tourpass-admin.html` was compared by hash, not read line by line.
 - **Checked 2026-12-11 (now superseded by the line above):** all 81 files of `design/` matched the artifact byte for byte — the 50 text files, the 30 photos and `handoff/README.md` — and so do `seed/*.json`, `docs/DATA-MODEL.md` and `docs/SCREENS.md`. The artifact's own `handoff/CLAUDE.md` is deliberately not copied; this file replaces it. `docs/PLAN.md` differs on purpose — it was rewritten as vertical slices on 2026-11-27. Compare by hashing with `tr -d '\r'` first: the working tree is CRLF on Windows and the artifact is LF.
 
 # TourPass: build the real product from the prototype
@@ -286,13 +296,18 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D49**, with `D19` closed and `D44` added on 2026-12-16, `D15`
-  closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), and `D47`, `D48` and
-  `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), plus the `D29` rows for
+- `docs/DECISIONS.md` **D1–D50**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+  closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
+  `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
+  the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
+  languages), plus the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
   `@aws-sdk/client-s3` (2026-12-22, `TP-452`) and `@vitejs/plugin-react` (2026-12-22, `TP-455`).
   **`D29` names every library** — one that is not listed there is not added without a new entry.
-  **None of `TP-76`, `TP-453`, `TP-369` and `TP-98` added a library at all.** `TP-455`'s row is a
+  **None of `TP-76`, `TP-453`, `TP-369`, `TP-98` and `TP-39` added a library at all** — `next-intl`
+  has been in the table since the website was planned, and `@parcel/watcher` and `@swc/core` arrive
+  only as its optional dependencies, both denied build scripts in `pnpm-workspace.yaml` because
+  nothing here runs its message extractor. `TP-455`'s row is a
   correction as much as a choice: the package had been in `apps/dashboards` since `TP-272` and in
   no decision, which is the one thing that rule exists to stop.
 - **Jira:** 456 issues, Sprint 1 (`id 6`, closed 2026-12-21) and Sprint 2 (`id 7`, active since 2026-12-21).
@@ -481,8 +496,11 @@ only `TP-93` can close. (`TP-93` landed on 2026-12-19, so it is closed and `TP-4
   exactly that overlay. So nothing is broken — but this file's rule says only "English and
   Arabic", and **four of the catalogue's languages are RTL** (`he`, `fa`, `ur`, besides `ar`), so
   `dir="rtl"` is not an Arabic-only concern. `db.i18n` is absent from the seed, so the three
-  languages are switched on with no translations behind them. **Read this before `TP-39`**, and
-  decide whether `v1.0.0` ships EN/AR only or carries the overlay.
+  languages are switched on with no translations behind them. **Answered by `D50` on 2026-12-22,
+  while building `TP-39`: `v1.0.0` ships English and Arabic only.** The other 25 stay an overlay
+  the schema already fits, so adding one later unbuilds nothing; what decided it is that three are
+  switched on in the seed with nothing behind them, which is a half-built site in three languages
+  rather than a finished one in two.
 - **`TP-272`, the sign-in page, has no screen in the prototype to copy.** `docs/SCREENS.md` lists
   the client app's views as "dash, trips, program, book, pay, custom, deals, vouchers, wallet,
   loyalty, invoices, messages, notif, profile" — no sign-in among them — and `tp-shell.js` routes
@@ -1929,8 +1947,106 @@ pinned by a test in `money.spec.ts` that says what it does and names the conditi
 it wrong. The day an add-on is priced at $12.50 the question is whether a trip is quoted in whole
 dollars at all (`D26`, `D43`), which is a decision and not a format string.
 
+**`TP-39` the language and the currency (2026-12-22) — the website speaks Arabic, and a price
+answers in the currency it was asked in**
+
+`UC-W07`, and the last story of `TP-4`. English at `/`, Arabic at `/ar`, `dir="rtl"` above
+everything, Arabic-Indic digits, and **every figure converted by the server that produced it**.
+The four rulings are `D50`. **1,299 api tests, 189 integration, 300 frontend tests** — 172 of them
+in the website, which had 138 (`TP-457` landed six of those while this branch was rebased onto it).
+
+- **The enabled currencies are a `settings` row, and that is the whole of `D26`'s "a settings
+  change, not a rewrite".** `modules/settings` is the ninth domain module; it owns
+  `money.currencies` and `money.defaultCurrency` and nothing else reads them.
+  **`modules/pricing/domain/currency.ts` is deleted**, because it held a hard-coded
+  `ENABLED_CURRENCIES` — a constant in a compiled bundle is exactly what the decision asked not to
+  be built. Enabling EGP was then **watched happening by writing one row**: no restart, no deploy,
+  and the switch appears on the next request.
+- **`GET /settings` carries a code and a name, and no rate and no `roundTo`.** The frontend never
+  decides money, and a browser holding a rate is a browser that can print a price the server would
+  not charge. Six read queries convert at the edge instead, so a currency is applied once per
+  response and never twice.
+- **Browsing in a currency is not paying in it.** A visitor may read the catalogue in pounds while
+  the card is charged in dollars, because `D26`'s open item 1 — *can Paymob process in USD?* —
+  cannot be asked until `D27`. So the four booking steps show the **charge** currency with one
+  sentence naming it, and **no sentence at all** when the two already agree. Carrying the browsing
+  currency into the checkout is `D26`'s own documented failure case: the number agreed is not the
+  number charged.
+- **A converted deposit is converted from its own figure.** `$780 → EGP 37,910` and
+  `$156 → EGP 7,580`, which is **not** 20 % of 37,910. 20 % of a rounded total and a rounded 20 %
+  are different numbers, and the deposit is the one a card is actually charged.
+- **`v1.0.0` ships two languages, and that is now written down.** `CLAUDE.md` has carried the
+  27-language finding since 2026-12-15 with the question open; the answer is English and Arabic,
+  because the seed switches Spanish, German and French on with **no translations behind them**.
+  The other 25 are an overlay `cms.prisma` already fits, so nothing has to be unbuilt to add one.
+  `LANGUAGES` in `@tourpass/shared` is the one list and `directionOf` is asked rather than
+  `=== 'ar'` written at each site — four of the catalogue's languages run right to left.
+- **`language.ts` moved out of `apps/dashboards` into `@tourpass/shared`.** `TP-272` wrote it
+  there and its own comment said `TP-39` would decide; when the website needed the same answers the
+  choice was one file or two copies drifting apart, and this file has recorded what two copies cost
+  three times.
+- **The catalogue has a guard, because next-intl fails silently.** A missing key and an unfilled
+  placeholder both render **the key path**, with `typecheck`, `lint` and every test green.
+  `src/core/messages.spec.ts` reads the components as text and asserts: both languages hold the
+  same 317 keys, every key a component asks for is answered in both, every placeholder is filled in
+  both, and — for a key built at run time, like `` t(`pillar${n}Title`) `` — that the **pattern**
+  matches something in each language. Watched failing four ways: a key in English only → 1 red; a
+  key a component asks for deleted → 2 red; an unfilled placeholder → 2 red naming both languages;
+  an empty Arabic message → 1 red.
+- **The Arabic is the prototype's own, not a fresh translation.** `PX_L` in
+  `design/tourpass-booking.html` and `booking-strings.js` already hold these phrases; where they do
+  not, the words are written and said to be ours.
+- **Seen running**, the real API on `:4000` and the site on `:3210` against the Docker PostgreSQL
+  and MinIO. `<html lang="ar" dir="rtl">`; `‏٢٥٬٢٧٠ ج.م.‏` for `$520`; `السبت، ٢٦ ديسمبر ٢٠٢٦`;
+  the Arabic switch naming each currency in Arabic (`دولار أمريكي` / `جنيه مصري`); **with one
+  currency enabled the switch is not drawn at all** (criterion 2). Then a final sweep of **20 page
+  renders** — ten paths × two currencies in both languages — with **no leaked translation key
+  anywhere**.
+- Checked, after rebasing onto `main` with `TP-455` and `TP-457` on it: 1,299 api tests, 18 shared,
+  189 integration, **300 frontend tests** (50 shared, 32 ui, 172 website, 46 dashboards),
+  `depcruise` clean (307 modules, 1,020 dependencies), `typecheck` 5/5
+  both sides, `lint` and `format:check` clean, `next build` with all seven routes under
+  `[locale]` and `ƒ Proxy (Middleware)` registered, and both contract halves regenerated —
+  `website.json` went to **13 paths and 28 models**, with `GET /settings` and `typeName` on both
+  programme schemas.
+
+**`TP-39` found five things, and `next build` found three of them after everything else was green**
+
+- **`typecheck`, `lint` and 160 tests all passed while the build failed three ways.** An
+  `./i18n/routing.js` extension Turbopack will not rewrite; `next/headers` pulled into a **client**
+  bundle because `features/programmes/api.ts` imported `currencyParam` from the module that also
+  reads the cookie — which is why `core/lib/currency-choice.ts` is its own file, holding only what
+  is safe in a browser; and then, with both fixed, prerendering stopping on *"Couldn't find
+  next-intl config file"*, because **`createNextIntlPlugin` has to wrap the Next config** and
+  nothing else says so. The same lesson as `TP-440`'s five renamed stylesheets: **build the website
+  before believing a frontend change.**
+- **`booking.adultsMany` printed on the live booking page**, and the cause is this file's own
+  recurring fault. `booking-summary.tsx` had its own copy of the party counter, building keys as
+  `` t(`${kind}One`) `` against the `booking` namespace while the eight keys live in `pricing` —
+  six of the eight simply did not exist. **Two copies of one rule is one copy and one bug**, for
+  the fourth time (`seatsFor`, `DEFAULT_CHILD_PCT`, the photo maps, this). One
+  `features/programmes/travellers-text.ts` with **literal** keys now answers for both, and
+  `messages.spec.ts` grew the run-time-key check *because* a built key is the one shape it could
+  not otherwise see.
+- **`destinations.programmesOne` rendered as its own key path.** The English was
+  `'{count} programme'` and `city-card.tsx` calls `t('programmesOne')` with no values; the Arabic
+  was already `'برنامج واحد'` with no placeholder, so the **English** was the wrong one. Found by
+  the guard in the same task, before a visitor could.
+- **An address or a number inside an Arabic page was rendered backwards**, and no test had ever
+  looked. `+20 100 123 4567` reads as `4567 123 100 20+` in an RTL paragraph. The sign-in screen
+  has set `dir="ltr"` on those fields since `TP-272`; this form had not, and the new case in
+  `step-travellers.spec.tsx` **was red before the fix** — a real defect, not a planted one.
+- **The root ESLint config was the only one being read.** A flat config is chosen by where ESLint
+  is *started*, not by which folder a file sits in, so `packages/api-client/eslint.config.mjs` was
+  never loaded by `eslint .` from `frontend/`. The scripts exception it was meant to carry is now
+  in `frontend/eslint.config.mjs`, where it is actually applied.
+- And two smaller ones: **`middleware.ts` is deprecated in Next 16.5** and is `proxy.ts` now; and
+  `Intl` had to be measured rather than assumed — `Intl.NumberFormat('ar')` gives **Latin** digits
+  and only `'ar-EG'` gives Arabic-Indic, which is why `LANGUAGE_LOCALE` and
+  `LANGUAGE_PROSE_LOCALE` are two different maps.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **853 files in the repository of a planned 1,901**, regenerated 2026-12-22 after `TP-455`. It had said 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **887 files in the repository of a planned 1,906**, regenerated 2026-12-22 after `TP-39`. It had said 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -1961,7 +2077,7 @@ dollars at all (`D26`, `D43`), which is a decision and not a format string.
   `list-places.query.spec.ts`, `deal-offers.query.spec.ts`, `countdown.spec.ts`, the 40 golden
   rows) but carry no key, so nothing ties those back to an issue. Worth one small pass over the
   names.
-- In `TP-4`, after `TP-452`: `TP-39` (UC-W07 language and currency) and `TP-97` (the catalogue and availability domain task).
+- In `TP-4`, after `TP-39`: `TP-97` (the catalogue and availability domain task) — the last issue of the epic.
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
 **Open decisions — 12, and one of them blocks work now**
@@ -1977,18 +2093,19 @@ is among them any more.
 
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
-**Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21 and **`TP-452`
-and `TP-455` on 2026-12-22**, so the next thing is **`TP-39`**, the language and currency switch.
-The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
+**Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21 and **`TP-452`,
+`TP-455` and `TP-39` on 2026-12-22**, so the next thing is **`TP-97`**, the catalogue and
+availability domain task — the last issue of `TP-4`. The order, **verified in Jira by
+`ORDER BY Rank ASC` and not inferred**, is:
 
-~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → `TP-39` → `TP-97` →
+~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → `TP-97` →
 `TP-454` → `TP-456` → `TP-46` → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
 
-**`TP-39` is bigger than this file's "English and Arabic" rule suggests** — read the 27-language
-finding under *Reading `index.html`* above before planning it. It is also the first website story
-with a rendering harness under it (`TP-455`), so a page rendered in both languages can be asserted
-rather than looked at: `dir="rtl"` above everything, Arabic digits, and no translation key left in
-the markup are all things `renderToStaticMarkup` settles.
+**`TP-39` was bigger than this file's "English and Arabic" rule suggested**, and the 27-language
+question it raised is closed by `D50`: `v1.0.0` ships two. It was also the first website story with
+a rendering harness under it (`TP-455`), which is what let `dir="rtl"`, the Arabic digits and the
+absence of a leaked translation key be *asserted* rather than looked at — and the harness then
+found three live defects nobody had looked for.
 
 `TP-453` and `TP-98` are on `main` (`#60` and `#61`); **`TP-369` is `#62`**. All three targeted
 `main` rather than stacking, and that is what kept the cost of merging them in any order down to
@@ -2086,7 +2203,8 @@ was built ahead of the backlog on 2026-12-15 at the founder's request (`TP-48`, 
 5. ~~**`TP-452` the photographs**~~ — **done 2026-12-22**. `TP-441`'s first acceptance criterion
    is met and `TP-440`'s cards carry real photographs.
 6. **Finish `TP-4`**: `TP-39` (language and currency — read the 27-language finding
-   above first; it is bigger than this file's "English and Arabic" rule suggests) and `TP-97`.
+   above first; it is bigger than this file's "English and Arabic" rule suggests) was **done
+   2026-12-22**, so what is left in `TP-4` is `TP-97` alone.
 7. **`TP-85`'s server.** The code is **on `main`** (PR #39); what is left is a VPS, five DNS
    records for the hosts plus **three more for email** (`D15`), the certificate choice, two
    database users and five GitHub secrets — the eight steps in `infra/README.md`, none of which

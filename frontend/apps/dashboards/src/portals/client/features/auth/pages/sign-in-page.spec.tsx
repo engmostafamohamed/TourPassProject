@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import ar from '@/platform/i18n/ar.json';
 import en from '@/platform/i18n/en.json';
-import { type Language, directionOf } from '@/platform/i18n/language';
+import { type Language, directionOf } from '@tourpass/shared';
 
 import { SignInPage } from './sign-in-page';
 

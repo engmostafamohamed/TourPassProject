@@ -1,22 +1,8 @@
+import { formatCairoDay, formatNumber, formatRating, type Language } from '@tourpass/shared';
+import { getLocale, getTranslations } from 'next-intl/server';
+
 import type { ProgrammeReviews } from '../api';
 import styles from './reviews-list.module.css';
-
-/**
- * "14 February 2027", in Cairo's day.
- *
- * The API sends the instant and the renderer picks the zone (D12). Africa/Cairo is named
- * rather than left to the reader's browser because this page renders on the server: the
- * reader's zone is not known here, and guessing it would date the same review differently in
- * the HTML and after hydration.
- */
-function readableDay(instant: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'Africa/Cairo',
-  }).format(new Date(instant));
-}
 
 /** "4.3 out of 5" for a screen reader; the stars beside it are decoration. */
 function stars(rating: number): string {
@@ -32,10 +18,17 @@ function stars(rating: number): string {
  *
  * A programme nobody has reviewed says so plainly instead of showing an empty list: the
  * header already carries a "New" badge, and this is the sentence that explains it.
+ *
+ * **A review's own words are not translated.** They are what one person wrote, in whatever
+ * language they wrote it; rendering a machine translation of somebody's testimony beside their
+ * name would be putting words in their mouth. The chrome around them follows the page.
  */
-export function ReviewsList({ reviews }: { reviews: ProgrammeReviews }) {
+export async function ReviewsList({ reviews }: { reviews: ProgrammeReviews }) {
+  const locale = (await getLocale()) as Language;
+  const t = await getTranslations('programmes');
+
   if (reviews.total === 0) {
-    return <p className={styles.none}>No reviews yet — this trip is new. Yours would be the first.</p>;
+    return <p className={styles.none}>{t('reviewsNone')}</p>;
   }
 
   return (
@@ -47,20 +40,22 @@ export function ReviewsList({ reviews }: { reviews: ProgrammeReviews }) {
               <span aria-hidden="true" className={styles.stars}>
                 {stars(review.rating)}
               </span>
-              <span className={styles.visuallyHidden}>{String(review.rating)} out of 5</span>
+              <span className={styles.visuallyHidden}>
+                {t('outOfFive', { rating: formatRating(review.rating, locale) })}
+              </span>
             </span>
             <span className={styles.author}>{review.author}</span>
             <time className={styles.when} dateTime={review.writtenAt}>
-              {readableDay(review.writtenAt)}
+              {formatCairoDay(review.writtenAt, locale)}
             </time>
-            {review.featured ? <span className={styles.featured}>Highlighted</span> : null}
+            {review.featured ? <span className={styles.featured}>{t('highlighted')}</span> : null}
           </div>
 
           {review.body ? <p className={styles.body}>{review.body}</p> : null}
 
           {review.reply ? (
             <p className={styles.reply}>
-              <span className={styles.replyWho}>TourPass</span> {review.reply}
+              <span className={styles.replyWho}>{t('replyFrom')}</span> {review.reply}
             </p>
           ) : null}
         </article>
@@ -68,7 +63,10 @@ export function ReviewsList({ reviews }: { reviews: ProgrammeReviews }) {
 
       {reviews.items.length < reviews.total ? (
         <p className={styles.more}>
-          Showing {String(reviews.items.length)} of {String(reviews.total)} reviews.
+          {t('showingOf', {
+            shown: formatNumber(reviews.items.length, locale),
+            total: formatNumber(reviews.total, locale),
+          })}
         </p>
       ) : null}
     </div>

@@ -1,5 +1,7 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { type Language } from '@tourpass/shared';
 import { describe, expect, it } from 'vitest';
+
+import { inLanguage, renderIn } from '@/test/intl';
 
 import type { City } from '../api';
 import { CityCard } from './city-card';
@@ -10,6 +12,10 @@ import { CityCard } from './city-card';
  *
  * Until `TP-455` this was checked by starting the site and counting `<img>` tags in the page
  * source. That proves the day it was run and nothing afterwards.
+ *
+ * `CityCard` is a server component, so it is **awaited** and then rendered: an async component
+ * is a promise of a tree, and `renderToStaticMarkup` cannot take one. `inLanguage` sets the
+ * language the awaited call reads, because the component runs before `renderIn` is reached.
  */
 
 function city(changes: Partial<City> = {}): City {
@@ -27,13 +33,15 @@ function city(changes: Partial<City> = {}): City {
   };
 }
 
-function render(changes: Partial<City> = {}, tone = 0): string {
-  return renderToStaticMarkup(<CityCard city={city(changes)} tone={tone} />);
+async function render(changes: Partial<City> = {}, tone = 0, locale: Language = 'en'): Promise<string> {
+  const language = inLanguage(locale);
+
+  return renderIn(language, await CityCard({ city: city(changes), tone }));
 }
 
 describe('CityCard', () => {
-  it('shows the photograph the API addressed, at its real size', () => {
-    const markup = render();
+  it('shows the photograph the API addressed, at its real size', async () => {
+    const markup = await render();
 
     // The whole address, exactly as it arrived: this app never joins a base URL to a key, so
     // moving the bucket is one variable on the API and no rebuild here.
@@ -45,8 +53,12 @@ describe('CityCard', () => {
     expect(markup).toContain('alt="The hypostyle hall at Karnak"');
   });
 
-  it('keeps the tinted slot, and no image, for a city with no photograph', () => {
-    const markup = render({ slug: 'hurghada', name: { en: 'Hurghada', ar: 'الغردقة' }, photo: null });
+  it('keeps the tinted slot, and no image, for a city with no photograph', async () => {
+    const markup = await render({
+      slug: 'hurghada',
+      name: { en: 'Hurghada', ar: 'الغردقة' },
+      photo: null,
+    });
 
     expect(markup).not.toContain('<img');
     expect(markup).toContain('Photo');
@@ -54,24 +66,41 @@ describe('CityCard', () => {
     expect(markup).toContain('aria-hidden="true"');
   });
 
-  it('links to that city alone, with no type filter', () => {
+  it('links to that city alone, with no type filter', async () => {
     // The criterion is "filtered to that city with the type filter cleared", and the filter is
     // cleared by not being in the link at all.
-    expect(render()).toContain('href="/programs?city=luxor"');
+    expect(await render()).toContain('href="/programs?city=luxor"');
   });
 
-  it('counts one programme in the singular and says so plainly when there are none', () => {
-    expect(render({ programmeCount: 1 })).toContain('1 programme<');
-    expect(render({ programmeCount: 3 })).toContain('3 programmes');
-    expect(render({ programmeCount: 0 })).toContain('nothing on sale today');
+  it('TP-39 keeps the reader in their own language when they follow the link', async () => {
+    // `localePrefix: 'as-needed'`: English is the bare path, Arabic carries its prefix. A link
+    // written by hand would drop the reader back into English on the next page.
+    expect(await render({}, 0, 'ar')).toContain('href="/ar/programs?city=luxor"');
   });
 
-  it('gives the same city the same tint every render, and different cities different ones', () => {
+  it('TP-39 reads the city, its photograph and its count in Arabic', async () => {
+    const markup = await render({}, 0, 'ar');
+
+    expect(markup).toContain('الأقصر');
+    expect(markup).toContain('alt="بهو الأعمدة في الكرنك"');
+    // Arabic-Indic digits, from `ar-EG`: a count in Latin digits beside Arabic words is the
+    // thing that gives a half-translated page away.
+    expect(markup).toContain('٣');
+    expect(markup).not.toContain('programme');
+  });
+
+  it('counts one programme in the singular and says so plainly when there are none', async () => {
+    expect(await render({ programmeCount: 1 })).toContain('1 programme<');
+    expect(await render({ programmeCount: 3 })).toContain('3 programmes');
+    expect(await render({ programmeCount: 0 })).toContain('nothing on sale today');
+  });
+
+  it('gives the same city the same tint every render, and different cities different ones', async () => {
     // The server's HTML and the browser's have to agree, so the tint is the card's position
     // and never a random choice.
-    expect(render({}, 2)).toBe(render({}, 2));
-    expect(render({}, 2)).not.toBe(render({}, 3));
+    expect(await render({}, 2)).toBe(await render({}, 2));
+    expect(await render({}, 2)).not.toBe(await render({}, 3));
     // Five tints, so the sixth card wears the first one again rather than no class at all.
-    expect(render({}, 5)).toBe(render({}, 0));
+    expect(await render({}, 5)).toBe(await render({}, 0));
   });
 });

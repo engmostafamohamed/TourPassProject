@@ -30,12 +30,21 @@ describe('phoneMessage', () => {
     expect(phoneMessage('+447700900123')).toBeNull();
   });
 
-  it("TP-44 gives the prototype's own sentence for a malformed Egyptian number", () => {
-    expect(phoneMessage('0100123456')).toBe('Egyptian mobiles are 10 digits starting 10, 11, 12 or 15.');
+  it("TP-39 names the prototype's own sentence rather than writing it", () => {
+    // The rule returns a key and the page turns it into a sentence; `messages.spec.ts` is what
+    // proves the key exists in both languages. A rule that carried its own English could never
+    // have been read in Arabic.
+    expect(phoneMessage('0100123456')).toBe('phoneEgyptian');
   });
 
   it('TP-44 asks for the number rather than leaving the field silent', () => {
-    expect(phoneMessage('')).toContain('required');
+    expect(phoneMessage('')).toBe('phoneRequired');
+  });
+
+  it('TP-44 tells a number that is no number at all from one in the wrong country', () => {
+    // Two different refusals: `+1 234` is too short to be anybody's number, while `0100123456`
+    // is nine digits where Egypt wants ten. One sentence for both would help neither.
+    expect(phoneMessage('+1234')).toBe('phoneNotANumber');
   });
 });
 
@@ -47,9 +56,9 @@ describe('leadMessages', () => {
   it('TP-44 names each field that is wrong, so the page can put the message under it', () => {
     const messages = leadMessages(lead({ fullName: '', email: 'sarah', phone: '0100' }));
 
-    expect(messages.fullName).toBe('Please enter the lead traveller name.');
-    expect(messages.email).toBe('A valid email address is required.');
-    expect(messages.phone).toContain('Egyptian mobiles are 10 digits');
+    expect(messages.fullName).toBe('nameRequired');
+    expect(messages.email).toBe('emailRequired');
+    expect(messages.phone).toBe('phoneEgyptian');
   });
 });
 

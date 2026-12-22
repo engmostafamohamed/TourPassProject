@@ -25,12 +25,14 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddonsControllerListParams,
   BookingPaymentStatus,
   BookingsControllerCreateBody,
   CheckoutControllerStartBody,
   City,
   CreatedBooking,
   Deal,
+  DealsControllerListParams,
   Departures,
   DeparturesControllerListParams,
   Place,
@@ -40,6 +42,7 @@ import type {
   ProgrammeAddon,
   ProgrammeList,
   ProgrammesControllerListParams,
+  PublicSettings,
   Quote,
   QuoteControllerGetParams,
   QuotesControllerCreateBody,
@@ -453,21 +456,30 @@ export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof de
 
 
 
-export const getAddonsControllerListUrl = (slug: string,) => {
+export const getAddonsControllerListUrl = (slug: string,
+    params?: AddonsControllerListParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/programmes/${slug}/addons`
+  return stringifiedParams.length > 0 ? `/programmes/${slug}/addons?${stringifiedParams}` : `/programmes/${slug}/addons`
 }
 
 /**
  * Every active add-on the programme sells, with the unit its price is per, whether it is preselected, whether it can be removed, and which other add-ons it competes with. An add-on sold by the night carries the nights still worth offering; one sold by the night with none left is not returned at all. 404 for an unknown or unpublished programme, as the programme endpoint does.
  * @summary List add-ons
  */
-export const addonsControllerList = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<ProgrammeAddon[]> => {
+export const addonsControllerList = async (slug: string,
+    params?: AddonsControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<ProgrammeAddon[]> => {
 
-  return apiFetch<ProgrammeAddon[]>(getAddonsControllerListUrl(slug),
+  return apiFetch<ProgrammeAddon[]>(getAddonsControllerListUrl(slug,params),
   {
     ...options,
     method: 'GET'
@@ -480,23 +492,25 @@ export const addonsControllerList = async (slug: string, options?: Parameters<ty
 
 
 
-export const getAddonsControllerListQueryKey = (slug: string,) => {
+export const getAddonsControllerListQueryKey = (slug: string,
+    params?: AddonsControllerListParams,) => {
     return [
-    `/programmes/${slug}/addons`
+    `/programmes/${slug}/addons`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getAddonsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof addonsControllerList>>, TError = ProblemDetails>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getAddonsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof addonsControllerList>>, TError = ProblemDetails>(slug: string,
+    params?: AddonsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getAddonsControllerListQueryKey(slug);
+  const queryKey =  queryOptions?.queryKey ?? getAddonsControllerListQueryKey(slug,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof addonsControllerList>>> = ({ signal }) => addonsControllerList(slug, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof addonsControllerList>>> = ({ signal }) => addonsControllerList(slug,params, { signal, ...requestOptions });
 
 
 
@@ -514,7 +528,8 @@ export type AddonsControllerListQueryError = ProblemDetails
  * @summary List add-ons
  */
 export function useAddonsControllerList<TData = Awaited<ReturnType<typeof addonsControllerList>>, TError = ProblemDetails>(
- slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>> & Pick<
+ slug: string,
+    params: undefined |  AddonsControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof addonsControllerList>>,
           TError,
@@ -528,7 +543,8 @@ export function useAddonsControllerList<TData = Awaited<ReturnType<typeof addons
  * @summary List add-ons
  */
 export function useAddonsControllerList<TData = Awaited<ReturnType<typeof addonsControllerList>>, TError = ProblemDetails>(
- slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>> & Pick<
+ slug: string,
+    params?: AddonsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof addonsControllerList>>,
           TError,
@@ -542,7 +558,8 @@ export function useAddonsControllerList<TData = Awaited<ReturnType<typeof addons
  * @summary List add-ons
  */
 export function useAddonsControllerList<TData = Awaited<ReturnType<typeof addonsControllerList>>, TError = ProblemDetails>(
- slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ slug: string,
+    params?: AddonsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -550,11 +567,12 @@ export function useAddonsControllerList<TData = Awaited<ReturnType<typeof addons
  * @summary List add-ons
  */
 export function useAddonsControllerList<TData = Awaited<ReturnType<typeof addonsControllerList>>, TError = ProblemDetails>(
- slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ slug: string,
+    params?: AddonsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addonsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getAddonsControllerListQueryOptions(slug,options)
+  const queryOptions = getAddonsControllerListQueryOptions(slug,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1403,21 +1421,28 @@ export function usePlacesControllerList<TData = Awaited<ReturnType<typeof places
 
 
 
-export const getDealsControllerListUrl = () => {
+export const getDealsControllerListUrl = (params?: DealsControllerListParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/deals`
+  return stringifiedParams.length > 0 ? `/deals?${stringifiedParams}` : `/deals`
 }
 
 /**
  * Newest first, each with its programme, the price before and after, and when it ends. `endsAt` is null for a deal that runs until somebody switches it off — the prototype restarts that countdown and we do not, because a clock that never runs out is a lie about scarcity. `seatsLeft` is null when the deal is not limited.
  * @summary List deals
  */
-export const dealsControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Deal[]> => {
+export const dealsControllerList = async (params?: DealsControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<Deal[]> => {
 
-  return apiFetch<Deal[]>(getDealsControllerListUrl(),
+  return apiFetch<Deal[]>(getDealsControllerListUrl(params),
   {
     ...options,
     method: 'GET'
@@ -1430,23 +1455,23 @@ export const dealsControllerList = async ( options?: Parameters<typeof apiFetch>
 
 
 
-export const getDealsControllerListQueryKey = () => {
+export const getDealsControllerListQueryKey = (params?: DealsControllerListParams,) => {
     return [
-    `/deals`
+    `/deals`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getDealsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getDealsControllerListQueryOptions = <TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = ProblemDetails>(params?: DealsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getDealsControllerListQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getDealsControllerListQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof dealsControllerList>>> = ({ signal }) => dealsControllerList({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof dealsControllerList>>> = ({ signal }) => dealsControllerList(params, { signal, ...requestOptions });
 
 
 
@@ -1464,7 +1489,7 @@ export type DealsControllerListQueryError = ProblemDetails
  * @summary List deals
  */
 export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = ProblemDetails>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>> & Pick<
+ params: undefined |  DealsControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof dealsControllerList>>,
           TError,
@@ -1478,7 +1503,7 @@ export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsCo
  * @summary List deals
  */
 export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = ProblemDetails>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>> & Pick<
+ params?: DealsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof dealsControllerList>>,
           TError,
@@ -1492,7 +1517,7 @@ export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsCo
  * @summary List deals
  */
 export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = ProblemDetails>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ params?: DealsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -1500,11 +1525,125 @@ export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsCo
  * @summary List deals
  */
 export function useDealsControllerList<TData = Awaited<ReturnType<typeof dealsControllerList>>, TError = ProblemDetails>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ params?: DealsControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dealsControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getDealsControllerListQueryOptions(options)
+  const queryOptions = getDealsControllerListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSettingsControllerReadUrl = () => {
+
+
+
+
+  return `/settings`
+}
+
+/**
+ * The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.
+ * @summary Public settings
+ */
+export const settingsControllerRead = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PublicSettings> => {
+
+  return apiFetch<PublicSettings>(getSettingsControllerReadUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSettingsControllerReadQueryKey = () => {
+    return [
+    `/settings`
+    ] as const;
+    }
+
+
+export const getSettingsControllerReadQueryOptions = <TData = Awaited<ReturnType<typeof settingsControllerRead>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsControllerRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSettingsControllerReadQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof settingsControllerRead>>> = ({ signal }) => settingsControllerRead({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof settingsControllerRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SettingsControllerReadQueryResult = NonNullable<Awaited<ReturnType<typeof settingsControllerRead>>>
+export type SettingsControllerReadQueryError = ProblemDetails
+
+
+/**
+ * The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.
+ * @summary Public settings
+ */
+export function useSettingsControllerRead<TData = Awaited<ReturnType<typeof settingsControllerRead>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsControllerRead>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof settingsControllerRead>>,
+          TError,
+          Awaited<ReturnType<typeof settingsControllerRead>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.
+ * @summary Public settings
+ */
+export function useSettingsControllerRead<TData = Awaited<ReturnType<typeof settingsControllerRead>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsControllerRead>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof settingsControllerRead>>,
+          TError,
+          Awaited<ReturnType<typeof settingsControllerRead>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.
+ * @summary Public settings
+ */
+export function useSettingsControllerRead<TData = Awaited<ReturnType<typeof settingsControllerRead>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsControllerRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.
+ * @summary Public settings
+ */
+export function useSettingsControllerRead<TData = Awaited<ReturnType<typeof settingsControllerRead>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsControllerRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSettingsControllerReadQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

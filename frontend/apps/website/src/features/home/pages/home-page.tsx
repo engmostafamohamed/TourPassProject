@@ -19,12 +19,12 @@ import { TrustBar } from '../sections/trust';
  * Order is fixed here for now. The prototype reads it from `site-layout.js`, which staff edit
  * in the admin; that arrives with `UC-S22`, and when it does this list is what it reorders.
  */
-export async function HomePage() {
+export async function HomePage({ currency }: { currency: string }) {
   const [featured, cities, places, offers] = await Promise.all([
-    fetchProgrammes({ featured: true }),
+    fetchProgrammes({ featured: true }, currency),
     fetchCities(),
     fetchPlaces(),
-    fetchDeals(),
+    fetchDeals(currency),
   ]);
 
   return (

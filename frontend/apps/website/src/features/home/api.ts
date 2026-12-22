@@ -11,6 +11,7 @@
  */
 
 import { getJson } from '../../core/lib/api';
+import { currencyParam } from '../../core/lib/currency-choice';
 
 /** One live deal, priced, as `GET /deals` returns it. */
 export interface DealOffer {
@@ -25,6 +26,8 @@ export interface DealOffer {
   currency: string;
 }
 
-export async function fetchDeals(): Promise<DealOffer[]> {
-  return getJson<DealOffer[]>('/deals', 'The deals');
+export async function fetchDeals(currency?: string): Promise<DealOffer[]> {
+  const query = currencyParam(currency);
+
+  return getJson<DealOffer[]>(`/deals${query ? `?${query}` : ''}`, 'The deals');
 }

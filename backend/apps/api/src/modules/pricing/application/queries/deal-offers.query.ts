@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { visibleToVisitorsWhere } from '../../../catalog/index.js';
 import { liveDeal, type LiveDeal } from '../../../promotions/index.js';
+import { convertMinor, US_DOLLAR, type Currency } from '../../../settings/index.js';
 import { discounted } from '../../domain/rules/deal.js';
 
 export interface DealOffer extends LiveDeal {
@@ -34,7 +35,14 @@ export interface DealOffer extends LiveDeal {
 export class DealOffersQuery {
   constructor(private readonly prisma: PrismaService) {}
 
-  async run(now: Date = new Date()): Promise<DealOffer[]> {
+  /**
+   * `currency` is what both prices come back in.
+   *
+   * The deal is taken off in dollars and each side converted afterwards, not the other way
+   * round: a percentage applied to an already-rounded pound figure drifts from the dollars we
+   * actually charge.
+   */
+  async run(now: Date = new Date(), currency: Currency = US_DOLLAR): Promise<DealOffer[]> {
     const rows = await this.prisma.deal.findMany({
       where: { active: true, programme: visibleToVisitorsWhere(now) },
       select: {
@@ -65,9 +73,9 @@ export class DealOffersQuery {
         ...live,
         programmeSlug: row.programme.slug,
         programmeTitle: row.programme.title as { en: string; ar: string },
-        wasMinor,
-        nowMinor: discounted(wasMinor, live.offPct),
-        currency: row.programme.currency,
+        wasMinor: convertMinor(wasMinor, currency),
+        nowMinor: convertMinor(discounted(wasMinor, live.offPct), currency),
+        currency: currency.code,
       });
     }
 

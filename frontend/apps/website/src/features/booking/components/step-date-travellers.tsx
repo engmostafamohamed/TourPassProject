@@ -1,10 +1,14 @@
 'use client';
 
-import { formatMoney } from '@tourpass/shared';
+import { formatDay, formatMoney, formatNumber, type Language } from '@tourpass/shared';
+import { useLocale, useTranslations } from 'next-intl';
 
 import type { Departures, ProgrammeQuote } from '../../programmes';
 import type { Group } from '../group';
 import styles from './step-date-travellers.module.css';
+
+/** Just enough of `useTranslations` to name a message and fill its holes. */
+type Translate = (key: string, values?: Record<string, string>) => string;
 
 /** Below this the prototype starts saying how few are left (`filling fast`). */
 const FEW_SEATS = 4;
@@ -12,26 +16,15 @@ const FEW_SEATS = 4;
 /** The prototype's own ceiling on babies in one booking: `Math.min(6, inf + 1)`. */
 const MAX_INFANTS = 6;
 
-/** `2027-03-06` as `Sat 6 Mar 2027`. The weekday matters when you are choosing a date. */
-function dayLabel(date: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T00:00:00.000Z`));
-}
-
 /** What the server said is wrong with this group, in the prototype's own words. */
-function groupMessage(departures: Departures): string | null {
+function groupMessage(departures: Departures, locale: Language, t: Translate): string | null {
   const { groupProblem, limits } = departures;
 
   if (groupProblem === 'below_minimum') {
-    return `This trip needs at least ${String(limits.minPax)} travellers.`;
+    return t('belowMinimum', { count: formatNumber(limits.minPax, locale) });
   }
   if (groupProblem === 'above_maximum') {
-    return `Up to ${String(limits.maxPax)} travellers per booking. Ask us about a larger group.`;
+    return t('aboveMaximum', { count: formatNumber(limits.maxPax, locale) });
   }
 
   return null;
@@ -60,27 +53,31 @@ export function StepDateAndTravellers({
   onGroup: (group: Group) => void;
   onDate: (date: string) => void;
 }) {
+  const locale = useLocale() as Language;
+  const t = useTranslations('booking');
   const { limits } = departures;
   const childAges = quote.childAges;
-  const problem = groupMessage(departures);
+  const problem = groupMessage(departures, locale, t);
 
   return (
     <>
       <section aria-labelledby="pick-date">
         <h2 className={styles.heading} id="pick-date">
-          Choose a departure
+          {t('chooseDeparture')}
         </h2>
         <Dates departures={departures} chosen={date} onChoose={onDate} />
       </section>
 
       <section aria-labelledby="pick-travellers">
         <h2 className={styles.heading} id="pick-travellers">
-          Travellers{' '}
-          <span className={styles.maxNote}>· Up to {String(limits.maxPax)} travellers per booking.</span>
+          {t('travellers')}{' '}
+          <span className={styles.maxNote}>
+            · {t('maxPerBooking', { count: formatNumber(limits.maxPax, locale) })}
+          </span>
         </h2>
 
         <Counter
-          label="Adults"
+          label={t('adults')}
           note={null}
           value={group.adults}
           min={1}
@@ -93,8 +90,15 @@ export function StepDateAndTravellers({
         {childAges === null ? null : (
           <>
             <Counter
-              label={`Children (${String(childAges.from)}–${String(childAges.to)})`}
-              note={quote.children > 0 ? `${formatMoney(quote.childMinor, quote.currency)} each` : null}
+              label={t('childrenAged', {
+                from: formatNumber(childAges.from, locale),
+                to: formatNumber(childAges.to, locale),
+              })}
+              note={
+                quote.children > 0
+                  ? t('childEach', { amount: formatMoney(quote.childMinor, quote.currency, locale) })
+                  : null
+              }
               value={group.children}
               min={0}
               max={limits.maxPax - group.adults}
@@ -103,8 +107,8 @@ export function StepDateAndTravellers({
               }}
             />
             <Counter
-              label={`Babies under ${String(childAges.from)}`}
-              note="free, on a lap"
+              label={t('babiesUnder', { age: formatNumber(childAges.from, locale) })}
+              note={t('freeOnLap')}
               value={group.infants}
               min={0}
               max={MAX_INFANTS}
@@ -116,10 +120,16 @@ export function StepDateAndTravellers({
         )}
 
         <Counter
-          label="Single rooms"
+          label={t('singleRooms')}
           note={
             quote.singleSupplementMinor > 0 && group.singleRooms > 0
-              ? `${formatMoney(Math.round(quote.singleSupplementMinor / group.singleRooms), quote.currency)} each`
+              ? t('singleRoomEach', {
+                  amount: formatMoney(
+                    Math.round(quote.singleSupplementMinor / group.singleRooms),
+                    quote.currency,
+                    locale,
+                  ),
+                })
               : null
           }
           value={group.singleRooms}
@@ -156,20 +166,15 @@ function Dates({
   chosen: string;
   onChoose: (date: string) => void;
 }) {
+  const locale = useLocale() as Language;
+  const t = useTranslations('booking');
+
   if (departures.onRequest) {
-    return (
-      <p className={styles.note}>
-        This trip runs on request. Tell us when you would like to go and we will arrange it.
-      </p>
-    );
+    return <p className={styles.note}>{t('onRequestNote')}</p>;
   }
 
   if (departures.paused || departures.items.length === 0) {
-    return (
-      <p className={styles.note}>
-        No departure is open right now. Ask us for a date and we will see what we can do.
-      </p>
-    );
+    return <p className={styles.note}>{t('noDepartureOpen')}</p>;
   }
 
   return (
@@ -177,6 +182,7 @@ function Dates({
       {departures.items.map((departure) => {
         // Null only when nobody asked about a group, which this step always does.
         const roomForUs = departure.fitsGroup !== false;
+        const seats = formatNumber(departure.seatsLeft, locale);
 
         return (
           <li key={departure.date}>
@@ -189,17 +195,17 @@ function Dates({
                 onChoose(departure.date);
               }}
             >
-              <span className={styles.dateDay}>{dayLabel(departure.date)}</span>
+              <span className={styles.dateDay}>{formatDay(departure.date, locale, 'weekday')}</span>
               <span className={roomForUs && departure.seatsLeft > FEW_SEATS ? styles.seats : styles.low}>
                 {departure.full
-                  ? 'Full'
+                  ? t('dateFull')
                   : !roomForUs
-                    ? `Only ${String(departure.seatsLeft)} seat${departure.seatsLeft === 1 ? '' : 's'} left`
+                    ? t('onlySeatsLeft', { count: seats })
                     : departure.seatsLeft <= FEW_SEATS
-                      ? `${String(departure.seatsLeft)} seats left · filling fast`
-                      : 'good availability'}
+                      ? t('fillingFast', { count: seats })
+                      : t('goodAvailability')}
               </span>
-              {departure.guaranteed ? <span className={styles.badge}>Guaranteed</span> : null}
+              {departure.guaranteed ? <span className={styles.badge}>{t('guaranteed')}</span> : null}
             </button>
           </li>
         );
@@ -224,6 +230,9 @@ function Counter({
   max: number;
   onChange: (value: number) => void;
 }) {
+  const locale = useLocale() as Language;
+  const t = useTranslations('booking');
+
   return (
     <div className={styles.counter}>
       <span>
@@ -234,7 +243,7 @@ function Counter({
       <span className={styles.counterControls}>
         <button
           type="button"
-          aria-label={`One fewer: ${label}`}
+          aria-label={t('oneFewer', { label })}
           disabled={value <= min}
           onClick={() => {
             onChange(value - 1);
@@ -242,10 +251,10 @@ function Counter({
         >
           −
         </button>
-        <output aria-label={label}>{value}</output>
+        <output aria-label={label}>{formatNumber(value, locale)}</output>
         <button
           type="button"
-          aria-label={`One more: ${label}`}
+          aria-label={t('oneMore', { label })}
           disabled={value >= max}
           onClick={() => {
             onChange(value + 1);

@@ -1,18 +1,9 @@
-import Link from 'next/link';
+import { formatDay, formatNumber, type Language } from '@tourpass/shared';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import type { Departures } from '../api';
+import { Link } from '@/i18n/navigation';
 import styles from './departures-list.module.css';
-
-/** "Sat 19 Dec 2026" — the weekday matters when you are choosing a date. */
-function readableDate(iso: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${iso}T00:00:00Z`));
-}
 
 /** Below this, the prototype starts saying how few are left. */
 const FEW_SEATS = 4;
@@ -27,52 +18,45 @@ const FEW_SEATS = 4;
  * Dates are rendered in UTC on purpose. A trip date is a calendar day, not an instant (D12) —
  * formatting it in the reader's zone would show the day before to anyone west of London.
  */
-export function DeparturesList({ departures, slug }: { departures: Departures; slug: string }) {
+export async function DeparturesList({ departures, slug }: { departures: Departures; slug: string }) {
+  const locale = (await getLocale()) as Language;
+  const t = await getTranslations('programmes');
+
   if (departures.onRequest) {
-    return (
-      <p className={styles.note}>
-        This trip runs on request. Tell us when you would like to go and we will arrange it.
-      </p>
-    );
+    return <p className={styles.note}>{t('onRequest')}</p>;
   }
 
   if (departures.paused) {
-    return (
-      <p className={styles.note}>
-        Bookings for this trip are paused at the moment. Ask us and we will tell you when it is running again.
-      </p>
-    );
+    return <p className={styles.note}>{t('paused')}</p>;
   }
 
   if (departures.items.length === 0) {
-    return (
-      <p className={styles.note}>
-        No departure is open right now. Ask us for a date and we will see what we can do.
-      </p>
-    );
+    return <p className={styles.note}>{t('noDeparture')}</p>;
   }
 
   return (
     <div className={styles.list}>
       {departures.items.map((departure) => (
         <div key={departure.date} className={styles.row}>
-          <span className={styles.date}>{readableDate(departure.date)}</span>
+          <span className={styles.date}>{formatDay(departure.date, locale, 'weekday')}</span>
 
-          {departure.guaranteed ? <span className={styles.badge}>Guaranteed</span> : null}
+          {departure.guaranteed ? <span className={styles.badge}>{t('guaranteed')}</span> : null}
 
           <span className={departure.seatsLeft <= FEW_SEATS ? styles.low : styles.seats}>
             {departure.full
-              ? 'Full'
-              : `${String(departure.seatsLeft)} seat${departure.seatsLeft === 1 ? '' : 's'} left`}
+              ? t('full')
+              : departure.seatsLeft === 1
+                ? t('seatsLeftOne')
+                : t('seatsLeftMany', { count: formatNumber(departure.seatsLeft, locale) })}
           </span>
 
           {departure.waitlistOpen ? (
             // `TP-47` builds the waitlist. Until then the date is shown as full and offers
             // nothing, which is honest: a link to a form nobody wrote collects nothing.
-            <span className={`${styles.action} ${styles.waitlist}`}>Full — ask us</span>
+            <span className={`${styles.action} ${styles.waitlist}`}>{t('fullAskUs')}</span>
           ) : departure.full ? null : (
             <Link className={`${styles.action} ${styles.book}`} href={`/book/${slug}`}>
-              Book
+              {t('book')}
             </Link>
           )}
         </div>

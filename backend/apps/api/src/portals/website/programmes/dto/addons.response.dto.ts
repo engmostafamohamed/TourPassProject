@@ -32,7 +32,14 @@ export const addonsResponseSchema = z.array(
             'does the multiplying; a page showing a price must show this beside it or the ' +
             'figure means nothing.',
         ),
-      priceMinor: z.int().describe("Minor units, in the programme's currency.").meta({ example: 3000 }),
+      priceMinor: z.int().describe('Minor units, in the currency named beside it.').meta({ example: 3000 }),
+      currency: z
+        .string()
+        .describe(
+          'ISO 4217: which currency `priceMinor` is in. It follows `?currency=` and falls ' +
+            'back to the site default, so a page never has to assume one.',
+        )
+        .meta({ example: 'USD' }),
       stars: z.int().nullable().describe('Hotel stars, 3 to 5. Null for everything that is not a hotel.'),
       selectedByDefault: z.boolean().describe('Preselected when the form opens.'),
       locked: z

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { currencyCodeSchema } from '../../settings/dto/currency.query.dto.js';
+
 /**
  * What `/programmes` accepts in its query string.
  *
@@ -99,6 +101,9 @@ export const programmeListQuerySchema = z
       .optional()
       .describe('How many to skip, for the page after the first. `total` says how many there are in all.')
       .meta({ example: 0 }),
+
+    /** Which currency to read the prices in. Omit it for the site default. */
+    currency: currencyCodeSchema,
   })
   // A range the wrong way round returns nothing, and looks like a broken filter rather than a
   // typo. Saying so is cheaper than letting a visitor wonder.

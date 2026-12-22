@@ -487,7 +487,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,901 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,906 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -1776,20 +1776,22 @@ tourpass/
 │  │  │  ├─ next.config.ts
 │  │  │  ├─ tsconfig.json
 │  │  │  ├─ postcss.config.mjs
-│  │  │  ├─ vitest.config.mts                                  # Unit tests and, since TP-455, rendering: @vitejs/plugin-react compiles the .tsx and renderToStaticMarkup reads the markup
+│  │  │  ├─ vitest.config.mts                                  # Unit tests and, since TP-455, rendering: @vitejs/plugin-react compiles the .tsx and renderToStaticMarkup reads the markup. next-intl is inlined, or a spec cannot resolve next/navigation from inside it (TP-39)
+│  │  │  ├─ vitest.setup.ts                                    # Stubs next-intl/server over the real catalogues, so a server component under test reads the same words a visitor does (TP-39)
 │  │  │  ├─ playwright.config.ts                               # Behaviour in a real browser. Named in INFRASTRUCTURE.md and D29 from the start and still not written; this file's own config claimed it existed until TP-455
 │  │  │  ├─ .env.example                                       # NEXT_PUBLIC_API_URL only, no secrets
 │  │  │  ├─ messages/
-│  │  │  │  ├─ en.json                                         # UI strings
-│  │  │  │  └─ ar.json
+│  │  │  │  ├─ en.json                                         # Every word the site says, by namespace. core/messages.spec.ts refuses a key in one language only, an unfilled placeholder, or a key a component asks for and neither holds (TP-39)
+│  │  │  │  └─ ar.json                                         # Taken from the prototype's own copy wherever it has the phrase, never translated afresh
 │  │  │  ├─ public/
 │  │  │  │  └─ images/
 │  │  │  │     └─ og-default.jpg
 │  │  │  ├─ src/
-│  │  │  │  ├─ middleware.ts                                   # Picks the language
+│  │  │  │  ├─ proxy.ts                                        # Picks the language and rewrites the path. Called middleware.ts until Next 16.5 renamed it (TP-39)
 │  │  │  │  ├─ i18n/
-│  │  │  │  │  ├─ routing.ts
-│  │  │  │  │  └─ request.ts
+│  │  │  │  │  ├─ routing.ts +spec                             # The languages, and localePrefix 'as-needed': English at /, Arabic at /ar
+│  │  │  │  │  ├─ request.ts                                   # Loads the asked-for language's catalogue for a server component
+│  │  │  │  │  └─ navigation.ts                                # Link and redirect that keep the language. Every page imports these, never next/link
 │  │  │  │  ├─ app/                                            # Routes only: each page.tsx renders one page from a feature
 │  │  │  │  │  ├─ layout.tsx
 │  │  │  │  │  ├─ global-error.tsx
@@ -1856,6 +1858,7 @@ tourpass/
 │  │  │  │  │                 └─ [ref]/
 │  │  │  │  │                    └─ page.tsx                   # ← booking: BookingConfirmedPage: links to the client dashboard
 │  │  │  │  ├─ core/                                           # App shell shared by all features
+│  │  │  │  │  ├─ messages.spec.ts                             # The catalogue guard: both languages hold the same keys, every key a component asks for is answered, and every placeholder is filled (TP-39)
 │  │  │  │  │  ├─ stylesheets.spec.ts                          # Every *.module.css a component imports exists, every class it reads is declared, and every --tp- is one @tourpass/ui declares (TP-455). It found .pillar and .failed missing on its first run
 │  │  │  │  │  ├─ media/
 │  │  │  │  │  │  ├─ index.ts
@@ -1865,9 +1868,8 @@ tourpass/
 │  │  │  │  │  │  ├─ site-shell.tsx                            # The frame: a banner, the header, the page, the footer (TP-440). It knows nothing about what the banner holds, so it depends on no feature
 │  │  │  │  │  │  ├─ site-header.tsx
 │  │  │  │  │  │  ├─ site-footer.tsx
-│  │  │  │  │  │  ├─ strings.ts                                # The menu and the footer, until messages/*.json arrives with TP-39
-│  │  │  │  │  │  ├─ language-switcher.tsx
-│  │  │  │  │  │  └─ currency-switcher.tsx
+│  │  │  │  │  │  ├─ language-switcher.tsx                     # Each language named in itself, so somebody can find their own on a page they cannot read
+│  │  │  │  │  │  └─ currency-switcher.tsx                     # Not drawn at all while one currency is enabled (D26): a choice of one is not a choice
 │  │  │  │  │  ├─ seo/
 │  │  │  │  │  │  ├─ json-ld.tsx                               # Structured data for trips
 │  │  │  │  │  │  └─ metadata.ts
@@ -1875,12 +1877,13 @@ tourpass/
 │  │  │  │  │  │  └─ app-providers.tsx                         # Language, currency and public settings
 │  │  │  │  │  └─ lib/
 │  │  │  │  │     ├─ api.ts                                    # Website API client (/api/v1/website)
+│  │  │  │  │     ├─ currency.ts                               # Server only: asks the API which currencies are enabled and reads the cookie through next/headers
+│  │  │  │  │     ├─ currency-choice.ts                        # The browser-safe half: the cookie's name, writing it, and how the choice travels in a URL. Its own file because next/headers cannot be imported into a client bundle and only the build says so (TP-39)
 │  │  │  │  │     └─ env.ts
 │  │  │  │  ├─ features/                                       # Same names as backend/apps/api/src/portals/website/
 │  │  │  │  │  ├─ home/
 │  │  │  │  │  │  ├─ index.ts                                  # The feature's only public API
 │  │  │  │  │  │  ├─ api.ts                                    # GET /deals
-│  │  │  │  │  │  ├─ strings.ts                                # The page's words, until messages/*.json arrives with TP-39
 │  │  │  │  │  │  ├─ section-registry.ts                       # Maps the admin section order to components
 │  │  │  │  │  │  ├─ components/
 │  │  │  │  │  │  │  ├─ deal-ticker.tsx                        # The bar above the menu (TP-440). The root layout puts it in the shell's banner, so the shell itself stays free of deals
@@ -1900,6 +1903,8 @@ tourpass/
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  ├─ api.ts
 │  │  │  │  │  │  ├─ filters.ts +spec                          # Filters <-> page URL
+│  │  │  │  │  │  ├─ length.ts                                 # "4 days, 3 nights" in either language, from the two numbers the API sends
+│  │  │  │  │  │  ├─ travellers-text.ts                        # "2 adults and a child" in either language. One rule, read by the card and by the booking summary alike: two copies of it printed booking.adultsMany on a live page (TP-39)
 │  │  │  │  │  │  ├─ pages/
 │  │  │  │  │  │  │  ├─ programmes-page.tsx                    # List and filters
 │  │  │  │  │  │  │  └─ programme-page.tsx                     # Price, departures, day by day, guide, before you book, gallery, reviews
@@ -1922,7 +1927,6 @@ tourpass/
 │  │  │  │  │  ├─ destinations/
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  ├─ api.ts                                    # GET /cities and GET /places, read by the home page and by this one (TP-440)
-│  │  │  │  │  │  ├─ strings.ts                                # The page's words, until messages/*.json arrives with TP-39
 │  │  │  │  │  │  ├─ pages/
 │  │  │  │  │  │  │  ├─ destinations-page.tsx
 │  │  │  │  │  │  │  ├─ city-guide-page.tsx                    # Uses ai-chat for place suggestions
@@ -2022,9 +2026,11 @@ tourpass/
 │  │  │  │  │     ├─ index.ts
 │  │  │  │  │     ├─ tracker.ts                                # Sends visits and events to /collect
 │  │  │  │  │     └─ utm.ts +spec
-│  │  │  │  └─ styles/
-│  │  │  │     ├─ globals.css
-│  │  │  │     └─ theme.css                                    # Colors, fonts and RTL
+│  │  │  │  ├─ styles/
+│  │  │  │  │  ├─ globals.css
+│  │  │  │  │  └─ theme.css                                    # Colors, fonts and RTL
+│  │  │  │  └─ test/
+│  │  │  │     └─ intl.tsx                                     # renderIn(language, element): the real catalogues behind a provider, so a spec reads the markup a visitor of that language gets (TP-39)
 │  │  │  └─ tests/
 │  │  │     └─ e2e/
 │  │  │        ├─ home.spec.ts
@@ -2067,7 +2073,6 @@ tourpass/
 │  │     │  │  ├─ i18n/
 │  │     │  │  │  ├─ en.json                                   # Strings the three portals share
 │  │     │  │  │  ├─ ar.json
-│  │     │  │  │  ├─ language.ts +spec                         # Which languages there are and which way each one runs
 │  │     │  │  │  ├─ i18n.ts                                   # Starts react-i18next and puts lang/dir on <html>
 │  │     │  │  │  └─ language-switch.tsx                       # Each language named in itself, so it can be found unread
 │  │     │  │  └─ styles.spec.ts                               # Every --tp- this app reads is one @tourpass/ui declares (TP-272)
@@ -2661,11 +2666,10 @@ tourpass/
 │     │  ├─ src/
 │     │  │  ├─ index.ts
 │     │  │  ├─ i18n/
-│     │  │  │  ├─ locales.ts                                   # en and ar, and each language's direction
-│     │  │  │  ├─ localized.ts                                 # Picks the text from { en, ar } with a fallback
-│     │  │  │  └─ plural.ts
+│     │  │  │  ├─ language.ts +spec                            # Which languages there are, which way each runs, and what to call each one. Moved here from apps/dashboards by TP-39, when the website needed the same answers
+│     │  │  │  └─ text.ts +spec                                # Picks the text out of a { en, ar } column, with English as the fallback
 │     │  │  ├─ format/
-│     │  │  │  ├─ money.ts +spec                               # Minor units to display text, e.g. $1,250 or EGP 1,250 (Arabic digits in AR)
+│     │  │  │  ├─ money.ts +spec                               # Minor units to display text, e.g. $1,250 or EGP 1,250 (Arabic digits in AR). Holds the dates and the list prose too until date.ts is split out
 │     │  │  │  ├─ date.ts +spec                                # Cairo time and Arabic digits
 │     │  │  │  ├─ number.ts +spec
 │     │  │  │  └─ phone.ts +spec

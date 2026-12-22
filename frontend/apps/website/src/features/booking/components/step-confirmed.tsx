@@ -1,25 +1,14 @@
 'use client';
 
-import { formatMoney } from '@tourpass/shared';
-import Link from 'next/link';
+import { formatCairoMoment, formatMoney, type Language } from '@tourpass/shared';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { useState, useTransition } from 'react';
 
+import { Link } from '@/i18n/navigation';
+
 import { paymentMessage, startPayment, type CreatedBooking } from '../api';
 import styles from './step-confirmed.module.css';
-
-/** `2027-03-06T12:00:00Z` as `Sat 6 Mar 2027, 14:00` in Cairo, which is where the trip is. */
-function heldUntilLabel(instant: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Africa/Cairo',
-  }).format(new Date(instant));
-}
 
 /**
  * Step four: the seats are held, and here is how to pay for them.
@@ -34,8 +23,11 @@ function heldUntilLabel(instant: string): string {
  * that comes to from the booking's own snapshot (`D7`).
  */
 export function StepConfirmed({ booking, slug }: { booking: CreatedBooking; slug: string }) {
+  const locale = useLocale() as Language;
+  const t = useTranslations('booking');
   const [refused, setRefused] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const money = (minor: number) => formatMoney(minor, booking.currency, locale);
 
   function pay(choice: 'deposit' | 'full'): void {
     startTransition(async () => {
@@ -48,42 +40,40 @@ export function StepConfirmed({ booking, slug }: { booking: CreatedBooking; slug
         return;
       }
 
-      setRefused(paymentMessage(started));
+      const why = paymentMessage(started);
+      setRefused('key' in why ? t(why.key) : why.title);
     });
   }
 
   return (
     <section className={styles.done} aria-labelledby="booking-held">
       <h2 className={styles.heading} id="booking-held">
-        Your seats are held
+        {t('seatsHeld')}
       </h2>
 
       <p className={styles.ref}>
-        <span className={styles.refLabel}>Your reference</span>
+        <span className={styles.refLabel}>{t('yourReference')}</span>
         <strong className={styles.refValue}>{booking.ref}</strong>
       </p>
 
       <dl className={styles.lines}>
         <div className={styles.line}>
-          <dt>Total</dt>
-          <dd>{formatMoney(booking.totalMinor, booking.currency)}</dd>
+          <dt>{t('total')}</dt>
+          <dd>{money(booking.totalMinor)}</dd>
         </div>
         <div className={styles.line}>
-          <dt>Deposit to confirm</dt>
-          <dd>{formatMoney(booking.depositMinor, booking.currency)}</dd>
+          <dt>{t('depositToConfirm')}</dt>
+          <dd>{money(booking.depositMinor)}</dd>
         </div>
         {booking.heldUntil === null ? null : (
           <div className={styles.line}>
-            <dt>Held until</dt>
-            <dd>{heldUntilLabel(booking.heldUntil)}</dd>
+            <dt>{t('heldUntil')}</dt>
+            <dd>{formatCairoMoment(booking.heldUntil, locale)}</dd>
           </div>
         )}
       </dl>
 
-      <p className={styles.note}>
-        Nothing has been charged yet. The seats are yours until the time above; after that they go back and
-        somebody else can take them.
-      </p>
+      <p className={styles.note}>{t('nothingChargedYet')}</p>
 
       <div className={styles.pay}>
         <button
@@ -94,7 +84,7 @@ export function StepConfirmed({ booking, slug }: { booking: CreatedBooking; slug
             pay('deposit');
           }}
         >
-          Pay the deposit · {formatMoney(booking.depositMinor, booking.currency)}
+          {t('payDeposit', { amount: money(booking.depositMinor) })}
         </button>
         <button
           type="button"
@@ -104,7 +94,7 @@ export function StepConfirmed({ booking, slug }: { booking: CreatedBooking; slug
             pay('full');
           }}
         >
-          Pay in full · {formatMoney(booking.totalMinor, booking.currency)}
+          {t('payInFull', { amount: money(booking.totalMinor) })}
         </button>
       </div>
 
@@ -115,7 +105,7 @@ export function StepConfirmed({ booking, slug }: { booking: CreatedBooking; slug
       )}
 
       <Link className={styles.back} href={`/programs/${slug}`}>
-        ← Back to the trip
+        {t('backToTrip')}
       </Link>
     </section>
   );

@@ -1,68 +1,47 @@
-import { formatMoney } from '@tourpass/shared';
+import { formatCairoDay, formatDay, formatMoney, formatNumber, type Language } from '@tourpass/shared';
+import { useLocale, useTranslations } from 'next-intl';
 
 import type { ProgrammeQuote } from '../api';
+import { partyText } from '../travellers-text';
 import styles from './price-panel.module.css';
 
-/** The wording the prototype uses for each rule, so a visitor is told why a number moved. */
-function reasons(quote: ProgrammeQuote): string[] {
-  const lines: string[] = [];
-
-  if (quote.seasonPct > 0) lines.push(`High season, +${String(quote.seasonPct)}%`);
-  if (quote.seasonPct < 0) lines.push(`Low season, ${String(quote.seasonPct)}%`);
-  if (quote.tierPct > 0) lines.push(`Group of ${String(quote.pax)}, −${String(quote.tierPct)}%`);
-  if (quote.dealOffPct > 0) lines.push(`Deal, −${String(quote.dealOffPct)}%`);
-
-  return lines;
-}
-
-function travellers(quote: ProgrammeQuote): string {
-  const parts = [`${String(quote.adults)} adult${quote.adults === 1 ? '' : 's'}`];
-  if (quote.children > 0) parts.push(`${String(quote.children)} child${quote.children === 1 ? '' : 'ren'}`);
-  if (quote.infants > 0) parts.push(`${String(quote.infants)} infant${quote.infants === 1 ? '' : 's'}`);
-  if (quote.singleRooms > 0) {
-    parts.push(`${String(quote.singleRooms)} single room${quote.singleRooms === 1 ? '' : 's'}`);
-  }
-  return parts.join(', ');
-}
-
-/** `2027-03-06` as `6 March 2027`. A trip date is a date, so no time zone is applied (D12). */
-function day(date: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T00:00:00.000Z`));
-}
+/** Just enough of `useTranslations` to name a message and fill its holes. */
+type Translate = (key: string, values?: Record<string, string>) => string;
 
 /**
  * What the trip costs, as the API worked it out.
  *
  * Every figure here arrives from `/programmes/:slug/quote`; none is calculated in the browser
- * (D7). The panel shows the reasons as well as the total, because a price that changed without
- * saying why is the one a visitor writes in to ask about.
+ * (D7), and since `TP-39` it arrives already converted into the currency the visitor is
+ * reading — the panel never sees a rate. The panel shows the reasons as well as the total,
+ * because a price that changed without saying why is the one a visitor writes in to ask about.
  */
 export function PricePanel({ quote }: { quote: ProgrammeQuote }) {
+  const locale = useLocale() as Language;
+  const t = useTranslations('pricing');
   const saved = quote.beforeDiscountMinor - quote.totalMinor;
-  const why = reasons(quote);
+  const why = reasons(quote, locale, t);
 
   return (
     <section className={styles.panel} aria-labelledby="price-heading">
       <h2 id="price-heading" className={styles.heading}>
-        Your price
+        {t('heading')}
       </h2>
 
       <p className={styles.who}>
-        {travellers(quote)}
-        {quote.date ? ` · departing ${day(quote.date)}` : ' · standard price, no date chosen'}
+        {partyText(quote, locale, t)}
+        {' · '}
+        {quote.date ? t('departingOn', { date: formatDay(quote.date, locale, 'full') }) : t('standardNoDate')}
       </p>
 
       <p className={styles.total}>
-        <span className={styles.amount}>{formatMoney(quote.totalMinor, quote.currency)}</span>
+        <span className={styles.amount}>{formatMoney(quote.totalMinor, quote.currency, locale)}</span>
         {saved > 0 && (
           <>
-            <s className={styles.was}>{formatMoney(quote.beforeDiscountMinor, quote.currency)}</s>
-            <span className={styles.saved}>you save {formatMoney(saved, quote.currency)}</span>
+            <s className={styles.was}>{formatMoney(quote.beforeDiscountMinor, quote.currency, locale)}</s>
+            <span className={styles.saved}>
+              {t('youSave', { amount: formatMoney(saved, quote.currency, locale) })}
+            </span>
           </>
         )}
       </p>
@@ -79,57 +58,78 @@ export function PricePanel({ quote }: { quote: ProgrammeQuote }) {
         <div className={styles.line}>
           <dt>
             {quote.perVehicle
-              ? `${String(quote.vehicles)} vehicle${quote.vehicles === 1 ? '' : 's'}`
-              : 'Trip'}
+              ? quote.vehicles === 1
+                ? t('vehiclesOne')
+                : t('vehiclesMany', { count: formatNumber(quote.vehicles, locale) })
+              : t('trip')}
           </dt>
-          <dd>{formatMoney(quote.tripMinor, quote.currency)}</dd>
+          <dd>{formatMoney(quote.tripMinor, quote.currency, locale)}</dd>
         </div>
 
         {quote.singleSupplementMinor > 0 && (
           <div className={styles.line}>
             <dt>
-              Single room{quote.singleRooms === 1 ? '' : 's'} ({String(quote.singleRooms)})
+              {quote.singleRooms === 1
+                ? t('singleRoomsOne')
+                : t('singleRoomsMany', { count: formatNumber(quote.singleRooms, locale) })}
             </dt>
-            <dd>{formatMoney(quote.singleSupplementMinor, quote.currency)}</dd>
+            <dd>{formatMoney(quote.singleSupplementMinor, quote.currency, locale)}</dd>
           </div>
         )}
 
         <div className={`${styles.line} ${styles.deposit}`}>
-          <dt>Pay now to confirm ({String(quote.depositPct)}%)</dt>
-          <dd>{formatMoney(quote.depositMinor, quote.currency)}</dd>
+          <dt>{t('payNow', { pct: formatNumber(quote.depositPct, locale) })}</dt>
+          <dd>{formatMoney(quote.depositMinor, quote.currency, locale)}</dd>
         </div>
 
         <div className={styles.line}>
           <dt>
             {quote.balanceDueNow
-              ? 'The rest, due now — the trip is inside the balance window'
+              ? t('restDueNow')
               : quote.balanceDueOn
-                ? `The rest, due ${day(quote.balanceDueOn)}`
-                : 'The rest, due before departure'}
+                ? t('restDueOn', { date: formatDay(quote.balanceDueOn, locale, 'full') })
+                : t('restDueBefore')}
           </dt>
-          <dd>{formatMoney(quote.balanceMinor, quote.currency)}</dd>
+          <dd>{formatMoney(quote.balanceMinor, quote.currency, locale)}</dd>
         </div>
       </dl>
 
       {quote.perVehicle && (
         <p className={styles.note}>
-          This trip is priced per vehicle, not per traveller — {formatMoney(quote.adultMinor, quote.currency)}{' '}
-          a head as the group stands.
+          {t('perVehicleNote', { amount: formatMoney(quote.adultMinor, quote.currency, locale) })}
         </p>
       )}
 
       {quote.deal && (
         <p className={styles.note}>
-          {String(quote.deal.offPct)}% off
-          {quote.deal.seatsLeft !== null && ` · ${String(quote.deal.seatsLeft)} seats left at this price`}
-          {quote.deal.endsAt !== null &&
-            ` · ends ${new Intl.DateTimeFormat('en-GB', {
-              day: 'numeric',
-              month: 'long',
-              timeZone: 'Africa/Cairo',
-            }).format(new Date(quote.deal.endsAt))}`}
+          {[
+            t('dealOff', { pct: formatNumber(quote.deal.offPct, locale) }),
+            quote.deal.seatsLeft === null
+              ? null
+              : t('dealSeatsLeft', { count: formatNumber(quote.deal.seatsLeft, locale) }),
+            quote.deal.endsAt === null
+              ? null
+              : t('dealEnds', { date: formatCairoDay(quote.deal.endsAt, locale, 'dayMonth') }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
       )}
     </section>
   );
+}
+
+/** The wording the prototype uses for each rule, so a visitor is told why a number moved. */
+function reasons(quote: ProgrammeQuote, locale: Language, t: Translate): string[] {
+  const lines: string[] = [];
+  const pct = (n: number): string => formatNumber(n, locale);
+
+  if (quote.seasonPct > 0) lines.push(t('highSeason', { pct: pct(quote.seasonPct) }));
+  if (quote.seasonPct < 0) lines.push(t('lowSeason', { pct: pct(quote.seasonPct) }));
+  if (quote.tierPct > 0) {
+    lines.push(t('groupTier', { pax: pct(quote.pax), pct: pct(quote.tierPct) }));
+  }
+  if (quote.dealOffPct > 0) lines.push(t('deal', { pct: pct(quote.dealOffPct) }));
+
+  return lines;
 }

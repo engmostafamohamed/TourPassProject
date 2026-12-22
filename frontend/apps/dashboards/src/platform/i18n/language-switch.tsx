@@ -1,7 +1,7 @@
+import { LANGUAGES, isLanguage } from '@tourpass/shared';
 import { useTranslation } from 'react-i18next';
 
 import { changeLanguage } from './i18n';
-import { LANGUAGES, isLanguage } from './language';
 
 import styles from './language-switch.module.css';
 

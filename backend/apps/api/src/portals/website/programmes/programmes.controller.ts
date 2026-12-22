@@ -6,6 +6,7 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 // "organises" it into `import type` leaves an application that cannot start while tsc and
 // ESLint stay green — `src/app.module.spec.ts` is the test that catches it.
 import { ListProgrammesQuery, type ProgrammeList } from '../../../modules/catalog/index.js';
+import { ResolveCurrencyQuery } from '../../../modules/settings/index.js';
 import {
   ApiProblemResponses,
   ApiQueriesFrom,
@@ -30,7 +31,10 @@ import { programmeListResponseSchema } from './dto/programme.response.dto.js';
 @ApiTags('programmes')
 @Controller('programmes')
 export class ProgrammesController {
-  constructor(private readonly listProgrammes: ListProgrammesQuery) {}
+  constructor(
+    private readonly listProgrammes: ListProgrammesQuery,
+    private readonly resolveCurrency: ResolveCurrencyQuery,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -49,6 +53,8 @@ export class ProgrammesController {
   async list(
     @Query(new ZodValidationPipe(programmeListQuerySchema)) query: ProgrammeListQueryDto,
   ): Promise<ProgrammeList> {
+    const currency = await this.resolveCurrency.run(query.currency);
+
     return this.listProgrammes.run(
       {
         type: query.type,
@@ -61,6 +67,8 @@ export class ProgrammesController {
         featuredOnly: query.featured,
       },
       { limit: query.limit, offset: query.offset },
+      new Date(),
+      currency,
     );
   }
 }

@@ -1941,6 +1941,74 @@ browsing history is personal data nobody has asked for (Law 151 of 2020).
 
 ---
 
+## D50 — Browsing in a currency is not paying in it, and two languages are not twenty-nine
+
+**Status:** Decided — 2026-12-22, while building `TP-39` (`UC-W07`).
+**Decision owner:** engineering, inside `D26` and `D9`.
+**Narrows:** D26. **Answers:** the 27-language question `CLAUDE.md` raised on 2026-12-15.
+
+**Context**
+
+`D26` says USD is the only currency enabled at launch and that enabling a second must be *"a
+settings change, not a rewrite"*, and `UC-W07` says the switch appears **with no code change and
+no deploy**. Neither says where the list of currencies lives, what a visitor sees when the
+currency they browse in is not the currency the card is charged in, or how many languages
+`v1.0.0` carries — and `design/tour-i18n.js` offers 27 with three of them switched on in the
+seed.
+
+**Decision**
+
+1. **The enabled currencies are a `settings` row, not a constant.** `money.currencies` holds the
+   list; `modules/settings` owns it and nothing else may read it. Deleting
+   `modules/pricing/domain/currency.ts`, which held a hard-coded `ENABLED_CURRENCIES`, is part of
+   this decision: a constant in a compiled bundle is the one thing `D26` asked not to build.
+   Writing one row enables a currency on the next request, which was **watched happening** with
+   no restart and no deploy.
+
+2. **The rate and the rounding step never leave the server.** `GET /settings` answers each
+   currency's code and its name in both languages, and **neither its rate nor its `roundTo`**. The
+   frontend never decides money (`CLAUDE.md`), and a browser holding a rate is a browser that can
+   be shown a price the server would not charge. Every figure a page prints is converted by the
+   query that produced it.
+
+3. **The browsing currency is not the charge currency, and the booking form says so.** A visitor
+   may read the whole catalogue in Egyptian pounds; the payment is taken in USD, because `D26`'s
+   own open item 1 — *can Paymob process in USD?* — is the question that decides what may be
+   charged, and it cannot be asked until `D27`. So the four booking steps are shown in the
+   **charge** currency with one sentence naming it, and no sentence at all when the two already
+   agree. The alternative — carrying the browsing currency into the checkout — is `D26`'s
+   documented failure case: the number agreed is not the number charged.
+
+4. **A converted deposit is converted from its own figure, never taken as a percentage of a
+   converted total.** 20 % of a rounded total and a rounded 20 % are different numbers, and the
+   deposit is the one a card is actually charged.
+
+5. **`v1.0.0` ships English and Arabic only.** The prototype's other 25 languages are an
+   **overlay** — a flat map keyed by the text's path, falling back to English — and
+   `cms.prisma`'s `@@id([textKey, locale])` already fits it, so nothing has to be unbuilt to add
+   one later. What is decided is that none is enabled now: the seed switches on Spanish, German
+   and French with **no translations behind them**, which is a half-built site in three languages
+   rather than a finished one in two. `LANGUAGES` in `@tourpass/shared` is the single list, and
+   `directionOf` is asked rather than `=== 'ar'` written at each site, because four of the
+   catalogue's languages run right to left.
+
+**Consequences**
+
+- `modules/settings` is the ninth domain module, and `GET /api/v1/website/settings` is what a page
+  asks before it draws a switch.
+- Six read queries convert at the edge, so a currency is applied once per response and never
+  twice.
+- `frontend/packages/shared/src/i18n/language.ts` moved out of `apps/dashboards`: the website
+  needed the same answers, and the choice was one file or two copies drifting apart.
+- The 25 unbuilt languages stay in `docs/ROADMAP.md` as a feature, not in `v1.0.0` as a setting.
+
+**Follow-ups**
+
+- `UC-J09 Refresh exchange rates` writes `money.currencies`; until it exists the row is written by
+  hand or by the seed, and the rate in it is as old as whoever last touched it.
+- A second currency must not be enabled in production before `D26` open item 1 is answered, or a
+  visitor will be quoted in a currency we cannot charge in.
+
 ## Changelog
 
 | Date | Change |
@@ -1976,3 +2044,4 @@ browsing history is personal data nobody has asked for (Law 151 of 2020).
 | 2026-12-21 | D47 decided while building `TP-76`: an expired hold is cancelled only on a definite "nobody paid" — a provider that cannot be reached, or whose answer this adapter cannot read, **blocks the cancellation** rather than causing one, because a cancelled booking that was paid for costs a customer and a late hold costs a seat. The port gains `findPayment`, written from Paymob's own Transaction Inquiry collection with the Authorization header and the response shape marked as readings rather than facts; an inquiry and a callback now carry **the same `providerEventId`**, so the unique index on `payment_events` makes whichever arrives second a repeat instead of a contradiction that Paymob would retry for ever. The job sits in `payments` because that is the only module allowed to see both halves without a cycle. Criterion 3's email is **not** built — nothing can send one yet — so `BookingCancelled` is published for `TP-53` and `UC-J03` to read, and that is said on the issue. |
 | 2026-12-21 | D49 decided while building `TP-369`: a stored quote is honoured for 30 minutes, four checks in a fixed order decide whether a booking may use it, every refusal hands back a fresh quote, and the sweep deletes by age so an expired quote can still be refused usefully rather than answering 404. |
 | 2026-12-20 | D46 decided while building `TP-92`: pg-boss gets its own PostgreSQL schema, the deploy step installs it as the schema owner (`D16`), and the API and the worker **refuse to start without it** rather than installing it themselves — so `compose.dev.yml` gained a one-shot `migrate` service and `pnpm db:deploy` became both halves of bringing the database up to date. Every queue is declared in one list and a handler for anything else refuses to start; five attempts with capped exponential backoff then one dead-letter queue, watched and logged at `error` level so `D41` reports it. Only the worker consumes, by one module import. A claim in the entry's own first draft is corrected inside it: creating a queue is an `INSERT`, not DDL, unless the queue is partitioned. `D13`'s session sweep and `D19`'s and `TP-93`'s sweeps are closed. |
+| 2026-12-22 | D50 decided while building `TP-39`: the enabled currencies are a **`settings` row**, so adding one is a row and not a deploy — `modules/pricing/domain/currency.ts` and the hard-coded `ENABLED_CURRENCIES` in it are deleted as part of the decision. The **rate and the rounding step never leave the server**: `GET /settings` carries a code and a name and nothing a browser could multiply by. **Browsing in a currency is not paying in it** — the four booking steps are shown in the charge currency with one sentence naming it, because `D26`'s open item 1 cannot be asked until `D27`, and carrying the browsing currency into the checkout is `D26`'s own documented failure case. A converted deposit is converted from its own figure, never taken as a percentage of a converted total. And `v1.0.0` **ships English and Arabic only**: the prototype's other 25 languages are an overlay the schema already fits, and the seed switches three of them on with no translations behind them. |

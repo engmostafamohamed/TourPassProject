@@ -21,6 +21,8 @@ export interface Programme {
   blurb: Translated | null;
   /** A programme type code: `package`, `route` or `day`. A row in `programme_types`, not an enum. */
   type: string;
+  /** What to call that type on a screen. The code is for filtering, not for reading. */
+  typeName: Translated;
   /** Every city the programme visits, in the order it visits them. */
   cities: CityRef[];
   /**
