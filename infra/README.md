@@ -33,7 +33,7 @@ answer only when the backend profile is up as well.
 | Agent dashboard | http://localhost:5174 | `frontend` |
 | Admin dashboard | http://localhost:5175 | `frontend` |
 | PostgreSQL | localhost:5432 | `backend` — user, password and database are all `tourpass` |
-| MinIO | http://localhost:9001 | `backend` — S3-compatible storage; stands in for Cloudflare R2 |
+| MinIO | http://localhost:9001 | `backend` — S3-compatible storage; stands in for Cloudflare R2. The `tourpass` bucket is created by `createbucket`, a one-shot service, which also makes it readable without a signature so a browser can fetch a photograph |
 | Mailpit | http://localhost:8025 | `backend` — catches every outgoing email; nothing leaves your machine |
 
 **A port already taken?** Change only that one in `.env`.
@@ -41,10 +41,15 @@ answer only when the backend profile is up as well.
 **The apps on the host instead of in containers:**
 
 ```bash
-docker compose --profile backend up postgres minio mailpit
+docker compose --profile backend up postgres minio mailpit createbucket
 pnpm -C backend dev
 pnpm -C frontend dev
 ```
+
+`backend/.env` needs the four `STORAGE_*` variables for the API and `pnpm db:seed` to use the
+bucket; `backend/.env.example` has the local values. Without them nothing breaks — the API
+starts, `/health` reports storage `skipped`, the seed says it stored no photographs and the
+pages show the tint they wore before photographs existed (`TP-452`).
 
 ## The database
 
@@ -254,6 +259,13 @@ None of this is code, and nobody but the owner can do it.
    marks a domain failed. **These records must be DNS-only too**, for the same reason as item 3: a
    proxied record does not resolve to what the verification check reads. Staging needs none of
    this — it sends to Mailpit and can reach nobody, which is deliberate (`D15`).
+9. **An R2 bucket and a token for it** (`TP-452`), one per environment. Created by hand in the
+   Cloudflare dashboard, because the API's credentials are deliberately not allowed to create a
+   bucket: a process that can make one can make one nobody is watching. Give the token **object
+   read and write on that bucket only**, then fill in the four `STORAGE_*` variables plus
+   `STORAGE_PUBLIC_URL`, which is the bucket's public address or a custom domain in front of it —
+   never the endpoint the API writes through. Nothing is blocked without it: all five blank and
+   the API starts, `/health` reports storage `skipped`, and the catalogue answers no photograph.
 
 ### Three things the API needed before it could sit behind a proxy
 

@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { PrismaService } from '../database/prisma.service.js';
+import { StorageClient } from '../storage/s3.client.js';
 import { HealthController } from './health.controller.js';
 
 /**
@@ -17,10 +18,16 @@ import { HealthController } from './health.controller.js';
  * No `@nestjs/testing`: `portal-guards.spec.ts` already boots this way, and a second way to
  * start an application in tests is a second thing that can drift from how the API really starts.
  */
-async function startWith(queryRaw: () => Promise<unknown>): Promise<NestExpressApplication> {
+async function startWith(
+  queryRaw: () => Promise<unknown>,
+  storage: Pick<StorageClient, 'configured' | 'checkBucket'> = unconfiguredStorage,
+): Promise<NestExpressApplication> {
   @Module({
     controllers: [HealthController],
-    providers: [{ provide: PrismaService, useValue: { $queryRaw: queryRaw } }],
+    providers: [
+      { provide: PrismaService, useValue: { $queryRaw: queryRaw } },
+      { provide: StorageClient, useValue: storage },
+    ],
   })
   class TestModule {}
 
@@ -35,6 +42,12 @@ function urlOf(app: NestExpressApplication, path: string): string {
   const { port } = app.getHttpServer().address() as { port: number };
   return `http://127.0.0.1:${port}${path}`;
 }
+
+/** What a clone with no MinIO running has: the client exists and has no bucket to talk to. */
+const unconfiguredStorage = {
+  configured: false,
+  checkBucket: (): Promise<void> => Promise.reject(new Error('never asked')),
+};
 
 let running: NestExpressApplication | undefined;
 afterEach(async () => {
@@ -76,7 +89,7 @@ describe('GET /health', () => {
     expect(written).not.toContain('postgresql://');
   });
 
-  it('reports storage as skipped rather than passing, because it is not built', async () => {
+  it('reports storage as skipped rather than passing when no bucket is configured', async () => {
     running = await startWith(() => Promise.resolve([]));
 
     const body = (await (await fetch(urlOf(running, '/health'))).json()) as {
@@ -85,6 +98,48 @@ describe('GET /health', () => {
 
     expect(body.checks['storage']?.state).toBe('skipped');
     expect(body.checks['errorReporting']?.state).toBe('skipped');
+  });
+
+  it('asks the bucket when one is configured, and reports ok only then', async () => {
+    running = await startWith(() => Promise.resolve([]), {
+      configured: true,
+      checkBucket: () => Promise.resolve(),
+    });
+
+    const response = await fetch(urlOf(running, '/health'));
+    const body = (await response.json()) as { checks: Record<string, { state: string }> };
+
+    expect(response.status).toBe(200);
+    expect(body.checks['storage']?.state).toBe('ok');
+  });
+
+  it('answers 503 when the bucket is configured and does not answer', async () => {
+    running = await startWith(() => Promise.resolve([]), {
+      configured: true,
+      checkBucket: () => Promise.reject(new Error('connect ECONNREFUSED 127.0.0.1:9000')),
+    });
+
+    const response = await fetch(urlOf(running, '/health'));
+    const body = (await response.json()) as {
+      status: string;
+      checks: Record<string, { state: string }>;
+    };
+
+    expect(response.status).toBe(503);
+    expect(body.status).toBe('degraded');
+    expect(body.checks['storage']?.state).toBe('failed');
+  });
+
+  it('does not repeat the bucket error, which carries the endpoint and the key id', async () => {
+    running = await startWith(() => Promise.resolve([]), {
+      configured: true,
+      checkBucket: () => Promise.reject(new Error('403 at http://minio:9000/tourpass for key AKIAHUNTER2')),
+    });
+
+    const written = await (await fetch(urlOf(running, '/health'))).text();
+
+    expect(written).not.toContain('AKIAHUNTER2');
+    expect(written).not.toContain('minio:9000');
   });
 
   it('sits outside api/v1, where a load balancer polls it', async () => {

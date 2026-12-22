@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
+import { storageSettings, type StorageSettings } from '../storage/storage.settings.js';
 import { type Env, readEnv } from './env.schema.js';
 
 /**
@@ -89,6 +90,18 @@ export class ConfigService {
   /** Where a visitor's browser comes back to after paying. No trailing slash. */
   get publicWebsiteUrl(): string {
     return this.env.PUBLIC_WEBSITE_URL.replace(/\/$/, '');
+  }
+
+  /**
+   * The bucket, or `undefined` when none is configured (`TP-452`).
+   *
+   * The reading is `storageSettings`, which has no imports so the seed can load it too. One
+   * object rather than five getters: the schema has already refused a half-set bucket, so either
+   * all four values are here or none is, and a caller reading them one at a time would have to
+   * re-establish that for itself.
+   */
+  get storage(): StorageSettings | undefined {
+    return storageSettings(this.env as unknown as Record<string, string | undefined>);
   }
 
   /** Which payment provider is in use (`D28`). `fake` is refused in production by the schema. */

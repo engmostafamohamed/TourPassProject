@@ -133,6 +133,34 @@ export const envSchema = z
     /** Where a visitor's browser is sent back to after paying. */
     PUBLIC_WEBSITE_URL: z.url().default('http://localhost:3000'),
 
+    /**
+     * The S3-compatible bucket photographs and documents are stored in (`D1`, `TP-452`).
+     *
+     * **All four together or none at all**, enforced below. Nothing here has a default, because
+     * a default would be a guess at somebody else's bucket; when they are absent the storage
+     * client is inert, `/health` reports storage as `skipped` and the catalogue answers no
+     * photograph — the same shape as `SENTRY_DSN` (`D41`), and the reason a fresh clone with no
+     * MinIO running still starts.
+     *
+     * R2 in production, MinIO locally. The endpoint is the only thing that differs, so there is
+     * no variable naming which one it is: a client that behaves differently per provider is a
+     * client with two code paths and one of them untested.
+     */
+    STORAGE_ENDPOINT: z.url().optional(),
+    STORAGE_BUCKET: z.string().min(1).optional(),
+    STORAGE_ACCESS_KEY_ID: z.string().min(1).optional(),
+    STORAGE_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+
+    /**
+     * Where a browser fetches a public object from. Defaults to `<endpoint>/<bucket>`.
+     *
+     * It earns its own variable twice over. In production this is the CDN hostname and has
+     * nothing to do with the endpoint the API writes through. In Docker it is not even the same
+     * host locally: the API reaches MinIO at `minio:9000` and a browser reaches the same bucket
+     * at `localhost:9000`, so a URL derived from the endpoint would 404 in every page.
+     */
+    STORAGE_PUBLIC_URL: z.url().optional(),
+
     PAYMENT_GATEWAY: z.enum(['fake', 'paymob']).default('fake'),
 
     /** Paymob's regional host. The same host serves test and live; the keys decide which. */
@@ -175,6 +203,21 @@ export const envSchema = z
         path: ['PAYMENT_GATEWAY'],
         message:
           'PAYMENT_GATEWAY must not be `fake` in production: it accepts every payment without taking any money (D28).',
+      });
+    }
+
+    // All of the bucket or none of it. Three variables out of four is a bucket that accepts a
+    // file and cannot be read, or one the SDK refuses to sign for — and both of those fail on
+    // the first upload rather than at startup, which is the whole reason this file exists.
+    const storageSet = (
+      ['STORAGE_ENDPOINT', 'STORAGE_BUCKET', 'STORAGE_ACCESS_KEY_ID', 'STORAGE_SECRET_ACCESS_KEY'] as const
+    ).filter((name) => env[name] !== undefined);
+
+    if (storageSet.length > 0 && storageSet.length < 4) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STORAGE_BUCKET'],
+        message: `The bucket needs STORAGE_ENDPOINT, STORAGE_BUCKET, STORAGE_ACCESS_KEY_ID and STORAGE_SECRET_ACCESS_KEY together, or none of them. Set: ${storageSet.join(', ')}.`,
       });
     }
 

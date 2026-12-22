@@ -49,6 +49,35 @@ services:
       timeout: 5s
       retries: 10
 
+  # Creates the bucket and makes it readable without a signature, then exits.
+  #
+  # Two steps, both needed and neither something the API may do. R2's bucket is created once by
+  # hand in the Cloudflare dashboard (infra/README.md), and the API's credentials are deliberately
+  # not allowed to create one — a process that can make a bucket can make a bucket nobody is
+  # watching. And a catalogue photograph is fetched by a browser with no credentials at all, so
+  # without the anonymous download policy every `<img>` on the site would get a 403.
+  #
+  # It runs the MinIO image itself rather than `minio/mc`, which is not on Docker Hub — and
+  # the server image already carries `mc`, which is what its own healthcheck calls. One image
+  # fewer to pull, and it cannot drift from the server's version.
+  createbucket:
+    image: minio/minio:latest
+    profiles: [backend, all]
+    restart: 'no'
+    depends_on:
+      minio: { condition: service_healthy }
+    entrypoint:
+      - sh
+      - -c
+      - >
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
+        mc mb --ignore-existing local/"$$STORAGE_BUCKET" &&
+        mc anonymous set download local/"$$STORAGE_BUCKET"
+    environment:
+      MINIO_ROOT_USER: tourpass
+      MINIO_ROOT_PASSWORD: tourpass123
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-tourpass}
+
   mailpit:
     image: axllent/mailpit:latest
     profiles: [backend, all]
@@ -110,10 +139,24 @@ services:
       # cross-origin with a cookie. Without this a browser blocks them here exactly as it
       # would on a server (TP-85).
       ALLOWED_ORIGINS: http://localhost:${CLIENT_PORT:-5173},http://localhost:${AGENT_PORT:-5174},http://localhost:${ADMIN_PORT:-5175}
+      # The bucket (TP-452). Local MinIO credentials, which are in this file already.
+      #
+      # Two addresses, for the same reason the website has two: the API writes through
+      # `minio:9000`, which only resolves inside this network, and the browser that fetches
+      # a photograph can only reach `localhost:9000`. Every photograph URL the API serves is
+      # built from STORAGE_PUBLIC_URL, so putting the catalogue behind a CDN is this one line.
+      STORAGE_ENDPOINT: http://minio:9000
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-tourpass}
+      STORAGE_ACCESS_KEY_ID: tourpass
+      STORAGE_SECRET_ACCESS_KEY: tourpass123
+      STORAGE_PUBLIC_URL: http://localhost:${MINIO_PORT:-9000}/${STORAGE_BUCKET:-tourpass}
     ports: ['${API_PORT:-4000}:4000']
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+      # So `/health` reports storage `ok` from the first request rather than `failed` until
+      # somebody creates the bucket.
+      createbucket: { condition: service_completed_successfully }
     volumes:
       # Only the source is mounted, never node_modules: the container keeps the Linux
       # dependencies the image installed, and two services can no longer race to seed

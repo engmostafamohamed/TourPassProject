@@ -4,6 +4,7 @@ import type { Response } from 'express';
 
 import { PrismaService } from '../database/prisma.service.js';
 import { sentryEnabled } from '../observability/sentry.js';
+import { StorageClient } from '../storage/s3.client.js';
 
 /** What one dependency reported. `skipped` is a component this build does not have yet. */
 type CheckState = 'ok' | 'failed' | 'skipped';
@@ -24,15 +25,19 @@ interface Health {
  * without a session, because a checker that has to sign in is a checker that reports an outage
  * when sign-in breaks.
  *
- * **It reports only what it actually contacted.** `platform/storage/` does not exist yet, so
- * storage is `skipped`, not `ok`. A health check that passes for a component it never reached
- * makes a bad deploy look like a good one, which is worse than having no check (D41).
+ * **It reports only what it actually contacted.** The database is asked a query and the bucket
+ * is asked for its own head; a component the environment does not configure is `skipped`, never
+ * `ok`. A health check that passes for a component it never reached makes a bad deploy look like
+ * a good one, which is worse than having no check (D41).
  */
 @Controller('health')
 export class HealthController {
   private readonly startedAt = Date.now();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageClient,
+  ) {}
 
   /**
    * 200 while every component that exists answers, 503 as soon as one does not — a balancer
@@ -42,11 +47,13 @@ export class HealthController {
   @Get()
   @Header('cache-control', 'no-store')
   async read(@Res({ passthrough: true }) res: Response): Promise<Health> {
-    const database = await this.checkDatabase();
+    // Together, not one after the other: a slow bucket must not add its seconds to the
+    // database's on a path a balancer polls every few seconds.
+    const [database, storage] = await Promise.all([this.checkDatabase(), this.checkStorage()]);
 
     const checks: Health['checks'] = {
       database,
-      storage: { state: 'skipped', detail: 'platform/storage is not built yet' },
+      storage,
       errorReporting: sentryEnabled()
         ? { state: 'ok' }
         : { state: 'skipped', detail: 'SENTRY_DSN is not set' },
@@ -62,6 +69,26 @@ export class HealthController {
       uptimeSeconds: Math.round((Date.now() - this.startedAt) / 1000),
       checks,
     };
+  }
+
+  /**
+   * The bucket's own head — the cheapest request that proves the credentials sign, the endpoint
+   * answers and the bucket is there. `skipped` when the environment names no bucket at all,
+   * because an absent bucket is a configuration this build supports (`TP-452`) and a wrong one
+   * is not.
+   */
+  private async checkStorage(): Promise<{ state: CheckState; detail?: string }> {
+    if (!this.storage.configured) {
+      return { state: 'skipped', detail: 'STORAGE_BUCKET is not set' };
+    }
+
+    try {
+      await this.storage.checkBucket();
+      return { state: 'ok' };
+    } catch (error) {
+      // The name only. A bucket's error message carries the endpoint and sometimes the key id.
+      return { state: 'failed', detail: error instanceof Error ? error.name : 'unknown error' };
+    }
   }
 
   /**
