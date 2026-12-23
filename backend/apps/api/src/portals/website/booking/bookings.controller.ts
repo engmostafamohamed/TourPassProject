@@ -68,6 +68,7 @@ export class BookingsController {
       infants: body.infants,
       singleRooms: body.singleRooms,
       addons: body.addons,
+      voucher: body.voucher,
       lead: body.lead,
       travellers: body.travellers,
     });

@@ -45,7 +45,10 @@ export class QuoteController {
       'with no departure — a price for a day nobody can travel is worse than no price. Omit ' +
       'the date for the standard price, with no season applied. Amounts are in minor units of ' +
       '`currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure ' +
-      'is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.',
+      'is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by. ' +
+      'A `voucher` code comes back under `voucher` with what it took off — or, if it cannot be ' +
+      'used, with the reason and a discount of 0, because a mistyped code must still leave the ' +
+      'page a price to show (`UC-B06`).',
   })
   @ApiQueriesFrom(quoteQuerySchema)
   @ApiOkResponse({
@@ -70,6 +73,7 @@ export class QuoteController {
         infants: query.infants ?? 0,
         singleRooms: query.singleRooms ?? 0,
         addons: addonPicksFrom(query.addons),
+        voucher: query.voucher ?? null,
       },
       new Date(),
       await this.resolveCurrency.run(query.currency),

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { voucherCodeSchema } from './voucher-code.dto.js';
+
 /**
  * What `POST /bookings` accepts.
  *
@@ -65,6 +67,14 @@ export const createBookingBodySchema = z.object({
     .max(MAX_ADDONS)
     .default([])
     .describe('The extras picked. A code this programme does not sell is ignored, as the quote ignores it.'),
+  voucher: voucherCodeSchema
+    .nullable()
+    .default(null)
+    .describe(
+      'The voucher code the quote was agreed with, or null. It has to be the same code: the ' +
+        'stored quote is compared field by field, so sending a different one — or none — is ' +
+        'refused rather than priced again (UC-B06, TP-369).',
+    ),
   lead: z
     .object({
       fullName: z

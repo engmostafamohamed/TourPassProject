@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { voucherCodeSchema } from './voucher-code.dto.js';
+
 /**
  * What `POST /quotes` accepts.
  *
@@ -66,6 +68,13 @@ export const quoteBodySchema = z.object({
     .max(MAX_ADDONS)
     .default([])
     .describe('The extras picked. A code this programme does not sell is ignored, as the quote ignores it.'),
+  voucher: voucherCodeSchema
+    .nullable()
+    .default(null)
+    .describe(
+      'A voucher code, or null. It is part of what was agreed: a booking made against this ' +
+        'quote has to send the same code, because dropping it prices higher (UC-B06).',
+    ),
 });
 
 export type QuoteBodyDto = z.infer<typeof quoteBodySchema>;

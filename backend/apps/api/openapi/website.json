@@ -515,6 +515,13 @@
                       ]
                     }
                   },
+                  "voucher": {
+                    "description": "A voucher code. Trimmed and upper-cased, so a code is matched however it was typed. An unknown, expired, used-up, inactive or out-of-scope code is reported on the quote with the reason rather than refused, so the price always comes back (UC-B06).",
+                    "nullable": true,
+                    "example": "TP-WELCOME10",
+                    "type": "string",
+                    "maxLength": 40
+                  },
                   "lead": {
                     "$ref": "#/components/schemas/LeadTraveller"
                   },
@@ -694,6 +701,13 @@
                         "code"
                       ]
                     }
+                  },
+                  "voucher": {
+                    "description": "A voucher code. Trimmed and upper-cased, so a code is matched however it was typed. An unknown, expired, used-up, inactive or out-of-scope code is reported on the quote with the reason rather than refused, so the price always comes back (UC-B06).",
+                    "nullable": true,
+                    "example": "TP-WELCOME10",
+                    "type": "string",
+                    "maxLength": 40
                   }
                 },
                 "required": [
@@ -1008,7 +1022,7 @@
     },
     "/programmes/{slug}/quote": {
       "get": {
-        "description": "Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.",
+        "description": "Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by. A `voucher` code comes back under `voucher` with what it took off — or, if it cannot be used, with the reason and a discount of 0, because a mistyped code must still leave the page a price to show (`UC-B06`).",
         "operationId": "QuoteController_get",
         "parameters": [
           {
@@ -1091,6 +1105,17 @@
             "schema": {
               "example": "soundlight:2,insurance",
               "type": "string"
+            }
+          },
+          {
+            "name": "voucher",
+            "required": false,
+            "in": "query",
+            "description": "A voucher code. Trimmed and upper-cased, so a code is matched however it was typed. An unknown, expired, used-up, inactive or out-of-scope code is reported on the quote with the reason rather than refused, so the price always comes back (UC-B06).",
+            "schema": {
+              "example": "TP-WELCOME10",
+              "type": "string",
+              "maxLength": 40
             }
           },
           {
@@ -2336,6 +2361,15 @@
             "maximum": 9007199254740991,
             "description": "What the extras come to. **The deal does not come off them** — the prototype adds the extras after the per-head price has had every discount, because a discount is on the trip and not on somebody's hotel room."
           },
+          "voucher": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuotedVoucher"
+              }
+            ],
+            "description": "The code asked about and what became of it, or null when none was sent. **A code that cannot be used is reported here, not refused**: a visitor who mistypes one must still see the trip's real total, and a 422 would leave the page with neither a price nor a reason (`UC-B06`). It comes off the trip and never off the extras."
+          },
           "totalMinor": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -2447,6 +2481,7 @@
           "beforeDiscountMinor",
           "addons",
           "addonsMinor",
+          "voucher",
           "totalMinor",
           "depositPct",
           "depositMinor",
@@ -2500,6 +2535,45 @@
           "qty",
           "days",
           "totalMinor"
+        ],
+        "additionalProperties": false
+      },
+      "QuotedVoucher": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The code as it is stored, so a page can show it as it was issued."
+          },
+          "applied": {
+            "type": "boolean"
+          },
+          "refusal": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "inactive",
+              "expired",
+              "used_up",
+              "wrong_programme",
+              "scope_not_supported",
+              "not_found"
+            ],
+            "description": "Why it was not applied, or null when it was. `not_found` is an unknown code, `inactive` one that is switched off, `expired` one past its last day, `used_up` one that has reached its limit, `wrong_programme` one issued for another trip, and `scope_not_supported` one this version cannot evaluate (`D52`)."
+          },
+          "discountMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What it takes off, in `currency`. 0 whenever `refusal` is set.",
+            "example": 7600
+          }
+        },
+        "required": [
+          "code",
+          "applied",
+          "refusal",
+          "discountMinor"
         ],
         "additionalProperties": false
       },

@@ -12,6 +12,7 @@ import {
 import { bookingTermsOf, visibleToVisitorsWhere } from '../../../catalog/index.js';
 import { FindCustomerByContactQuery, normalizePhone } from '../../../customers/index.js';
 import { AgreedQuoteQuery, type ProgrammeQuote } from '../../../pricing/index.js';
+import { RedeemVoucherCommand } from '../../../promotions/index.js';
 import { bookingRefFor } from '../../domain/booking-ref.js';
 import {
   leadTravellerProblem,
@@ -42,6 +43,13 @@ export interface NewBooking {
   singleRooms: number;
   /** Extras, as codes with an optional quantity. The same shape the quote takes. */
   addons: { code: string; qty?: number }[];
+  /**
+   * The voucher code the quote was agreed with, or null (`UC-B06`).
+   *
+   * It is part of what was quoted, so it is compared like everything else: a booking that sends a
+   * code the quote was not priced with is refused, not quietly discounted.
+   */
+  voucher: string | null;
   lead: LeadTraveller;
   travellers: Traveller[];
 }
@@ -82,6 +90,7 @@ export class CreateBookingCommand {
     private readonly takeSeats: TakeSeatsCommand,
     private readonly agreedQuote: AgreedQuoteQuery,
     private readonly findCustomer: FindCustomerByContactQuery,
+    private readonly redeemVoucher: RedeemVoucherCommand,
   ) {}
 
   async run(request: NewBooking, now: Date = new Date()): Promise<CreatedBooking> {
@@ -140,6 +149,7 @@ export class CreateBookingCommand {
         infants: request.infants,
         singleRooms: request.singleRooms,
         addons: request.addons,
+        voucher: request.voucher,
       },
       now,
     );
@@ -182,7 +192,7 @@ export class CreateBookingCommand {
       // First, always. A booking row for seats somebody else took is worse than no booking.
       if (departure) await this.takeSeats.run(tx, departure.id, seats);
 
-      const ref = await this.writeBooking(tx, {
+      const booking = await this.writeBooking(tx, {
         request,
         quote,
         catalogue: new Map(
@@ -199,8 +209,25 @@ export class CreateBookingCommand {
         heldUntil: new Date(now.getTime() + holdHours * 3_600_000),
       });
 
+      // The use is spent in the same transaction as the booking it discounts (`UC-B06`), and the
+      // voucher is read again under a lock in there: a quote lives half an hour (`TP-369`) and the
+      // last use of a limited code can go inside that. A code that has run out since refuses the
+      // booking rather than charging the undiscounted price, which is what `D7` is for.
+      if (quote.voucher?.applied) {
+        await this.redeemVoucher.run(
+          tx,
+          {
+            code: quote.voucher.code,
+            bookingId: booking.id,
+            programmeId: programme.id,
+            discountMinor: quote.voucher.discountMinor,
+          },
+          now,
+        );
+      }
+
       return {
-        ref,
+        ref: booking.ref,
         status: 'held',
         totalMinor: quote.totalMinor,
         depositMinor: quote.depositMinor,
@@ -239,7 +266,12 @@ export class CreateBookingCommand {
     return created.id;
   }
 
-  /** Writes the booking, its travellers and its extras, retrying only a reference collision. */
+  /**
+   * Writes the booking, its travellers and its extras, retrying only a reference collision.
+   *
+   * Answers the id as well as the reference: the reference is what a traveller is told, and the id
+   * is what the voucher redemption and everything else inside the transaction has to point at.
+   */
   private async writeBooking(
     tx: PrismaTransaction,
     input: {
@@ -254,7 +286,7 @@ export class CreateBookingCommand {
       terms: { depositPct: number; balanceDueDays: number; freeCancellationHours: number };
       heldUntil: Date;
     },
-  ): Promise<string> {
+  ): Promise<{ id: string; ref: string }> {
     const { request, quote } = input;
     const start = new Date(`${request.date ?? quote.date ?? todayIso(input.heldUntil)}T00:00:00.000Z`);
     const end = new Date(start.getTime() + Math.max(input.days - 1, 0) * 86_400_000);
@@ -263,7 +295,7 @@ export class CreateBookingCommand {
       const ref = bookingRefFor(request.programmeSlug);
 
       try {
-        await tx.booking.create({
+        const created = await tx.booking.create({
           data: {
             ref,
             customerId: input.customerId,
@@ -324,7 +356,7 @@ export class CreateBookingCommand {
           select: { id: true },
         });
 
-        return ref;
+        return { id: created.id, ref };
       } catch (error) {
         if (!isRefCollision(error)) throw error;
       }

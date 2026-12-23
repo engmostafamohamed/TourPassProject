@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { ProgrammeQuote } from '../../../../modules/pricing/index.js';
+import { VOUCHER_REFUSALS } from '../../../../modules/promotions/index.js';
 
 /**
  * What `GET /programmes/:slug/quote` answers with: the price, and how it was reached.
@@ -82,6 +83,32 @@ export const quoteResponseSchema = z
         'What the extras come to. **The deal does not come off them** — the prototype adds the ' +
           'extras after the per-head price has had every discount, because a discount is on the ' +
           "trip and not on somebody's hotel room.",
+      ),
+    voucher: z
+      .object({
+        code: z.string().describe('The code as it is stored, so a page can show it as it was issued.'),
+        applied: z.boolean(),
+        refusal: z
+          .enum(VOUCHER_REFUSALS)
+          .nullable()
+          .describe(
+            'Why it was not applied, or null when it was. `not_found` is an unknown code, ' +
+              '`inactive` one that is switched off, `expired` one past its last day, `used_up` ' +
+              'one that has reached its limit, `wrong_programme` one issued for another trip, ' +
+              'and `scope_not_supported` one this version cannot evaluate (`D52`).',
+          ),
+        discountMinor: z
+          .int()
+          .describe('What it takes off, in `currency`. 0 whenever `refusal` is set.')
+          .meta({ example: 7600 }),
+      })
+      .meta({ id: 'QuotedVoucher' })
+      .nullable()
+      .describe(
+        'The code asked about and what became of it, or null when none was sent. **A code that ' +
+          'cannot be used is reported here, not refused**: a visitor who mistypes one must still ' +
+          "see the trip's real total, and a 422 would leave the page with neither a price nor a " +
+          'reason (`UC-B06`). It comes off the trip and never off the extras.',
       ),
     totalMinor: z
       .int()
