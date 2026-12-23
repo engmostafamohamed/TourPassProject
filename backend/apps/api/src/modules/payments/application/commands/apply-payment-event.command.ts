@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import type { PrismaTransaction } from '../../../../platform/database/index.js';
-import { assertBookingMove } from '../../../booking/index.js';
+import { assertBookingMove, type BookingStatus } from '../../../booking/index.js';
 import { assertPaymentMove } from '../../domain/payment.js';
 import type { GatewayEvent } from '../ports.js';
 
@@ -119,7 +119,18 @@ export class ApplyPaymentEventCommand {
 
     const paidMinor = booking.paidMinor + payment.amountMinor;
 
-    assertBookingMove(booking.status as 'held' | 'pending_payment', 'confirmed');
+    // **A balance payment arrives at a booking that is already confirmed**, and asking for a move
+    // it does not need is refused: `assertBookingMove` rejects `from === to` on purpose, because
+    // a command that re-confirms a confirmed booking has usually run twice. Its own comment says
+    // what to do instead — *"where repeating really is harmless, the caller checks the status
+    // first"* — and this is that caller.
+    //
+    // Found by `TP-53`: nothing had ever sent the second callback, so the deposit path was green
+    // and the balance path answered **409**. The provider had taken the money, `paid_minor` was
+    // never credited, and Paymob would have retried that callback for ever.
+    if (booking.status !== 'confirmed') {
+      assertBookingMove(booking.status as BookingStatus, 'confirmed');
+    }
 
     await tx.booking.update({
       where: { id: payment.bookingId },

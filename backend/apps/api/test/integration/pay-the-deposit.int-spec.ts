@@ -316,6 +316,24 @@ describe('TP-45 what it refuses', () => {
     });
   });
 
+  it('TP-53 credits a balance payment and marks the booking paid', async () => {
+    const browser = api.browser();
+    const booking = await book(browser);
+    const deposit = await pay(browser, booking.ref, 'deposit');
+    await webhook(browser, deposit.body.reference);
+
+    const balance = await pay(browser, booking.ref, 'full');
+    const reply = await webhook(browser, balance.body.reference);
+
+    expect(reply.status).toBe(200);
+    expect((await statusOf(browser, booking.ref)).body).toMatchObject({
+      status: 'confirmed',
+      paymentStatus: 'paid',
+      paidMinor: BASE_MINOR,
+      outstandingMinor: 0,
+    });
+  });
+
   it('TP-45 refuses a booking that is paid in full', async () => {
     const browser = api.browser();
     const booking = await book(browser);
