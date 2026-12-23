@@ -4,11 +4,15 @@ import { EventsModule } from '../../platform/events/index.js';
 import { AvailabilityModule } from '../availability/index.js';
 import { CatalogModule } from '../catalog/index.js';
 import { CustomersModule } from '../customers/index.js';
+import { NotificationsModule } from '../notifications/index.js';
 import { PricingModule } from '../pricing/index.js';
 import { PromotionsModule } from '../promotions/index.js';
 import { CreateBookingCommand } from './application/commands/create-booking.command.js';
 import { ExpireHoldCommand } from './application/commands/expire-hold.command.js';
+import { SendBalanceRemindersCommand } from './application/commands/send-balance-reminders.command.js';
+import { SendPaymentEmailCommand } from './application/commands/send-payment-email.command.js';
 import { FindLapsedHoldsQuery } from './application/queries/find-lapsed-holds.query.js';
+import { SendBalanceRemindersJob } from './jobs/send-balance-reminders.job.js';
 
 /**
  * Bookings: the `bookings` table and everything that happens to one.
@@ -26,13 +30,25 @@ import { FindLapsedHoldsQuery } from './application/queries/find-lapsed-holds.qu
     CatalogModule,
     CustomersModule,
     EventsModule,
+    // The emails a booking owes its customer are written **in the transaction that owes them**
+    // (`TP-53`), so the command that writes them has to be injectable here. This module keeps
+    // the facts a message carries; notifications keeps the table and the templates and imports
+    // nothing of the domain, so the direction cannot invert.
+    NotificationsModule,
     PricingModule,
     // Spending a voucher use is part of the booking transaction, so the command that does it has
     // to be injectable here (`UC-B06`). Giving the use back is the other direction and goes
     // through `BookingCancelled` instead, which is why promotions still imports nothing.
     PromotionsModule,
   ],
-  providers: [CreateBookingCommand, ExpireHoldCommand, FindLapsedHoldsQuery],
-  exports: [CreateBookingCommand, ExpireHoldCommand, FindLapsedHoldsQuery],
+  providers: [
+    CreateBookingCommand,
+    ExpireHoldCommand,
+    FindLapsedHoldsQuery,
+    SendBalanceRemindersCommand,
+    SendBalanceRemindersJob,
+    SendPaymentEmailCommand,
+  ],
+  exports: [CreateBookingCommand, ExpireHoldCommand, FindLapsedHoldsQuery, SendPaymentEmailCommand],
 })
 export class BookingModule {}

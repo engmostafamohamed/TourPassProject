@@ -60,6 +60,10 @@ import { LoggerModule } from './platform/logger/index.js';
     // event consumer** this repository has ever had: `event.BookingCancelled`, which gives back
     // the voucher use a cancelled booking had taken (`UC-B06`, `TP-46`). It is on no cron — an
     // event queue is worked when something is published to it.
+    //
+    // `BookingModule` itself brings the **third scheduled job**, `send-balance-reminders`
+    // (`UC-B14`, `TP-53`): the one thing here that writes to a customer unprompted rather than
+    // because something happened to their booking.
   ],
 })
 export class WorkerModule {}

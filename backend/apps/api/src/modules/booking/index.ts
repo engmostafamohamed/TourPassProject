@@ -6,7 +6,18 @@ export {
   type NewBooking,
 } from './application/commands/create-booking.command.js';
 export { ExpireHoldCommand, type HoldOutcome } from './application/commands/expire-hold.command.js';
+export {
+  SendPaymentEmailCommand,
+  type PaymentApplied,
+} from './application/commands/send-payment-email.command.js';
 export { FindLapsedHoldsQuery, type LapsedHold } from './application/queries/find-lapsed-holds.query.js';
+export {
+  balanceReminderDue,
+  MIN_REMINDABLE_MINOR,
+  outstandingMinor,
+  type BalanceReminderKind,
+  type RemindableBooking,
+} from './domain/balance-reminder.js';
 export {
   HOLDABLE_STATUSES,
   canHoldLapse,

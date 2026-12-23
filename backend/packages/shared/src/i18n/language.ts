@@ -33,3 +33,20 @@ export function isLanguage(value: unknown): value is Language {
 
 /** Text a traveller reads, in both languages: the shape every title and name is stored in. */
 export type Translated = Record<Language, string>;
+
+/**
+ * Reads a `jsonb` column into a `Translated`, filling in what is not there.
+ *
+ * Prisma types a `jsonb` column as `JsonValue`, so **nothing guarantees either key is present**
+ * — which `TP-33` found the hard way, where a type that promised a name read `undefined` from
+ * the data while every check stayed green, and `TP-440` and `TP-43` repeated it. An empty string
+ * renders an empty line; `undefined` renders the word `undefined` in a customer's inbox.
+ */
+export function translatedOf(value: unknown): Translated {
+  const text = (value ?? {}) as Partial<Record<Language, unknown>>;
+
+  return {
+    en: typeof text.en === 'string' ? text.en : '',
+    ar: typeof text.ar === 'string' ? text.ar : '',
+  };
+}
