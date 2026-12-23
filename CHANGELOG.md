@@ -1,5 +1,75 @@
 # Changelog
 
+## [1.1.0](https://github.com/engmostafamohamed/TourPassProject/compare/v1.0.0...v1.1.0) (2026-12-23)
+
+
+### Features
+
+* **availability:** lock the departure row before taking seats (TP-99) ([a68549c](https://github.com/engmostafamohamed/TourPassProject/commit/a68549c9b96f7b8d21de20616a335463aa156925))
+* **availability:** lock the departure row before taking seats (TP-99) ([f83b633](https://github.com/engmostafamohamed/TourPassProject/commit/f83b633974f1c7e053c236796b4eb79eec167862))
+* **availability:** the departure calendar refills itself (TP-97) ([1ff78c9](https://github.com/engmostafamohamed/TourPassProject/commit/1ff78c9cd8fa2c48b9c6843c86663311a5e3cd60))
+* **booking:** a child takes a seat (TP-453, D48) ([2e3ef65](https://github.com/engmostafamohamed/TourPassProject/commit/2e3ef65e4989bdc102ce082f6d37d53cd47f1afa))
+* **booking:** a child takes a seat, and one rule says how many (TP-453) ([7e37c59](https://github.com/engmostafamohamed/TourPassProject/commit/7e37c5929f247388c1efbaebb4dc5ffdd4b6e1d3))
+* **booking:** a lapsed hold gives its seats back and cancels (TP-76) ([a4fd5dc](https://github.com/engmostafamohamed/TourPassProject/commit/a4fd5dc27c50b89f678dda91c8ef9de62068c8c7))
+* **booking:** book a trip (TP-41) ([31c4581](https://github.com/engmostafamohamed/TourPassProject/commit/31c4581bd141f5a559c4b9b35b66db0ae7aff926))
+* **booking:** choose add-ons, step two of the booking flow (TP-43) ([f6d376b](https://github.com/engmostafamohamed/TourPassProject/commit/f6d376b792cc8512d5debba5b064791cf6be4325))
+* **booking:** choose add-ons, step two of the booking flow (TP-43) ([0a0c0e3](https://github.com/engmostafamohamed/TourPassProject/commit/0a0c0e339efff9c1912ceec820beff7400f3f1b1))
+* **booking:** enter traveller details, step three of the booking flow (TP-44) ([30fe69e](https://github.com/engmostafamohamed/TourPassProject/commit/30fe69e76dff8f47d72f7c395e2a6592abc83c75))
+* **booking:** enter traveller details, step three of the booking flow (TP-44) ([3c9c661](https://github.com/engmostafamohamed/TourPassProject/commit/3c9c661be116410b8775708c8f9affc9f7727db5))
+* **catalog:** a city and a place carry a photograph (TP-452) ([c930458](https://github.com/engmostafamohamed/TourPassProject/commit/c93045890a4f3226a7dbe58ed822c5764a92edaf))
+* **catalog:** a programme type answers with its name, not only its code (TP-39) ([3f403a5](https://github.com/engmostafamohamed/TourPassProject/commit/3f403a573985f5ab66c796b09896c00b6cc1d529))
+* **client-dashboard:** sign in, the session guard and the minimum shell (TP-272) ([336d17f](https://github.com/engmostafamohamed/TourPassProject/commit/336d17f197174658a52000177e70d04a92f71eaf))
+* **client-dashboard:** the sign-in screen and the minimum shell (TP-272) ([9e47b5b](https://github.com/engmostafamohamed/TourPassProject/commit/9e47b5be6941ed68dd5d1056514fd35dcf097edd))
+* **customers:** count failed sign-ins and refuse the sixth (TP-93) ([62eb7fa](https://github.com/engmostafamohamed/TourPassProject/commit/62eb7fa94505a98055ecab5b7db7b0ce7995116b))
+* **payments:** ask the provider what became of a payment (TP-76) ([5adddda](https://github.com/engmostafamohamed/TourPassProject/commit/5adddda91407789240934e5d8628f275033ca229))
+* **payments:** ask the provider, then release the lapsed holds (TP-76) ([79ce695](https://github.com/engmostafamohamed/TourPassProject/commit/79ce695154d37329f394d17b71fac50d59c18a0c))
+* **payments:** pay the deposit or the full amount (TP-45) ([9981b3f](https://github.com/engmostafamohamed/TourPassProject/commit/9981b3f96cec5b770033c0fb4c144cad7d195b31))
+* **payments:** put Paymob behind the PaymentGateway port (TP-100) ([03a76de](https://github.com/engmostafamohamed/TourPassProject/commit/03a76def9f445340c7a8546e2a2d7df652f5878d))
+* **payments:** put Paymob behind the port, and re-land the stranded TP-41 (TP-100) ([b49a138](https://github.com/engmostafamohamed/TourPassProject/commit/b49a138dc7393e7e09c0ba1d24d17c9ef9c770f6))
+* **payments:** receive and verify the payment webhook (TP-101) ([1cb3aee](https://github.com/engmostafamohamed/TourPassProject/commit/1cb3aeefe6a3160742b1387b91b38fb842bb0b49))
+* **payments:** receive the webhook and take the deposit (TP-101, TP-45) ([2f2fc6f](https://github.com/engmostafamohamed/TourPassProject/commit/2f2fc6f5dbdf57e1b6fc678a35200dc6b7fa59ae))
+* **payments:** the five-minute job that releases lapsed holds (TP-76) ([f173d40](https://github.com/engmostafamohamed/TourPassProject/commit/f173d40981a0dbb057308cb1201fa4e5c0557a78))
+* **platform:** @Idempotent over any unsafe route (TP-93) ([07fd4c7](https://github.com/engmostafamohamed/TourPassProject/commit/07fd4c72c0efbf11604fc5262fb0b9e8add3cb17))
+* **platform:** idempotency keys and rate limiting (TP-93) ([f774073](https://github.com/engmostafamohamed/TourPassProject/commit/f774073dc25337c5227b2a3fb2c48939dd511cbf))
+* **platform:** pg-boss, @Job and an event bus that needs a transaction (TP-92) ([d4369c8](https://github.com/engmostafamohamed/TourPassProject/commit/d4369c8b61f19026f77ab73d35a24279a009cf74))
+* **platform:** the contract declares FieldProblem, and two guards keep it (TP-454) ([a1c7715](https://github.com/engmostafamohamed/TourPassProject/commit/a1c7715246a0e5fb8c5851999553b8dc6717693b))
+* **platform:** the event bus and the jobs, re-landed on main (TP-92) ([1eeb8ed](https://github.com/engmostafamohamed/TourPassProject/commit/1eeb8ed4492ce3a0c1f5c675ab80bd64b02a76a8))
+* **platform:** the per-IP limit and Retry-After on a refusal (TP-93) ([3c06537](https://github.com/engmostafamohamed/TourPassProject/commit/3c06537a5561ba3e5e1ac970ab2ed70f29ba683d))
+* **platform:** three scheduled sweeps and the worker that runs them (TP-92) ([226391f](https://github.com/engmostafamohamed/TourPassProject/commit/226391f5a0d23120557dd88498596d96b13ddc94))
+* **pricing:** a booking is made against a quote the server wrote down (TP-369) ([4de5024](https://github.com/engmostafamohamed/TourPassProject/commit/4de502433cfee89dff890a8cf9bd3c6f3be9aea7))
+* **settings:** the enabled currencies are a setting, not a constant (TP-39) ([1ed9919](https://github.com/engmostafamohamed/TourPassProject/commit/1ed9919974eaf9d70875aeb0ad65d65d621c8eea))
+* **shared:** a fourth domain event, for a booking that is cancelled (TP-76) ([c12b44c](https://github.com/engmostafamohamed/TourPassProject/commit/c12b44cb2ff27201db5b2f6302db7577827f3671))
+* **shared:** the domain event catalogue, with a guard that typechecks it (TP-92) ([3bd50dd](https://github.com/engmostafamohamed/TourPassProject/commit/3bd50ddc0c2cd155a2e70ac8400b96754edff1ed))
+* **storage:** the platform can put a file in a bucket (TP-452) ([80326d9](https://github.com/engmostafamohamed/TourPassProject/commit/80326d9a286a7b719960d6ee12415bf113a3a32d))
+* **ui:** a field, a button and an error message on the tokens (TP-272) ([0a42181](https://github.com/engmostafamohamed/TourPassProject/commit/0a421811bbeffb8c91ec45ede7136a267c0d2512))
+* **website:** every price answers in the currency the visitor asked for (TP-39) ([037fd9c](https://github.com/engmostafamohamed/TourPassProject/commit/037fd9c1411fabb3e4b099bf8df66c34a71a93dc))
+* **website:** the destinations and the places show their photograph (TP-452) ([ed89aa7](https://github.com/engmostafamohamed/TourPassProject/commit/ed89aa7cf4f0eed526fad7f83d384e5385508b18))
+* **website:** the whole site reads in English or Arabic (TP-39) ([f68961d](https://github.com/engmostafamohamed/TourPassProject/commit/f68961df82a19446192022207a86ad3068d05ffd))
+
+
+### Fixes
+
+* **api-client:** a generated call returns what apiFetch returns (TP-272) ([2b5ef06](https://github.com/engmostafamohamed/TourPassProject/commit/2b5ef06a0681eecbbfe48754b9940c31eee95230))
+* **api-client:** regenerate the typed clients for POST /quotes (TP-369) ([8847b5f](https://github.com/engmostafamohamed/TourPassProject/commit/8847b5f173cb145d684c03dc28168a801431cca9))
+* **api:** name the right sub-task on the add-ons integration test (TP-43) ([1aa5d8a](https://github.com/engmostafamohamed/TourPassProject/commit/1aa5d8a5a70eca408931e5b84ecbe890b7960719))
+* **api:** the TP-42 integration test builds its own data (TP-313) ([9bce046](https://github.com/engmostafamohamed/TourPassProject/commit/9bce04633ee9d83839af7fe57215b459ca11e42b))
+* **api:** the TP-42 integration test builds its own data (TP-313) ([ec3b220](https://github.com/engmostafamohamed/TourPassProject/commit/ec3b220dbc93f4463763ade114c8df6011d010b1))
+* **config:** every public address comes from the environment (TP-457) ([fa06173](https://github.com/engmostafamohamed/TourPassProject/commit/fa0617362fe79386d19067efa007904b225d64e5))
+* **config:** every public address comes from the environment (TP-457) ([1bf16e8](https://github.com/engmostafamohamed/TourPassProject/commit/1bf16e8906f50e13207790a8f7b58e1e742b671f))
+* **infra:** docker compose up now produces a working stack (TP-41) ([7916d06](https://github.com/engmostafamohamed/TourPassProject/commit/7916d0693c90b9099a8c85179880115322f0b219))
+* **pricing:** the extras leaked the margin and billed a night too many (TP-43) ([5b05656](https://github.com/engmostafamohamed/TourPassProject/commit/5b0565665a2a92af6070beed5ec5803137b145fd))
+* **pricing:** the extras leaked the margin and billed a night too many (TP-43) ([7f8bf98](https://github.com/engmostafamohamed/TourPassProject/commit/7f8bf98bb8eca6693ccfd633cbce0a70b91c543f))
+* **website:** declare the two classes the stylesheets never had (TP-455) ([3e2fe30](https://github.com/engmostafamohamed/TourPassProject/commit/3e2fe30659e9ec92fad77e0d890e819b3729e48a))
+
+
+### Refactoring
+
+* **availability:** the schedule defaults have one reader (TP-97) ([c7846ed](https://github.com/engmostafamohamed/TourPassProject/commit/c7846ed44e2a33b7f69d6b6a5212eb735e7ac9a2))
+* **platform:** details.fields is the one shape for a wrong input (TP-454) ([e33654a](https://github.com/engmostafamohamed/TourPassProject/commit/e33654a0650eaeaaac308977763af0cd3b4d2261))
+* **pricing:** each rule reads its own rows behind PricingRule (TP-98) ([d4b595e](https://github.com/engmostafamohamed/TourPassProject/commit/d4b595eec61fd4fe41820d5c9197b4ec77c59edb))
+* **pricing:** each rule reads its own rows behind PricingRule (TP-98) ([23003d5](https://github.com/engmostafamohamed/TourPassProject/commit/23003d5f0dbd6f717d5e68b5631148a2e44a586d))
+* **shared:** the languages are one fact, not the dashboards' (TP-39) ([56deb63](https://github.com/engmostafamohamed/TourPassProject/commit/56deb63ed13eeb986d007076ef81d169c3b8dcd0))
+
 ## 1.0.0 (2026-12-17)
 
 

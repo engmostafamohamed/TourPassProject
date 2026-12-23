@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,920 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,922 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -673,7 +673,8 @@ tourpass/
 │  │     │  │  ├─ health/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ health.controller.ts                      # /health: database, storage and version number
-│  │     │  │  │  └─ health.controller.spec.ts
+│  │     │  │  │  ├─ health.controller.spec.ts
+│  │     │  │  │  └─ released-version.spec.ts                  # BACKEND_VERSION equals the released version and keeps the comment release-please finds the line by, both read as text (TP-456)
 │  │     │  │  └─ observability/
 │  │     │  │     ├─ index.ts
 │  │     │  │     └─ sentry.ts
@@ -2779,7 +2780,8 @@ tourpass/
 │  └─ scripts/
 │     ├─ deploy.sh                                             # Pull, migrate, replace, check, roll back on failure. Run on the server by deploy.yml or by hand
 │     ├─ rollback.sh                                           # Put the previous tag back. Code only: there are no down migrations
-│     └─ healthcheck.sh                                        # Asks the public hostnames over HTTPS, not the containers
+│     ├─ healthcheck.sh                                        # Asks the public hostnames over HTTPS, not the containers
+│     └─ check-release-tag.sh                                  # Fails when the version the manifest says is released carries no tag: a release pull request merged by hand never gets one (TP-456)
 ├─ docs/
 │  ├─ backlog/                                                 # Initial Jira backlog; Jira is the source of truth after import
 │  │  ├─ source.mjs                                            # Versions, epics, acceptance criteria, tasks and sub-task rules

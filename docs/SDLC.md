@@ -67,6 +67,8 @@ Acceptance criteria
 
 - Every use case is a story from the start, in its own version, with its user-story sentence and acceptance criteria. **Sub-tasks are written when that version is refined**, so a later version's stories carry none (`docs/DECISIONS.md` D32).
 - A release is cut when every issue in its fix version is Done. release-please opens the release PR, the tag (`v1.0.0`) deploys to production, and the Jira version is marked Released on the same day.
+- **A release depends on one repository setting, and it is not in this repository:** *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*. With it off, release-please does everything except the last step — it builds the release branch and the release commit and pushes them, then fails with `GitHub Actions is not permitted to create or approve pull requests`, so the branch sits on the remote with no pull request in front of it. A personal access token would also do it, and is deliberately not used: secrets live only in server environment variables.
+- **Merging a release pull request by hand does not finish a release.** Creating the tag is release-please's own last step, so a hand-merge leaves `CHANGELOG.md` and `.release-please-manifest.json` claiming a version that was never tagged — and therefore never deployed, because `deploy.yml` fires on a `v*` tag. That is what happened to `v1.0.0` on 2026-12-17. `infra/scripts/check-release-tag.sh` now runs on every push to `main` and fails when the released version carries no tag of its own, or when its tag names a commit this branch has never seen (`TP-456`).
 - A hotfix is a patch version (`v1.0.1`) with its own fix version.
 
 ---

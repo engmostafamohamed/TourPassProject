@@ -587,6 +587,12 @@ next release needs the same two manual steps, and the stale
 `release-please--branches--main--components--tourpass` branch is still sitting on the remote
 without a pull request.
 
+**Fixed on 2026-12-23 (`TP-456`), and the branch was never stale.** The setting is on, and
+`release-please` opened **`#69` `chore(main): release 1.1.0`** on the very branch the three
+paragraphs above call stale: it is rebuilt on every run, and it held a release commit made
+twenty minutes before anybody looked at it. Deleting it, which `TP-456` asked for, would have
+thrown that commit away. See the entry below.
+
 **`docker-build` had never passed — 20 runs, every one red, from the day `TP-84` created it.**
 Found on 2026-12-11, two faults, one hiding the other:
 1. The tag was `ghcr.io/${{ github.repository }}/<image>`, and the repository is `TourPassProject`.
@@ -2197,13 +2203,94 @@ failure keeps its own key. **1,324 api tests, 22 shared, 203 integration.**
   `path` a form looks a control up by. It is `keyof QuotedRequest` now, so it is the body's own
   spelling and cannot drift from it.
 
+**`TP-456` the release that could not open its own pull request (2026-12-23) — 44 runs, one
+success, one checkbox**
+
+**The workflow had run 44 times and succeeded exactly once — today, after the setting was
+changed.** 42 of those runs failed and 24 of the failures are since 2026-12-17; each one built the
+release branch, pushed the release commit and then failed on the last call it makes. The fix is one repository setting and no code at all, so
+what this task is really about is the two guards that would have said something while it was
+broken. **1,326 api tests, 203 integration.**
+
+- **The setting is on, and only the half that was needed.**
+  `can_approve_pull_request_reviews` was `false`; it is `true` now.
+  **`default_workflow_permissions` was left at `read`**, which is where it should be: the run log
+  proves `contents: write` already worked — it created a tree, created a commit and moved a ref —
+  because a workflow's own `permissions:` block grants **above** the repository default. The
+  checkbox is the one thing a `permissions:` block cannot override, which is why it is the whole
+  fault.
+- **The pull request opened, and that is the proof the issue asked for.** Re-running the failed run
+  `51247281418` went from `failure` to `success` and **`#69` `chore(main): release 1.1.0`** is open,
+  authored by `app/github-actions`. The same run had ended at
+  `##[error]release-please failed: GitHub Actions is not permitted to create or approve pull
+  requests` twenty minutes earlier.
+- **The branch the issue asked to delete was not stale, and deleting it would have destroyed work.**
+  `release-please--branches--main--components--tourpass` held
+  `chore(main): release 1.1.0`, committed by `github-actions[bot]` at **2026-12-23T04:29:37Z** —
+  release-please force-pushes it on every run, so it had been current for six days while looking
+  abandoned. What it lacked was never content; it was the pull request in front of it. Said on the
+  issue rather than done quietly.
+- **A PAT is ruled out by this file's own rule**, not by preference: *"never ask the user to paste
+  passwords or tokens … secrets live only in server environment variables"*. So the setting was the
+  only acceptable fix, and `docs/SDLC.md` §3 now says that where somebody will read it.
+- **The setting is safe today and will not always be.** It also lets a workflow *approve* a pull
+  request. `main` has **no branch protection** (`Branch not protected`, checked) so an approval
+  grants nothing that is not already free, and **only `release-please.yml` asks for
+  `pull-requests: write`** of the seven workflows (checked). The day a required review is added,
+  this is worth revisiting.
+
+**The two guards, because a silent half-release is the thing that actually cost two days**
+
+- **`infra/scripts/check-release-tag.sh`**, run by a new `tagged` job in `release-please.yml` on
+  every push to `main`. It fails when the version `.release-please-manifest.json` says is released
+  carries no `v<version>` tag — exactly the state of 2026-12-17, where the changelog said 1.0.0,
+  nothing was tagged, and `deploy.yml` (which fires on a `v*` tag) had therefore never run for
+  production with **nothing anywhere saying so**. It also fails when the tag names a commit this
+  branch has never seen, because `v1.0.0` was tagged by hand and a hand-made tag can land anywhere.
+  `needs: release` with `if: always()`, because the release failing is the case it is for.
+- **`released-version.spec.ts`**, in `platform/health/` because `/health` is what reports the
+  number. It asserts `BACKEND_VERSION` equals the manifest, and that the
+  `// x-release-please-version` comment is still on the line. That comment is how the updater finds
+  it and the only way it finds it: take it away and release-please **stops writing the version with
+  no error, on a release that still succeeds**, so the API reports a stale number for ever.
+- **Watched failing, four times.** The manifest claiming an untagged version → the script exits 1;
+  a tag on a commit with no path to `HEAD` → exits 1; the constant edited by hand → 2 tests red;
+  the annotation removed → 1 test red. All four restored, all green.
+- **What is not proven, and cannot be from a branch:** the `tagged` job has never run.
+  `release-please.yml` triggers on `push: branches: [main]` only, so it runs for the first time
+  when this merges. The script itself was run locally, green and red both ways; the job's wiring
+  was validated by parsing the YAML.
+- Checked: **1,326 api tests (+2)**, 22 shared, 203 integration, `depcruise` clean (313 modules,
+  1,045 dependencies), `typecheck` 5/5, `lint` and `format:check` clean. The frontend is untouched
+  and the contracts are unchanged.
+
+**`TP-456` found three things, two of them in files it was already editing**
+
+- **`release-please.yml`'s own header named a workflow that has never existed.** *"Merging it …
+  triggers `release.yml`, which deploys production"* — there is no `release.yml`; the file that
+  fires on a `v*` tag is `deploy.yml`, confirmed by reading its triggers. Anybody following that
+  comment to find out what a release actually does would have found nothing.
+- **`git rev-parse v1.0.0` does not give the commit.** `v1.0.0` is an **annotated** tag, because it
+  was created by hand, so `rev-parse` answers the tag object (`a9561e0`) and not the commit
+  (`204990a`) that `CLAUDE.md` says it points at. release-please's own tags come through the
+  releases API and are lightweight, so a check written against one kind silently measures the
+  wrong thing on the other. The script peels with `^{commit}`, which is right for both.
+- **`@tourpass/shared` is deliberately Node-free and the guard was written there first.**
+  `tsconfig.spec.json` says it outright — *"`@types/node` is deliberately not a dependency …
+  no NestJS, no database, no business rules, and no Node"* — and `pnpm typecheck` refused
+  `node:fs`, `node:path` and `process` the moment the spec arrived. The spec moved to `apps/api`,
+  where file-reading specs already live, rather than the rule being broken for it. It reads both
+  files **as text** for a second reason: importing `BACKEND_VERSION` resolves `@tourpass/shared`'s
+  `dist`, so a build nobody had rerun would fail the test for a reason that has nothing to do with
+  a release.
+
 **`TP-46` apply a voucher (2026-12-23) — four seed defects in one table, and the first thing in
 this repository that reads an event**
 
 `UC-B06`, the last story but one of `TP-6`. A code typed into the booking form is checked, priced,
 spent with the booking and **given back when the booking is cancelled** — which is the third
 criterion and the first time anything here has consumed a domain event. The six rulings are `D52`.
-**1,351 api tests, 222 integration, 325 frontend.**
+**1,353 api tests, 222 integration, 325 frontend.**
 
 - **Reading the prototype against the seed before writing anything is what this task was.** The
   prototype has three kinds of voucher and four scopes; the schema has two kinds and three scopes
@@ -2269,8 +2356,8 @@ criterion and the first time anything here has consumed a domain event. The six 
   `Booking TP-LUXA-2024 was cancelled (hold_expired), so its voucher use was given back` — leaving
   **no redemption row and `used_count` back at 214**. Reseeded afterwards; the page renders "Have a
   promo code?" in English and «لديك كود خصم؟» in Arabic with no leaked key.
-- Checked: **1,351 api tests (+25)**, 22 shared, **222 integration (+19)**, **325 frontend (+25)**,
-  `depcruise` clean (322 modules, 1,084 dependencies), `typecheck` 5/5 both sides, `lint` and
+- Checked: **1,353 api tests (+27)**, 22 shared, **222 integration (+19)**, **325 frontend (+25)**,
+  `depcruise` clean (323 modules, 1,087 dependencies), `typecheck` 5/5 both sides, `lint` and
   `format:check` clean, `next build` with all seven routes, and both contract halves regenerated —
   `website.json` went from 29 models to **30**, with `QuotedVoucher` in it.
 
@@ -2300,7 +2387,7 @@ Fixed here with `D52`, since this task was editing the file anyway. The index is
 anybody reads and two decisions were invisible from it.
 
 **Not built**
-- `docs/structure/BUILT.md` has the count: **920 files in the repository of a planned 1,920**, regenerated 2026-12-23 after `TP-46`. It had said 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **922 files in the repository of a planned 1,922**, regenerated 2026-12-23 after `TP-46`. It had said 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -2350,8 +2437,7 @@ is among them any more.
 **Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21, `TP-452`,
 `TP-455` and `TP-39` on 2026-12-22, and **`TP-97`, `TP-454`, `TP-456` and `TP-46` on 2026-12-23** —
 the first of those finished `TP-4`. The next thing is **`TP-47`**, the waitlist, which is the last
-story of `TP-6`. (`TP-456` is built and in open pull request `#70`; this branch is based on `main`
-rather than on it, so the two cannot strand each other.)
+story of `TP-6`.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
@@ -2380,7 +2466,7 @@ The four new tasks are **not** in `docs/PLAN.md`'s phase order, so they are rank
 costs if it waits rather than by which epic owns it, and that is written in `rankExceptions` in
 `jira-keys.json` with the anchor each was placed from. `TP-455` sits before `TP-39` because `TP-39`
 is the next website story and every page built without a rendering harness is another untested
-page; `TP-454` is cheapest while only two forms exist; `TP-456` blocks no development at all and
+page; `TP-454` is cheapest while only two forms exist; `TP-456` blocked no development at all and
 only makes every release need two manual steps.
 
 Everything the booking flow needed is built: `TP-99` the seat lock, `TP-41` itself, `TP-100`,
