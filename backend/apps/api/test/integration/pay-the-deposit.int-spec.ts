@@ -131,6 +131,14 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
+  // Confirming a payment now writes a message into the outbox (`TP-53`), so this suite creates
+  // rows it did not used to. Left behind they are a `pending` message that `email-outbox`'s
+  // dispatcher claims — it claims everything that is due, by design — which made its counts
+  // depend on which files had run first. **A suite cleans up what it creates**, outbox rows
+  // included.
+  await api.prisma.outboxMessage.deleteMany({
+    where: { toEmail: { endsWith: `${run}@example.invalid` } },
+  });
   await api.prisma.paymentEvent.deleteMany({ where: { payment: { booking: { programmeId } } } });
   await api.prisma.payment.deleteMany({ where: { booking: { programmeId } } });
   await api.prisma.booking.deleteMany({ where: { programmeId } });
@@ -141,6 +149,10 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
+  await api.prisma.outboxMessage.deleteMany({
+    where: { toEmail: { endsWith: `${run}@example.invalid` } },
+  });
+
   if (programmeId) {
     await api.prisma.paymentEvent.deleteMany({ where: { payment: { booking: { programmeId } } } });
     await api.prisma.payment.deleteMany({ where: { booking: { programmeId } } });

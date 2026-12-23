@@ -147,12 +147,19 @@ async function arrangeBooking(suffix: string, amountMinor = DEPOSIT_MINOR): Prom
 }
 
 afterEach(async () => {
+  await api.prisma.outboxMessage.deleteMany({ where: { toEmail: `tp101.${run}@example.invalid` } });
   await api.prisma.paymentEvent.deleteMany({ where: { payment: { customerId } } });
   await api.prisma.payment.deleteMany({ where: { customerId } });
   await api.prisma.booking.deleteMany({ where: { customerId } });
 });
 
 afterAll(async () => {
+  // Confirming a payment now writes a message into the outbox (`TP-53`), so this suite creates
+  // rows it did not used to. Left behind they are a `pending` message that `email-outbox`'s
+  // dispatcher claims — it claims everything due, by design — which made that suite's counts
+  // depend on which files had run first. **A suite cleans up what it creates.**
+  await api.prisma.outboxMessage.deleteMany({ where: { toEmail: `tp101.${run}@example.invalid` } });
+
   if (programmeId) {
     await api.prisma.paymentEvent.deleteMany({ where: { payment: { customerId } } });
     await api.prisma.payment.deleteMany({ where: { customerId } });
