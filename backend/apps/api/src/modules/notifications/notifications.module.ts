@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { MailModule } from '../../platform/mail/index.js';
 import { DispatchOutboxCommand } from './application/commands/dispatch-outbox.command.js';
 import { NotifyCommand } from './application/commands/notify.command.js';
+import { RecordBounceCommand } from './application/commands/record-bounce.command.js';
 import { DispatchOutboxJob } from './jobs/dispatch-outbox.job.js';
 
 /**
@@ -20,7 +21,7 @@ import { DispatchOutboxJob } from './jobs/dispatch-outbox.job.js';
  */
 @Module({
   imports: [MailModule],
-  providers: [NotifyCommand, DispatchOutboxCommand, DispatchOutboxJob],
-  exports: [NotifyCommand],
+  providers: [NotifyCommand, DispatchOutboxCommand, DispatchOutboxJob, RecordBounceCommand],
+  exports: [NotifyCommand, RecordBounceCommand],
 })
 export class NotificationsModule {}

@@ -98,6 +98,11 @@ export class ConfigService {
     return this.env.PUBLIC_APP_URL.replace(/\/$/, '');
   }
 
+  /** Resend's webhook signing secret, or `undefined` where no bounce can be reported (`TP-53`). */
+  get resendWebhookSecret(): string | undefined {
+    return this.env.RESEND_WEBHOOK_SECRET;
+  }
+
   /**
    * The bucket, or `undefined` when none is configured (`TP-452`).
    *

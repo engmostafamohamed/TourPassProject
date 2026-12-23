@@ -63,6 +63,9 @@ x-app-environment: &app-environment
   MAIL_FROM: ${MAIL_FROM:-}
   SMTP_URL: ${SMTP_URL:-}
   RESEND_API_KEY: ${RESEND_API_KEY:-}
+  # Resend's webhook signing secret (TP-53). Blank anywhere a bounce cannot be reported, and the
+  # endpoint then refuses every callback rather than believing an unsigned one.
+  RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
 
 services:
   # Staging's mail server, and nothing else's.

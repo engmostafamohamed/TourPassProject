@@ -218,6 +218,16 @@ export const envSchema = z
     /** Resend's bearer token. Required only when the transport is `resend`. */
     RESEND_API_KEY: z.string().optional(),
 
+    /**
+     * The signing secret of Resend's webhook, `whsec_…` (`TP-53`).
+     *
+     * Optional, and **not** tied to the transport: a bounce can only be reported by Resend, and
+     * an environment on SMTP has nothing to verify. Without it `/api/v1/webhooks/resend` refuses
+     * everything, which is the right refusal — an endpoint that accepted unsigned callbacks
+     * would let anybody on the internet mark a customer's address dead.
+     */
+    RESEND_WEBHOOK_SECRET: z.string().optional(),
+
     /** `smtp://mailpit:1025`. Required only when the transport is `smtp`. */
     SMTP_URL: z.string().optional(),
 
