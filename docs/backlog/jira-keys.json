@@ -716,6 +716,14 @@
           "TP-456": "rankAfter TP-454"
         },
         "verifiedInJira": "2026-12-21, by JQL ORDER BY Rank ASC: TP-453, TP-98, TP-369, TP-452, TP-455, TP-39, TP-97, TP-454, TP-456, TP-46, TP-47 ..."
+      },
+      {
+        "issue": "TP-103",
+        "epic": "TP-9",
+        "rankedBefore": "TP-53",
+        "date": "2026-12-23",
+        "why": "TP-53 (UC-B14 Receive confirmations and reminders) cannot be built without TP-103's outbox: before it there was no notifications module, no outbox table, no mail client and no template, and D15's own follow-up 3 puts all four in TP-103. Ranked by epic order the story came first, so the story would have been built against a mechanism that does not exist - the same inversion TP-46/TP-41 had on 2026-12-17. A rerun must not put it back.",
+        "verifiedInJira": "2026-12-23, by JQL ORDER BY Rank ASC over the undone stories and tasks: TP-103, TP-53, TP-425, TP-49, TP-51, TP-50, TP-52, TP-77 ..."
       }
     ]
   },

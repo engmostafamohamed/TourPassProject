@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,926 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,936 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -661,8 +661,12 @@ tourpass/
 │  │     │  │  │  ├─ storage.settings.ts                       # The bucket read off the environment. No imports at all, so the seed can load it too
 │  │     │  │  │  └─ s3.client.ts +spec                        # put, head and the public URL. R2 in production, MinIO locally — one client, because both speak S3 (TP-452)
 │  │     │  │  ├─ mail/
-│  │     │  │  │  ├─ mail.module.ts
-│  │     │  │  │  └─ mail.client.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ mail.module.ts                            # Chooses the transport from configuration and provides undefined when there is none, which is the state CI runs in (TP-103)
+│  │     │  │  │  ├─ mail.client.ts                            # The port: to, subject, html, text in, a provider message id out. No provider vocabulary, the same rule as PaymentGateway
+│  │     │  │  │  ├─ mail.settings.ts +spec                    # The transport read off the environment. No imports at all, so a script can load it
+│  │     │  │  │  ├─ resend.mail.client.ts +spec               # Production (D15). One fetch POST, which is why the resend package is declined (D29)
+│  │     │  │  │  └─ smtp.mail.client.ts +spec                 # Development, CI and staging, where Mailpit accepts everything and delivers nothing so staging cannot reach a real person (D15)
 │  │     │  │  ├─ logger/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ logger.module.ts
@@ -1422,38 +1426,38 @@ tourpass/
 │  │     │     ├─ notifications/
 │  │     │     │  ├─ notifications.module.ts
 │  │     │     │  ├─ index.ts
-│  │     │     │  ├─ listeners.ts                              # Every event that needs a message to a customer, agent or staff
 │  │     │     │  ├─ domain/
-│  │     │     │  │  ├─ channel.ts +spec
-│  │     │     │  │  ├─ template-key.ts +spec                  # booking_confirmed, balance_due, seat_available …
-│  │     │     │  │  └─ recipient-prefs.ts +spec               # Language and consent
+│  │     │     │  │  ├─ template-key.ts +spec                  # The six templates, the four statuses and the three subject kinds. The spec asserts each list equals the Prisma enum
+│  │     │     │  │  ├─ recipient.ts +spec                     # Who it goes to and in which language, decided when the row is written and not when it is sent
+│  │     │     │  │  └─ retry.ts +spec                         # Four attempts and the waits between them: 1 minute, 5, 15, then failed — a row somebody can see
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
-│  │     │     │  │  │  ├─ notify.command.ts                   # Adds the message to the outbox
-│  │     │     │  │  │  ├─ dispatch-outbox.command.ts
-│  │     │     │  │  │  ├─ mark-read.command.ts
-│  │     │     │  │  │  └─ mark-all-read.command.ts
+│  │     │     │  │  │  ├─ notify.command.ts                   # Writes the message into the outbox inside the caller's transaction, and sends nothing
+│  │     │     │  │  │  ├─ dispatch-outbox.command.ts +spec    # Claims the due messages in one statement, renders and sends. FOR UPDATE SKIP LOCKED, so two workers never send one message twice
+│  │     │     │  │  │  ├─ mark-read.command.ts                # v1.1.0: in-app notifications, which the outbox does not carry
+│  │     │     │  │  │  └─ mark-all-read.command.ts            # v1.1.0
 │  │     │     │  │  └─ queries/
-│  │     │     │  │     ├─ my-notifications.query.ts
-│  │     │     │  │     └─ unread-count.query.ts
+│  │     │     │  │     ├─ my-notifications.query.ts           # v1.1.0
+│  │     │     │  │     └─ unread-count.query.ts               # v1.1.0
 │  │     │     │  ├─ infrastructure/
-│  │     │     │  │  ├─ prisma-notification.repository.ts
-│  │     │     │  │  ├─ channels/
-│  │     │     │  │  │  ├─ email.channel.ts
+│  │     │     │  │  ├─ channels/                              # v1.4.0: WhatsApp and in-app. D36 ships one channel, so there is no channel abstraction and no channel.ts in domain
 │  │     │     │  │  │  ├─ whatsapp.channel.ts
-│  │     │     │  │  │  ├─ in-app.channel.ts
-│  │     │     │  │  │  └─ push.channel.ts                     # Later
-│  │     │     │  │  └─ templates/                             # React Email templates in English and Arabic
-│  │     │     │  │     ├─ layout.tsx
+│  │     │     │  │  │  └─ in-app.channel.ts
+│  │     │     │  │  └─ templates/                             # React Email, every one of them in English and Arabic
+│  │     │     │  │     ├─ index.ts                            # The registry and renderEmail. The spec asserts it answers for every template the outbox stores
+│  │     │     │  │     ├─ template.ts                         # What a template is: it parses its own payload, because the payload arrives out of a jsonb column
+│  │     │     │  │     ├─ templates.spec.ts                   # Every template in every language: a subject, a body, the right direction, no undefined, and the Arabic is really Arabic
+│  │     │     │  │     ├─ layout.tsx                          # lang and dir on html, inline styles, one column. A mail client strips a stylesheet and honours neither a class nor a wrapper's dir
 │  │     │     │  │     ├─ booking-confirmed.tsx
 │  │     │     │  │     ├─ payment-receipt.tsx
-│  │     │     │  │     ├─ balance-due.tsx
+│  │     │     │  │     ├─ balance-due.tsx                     # Both of BalanceReminder's kinds, soon and due, in the prototype's own words
 │  │     │     │  │     ├─ seat-available.tsx
 │  │     │     │  │     ├─ sign-in-link.tsx
-│  │     │     │  │     ├─ review-request.tsx
-│  │     │     │  │     └─ agent-approved.tsx
+│  │     │     │  │     ├─ hold-expired.tsx
+│  │     │     │  │     ├─ review-request.tsx                  # v1.5.0
+│  │     │     │  │     └─ agent-approved.tsx                  # v1.2.0
 │  │     │     │  └─ jobs/
-│  │     │     │     └─ dispatch-outbox.job.ts                 # Sends with retries
+│  │     │     │     └─ dispatch-outbox.job.ts                 # Every minute. In SCHEDULED_QUEUES and not with the sweeps: nothing compensates if it stops
 │  │     │     ├─ whatsapp/
 │  │     │     │  ├─ whatsapp.module.ts
 │  │     │     │  ├─ index.ts
@@ -1733,6 +1737,7 @@ tourpass/
 │     ├─ shared/                                               # Code shared by backend modules: no NestJS and no database
 │     │  ├─ package.json
 │     │  ├─ tsconfig.json
+│     │  ├─ tsconfig.spec.json                                 # Added by TP-92: tsconfig.json excluded the specs, so a compile-time guard in one could be broken with typecheck still green
 │     │  └─ src/
 │     │     ├─ index.ts
 │     │     ├─ money/
@@ -1770,8 +1775,8 @@ tourpass/
 │     │     │  ├─ field-encryption.ts +spec                    # Encrypts passports and payout details
 │     │     │  └─ hmac.ts +spec
 │     │     ├─ i18n/
-│     │     │  ├─ locales.ts
-│     │     │  └─ localized-text.ts +spec                      # Text as { en, ar, ... }
+│     │     │  ├─ language.ts +spec                            # Which languages v1.0.0 ships, the fallback, and the { en, ar } shape. Added by TP-103, after four files had written the list out by hand
+│     │     │  └─ format.ts +spec                              # Money and a day as a reader sees them, per language. Arabic needs ar-EG for Arabic-Indic digits; plain ar gives Latin ones
 │     │     ├─ pagination/
 │     │     │  └─ page.ts
 │     │     └─ validation/

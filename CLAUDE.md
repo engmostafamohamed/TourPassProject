@@ -2483,8 +2483,127 @@ stored with the unique index as the check. **1,370 api tests, 242 integration, 3
   ways to run the API are `pnpm dev` (`nest start`), or `pnpm build` then `node dist/main.js`,
   which is what the walk-through above used.
 
+**`TP-103` the email outbox and its templates (2026-12-23) — the first thing this product can send**
+
+`D15`'s own follow-up 3, and the prerequisite `TP-53` was ranked *behind*. Nothing here could send
+an email: no notifications module, no outbox table, no mail client. Now a message is a row written
+in the same transaction as the thing that caused it, six React Email templates render it in English
+and Arabic, and the worker sends it with retries. **1,476 api tests, 43 shared, 254 integration.**
+
+- **`TP-53` cannot be built without this, and the backlog had them the wrong way round.** The same
+  shape as `TP-46`/`TP-41` on 2026-12-17: the story that needs the mechanism was ranked ahead of
+  the mechanism. `TP-103` was moved ahead of `TP-53` rather than `TP-53` being built against an
+  outbox that does not exist.
+- **The row is written in the caller's transaction and sends nothing.** That is the whole of `D36`'s
+  outbox and the reason for the split: a send inside the transaction could succeed and then be
+  rolled back — an email about a booking that does not exist — or fail and roll back a booking
+  somebody has paid for. Neither is recoverable; a row waiting to be sent is. Watched: a caller
+  that throws after `notify` leaves **no row at all**.
+- **Nothing here stops the same message being written twice, on purpose.** Whether a confirmation is
+  owed is the caller's question: `TP-101` already ignores a repeated webhook by its
+  `providerEventId`, and `TP-53`'s reminders are kept to one each by `BalanceReminder`'s own
+  `@@unique([bookingId, kind])`, which has been in the schema since `TP-88`. A guard here would be
+  a second opinion about a rule somebody else owns — the fault this file has now recorded six times.
+- **The dispatcher claims before it sends, in one statement.** `UPDATE … WHERE id IN (SELECT …
+  FOR UPDATE SKIP LOCKED) RETURNING`, which counts the attempt in the same write. `D13`'s argument
+  applied again: a read-then-write dispatcher is right with one instance and **silently wrong with
+  two**, and silently wrong here is a customer receiving their confirmation twice. Watched failing:
+  replaced with read-then-write, two dispatchers racing over six messages sent **eight**.
+- **Delivery is at least once and never exactly once**, and that is a property of the world: a
+  provider can accept a message and the write that records it can then fail. Sending twice is a
+  nuisance, losing it is a customer who paid and heard nothing, so the trade is made in that
+  direction and written in the file rather than discovered later.
+- **Four attempts — 1 minute, 5, 15, then `failed`.** Not "keep trying": a message that has failed
+  four times over a quarter of an hour is not failing because of a bad minute, and going on buries
+  the real failure. `failed` is a row somebody can see. The attempt is counted **before** the send,
+  so a message that crashes the worker is not retried for ever. Watched failing: removing the
+  increment turned **5 integration tests** red.
+- **With no transport configured nothing is claimed at all.** CI configures none, and a clone that
+  copied `.env.example` as it stands has none either — claiming would spend all four attempts within
+  fifteen minutes and mark every waiting message `failed`. The API starts, the row is still written,
+  and the dispatcher reports `skipped`. Watched failing: 1 integration test.
+- **The language is decided when the row is written, not when it is sent.** A customer who changes
+  their preference between booking and the job that mails them still gets *that booking's*
+  confirmation in the language they booked in.
+- **Three of the six templates are the prototype's own words**, read out of `seed-db.json`'s `notes`:
+  "Booking confirmed · TP-CAIR-3263" / «تم تأكيد الحجز», "Your balance is due soon" / «باقي المبلغ
+  مستحق قريبًا» and its `due` twin, and the receipt. `sign_in_link`, `seat_available` and
+  `hold_expired` have no prototype copy at all and are ours — the prototype has **no email**, only
+  in-app notes, and no sign-in screen either (`D44`).
+- **One `balance_due` template with a `kind`, not two files.** `BalanceReminder` has had
+  `soon` and `due` since `TP-88`; the difference is a sentence and a date, and two files would be two
+  things to keep saying the same thing. A test asserts they really do read differently.
+- **The plain-text part is derived from the HTML**, never written twice. A text alternative somebody
+  forgot to update is worse than none, and a message with no text part scores worse with every spam
+  filter there is.
+- **Staging is on SMTP to Mailpit and that is a requirement, not a saving.** `CLAUDE.md` says staging
+  never holds real personal data, and an environment that *can* email a real customer is one that
+  eventually does. `compose.prod.yml` gained a Mailpit behind a `mail` profile that **`.env.staging`
+  switches on with `COMPOSE_PROFILES`** — so the difference between the two environments stays in the
+  env file, where every other difference is, and `deploy.sh` needs no flag. Its page is published on
+  **the loopback only**: Mailpit has no password and its inbox is every message the product has sent,
+  so it is read through an SSH tunnel (`infra/README.md` item 8).
+- **No mail check on `/health`.** That endpoint's own rule is that it reports only what it actually
+  contacted, and neither transport can be contacted cheaply on a path a balancer polls every few
+  seconds. The outbox row is the signal: a message that is not `sent` is the thing to look at.
+- **`['en', 'ar']` had been written out by hand in four backend files** — two request DTOs, the
+  programme search and the programme response. `@tourpass/shared/i18n/language.ts` is the one list
+  now, with `formatMoney`, `formatDay` and `formatCount` beside it, because an email has no screen:
+  the server writes the final text, so the server does the formatting every page does. The website
+  keeps its own copy and that is the architecture — the two workspaces share no code by design — so
+  each side's spec pins the exact strings and a drift is visible rather than found by a customer.
+- **Seen running**, the real worker on the host against the Docker PostgreSQL and Mailpit. It logs
+  `Running 8 job handlers: … dispatch-outbox` where it logged seven; two messages written straight
+  into the table were claimed by the cron at **10:22:13** — `Outbox: 2 claimed — sent 2, failed 0` —
+  and both are in Mailpit, each row `sent` with the server's own message id. The Arabic one is
+  `lang="ar" dir="rtl"`, «تم توفر مقعد في تاريخك», «مرحبًا عمر،», `٢٦ ديسمبر ٢٠٢٦`, `٤` seats; the
+  English one `$1,380`, `$276` paid, `26 December 2026`. Cleared afterwards: 0 outbox rows, 0
+  messages in Mailpit.
+- Checked: **1,476 api tests (+106)**, **43 shared (+21)**, **254 integration (+12)**, 340 frontend
+  untouched, `depcruise` clean (**365 modules, 1,235 dependencies**), `typecheck` 5/5, `lint` and
+  `format:check` clean, both compose files valid with and without the `mail` profile, and the
+  contracts regenerated and **unchanged** — this task adds no HTTP at all.
+- **Nothing calls `notify` yet** — `TP-53` is the confirmation, `TP-78` the waitlist offer, `TP-425`
+  the sign-in link — and that is on the issue, the same as `TP-370`, `TP-99` and `TP-100` before it.
+
+**`TP-103` found a defect that had silenced a job for two nights, and it was in the platform**
+
+- **`JobRunner` handed every scheduled job `null`, so no handler's default parameter ever applied.**
+  pg-boss stores `data: null` for a job with no payload, the runner passed `job.data` straight
+  through, and a default parameter applies to `undefined` **only** — so
+  `run(now: Date = new Date())` was called with `null` and threw on the first use of `now`.
+  **`expire-quotes` had failed that way on both of the two nights it had ever run**, 22 and 23
+  December at 03:20 UTC, deleting nothing, with the identical `TypeError` in `pgboss.job.output`
+  and nothing anywhere saying so — the sweep is documented as not load-bearing, so its silence
+  looked exactly like success. One `?? undefined` in the runner fixes every present and future
+  handler; `job-runner.spec.ts` now asserts that a job with `data: null` lets the handler's own
+  default apply, and was watched failing with the old line put back. **Found by running it**, which
+  is the only thing that could have found it: every unit test of those jobs passes a date in.
+- **Prettier had never seen a `.tsx` and the backend had never had one.** `pnpm format` globbed
+  `{ts,mts,mjs,json,md}`, so all seven templates were formatted and checked by nothing. ESLint
+  *does* lint them — proved by planting an unused variable and watching it reported — but its
+  Nest rule block matched `**/*.ts` alone, so the app's own rules did not reach the app's own
+  files. Both widened. The same shape as `TP-455`'s "the website said it had tests": a checker that
+  cannot see a file reports nothing and looks like a pass.
+- **`pnpm typecheck` is three `tsc` runs and `tsc -p tsconfig.json` is only the first.** Setting
+  `jsx` in `tsconfig.json` left `tsconfig.tools.json` — which covers `test/` and `scripts/` — still
+  reporting `TS6142: --jsx is not set` for every template the integration suite imports, and the
+  direct `tsc` call I had been running after each file was green throughout. **Run the command CI
+  runs**, which is this file's own recurring lesson about turbo and `DATABASE_URL`.
+- **An Arabic email was mixing two digit systems**, found by reading one that had been delivered:
+  the date said `٢٦ ديسمبر ٢٠٢٦` and the seat count beside it said `4`, because one went through
+  `Intl` and the other through `String()`. `formatCount` is the fix and a test pins both languages.
+  The greeting had the same shape of fault — `مرحبًا عمر,` with a Latin comma — so it is one line
+  per language with the name inside it rather than `{greeting} {name},` assembled in JSX.
+- **`kill` in this shell does not stop a backgrounded Node process and `pkill` does not exist**, so
+  two stale workers ran for half an hour against a `dist` I had already rebuilt — one of them
+  logging the success I was looking for into a log file I was not reading, while the other went on
+  throwing the `null` TypeError into `pgboss.job`. Stop them with PowerShell
+  (`Get-CimInstance Win32_Process … | Stop-Process`) and check nothing is left before reading a log
+  as evidence.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **938 files in the repository of a planned 1,926**, regenerated 2026-12-23 after `TP-47`. It had said 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **975 files in the repository of a planned 1,936**, regenerated 2026-12-23 after `TP-103`. It had said 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -2536,14 +2655,20 @@ is among them any more.
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21, `TP-452`,
-`TP-455` and `TP-39` on 2026-12-22, and **`TP-97`, `TP-454`, `TP-456`, `TP-46` and `TP-47` on 2026-12-23** —
-the first of those finished `TP-4` and the last finished `TP-6`. The next thing is **`TP-53`**, the
-confirmation email, which is the whole of `TP-9` and the first thing in this product that sends
-anything to a customer.
+`TP-455` and `TP-39` on 2026-12-22, and **`TP-97`, `TP-454`, `TP-456`, `TP-46`, `TP-47` and
+`TP-103` on 2026-12-23** — the first of those finished `TP-4` and `TP-47` finished `TP-6`. The next
+thing is **`TP-53`**, the confirmation email, which is the whole of `TP-9` and the first thing that
+puts a real message in front of a customer: the outbox, the six templates and the sending are built,
+and what is missing is the booking that writes a row into it.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
-~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → `TP-53` → `TP-103` → `TP-425` → …
+~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → `TP-53` → `TP-425` → …
+
+**`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
+that cannot be built without it — no outbox table, no templates and no mail client — which is the
+same inversion `TP-46`/`TP-41` had on 2026-12-17 and the same fix: re-ranked, and recorded in
+`rankExceptions` in `jira-keys.json` with the anchor it was placed from.
 
 **`TP-39` was bigger than this file's "English and Arabic" rule suggested**, and the 27-language
 question it raised is closed by `D50`: `v1.0.0` ships two. It was also the first website story with

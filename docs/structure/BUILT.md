@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 790 |
-| Files in the repository | 938 |
-| Files in the plan | 1,926 |
+| Files shown below | 827 |
+| Files in the repository | 975 |
+| Files in the plan | 1,936 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -68,6 +68,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261223080000_waitlist_one_entry_per_email/
 │  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261223085145_outbox_messages/
+│  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
 │  │     │     ├─ _base.prisma
@@ -80,6 +82,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │     ├─ iam.prisma
 │  │     │     ├─ invoicing.prisma
 │  │     │     ├─ media.prisma
+│  │     │     ├─ notifications.prisma
 │  │     │     ├─ payments.prisma
 │  │     │     ├─ platform.prisma
 │  │     │     ├─ pricing.prisma
@@ -181,6 +184,34 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ expire-sign-in-attempts.job.ts
 │  │     │  │  │  ├─ customers.module.ts
 │  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ notifications/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  └─ commands/
+│  │     │  │  │  │     ├─ dispatch-outbox.command.ts
+│  │     │  │  │  │     └─ notify.command.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ recipient.spec.ts
+│  │     │  │  │  │  ├─ recipient.ts
+│  │     │  │  │  │  ├─ retry.spec.ts
+│  │     │  │  │  │  ├─ retry.ts
+│  │     │  │  │  │  ├─ template-key.spec.ts
+│  │     │  │  │  │  └─ template-key.ts
+│  │     │  │  │  ├─ infrastructure/
+│  │     │  │  │  │  └─ templates/
+│  │     │  │  │  │     ├─ balance-due.tsx
+│  │     │  │  │  │     ├─ booking-confirmed.tsx
+│  │     │  │  │  │     ├─ hold-expired.tsx
+│  │     │  │  │  │     ├─ index.ts
+│  │     │  │  │  │     ├─ layout.tsx
+│  │     │  │  │  │     ├─ payment-receipt.tsx
+│  │     │  │  │  │     ├─ seat-available.tsx
+│  │     │  │  │  │     ├─ sign-in-link.tsx
+│  │     │  │  │  │     ├─ template.ts
+│  │     │  │  │  │     └─ templates.spec.ts
+│  │     │  │  │  ├─ jobs/
+│  │     │  │  │  │  └─ dispatch-outbox.job.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ notifications.module.ts
 │  │     │  │  ├─ payments/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
@@ -376,6 +407,16 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ pino.config.ts
 │  │     │  │  │  ├─ pino.logger.ts
 │  │     │  │  │  └─ request-context.ts
+│  │     │  │  ├─ mail/
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ mail.client.ts
+│  │     │  │  │  ├─ mail.module.ts
+│  │     │  │  │  ├─ mail.settings.spec.ts
+│  │     │  │  │  ├─ mail.settings.ts
+│  │     │  │  │  ├─ resend.mail.client.spec.ts
+│  │     │  │  │  ├─ resend.mail.client.ts
+│  │     │  │  │  ├─ smtp.mail.client.spec.ts
+│  │     │  │  │  └─ smtp.mail.client.ts
 │  │     │  │  ├─ observability/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ sentry.ts
@@ -496,6 +537,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ customer-sign-in.int-spec.ts
 │  │     │  │  ├─ departure-generation.int-spec.ts
 │  │     │  │  ├─ departures-group-size.int-spec.ts
+│  │     │  │  ├─ email-outbox.int-spec.ts
 │  │     │  │  ├─ events-and-jobs.int-spec.ts
 │  │     │  │  ├─ expire-holds.int-spec.ts
 │  │     │  │  ├─ field-problems.int-spec.ts
@@ -545,6 +587,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ events/
 │  │     │  │  ├─ domain-event.spec.ts
 │  │     │  │  └─ domain-event.ts
+│  │     │  ├─ i18n/
+│  │     │  │  ├─ format.spec.ts
+│  │     │  │  ├─ format.ts
+│  │     │  │  ├─ language.spec.ts
+│  │     │  │  └─ language.ts
 │  │     │  ├─ time/
 │  │     │  │  ├─ cairo-time.spec.ts
 │  │     │  │  └─ cairo-time.ts
