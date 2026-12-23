@@ -17,7 +17,7 @@ export {
   outstandingMinor,
   type BalanceReminderKind,
   type RemindableBooking,
-} from './domain/balance-reminder.js';
+} from './domain/balance.js';
 export {
   HOLDABLE_STATUSES,
   canHoldLapse,

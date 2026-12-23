@@ -4,11 +4,7 @@ import { cairoDay, translatedOf } from '@tourpass/shared';
 import { ConfigService } from '../../../../platform/config/config.service.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { NotifyCommand } from '../../../notifications/index.js';
-import {
-  balanceReminderDue,
-  outstandingMinor,
-  type BalanceReminderKind,
-} from '../../domain/balance-reminder.js';
+import { balanceReminderDue, outstandingMinor, type BalanceReminderKind } from '../../domain/balance.js';
 import type { BookingStatus } from '../../domain/booking.js';
 import { tripLink } from '../../domain/trip-link.js';
 

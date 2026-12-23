@@ -277,6 +277,21 @@ None of this is code, and nobody but the owner can do it.
    ssh -L 8025:127.0.0.1:8025 <deploy-user>@<staging-host>
    # then open http://localhost:8025 in your own browser
    ```
+
+   And **two more variables** (`TP-53`). `PUBLIC_APP_URL` is the address a customer's own trip
+   lives at — every link inside every email is built from it, so an email outlives the deploy that
+   sent it and a wrong value here is a dead link in somebody's inbox for ever. It has no
+   production default and the API refuses to start on a localhost value outside development.
+
+   `RESEND_WEBHOOK_SECRET` is Resend's signing secret for delivery callbacks, created in the
+   Resend dashboard under **Webhooks** after adding an endpoint at
+   `https://api.<domain>/api/v1/webhooks/resend` subscribed to **`email.bounced`**. It starts
+   `whsec_`. Nothing is blocked while it is blank — but the endpoint then **refuses every
+   callback**, which is the safe refusal: a forged bounce would mark a real customer's address
+   dead and silence every email they are owed. Subscribe to the bounce only; opens and clicks are
+   tracking nobody asked for (Law 151 of 2020), and the endpoint ignores them anyway.
+
+   Staging needs the webhook only if somebody wants to watch one arrive — Mailpit bounces nothing.
 9. **An R2 bucket and a token for it** (`TP-452`), one per environment. Created by hand in the
    Cloudflare dashboard, because the API's credentials are deliberately not allowed to create a
    bucket: a process that can make one can make one nobody is watching. Give the token **object

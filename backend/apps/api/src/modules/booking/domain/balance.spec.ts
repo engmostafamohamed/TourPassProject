@@ -6,7 +6,7 @@ import {
   MIN_REMINDABLE_MINOR,
   outstandingMinor,
   type RemindableBooking,
-} from './balance-reminder.js';
+} from './balance.js';
 
 /** A confirmed booking with a deposit paid, due to travel on 30 December. */
 const booking = (over: Partial<RemindableBooking> = {}): RemindableBooking => ({
