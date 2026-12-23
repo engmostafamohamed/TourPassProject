@@ -54,6 +54,7 @@ export class QuotesController {
       infants: body.infants,
       singleRooms: body.singleRooms,
       addons: body.addons,
+      voucher: body.voucher,
     });
 
     return { quoteId: stored.id, expiresAt: stored.expiresAt, quote: stored.quote };

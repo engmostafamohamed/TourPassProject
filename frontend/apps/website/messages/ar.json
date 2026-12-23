@@ -335,7 +335,17 @@
     "failedTitle": "لم تتم عملية الدفع",
     "failedBody": "لم يُخصم أي مبلغ. مقاعدك ما زالت محجوزة ويمكنك المحاولة مرة أخرى — بطاقة أخرى تنجح غالبًا حيث فشلت الأولى.",
     "browseMoreTrips": "تصفّح رحلات أخرى",
-    "seatsHeld": "مقاعدك محجوزة"
+    "seatsHeld": "مقاعدك محجوزة",
+    "voucherAsk": "لديك كود خصم؟",
+    "voucherLabel": "قسيمة",
+    "voucherPlaceholder": "كود الخصم",
+    "voucherApply": "تطبيق",
+    "voucherNotFound": "لا نعرف هذا الكود. تأكد منه وحاول مرة أخرى.",
+    "voucherInactive": "هذا الكود لم يعد مقبولًا.",
+    "voucherExpired": "انتهت صلاحية هذا الكود.",
+    "voucherUsedUp": "استُخدم هذا الكود بالعدد المسموح به.",
+    "voucherWrongProgramme": "هذا الكود خاص برحلة أخرى، ولا يمكن استخدامه في هذه الرحلة.",
+    "voucherNotForThis": "لا يمكن استخدام هذا الكود في هذا الحجز."
   },
   "notFound": {
     "code": "٤٠٤",

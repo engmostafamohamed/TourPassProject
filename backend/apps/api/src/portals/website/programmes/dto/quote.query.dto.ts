@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { voucherCodeSchema } from '../../booking/dto/voucher-code.dto.js';
 import { currencyCodeSchema } from '../../settings/dto/currency.query.dto.js';
 
 /**
@@ -71,6 +72,12 @@ export const quoteQuerySchema = z.object({
         'change the price, and the booking is what records it.',
     )
     .meta({ example: 'soundlight:2,insurance' }),
+
+  /**
+   * The code typed into the form, if any. One definition for every endpoint that takes one, so
+   * the price a page shows and the price a booking is agreed at cannot disagree over spelling.
+   */
+  voucher: voucherCodeSchema.optional(),
 
   /** Which currency to read the prices in. Omit it for the site default. */
   currency: currencyCodeSchema,

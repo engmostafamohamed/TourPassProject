@@ -335,7 +335,17 @@
     "confirmedTitle": "Your booking is confirmed",
     "failedTitle": "That payment did not go through",
     "failedBody": "Nothing has been charged. Your seats are still held, and you can try again — a different card often works where the first one did not.",
-    "browseMoreTrips": "Browse more trips"
+    "browseMoreTrips": "Browse more trips",
+    "voucherAsk": "Have a promo code?",
+    "voucherLabel": "Voucher",
+    "voucherPlaceholder": "Promo code",
+    "voucherApply": "Apply",
+    "voucherNotFound": "We do not recognise that code. Check it and try again.",
+    "voucherInactive": "That code is no longer being accepted.",
+    "voucherExpired": "That code has expired.",
+    "voucherUsedUp": "That code has been used as many times as it allows.",
+    "voucherWrongProgramme": "That code is for another trip, so it cannot be used on this one.",
+    "voucherNotForThis": "That code cannot be used on this booking."
   },
   "notFound": {
     "code": "404",

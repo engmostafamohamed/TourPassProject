@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 754 |
-| Files in the repository | 902 |
-| Files in the plan | 1,915 |
+| Files shown below | 774 |
+| Files in the repository | 922 |
+| Files in the plan | 1,922 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -63,6 +63,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ 20261222050039_city_and_place_photo/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261223003000_schedule_defaults/
+│  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261223060000_voucher_programme/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
@@ -236,18 +238,29 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ quote.spec.ts
 │  │     │  │  │  │  ├─ quote.ts
 │  │     │  │  │  │  ├─ stored-quote.spec.ts
-│  │     │  │  │  │  └─ stored-quote.ts
+│  │     │  │  │  │  ├─ stored-quote.ts
+│  │     │  │  │  │  ├─ voucher-discount.spec.ts
+│  │     │  │  │  │  └─ voucher-discount.ts
 │  │     │  │  │  ├─ jobs/
 │  │     │  │  │  │  └─ expire-quotes.job.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ pricing.module.ts
 │  │     │  │  ├─ promotions/
 │  │     │  │  │  ├─ application/
+│  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ redeem-voucher.command.ts
+│  │     │  │  │  │  │  └─ release-voucher.command.ts
 │  │     │  │  │  │  └─ queries/
-│  │     │  │  │  │     └─ active-deal.query.ts
+│  │     │  │  │  │     ├─ active-deal.query.ts
+│  │     │  │  │  │     └─ validate-voucher.query.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ deal.spec.ts
-│  │     │  │  │  │  └─ deal.ts
+│  │     │  │  │  │  ├─ deal.ts
+│  │     │  │  │  │  ├─ voucher-code.ts
+│  │     │  │  │  │  ├─ voucher.spec.ts
+│  │     │  │  │  │  └─ voucher.ts
+│  │     │  │  │  ├─ jobs/
+│  │     │  │  │  │  └─ release-voucher-on-cancel.job.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ promotions.module.ts
 │  │     │  │  ├─ reviews/
@@ -392,7 +405,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ booking.response.dto.ts
 │  │     │  │  │  │  │  ├─ create-booking.body.dto.ts
 │  │     │  │  │  │  │  ├─ quote.body.dto.ts
-│  │     │  │  │  │  │  └─ stored-quote.response.dto.ts
+│  │     │  │  │  │  │  ├─ stored-quote.response.dto.ts
+│  │     │  │  │  │  │  └─ voucher-code.dto.ts
 │  │     │  │  │  │  ├─ bookings.controller.ts
 │  │     │  │  │  │  └─ quotes.controller.ts
 │  │     │  │  │  ├─ checkout/
@@ -465,6 +479,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ prototype-quotes.json
 │  │     │  │  └─ prototype-quotes.spec.ts
 │  │     │  ├─ integration/
+│  │     │  │  ├─ apply-a-voucher.int-spec.ts
 │  │     │  │  ├─ book-a-trip.int-spec.ts
 │  │     │  │  ├─ child-takes-a-seat.int-spec.ts
 │  │     │  │  ├─ currency-switch.int-spec.ts
@@ -681,6 +696,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ booking-flow.module.css
 │  │  │  │  │  │  │  ├─ booking-flow.tsx
 │  │  │  │  │  │  │  ├─ booking-summary.module.css
+│  │  │  │  │  │  │  ├─ booking-summary.spec.tsx
 │  │  │  │  │  │  │  ├─ booking-summary.tsx
 │  │  │  │  │  │  │  ├─ step-addons.module.css
 │  │  │  │  │  │  │  ├─ step-addons.tsx
@@ -690,7 +706,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ step-date-travellers.tsx
 │  │  │  │  │  │  │  ├─ step-travellers.module.css
 │  │  │  │  │  │  │  ├─ step-travellers.spec.tsx
-│  │  │  │  │  │  │  └─ step-travellers.tsx
+│  │  │  │  │  │  │  ├─ step-travellers.tsx
+│  │  │  │  │  │  │  ├─ voucher-field.module.css
+│  │  │  │  │  │  │  ├─ voucher-field.spec.tsx
+│  │  │  │  │  │  │  └─ voucher-field.tsx
 │  │  │  │  │  │  ├─ pages/
 │  │  │  │  │  │  │  ├─ booking-page.module.css
 │  │  │  │  │  │  │  ├─ booking-page.tsx
@@ -702,7 +721,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  ├─ steps.ts
 │  │  │  │  │  │  ├─ travellers.spec.ts
-│  │  │  │  │  │  └─ travellers.ts
+│  │  │  │  │  │  ├─ travellers.ts
+│  │  │  │  │  │  ├─ voucher.spec.ts
+│  │  │  │  │  │  └─ voucher.ts
 │  │  │  │  │  ├─ destinations/
 │  │  │  │  │  │  ├─ components/
 │  │  │  │  │  │  │  ├─ city-card.module.css
@@ -873,6 +894,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ quoteControllerGetParams.ts
 │  │  │  │  │     │  ├─ quoteDeal.ts
 │  │  │  │  │     │  ├─ quoteDeparture.ts
+│  │  │  │  │     │  ├─ quotedVoucher.ts
+│  │  │  │  │     │  ├─ quotedVoucherRefusal.ts
 │  │  │  │  │     │  ├─ quotesControllerCreateBody.ts
 │  │  │  │  │     │  ├─ quotesControllerCreateBodyAddonsItem.ts
 │  │  │  │  │     │  ├─ rating.ts

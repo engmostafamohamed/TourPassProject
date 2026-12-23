@@ -162,20 +162,41 @@ const GUIDE_STATUS = { available: 'active', ontrip: 'active', off: 'off' } as co
 
 export const guideStatus = (status: string) => must(GUIDE_STATUS, status, 'guide status');
 
-const VOUCHER_KIND = { pct: 'percent', flat: 'fixed', addon: 'fixed' } as const;
+const VOUCHER_KIND = { pct: 'percent', flat: 'fixed' } as const;
 
 export const voucherKind = (kind: string) => must(VOUCHER_KIND, kind, 'voucher kind');
 
-/** The prototype's scopes name segments; the schema asks what the scope is *of*. */
-const VOUCHER_SCOPE = {
-  all: 'all',
-  cruise: 'programme',
-  luxor: 'programme',
-  groups: 'customer',
-  residents: 'customer',
-} as const;
+/**
+ * The prototype's scopes name segments; the schema asks what the scope is *of*.
+ *
+ * Only the two this product can hold. `must` throwing on a third is the point: the fold that
+ * used to be here turned four segment names into `programme` and `customer` against a table with
+ * no column naming either, so none of them could be checked (`TP-46`, `D52`).
+ */
+const VOUCHER_SCOPE = { all: 'all', cruise: 'programme' } as const;
 
 export const voucherScope = (scope: string) => must(VOUCHER_SCOPE, scope, 'voucher scope');
+
+/** Which programme a segment scope means, by the prototype's own programme id. */
+const VOUCHER_SCOPE_PROGRAMME: Record<string, string> = { cruise: 'cruise' };
+
+export const voucherScopeProgramme = (scope: string): string | null => VOUCHER_SCOPE_PROGRAMME[scope] ?? null;
+
+/**
+ * Why a prototype voucher cannot be stored at all, or null when it can (`TP-46`, `D52`).
+ *
+ * Each of these used to be folded onto something the schema does hold, which changed what the
+ * voucher means and, for `TP-BALLOON`, what it costs: a free balloon ride on the two programmes
+ * that offer one became **$120 off any booking of any programme**. Reporting the three is the
+ * honest version — the seed is a copy of the prototype's database, and a row it cannot copy is a
+ * fact about this product, not something to hide by rewriting the row.
+ */
+export function voucherNotPortable(voucher: { kind: string; scope: string }): string | null {
+  if (voucher.kind === 'addon') return 'a free add-on, which v1.0.0 does not sell';
+  if (voucher.scope === 'residents') return 'residents only, and the resident flag is not built (D9)';
+  if (voucher.scope === 'groups') return 'groups of six or more, and no column holds a threshold';
+  return null;
+}
 
 const CUSTOMER_STATUS = { active: 'active', blocked: 'blocked' } as const;
 

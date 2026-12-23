@@ -5,6 +5,7 @@ import { AvailabilityModule } from '../availability/index.js';
 import { CatalogModule } from '../catalog/index.js';
 import { CustomersModule } from '../customers/index.js';
 import { PricingModule } from '../pricing/index.js';
+import { PromotionsModule } from '../promotions/index.js';
 import { CreateBookingCommand } from './application/commands/create-booking.command.js';
 import { ExpireHoldCommand } from './application/commands/expire-hold.command.js';
 import { FindLapsedHoldsQuery } from './application/queries/find-lapsed-holds.query.js';
@@ -12,15 +13,25 @@ import { FindLapsedHoldsQuery } from './application/queries/find-lapsed-holds.qu
 /**
  * Bookings: the `bookings` table and everything that happens to one.
  *
- * It imports the four modules a booking is made of, and none of them imports it — a booking asks
- * about a programme, a price, a seat and a customer, never the other way round.
+ * It imports the five modules a booking is made of, and none of them imports it — a booking asks
+ * about a programme, a price, a seat, a customer and a voucher, never the other way round.
  * `.dependency-cruiser.cjs` refuses a cycle, which is the check that keeps it that way.
  */
 @Module({
   // `EventsModule` because a cancelled hold tells the waitlist and the mailer about itself
   // rather than calling them (`TP-76`); publishing is the only way out of a module that owns
   // the table, since nothing here may import the modules that react.
-  imports: [AvailabilityModule, CatalogModule, CustomersModule, EventsModule, PricingModule],
+  imports: [
+    AvailabilityModule,
+    CatalogModule,
+    CustomersModule,
+    EventsModule,
+    PricingModule,
+    // Spending a voucher use is part of the booking transaction, so the command that does it has
+    // to be injectable here (`UC-B06`). Giving the use back is the other direction and goes
+    // through `BookingCancelled` instead, which is why promotions still imports nothing.
+    PromotionsModule,
+  ],
   providers: [CreateBookingCommand, ExpireHoldCommand, FindLapsedHoldsQuery],
   exports: [CreateBookingCommand, ExpireHoldCommand, FindLapsedHoldsQuery],
 })

@@ -376,6 +376,8 @@ export const bookingsControllerCreateBodyAddonsItemQtyMax = 24;
 export const bookingsControllerCreateBodyAddonsDefault = [];
 export const bookingsControllerCreateBodyAddonsMax = 40;
 
+export const bookingsControllerCreateBodyVoucherMax = 40;
+
 export const bookingsControllerCreateBodyLeadFullNameMin = 1;
 
 export const bookingsControllerCreateBodyLeadEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
@@ -400,6 +402,7 @@ export const BookingsControllerCreateBody = zod.object({
   "code": zod.string().min(bookingsControllerCreateBodyAddonsItemCodeMin),
   "qty": zod.int().min(bookingsControllerCreateBodyAddonsItemQtyMin).max(bookingsControllerCreateBodyAddonsItemQtyMax).optional().describe('Travellers it is for. The whole group if omitted.')
 })).max(bookingsControllerCreateBodyAddonsMax).default(bookingsControllerCreateBodyAddonsDefault).describe('The extras picked. A code this programme does not sell is ignored, as the quote ignores it.'),
+  "voucher": zod.string().max(bookingsControllerCreateBodyVoucherMax).nullish().describe('A voucher code. Trimmed and upper-cased, so a code is matched however it was typed. An unknown, expired, used-up, inactive or out-of-scope code is reported on the quote with the reason rather than refused, so the price always comes back (UC-B06).'),
   "lead": zod.object({
   "fullName": zod.string().min(bookingsControllerCreateBodyLeadFullNameMin).describe('The name a guide will greet them by.'),
   "email": zod.email().regex(bookingsControllerCreateBodyLeadEmailRegExp).describe('Where the confirmation and the invoice go.'),
@@ -459,6 +462,8 @@ export const quotesControllerCreateBodyAddonsItemQtyMax = 24;
 export const quotesControllerCreateBodyAddonsDefault = [];
 export const quotesControllerCreateBodyAddonsMax = 40;
 
+export const quotesControllerCreateBodyVoucherMax = 40;
+
 
 
 export const QuotesControllerCreateBody = zod.object({
@@ -471,7 +476,8 @@ export const QuotesControllerCreateBody = zod.object({
   "addons": zod.array(zod.object({
   "code": zod.string().min(quotesControllerCreateBodyAddonsItemCodeMin),
   "qty": zod.int().min(quotesControllerCreateBodyAddonsItemQtyMin).max(quotesControllerCreateBodyAddonsItemQtyMax).optional().describe('Travellers it is for. The whole group if omitted.')
-})).max(quotesControllerCreateBodyAddonsMax).default(quotesControllerCreateBodyAddonsDefault).describe('The extras picked. A code this programme does not sell is ignored, as the quote ignores it.')
+})).max(quotesControllerCreateBodyAddonsMax).default(quotesControllerCreateBodyAddonsDefault).describe('The extras picked. A code this programme does not sell is ignored, as the quote ignores it.'),
+  "voucher": zod.string().max(quotesControllerCreateBodyVoucherMax).nullish().describe('A voucher code. Trimmed and upper-cased, so a code is matched however it was typed. An unknown, expired, used-up, inactive or out-of-scope code is reported on the quote with the reason rather than refused, so the price always comes back (UC-B06).')
 })
 
 export const quotesControllerCreateResponseQuoteIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
@@ -537,6 +543,9 @@ export const quotesControllerCreateResponseQuoteAddonsItemTotalMinorMax = 900719
 export const quotesControllerCreateResponseQuoteAddonsMinorMin = -9007199254740991;
 export const quotesControllerCreateResponseQuoteAddonsMinorMax = 9007199254740991;
 
+export const quotesControllerCreateResponseQuoteVoucherOneDiscountMinorMin = -9007199254740991;
+export const quotesControllerCreateResponseQuoteVoucherOneDiscountMinorMax = 9007199254740991;
+
 export const quotesControllerCreateResponseQuoteTotalMinorMin = -9007199254740991;
 export const quotesControllerCreateResponseQuoteTotalMinorMax = 9007199254740991;
 
@@ -596,6 +605,12 @@ export const QuotesControllerCreateResponse = zod.object({
   "totalMinor": zod.int().min(quotesControllerCreateResponseQuoteAddonsItemTotalMinorMin).max(quotesControllerCreateResponseQuoteAddonsItemTotalMinorMax)
 })).describe('The extras picked, priced line by line, in the order they were picked.'),
   "addonsMinor": zod.int().min(quotesControllerCreateResponseQuoteAddonsMinorMin).max(quotesControllerCreateResponseQuoteAddonsMinorMax).describe('What the extras come to. **The deal does not come off them** — the prototype adds the extras after the per-head price has had every discount, because a discount is on the trip and not on somebody\'s hotel room.'),
+  "voucher": zod.union([zod.object({
+  "code": zod.string().describe('The code as it is stored, so a page can show it as it was issued.'),
+  "applied": zod.boolean(),
+  "refusal": zod.union([zod.literal('inactive'),zod.literal('expired'),zod.literal('used_up'),zod.literal('wrong_programme'),zod.literal('scope_not_supported'),zod.literal('not_found'),zod.literal(null)]).nullable().describe('Why it was not applied, or null when it was. `not_found` is an unknown code, `inactive` one that is switched off, `expired` one past its last day, `used_up` one that has reached its limit, `wrong_programme` one issued for another trip, and `scope_not_supported` one this version cannot evaluate (`D52`).'),
+  "discountMinor": zod.int().min(quotesControllerCreateResponseQuoteVoucherOneDiscountMinorMin).max(quotesControllerCreateResponseQuoteVoucherOneDiscountMinorMax).describe('What it takes off, in `currency`. 0 whenever `refusal` is set.')
+}),zod.null()]).describe('The code asked about and what became of it, or null when none was sent. **A code that cannot be used is reported here, not refused**: a visitor who mistypes one must still see the trip\'s real total, and a 422 would leave the page with neither a price nor a reason (`UC-B06`). It comes off the trip and never off the extras.'),
   "totalMinor": zod.int().min(quotesControllerCreateResponseQuoteTotalMinorMin).max(quotesControllerCreateResponseQuoteTotalMinorMax).describe('Everything, extras included — what the booking will charge, and what the deposit is of.'),
   "depositPct": zod.int().min(quotesControllerCreateResponseQuoteDepositPctMin).max(quotesControllerCreateResponseQuoteDepositPctMax),
   "depositMinor": zod.int().min(quotesControllerCreateResponseQuoteDepositMinorMin).max(quotesControllerCreateResponseQuoteDepositMinorMax).describe('What confirms the seats.'),
@@ -738,7 +753,7 @@ export const ReviewsControllerListResponse = zod.object({
 
 
 /**
- * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
+ * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by. A `voucher` code comes back under `voucher` with what it took off — or, if it cannot be used, with the reason and a discount of 0, because a mistyped code must still leave the page a price to show (`UC-B06`).
  * @summary Get a price quote
  */
 export const quoteControllerGetPathSlugMin = 1;
@@ -765,6 +780,8 @@ export const quoteControllerGetQueryInfantsMax = 24;
 export const quoteControllerGetQuerySingleRoomsMin = 0;
 export const quoteControllerGetQuerySingleRoomsMax = 24;
 
+export const quoteControllerGetQueryVoucherMax = 40;
+
 export const quoteControllerGetQueryCurrencyRegExp = new RegExp('^[A-Za-z]{3}$');
 
 
@@ -775,6 +792,7 @@ export const QuoteControllerGetQueryParams = zod.object({
   "infants": zod.int().min(quoteControllerGetQueryInfantsMin).max(quoteControllerGetQueryInfantsMax).optional().describe('Carried free, and never counted towards seats.'),
   "singleRooms": zod.int().min(quoteControllerGetQuerySingleRoomsMin).max(quoteControllerGetQuerySingleRoomsMax).optional().describe('Rooms for travellers not sharing. Never charged beyond the number of adults.'),
   "addons": zod.string().optional().describe('The extras picked, as codes separated by commas, each optionally with how many travellers it is for: `soundlight:2,insurance`. Omit the number and it is taken for the whole group, which is what the prototype does. A code this programme does not sell is ignored. The *night* an event add-on is for is not sent here — it does not change the price, and the booking is what records it.'),
+  "voucher": zod.string().max(quoteControllerGetQueryVoucherMax).optional().describe('A voucher code. Trimmed and upper-cased, so a code is matched however it was typed. An unknown, expired, used-up, inactive or out-of-scope code is reported on the quote with the reason rather than refused, so the price always comes back (UC-B06).'),
   "currency": zod.string().regex(quoteControllerGetQueryCurrencyRegExp).optional().describe('ISO 4217, three letters, case ignored. Omit it for the site default. A code that is not enabled falls back to the default rather than failing, and the response names the currency its amounts are in.')
 })
 
@@ -839,6 +857,9 @@ export const quoteControllerGetResponseAddonsItemTotalMinorMax = 900719925474099
 export const quoteControllerGetResponseAddonsMinorMin = -9007199254740991;
 export const quoteControllerGetResponseAddonsMinorMax = 9007199254740991;
 
+export const quoteControllerGetResponseVoucherOneDiscountMinorMin = -9007199254740991;
+export const quoteControllerGetResponseVoucherOneDiscountMinorMax = 9007199254740991;
+
 export const quoteControllerGetResponseTotalMinorMin = -9007199254740991;
 export const quoteControllerGetResponseTotalMinorMax = 9007199254740991;
 
@@ -895,6 +916,12 @@ export const QuoteControllerGetResponse = zod.object({
   "totalMinor": zod.int().min(quoteControllerGetResponseAddonsItemTotalMinorMin).max(quoteControllerGetResponseAddonsItemTotalMinorMax)
 })).describe('The extras picked, priced line by line, in the order they were picked.'),
   "addonsMinor": zod.int().min(quoteControllerGetResponseAddonsMinorMin).max(quoteControllerGetResponseAddonsMinorMax).describe('What the extras come to. **The deal does not come off them** — the prototype adds the extras after the per-head price has had every discount, because a discount is on the trip and not on somebody\'s hotel room.'),
+  "voucher": zod.union([zod.object({
+  "code": zod.string().describe('The code as it is stored, so a page can show it as it was issued.'),
+  "applied": zod.boolean(),
+  "refusal": zod.union([zod.literal('inactive'),zod.literal('expired'),zod.literal('used_up'),zod.literal('wrong_programme'),zod.literal('scope_not_supported'),zod.literal('not_found'),zod.literal(null)]).nullable().describe('Why it was not applied, or null when it was. `not_found` is an unknown code, `inactive` one that is switched off, `expired` one past its last day, `used_up` one that has reached its limit, `wrong_programme` one issued for another trip, and `scope_not_supported` one this version cannot evaluate (`D52`).'),
+  "discountMinor": zod.int().min(quoteControllerGetResponseVoucherOneDiscountMinorMin).max(quoteControllerGetResponseVoucherOneDiscountMinorMax).describe('What it takes off, in `currency`. 0 whenever `refusal` is set.')
+}),zod.null()]).describe('The code asked about and what became of it, or null when none was sent. **A code that cannot be used is reported here, not refused**: a visitor who mistypes one must still see the trip\'s real total, and a 422 would leave the page with neither a price nor a reason (`UC-B06`). It comes off the trip and never off the extras.'),
   "totalMinor": zod.int().min(quoteControllerGetResponseTotalMinorMin).max(quoteControllerGetResponseTotalMinorMax).describe('Everything, extras included — what the booking will charge, and what the deposit is of.'),
   "depositPct": zod.int().min(quoteControllerGetResponseDepositPctMin).max(quoteControllerGetResponseDepositPctMax),
   "depositMinor": zod.int().min(quoteControllerGetResponseDepositMinorMin).max(quoteControllerGetResponseDepositMinorMax).describe('What confirms the seats.'),

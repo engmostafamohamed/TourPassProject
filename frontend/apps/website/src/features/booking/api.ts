@@ -37,7 +37,7 @@ function addonPicks(addons: string[]): { code: string; qty?: number }[] {
  */
 function pricedRequest(
   slug: string,
-  input: { date: string; group: Group; addons: string[] },
+  input: { date: string; group: Group; addons: string[]; voucher: string },
 ): Record<string, unknown> {
   return {
     programme: slug,
@@ -47,6 +47,9 @@ function pricedRequest(
     infants: input.group.infants,
     singleRooms: input.group.singleRooms,
     addons: addonPicks(input.addons),
+    // Null and not an empty string: the stored quote records what was asked, and the booking has
+    // to send the same thing or it is a different ask (`TP-369`, `UC-B06`).
+    voucher: input.voucher.trim() === '' ? null : input.voucher.trim(),
   };
 }
 
@@ -68,7 +71,7 @@ export interface AgreedQuote {
  */
 export async function agreeQuote(
   slug: string,
-  input: { date: string; group: Group; addons: string[] },
+  input: { date: string; group: Group; addons: string[]; voucher: string },
 ): Promise<AgreedQuote | BookingProblem> {
   const response = await fetch(`${apiBase()}/quotes`, {
     method: 'POST',
@@ -120,6 +123,8 @@ export async function createBooking(
     date: string;
     group: Group;
     addons: string[];
+    /** The code the quote was agreed with, or empty. The same one, or the pair is refused. */
+    voucher: string;
     lead: Lead;
     travellers: Traveller[];
     /** The quote from `agreeQuote`. The server prices again and compares against it (`TP-369`). */
@@ -167,6 +172,11 @@ export function bookingMessage(problem: BookingProblem): string {
       return 'This price has expired. Check the total and press Book again to continue.';
     case 'QUOTE_CHANGED':
       return 'The price changed while you were filling this in. Check the new total and press Book again.';
+    // The last use of a limited voucher went between the quote and the booking, so the code the
+    // price was agreed with can no longer be used. The seats were never taken — the whole booking
+    // is one transaction — so going back and removing the code is all there is to do.
+    case 'VALIDATION_FAILED':
+      return 'Something on this booking was refused. Check the details and the voucher code, then try again.';
     default:
       return 'The booking could not be made just now. Nothing has been charged — try again in a moment.';
   }

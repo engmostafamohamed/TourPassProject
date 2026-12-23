@@ -2284,8 +2284,110 @@ broken. **1,326 api tests, 203 integration.**
   `dist`, so a build nobody had rerun would fail the test for a reason that has nothing to do with
   a release.
 
+**`TP-46` apply a voucher (2026-12-23) — four seed defects in one table, and the first thing in
+this repository that reads an event**
+
+`UC-B06`, the last story but one of `TP-6`. A code typed into the booking form is checked, priced,
+spent with the booking and **given back when the booking is cancelled** — which is the third
+criterion and the first time anything here has consumed a domain event. The six rulings are `D52`.
+**1,353 api tests, 222 integration, 325 frontend.**
+
+- **Reading the prototype against the seed before writing anything is what this task was.** The
+  prototype has three kinds of voucher and four scopes; the schema has two kinds and three scopes
+  and **no column saying which programme or which customer**. The seed had been papering over the
+  gap four ways: every **expiry date was NULL** (`ProtoVoucher.expires?: number` against string
+  data — the **fourth** time a type that does not declare the data has stopped the compiler
+  helping, after `TP-33`, `TP-440` and `TP-43`); `limit: 0` meaning *no limit* was stored as a
+  limit of nought, so `TP-WELCOME10` with 214 uses read as **used up**; `scope` lost which segment
+  it named; and `kind: 'addon'` — a free add-on capped at its own line — was folded onto `fixed`,
+  which made **`TP-BALLOON` $120 off any booking at all**.
+- **So the seed now refuses rather than guesses.** `addon`, `residents` (`D9`) and `groups` are not
+  ported, and `pnpm db:seed` prints the three vouchers it left out **with the reason by name**:
+  five of the prototype's eight are stored. A seed that silently stores something as a thing it is
+  not is worse than one that stores nothing.
+- **The prototype never applies a percentage or a fixed voucher to a price at all** — its booking
+  page handles only the add-on kind, and `pct` and `flat` sit in the data and the admin with no
+  code behind them. So for the two kinds `v1.0.0` sells there was **no rule to port**, and the
+  founder decided both halves: percent and fixed, on everything or on one programme
+  (`vouchers.programme_id` is new), and a percentage is **of the trip price only** — which matches
+  the deal, read out of `tp-store.js` by `TP-43` as `total = unit * pax + addons - credit`.
+- **A refusal is reported on the quote, never thrown.** `GET /programmes/:slug/quote` and
+  `POST /quotes` answer `voucher: { code, applied, refusal, discountMinor }`, so a visitor who
+  mistypes a code sees the trip's real total **and** why the code did not work. A 422 would leave
+  the page with neither. The six reasons are one published list — `VOUCHER_REFUSALS` derived from
+  `VOUCHER_PROBLEMS` — which the contract's enum, the generated client and the website's message
+  map all read, so none of them can drift.
+- **`AgreedQuoteQuery` gained a fifth ordered check, ahead of the total, and it was decided by
+  watching it the other way round.** A code that runs out between the quote and the booking makes
+  the price go up, so the total comparison fired first and answered `QUOTE_CHANGED` — *"the price
+  has changed"*, which is true and tells the visitor nothing they can act on. It now answers
+  `VALIDATION_FAILED` naming `voucher` and the reason, with a fresh quote to accept. The condition
+  compares against **what the stored quote made of the code**, not just what today's does: a code
+  that was already refused when the price was agreed changed nothing, and refusing that booking
+  would refuse a visitor who was shown the full price and accepted it.
+- **The use is spent inside the booking's own transaction, under `FOR UPDATE`** — `TakeSeatsCommand`'s
+  argument, for the same reason: "the first 100 bookings" is a promise with money behind it. The
+  voucher is re-read there rather than trusted from the quote, because a quote lives half an hour
+  (`TP-369`) and the last use can go inside that.
+- **`ReleaseVoucherOnCancelJob` consumes `event.BookingCancelled`.** `TP-92` built the bus and
+  deliberately published nothing; `TP-76` made this the first event anything sends; this is the
+  first thing on the other end. Deleting the redemption row is what makes it idempotent, which a
+  handler has to be — pg-boss delivers at least once. It is a **job and not the planned
+  `listeners.ts`**: `TP-92` made `@Job(eventQueue(…))` the one way anything consumes an event.
+- **`codes.controller.ts` was planned and is not built.** `POST /codes/validate` would answer "yes"
+  and leave the page to work out what the code was worth — which is the one thing the frontend may
+  not do. The quote answers both questions in one request.
+- **The website shows six messages where the prototype shows one.** `promoBad: 'That code is not
+  valid.'` is not an answer to somebody holding a code whose date they can read. The arrangement is
+  the prototype's own — a closed "Have a promo code?" that opens a box with Apply — and the box
+  keeps a refused code so a typo can be corrected rather than retyped.
+- **Watched failing, five times.** Deleting `FOR UPDATE` → the race test red (3 redemptions where 1
+  is allowed); removing the voucher-before-price check → 1 integration test red (409 for 422);
+  keeping the redemption row instead of deleting it → 2 red; dropping the cap on the discount → 3
+  unit and 1 integration test red; unwiring the listener from `PromotionsModule` → 1 unit test red,
+  naming the queue. All five restored, all green.
+- **Seen running.** All five seeded codes asked of the real API on `luxaswan5` at $1,380:
+  `TP-WELCOME10` 10 % → **$1,242, deposit $248**; `TP-FRIEND75` → $1,305; `TP-RAMADAN15` and
+  `TP-SPRING05` **inactive**; `TP-NILE250` **expired**; an unknown code **not_found** — each with
+  the full price still in the answer. Then the whole of criterion 3 through the real bus: booking
+  `TP-LUXA-2024` at $1,242 with a redemption of $138 and `used_count` **214 → 215**; the hold moved
+  a minute into the past; the worker logged `Running 7 job handlers: … event.BookingCancelled`,
+  released the hold, and the handler answered
+  `Booking TP-LUXA-2024 was cancelled (hold_expired), so its voucher use was given back` — leaving
+  **no redemption row and `used_count` back at 214**. Reseeded afterwards; the page renders "Have a
+  promo code?" in English and «لديك كود خصم؟» in Arabic with no leaked key.
+- Checked: **1,353 api tests (+27)**, 22 shared, **222 integration (+19)**, **325 frontend (+25)**,
+  `depcruise` clean (323 modules, 1,087 dependencies), `typecheck` 5/5 both sides, `lint` and
+  `format:check` clean, `next build` with all seven routes, and both contract halves regenerated —
+  `website.json` went from 29 models to **30**, with `QuotedVoucher` in it.
+
+**`TP-46` found two things about the tests themselves**
+
+- **A concurrency test through `POST /bookings` cannot see the voucher lock at all**, and the first
+  version of it passed with `FOR UPDATE` deleted. `TakeSeatsCommand` locks the **departure** row
+  first, so six bookings onto one departure are already serialised by the seat lock and the voucher
+  is never read concurrently. Two bookings on *different* departures share no such lock, and an
+  `all`-scoped code is exactly what two unrelated bookings reach for at once — so the racers book
+  with **no date**, which is the cheapest way to have no departure in the way. Then the broken
+  version fails every run. This is `TP-99`'s and `TP-101`'s lesson for the third time: **a
+  concurrency test that has not been watched failing is decorative.**
+- **A clamp hides a broken release, so the test had to start from two uses.** "Changes nothing the
+  second time the same event arrives" was written from `usedCount: 0`, where `Math.max(… - 1, 0)`
+  keeps the answer at 0 whether the row was deleted or not. From **two** — which is where a real
+  voucher is, because other people have used it — a handler that decremented on every delivery
+  reads 1 instead of 2, and the test goes red.
+- And one about the messages: **`messages.spec.ts` cannot see a key built from a variable.** The
+  component writes `t(voucherMessageKey(refusal))`, which is neither a literal nor a template, so
+  the catalogue guard is blind to all six keys and a missing one would print
+  `booking.voucherExpired` on a live page in the one language nobody checked. The map is data, so
+  `voucher.spec.ts` reads it against both catalogues directly — a better check than any text scan.
+
+**And one gap in `docs/DECISIONS.md` itself: `D50` and `D51` were never added to its index.**
+Fixed here with `D52`, since this task was editing the file anyway. The index is the first thing
+anybody reads and two decisions were invisible from it.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **902 files in the repository of a planned 1,915**, regenerated 2026-12-23 after `TP-456`. It had said 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **922 files in the repository of a planned 1,922**, regenerated 2026-12-23 after `TP-46`. It had said 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -2333,12 +2435,13 @@ is among them any more.
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21, `TP-452`,
-`TP-455` and `TP-39` on 2026-12-22, and **`TP-97` and `TP-454` on 2026-12-23** — the first of those
-finished `TP-4` and `TP-456` closed on 2026-12-23. The next thing is **`TP-46`**, the voucher.
+`TP-455` and `TP-39` on 2026-12-22, and **`TP-97`, `TP-454`, `TP-456` and `TP-46` on 2026-12-23** —
+the first of those finished `TP-4`. The next thing is **`TP-47`**, the waitlist, which is the last
+story of `TP-6`.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
-~~`TP-454`~~ → ~~`TP-456`~~ → `TP-46` → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
+~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
 
 **`TP-39` was bigger than this file's "English and Arabic" rule suggested**, and the 27-language
 question it raised is closed by `D50`: `v1.0.0` ships two. It was also the first website story with
@@ -2402,8 +2505,8 @@ was built ahead of the backlog on 2026-12-15 at the founder's request (`TP-48`, 
    **`TP-42` is done (2026-12-17); `TP-43`, `TP-44`, `TP-99`, `TP-41` and `TP-100` on
    2026-12-18.** The website can book, and the payment port exists with a fake behind it. Next
    `TP-101` and `TP-45` landed the same day, so **`TP-41`'s first acceptance criterion is
-   closed**: a booking is created and confirmed after the payment webhook. What is left in
-   `TP-6` is `TP-46` the voucher and `TP-47` the waitlist. `UC-J01` — the job that releases an
+   closed**: a booking is created and confirmed after the payment webhook. **`TP-46` the
+   voucher is done (2026-12-23)**, so what is left in `TP-6` is `TP-47` the waitlist alone. `UC-J01` — the job that releases an
    expired hold, which is `TP-41`'s fourth criterion — is **done (2026-12-21)**. **`UC-J01` is
    `TP-76`, not `TP-92`**: this file said `TP-92` until 2026-12-20, when building `TP-92` showed
    `TP-76` has its own "Job handler and schedule" sub-task (`TP-251`). `TP-92` is the mechanism

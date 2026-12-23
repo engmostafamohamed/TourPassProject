@@ -9,6 +9,7 @@ import type { AddonLine } from './addonLine';
 import type { QuoteChildAges } from './quoteChildAges';
 import type { QuoteDeal } from './quoteDeal';
 import type { QuoteDeparture } from './quoteDeparture';
+import type { QuotedVoucher } from './quotedVoucher';
 
 export interface Quote {
   /**
@@ -118,6 +119,8 @@ export interface Quote {
      * @maximum 9007199254740991
      */
   addonsMinor: number;
+  /** The code asked about and what became of it, or null when none was sent. **A code that cannot be used is reported here, not refused**: a visitor who mistypes one must still see the trip's real total, and a 422 would leave the page with neither a price nor a reason (`UC-B06`). It comes off the trip and never off the extras. */
+  voucher: QuotedVoucher | null;
   /**
      * Everything, extras included — what the booking will charge, and what the deposit is of.
      * @minimum -9007199254740991

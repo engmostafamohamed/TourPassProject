@@ -67,6 +67,9 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D47 | What an unpaid hold costs, and what asking the provider is worth | Decided |
 | D48 | An unpriced child takes a seat | Decided |
 | D49 | What a stored quote promises, and what happens when it cannot keep it | Decided |
+| D50 | The enabled currencies are a settings row; `v1.0.0` ships two languages | Decided |
+| D51 | One shape for "which input was wrong" | Decided |
+| D52 | What a voucher is in `v1.0.0` | Decided |
 
 ---
 
@@ -2094,10 +2097,121 @@ this could still be changed at no cost.
   the domain's and `taken`. If a client ever needs exhaustiveness, that is an enum in the contract
   and a decision of its own.
 
+## D52 — What a voucher is in `v1.0.0`
+
+**Status:** Decided — 2026-12-23, while building `TP-46` (`UC-B06`).
+**Decision owner:** the founder, on two questions; engineering on the rest.
+**Found by:** reading `design/tp-store.js` and `design/tourpass-booking.html` against the seed and
+the schema before writing any code, which is what turned "port the voucher" into four questions.
+
+**Context**
+
+The prototype has **three kinds** of voucher — `pct`, `flat` and `addon` — and four scopes:
+`all`, `cruise`, `groups` and `residents`. The schema has two kinds (`percent`, `fixed`) and three
+scopes (`all`, `programme`, `customer`), and **no column saying which programme or which
+customer**. So the prototype and the database did not describe the same instrument, and the seed
+had been papering over the gap in four separate ways:
+
+| The prototype has | What the seed wrote |
+|---|---|
+| `expires: '2026-12-31'` on all 8 vouchers | **NULL on all 8** — `ProtoVoucher.expires?: number` while the data is a string, so `toInstant` returned null |
+| `limit: 0` meaning *no limit* | `usageLimit: 0`, which reads as **used up** — `TP-WELCOME10` has 214 uses |
+| `kind: 'addon'`, a free add-on capped at its own line | folded onto `fixed`, so `TP-BALLOON` became **$120 off any booking** |
+| `scope: 'cruise' / 'groups' / 'residents'` | `programme` or `customer`, with nothing saying which |
+
+The third is the one with money attached. The others are the **fourth time** a type that does not
+declare the data has stopped the compiler helping — after `TP-33`'s empty city names, `TP-440`'s
+dropped place fields and `TP-43`'s four missing add-on extras.
+
+And the prototype never applies a percentage or a fixed voucher **to a price at all**: its booking
+page handles only `kind: 'addon'`, and `pct` and `flat` exist in the data and in the admin with no
+code behind them. So for the two kinds `v1.0.0` actually sells there was **no rule to port**.
+
+**Decision**
+
+1. **Two kinds and two scopes.** `percent` and `fixed`, scoped either to everything or to **one
+   programme**; `vouchers.programme_id` is added for the second, with an index and a cascade
+   (`20261223060000_voucher_programme`). The founder's words: *"نسبة ومبلغ ثابت، على الكل أو برنامج
+   واحد"*.
+2. **A percentage is of the trip price only**, never of the extras, and a fixed amount is capped at
+   the trip for the same reason. The founder's words: *"من سعر الرحلة بس"*. It matches the deal,
+   which `TP-43` read out of `tp-store.js` as `total = unit * pax + addons - credit` — every
+   discount lands on the per-head price and a traveller's hotel room is never discounted.
+3. **`addon`, `residents` and `groups` are not ported.** A free add-on is a fourth kind with its
+   own screen; `residents` is `D9`, which says in those words that the resident flag is not built;
+   `groups` needs a head-count threshold no column holds. The seed **skips those three vouchers and
+   says so by name** rather than storing something they are not — five of the prototype's eight are
+   stored, and `pnpm db:seed` prints the three it left out with the reason.
+4. **A scope nothing can evaluate is refused, never honoured.** `customer` has been in the enum
+   since `TP-88` with no column saying which customer, and a `programme` scope with no programme is
+   the same configuration reached the other way. Both answer `scope_not_supported`. A scope that
+   cannot be checked must not become "applies to everybody", which is how a voucher meant for one
+   person discounts the whole catalogue.
+5. **The expiry is inclusive.** `asked.today > voucher.expiresOn` — the prototype's own
+   `parseIso(v.expires) + DAY > t`. Telling somebody their code died at midnight on the morning of
+   the date printed on it is a complaint nobody can argue with.
+6. **`usageLimit: null` is no limit.** The prototype's `0`, read as the absence it means.
+
+**Why**
+
+- **The founder decided the scope, not the code.** Both rulings above are money and product, not
+  engineering: whether a voucher can be issued for one trip changes what marketing can run, and
+  whether a percentage includes the hotel changes what a discount costs.
+- **Refusing is cheaper than honouring.** Every unported kind and unevaluable scope fails *closed*:
+  the code does not work, the visitor is told why, and the trip is still bookable at its real price.
+  A version that guessed would discount something nobody authorised.
+- **The reasons are a published list.** `VOUCHER_REFUSALS` is derived from `VOUCHER_PROBLEMS`, so
+  the contract's enum, the generated client and the website's message map all read one array. A
+  hand-written enum beside it is the drift this file has recorded five times.
+
+**Rejected**
+
+- **Porting `addon` as `fixed` at the add-on's price.** It is what the seed was doing by accident,
+  and it is wrong in both directions: it discounts a booking that never picked the add-on, and it
+  is not capped at the line the prototype caps it at.
+- **Honouring a `customer` scope as `all`.** The failure is silent and expensive.
+- **Taking the percentage off the inclusive total.** It would make the same code worth a different
+  amount to two travellers who booked the same trip with different extras, and it contradicts the
+  deal, which is the discount already in the product.
+- **A fourth check inside the booking only.** The quote has to answer the same question, or the page
+  cannot show a discount before the booking exists.
+
+**Consequences**
+
+- `GET /programmes/:slug/quote` and `POST /quotes` take `voucher`, and both answer
+  `voucher: { code, applied, refusal, discountMinor }` — **a refusal is reported, never thrown**, so
+  a mistyped code still leaves the page a price to show. `QuotedVoucher` is a new model in
+  `website.json` (29 schemas → 30).
+- The code is part of `QuotedRequest`, so a booking that **drops** the code its quote was priced
+  with is refused by name instead of being told the price changed.
+- `AgreedQuoteQuery` gained a **fifth** ordered check, ahead of the total: a code that was applied
+  when the price was agreed and cannot be used now answers `VALIDATION_FAILED` naming `voucher` and
+  the reason, with a fresh quote. Decided by watching it the other way round — the total comparison
+  fires first and says *"the price has changed"*, which is true and tells the visitor nothing they
+  can act on.
+- `RedeemVoucherCommand` takes the booking's transaction and locks the voucher row with
+  `FOR UPDATE`, for `TakeSeatsCommand`'s reason: "the first 100 bookings" is a promise with money
+  behind it.
+- `ReleaseVoucherOnCancelJob` consumes `event.BookingCancelled` — the **first event anything in this
+  repository reads**. `TP-92` built the bus and published nothing; `TP-76` made this the first event
+  sent; this is the first thing on the other end.
+- The website shows the prototype's own arrangement — a closed "Have a promo code?" that opens a box
+  — and **six messages where the prototype has one**: `promoBad: 'That code is not valid.'` is not an
+  answer to a code whose date somebody can read.
+
+**Follow-ups**
+
+- **`addon` vouchers are a feature, not a bug**, and belong on the board the day a free add-on is
+  worth selling. Nothing is built towards them and the seed names the one it skipped.
+- `scope: 'customer'` needs a `customer_id` column before it can mean anything. It is reachable only
+  from an admin screen `TP-11` has not built, and it is refused until then.
+- The admin's voucher screen (`TP-11`) must not offer a kind or a scope this list does not hold.
+
 ## Changelog
 
 | Date | Change |
 |---|---|
+| 2026-12-23 | D52 decided while building `TP-46`: **what a voucher is in `v1.0.0`**. Two kinds and two scopes — a percentage or a fixed amount, on everything or on one programme, which the founder chose and which `vouchers.programme_id` is added for; a percentage is **of the trip price only**, matching the deal `TP-43` read out of the prototype. The prototype's `addon` kind and its `residents` and `groups` scopes are **not ported** and the seed skips those three vouchers by name rather than storing something they are not — it had been folding `addon` onto `fixed`, which made `TP-BALLOON` $120 off any booking, and it had dropped every expiry date and stored `limit: 0` as used-up. A scope nothing can evaluate is **refused, never honoured**. The expiry is inclusive, as the prototype's own filter is. A refusal is reported on the quote with its reason and never thrown, because a mistyped code must still leave a price on the page; the six reasons are one published list the contract, the client and the website's messages all read. `AgreedQuoteQuery` gained a fifth ordered check ahead of the total, so a code that died between the quote and the booking says *that* rather than "the price has changed". |
 | 2026-12-23 | D51 decided while building `TP-454`: **one shape for "which input was wrong"**. Six had grown in four modules, because `ProblemDetails.details` is an untyped bag and each was written by somebody looking at the error in front of them. `details.fields` is now always a list of `{ path, reason, message }` and the only place an input is named; a conflict about one field is a list of one, and a fact about the failure keeps its own key. The path is a **dotted path into the request body**, owned by the rule that refused it, so a form finds its control; the reason is a stable name, because `TP-39`'s Arabic interface cannot match English text. `FieldProblem` is a named model in all four contracts, so a generated client gets a type where it had an untyped bag. Two corrections came with it: `quotedRequestMismatch` becomes `keyof QuotedRequest` — `'single_rooms'` matched no field on any request this API accepts — and `assertPasswordAllowed`'s `too_short` is recorded as unreachable through the register route, which the test that claimed to cover it had never noticed. |
 | 2026-12-21 | D48 decided by the founder, starting `TP-453`: **an unpriced child takes a seat.** `GET /departures` counted adults + children for `fitsGroup` while `POST /bookings` took `quote.pax` — the charged heads, which is zero children on every programme we have — so a family of four was told a date had room and given two seats, the booking row said nobody brought a child while `booking_travellers` listed two, and an expired hold gave back two seats of four. The **price is untouched**: `payingChildren` still returns 0 and all 242 golden rows pass, because `D17` makes that file the reference. `seatsFor` becomes the one rule and `seatsHeldBy` is that function over the booking's own row; the row now records the party that travels; and the booking endpoint enforces the group limits, which nothing checked at all. `D43` ruling 3's publish checklist stays open as the fix for the money. |
 | 2026-11-26 | File created. D1–D8 recorded as already settled; D9–D25 opened from a review of the prototype, the docs and the planned structure. |

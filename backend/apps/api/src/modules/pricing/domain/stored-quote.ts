@@ -49,6 +49,15 @@ export interface QuotedRequest {
   singleRooms: number;
   /** Extras, as codes with a quantity. Order does not matter; a code appearing twice does. */
   addons: { code: string; qty?: number }[];
+  /**
+   * The voucher code the price was agreed with, already normalised, or null (`UC-B06`).
+   *
+   * It is part of the request and not of the price on purpose: a quote taken with a code and a
+   * booking made without it are **two different asks**, and comparing only the totals would let a
+   * visitor agree to the discounted price and then book without the code -- which prices higher,
+   * so they would be told the price had changed rather than that they had dropped their voucher.
+   */
+  voucher: string | null;
 }
 
 /**
@@ -84,6 +93,9 @@ export function quotedRequestMismatch(
   if (quoted.infants !== asked.infants) return 'infants';
   if (quoted.singleRooms !== asked.singleRooms) return 'singleRooms';
   if (!sameAddons(quoted.addons, asked.addons)) return 'addons';
+  // Both sides are normalised by the DTO that accepted them (`normaliseVoucherCode`), so this is
+  // a plain comparison and `tp-welcome10` never differs from `TP-WELCOME10`.
+  if ((quoted.voucher ?? null) !== (asked.voucher ?? null)) return 'voucher';
 
   return null;
 }

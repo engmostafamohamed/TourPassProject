@@ -19,6 +19,7 @@ export {
   type ProgrammeAddon,
   type ProgrammeQuote,
   type ProgrammeReview,
+  type QuotedVoucher,
   type ProgrammeReviews,
   type QuoteRequest,
 } from './api';
