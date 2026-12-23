@@ -190,6 +190,22 @@ export const envSchema = z
      */
     STORAGE_PUBLIC_URL: z.url().optional(),
 
+    /**
+     * How email leaves this process (`D15`). Unset means it does not: the API starts, `/health`
+     * reports email as skipped, and nothing is sent. CI sets nothing, so that is the state the
+     * whole test suite runs in and it has to be one that works.
+     */
+    MAIL_TRANSPORT: z.enum(['resend', 'smtp']).optional(),
+
+    /** The `From` header as a person reads it: `TourPass <no-reply@tourpass.com>`. */
+    MAIL_FROM: z.string().optional(),
+
+    /** Resend's bearer token. Required only when the transport is `resend`. */
+    RESEND_API_KEY: z.string().optional(),
+
+    /** `smtp://mailpit:1025`. Required only when the transport is `smtp`. */
+    SMTP_URL: z.string().optional(),
+
     PAYMENT_GATEWAY: z.enum(['fake', 'paymob']).default('fake'),
 
     /** Paymob's regional host. The same host serves test and live; the keys decide which. */
@@ -268,6 +284,33 @@ export const envSchema = z
         code: 'custom',
         path: ['STORAGE_BUCKET'],
         message: `The bucket needs STORAGE_ENDPOINT, STORAGE_BUCKET, STORAGE_ACCESS_KEY_ID and STORAGE_SECRET_ACCESS_KEY together, or none of them. Set: ${storageSet.join(', ')}.`,
+      });
+    }
+
+    // The transport and the sender travel together: a transport with no `From` is a message no
+    // provider will accept, and a `From` with no transport is a setting nothing reads.
+    if ((env.MAIL_TRANSPORT === undefined) !== (env.MAIL_FROM === undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MAIL_FROM'],
+        message: 'MAIL_TRANSPORT and MAIL_FROM are set together, or neither is.',
+      });
+    }
+
+    // Asked for at startup rather than on the first email somebody is waiting for.
+    if (env.MAIL_TRANSPORT === 'resend' && !env.RESEND_API_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RESEND_API_KEY'],
+        message: 'RESEND_API_KEY is required when MAIL_TRANSPORT is `resend`.',
+      });
+    }
+
+    if (env.MAIL_TRANSPORT === 'smtp' && !env.SMTP_URL) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message: 'SMTP_URL is required when MAIL_TRANSPORT is `smtp`.',
       });
     }
 
