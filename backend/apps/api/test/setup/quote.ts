@@ -25,6 +25,11 @@ const PRICED_FIELDS = [
   'infants',
   'singleRooms',
   'addons',
+  // The code is part of what was priced (`UC-B06`): a quote taken without it and a booking made
+  // with it are two different asks, and `AgreedQuoteQuery` refuses the pair by name. Leaving it
+  // out here would make every voucher test fail with `details.fields[0].path: 'voucher'` and look
+  // like a defect in the endpoint.
+  'voucher',
 ] as const;
 
 interface StoredQuote {
