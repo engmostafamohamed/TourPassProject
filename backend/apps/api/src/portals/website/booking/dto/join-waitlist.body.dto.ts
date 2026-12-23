@@ -1,3 +1,4 @@
+import { DEFAULT_LANGUAGE, LANGUAGES } from '@tourpass/shared';
 import { z } from 'zod';
 
 /**
@@ -62,8 +63,8 @@ export const joinWaitlistBodySchema = z.object({
     // in this API carries (`shared/translated.schema.ts`). It is here because the offer is an
     // email written to a person, and the only moment anybody knows which language they were
     // reading is the moment they ask.
-    .enum(['en', 'ar'])
-    .default('en')
+    .enum(LANGUAGES)
+    .default(DEFAULT_LANGUAGE)
     .describe('Which language to write the offer in.'),
 });
 
