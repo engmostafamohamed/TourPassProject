@@ -1,0 +1,80 @@
+// Notifications: every message the product sends a person, and what became of it.
+//
+// One table, because at launch there is one channel (D36: email only). The row is written in the
+// same transaction as the thing that caused it, so a confirmed booking and its confirmation
+// cannot disagree; a job sends it afterwards and records the attempt here. A send that fails
+// leaves the row, which is the whole point — a confirmation that silently vanishes is worse than
+// one that is late (TP-103).
+
+enum OutboxStatus {
+  /// Written, not yet attempted or waiting for its next attempt.
+  pending
+  /// Handed to the provider, which accepted it. Not the same as delivered.
+  sent
+  /// Every attempt used up. Nothing will try again without somebody asking.
+  failed
+  /// The provider told us it could not be delivered (TP-53's third criterion).
+  bounced
+
+  @@map("outbox_status")
+}
+
+/// Which message this is. A template, a subject line and a body in each language.
+enum OutboxTemplate {
+  booking_confirmed
+  payment_receipt
+  balance_due
+  sign_in_link
+  seat_available
+  hold_expired
+
+  @@map("outbox_template")
+}
+
+model OutboxMessage {
+  id       String         @id @default(uuid(7)) @db.Uuid
+  template OutboxTemplate
+  /// The address as it was at the time. Not a join to `customers`: a recipient may have no
+  /// account (a waitlist entry), and an address that changes later must not rewrite history.
+  toEmail  String         @map("to_email")
+  /// `en` or `ar`. Which language this was written in, decided when the row was written.
+  locale   String         @default("en")
+  /// Everything the template needs, already resolved — the reference, the amount, the date, the
+  /// link. Resolved at write time on purpose: a template rendered a day later must say what was
+  /// true when the thing happened, and must not re-read rows that have since moved on.
+  payload  Json           @default("{}")
+
+  status            OutboxStatus @default(pending)
+  attempts          Int          @default(0)
+  /// When the next attempt may run. Set ahead of now by the backoff after a failure.
+  nextTryAt         DateTime     @default(now()) @map("next_try_at") @db.Timestamptz(3)
+  sentAt            DateTime?    @map("sent_at") @db.Timestamptz(3)
+  /// What the provider called it, so a bounce arriving later can be matched to this message.
+  providerMessageId String?      @unique @map("provider_message_id")
+  /// The last failure's name, for somebody reading the table. Never the provider's full message:
+  /// it carries the host, and sometimes a credential.
+  lastError         String?      @map("last_error")
+
+  /// What this message is about, so the admin can show it on the booking or the customer. A
+  /// plain column rather than a relation: one outbox serves bookings, customers and waitlist
+  /// entries alike, and three nullable foreign keys would be three ways to say one thing.
+  subjectKind OutboxSubjectKind? @map("subject_kind")
+  subjectId   String?            @map("subject_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// What the dispatch job reads: the oldest message whose time has come.
+  @@index([status, nextTryAt])
+  /// What the admin reads: every message about one booking or one customer.
+  @@index([subjectKind, subjectId])
+  @@map("outbox_messages")
+}
+
+enum OutboxSubjectKind {
+  booking
+  customer
+  waitlist_entry
+
+  @@map("outbox_subject_kind")
+}
