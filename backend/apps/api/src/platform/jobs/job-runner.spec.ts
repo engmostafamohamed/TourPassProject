@@ -33,6 +33,24 @@ class SweepHolder {
   }
 }
 
+/**
+ * The shape every scheduled sweep has: a time it can be given, and a default for when it is not.
+ *
+ * It is a fixture of its own because the difference matters and `SweepHolder` cannot show it — a
+ * parameter with no default takes `null` quite happily, and a parameter with one does not.
+ */
+class DatedHolder {
+  seen: unknown[] = [];
+
+  @Job('expire-quotes', { cron: '20 3 * * *' })
+  async sweep(now: Date = FALLBACK): Promise<void> {
+    this.seen.push(now);
+    return Promise.resolve();
+  }
+}
+
+const FALLBACK = new Date('2026-01-01T00:00:00.000Z');
+
 class Undeclared {
   @Job('expire-nothing')
   async stray(): Promise<void> {
@@ -98,6 +116,20 @@ describe('TP-92: JobRunner', () => {
     await subscriptions[0]?.handler([{ data: { why: 'sent by hand' } }]);
 
     expect(holder.ran).toEqual([{ why: 'sent by hand' }]);
+  });
+
+  it('lets a handler’s own default apply when the job carries no payload', async () => {
+    const dated = new DatedHolder();
+    const { runner, subscriptions } = build([dated]);
+    await runner.onApplicationBootstrap();
+
+    // **pg-boss stores `data: null` for a scheduled job**, and a default parameter applies to
+    // `undefined` only — so handing the handler `job.data` unchanged defeats every default in
+    // the product. `expire-quotes` threw on both of the two nights it had ever run, and nothing
+    // said so: the sweep is not load-bearing, so its silence looked like success (`TP-103`).
+    await subscriptions[0]?.handler([{ data: null }]);
+
+    expect(dated.seen).toEqual([FALLBACK]);
   });
 
   it('asks pg-boss for one job at a time', async () => {
