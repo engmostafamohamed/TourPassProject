@@ -17,7 +17,7 @@ export type FieldProblem = zod.input<typeof FieldProblem>;
 export type FieldProblemOutput = zod.output<typeof FieldProblem>;
 
 export const ProblemDetails = zod.object({
-  "code": zod.enum(['VALIDATION_FAILED', 'UNAUTHENTICATED', 'FORBIDDEN', 'NOT_FOUND', 'RATE_LIMITED', 'VERSION_CONFLICT', 'DEPARTURE_FULL', 'DEPARTURE_CLOSED', 'HOLD_EXPIRED', 'BOOKING_STATE_INVALID', 'PAYMENT_STATE_INVALID', 'QUOTE_EXPIRED', 'QUOTE_CHANGED', 'VOUCHER_INVALID', 'SIGN_IN_INVALID', 'RESET_CODE_INVALID', 'EMAIL_TAKEN', 'PHONE_TAKEN', 'UPSTREAM_FAILED', 'INTERNAL']).describe('Never renamed and never reused, so a client may depend on it.'),
+  "code": zod.enum(['VALIDATION_FAILED', 'UNAUTHENTICATED', 'FORBIDDEN', 'NOT_FOUND', 'RATE_LIMITED', 'VERSION_CONFLICT', 'DEPARTURE_FULL', 'DEPARTURE_CLOSED', 'HOLD_EXPIRED', 'BOOKING_STATE_INVALID', 'PAYMENT_STATE_INVALID', 'QUOTE_EXPIRED', 'QUOTE_CHANGED', 'VOUCHER_INVALID', 'WAITLIST_NOT_NEEDED', 'SIGN_IN_INVALID', 'RESET_CODE_INVALID', 'EMAIL_TAKEN', 'PHONE_TAKEN', 'UPSTREAM_FAILED', 'INTERNAL']).describe('Never renamed and never reused, so a client may depend on it.'),
   "status": zod.int(),
   "title": zod.string().describe('For the developer reading it. The text a person sees is the client\'s.'),
   "details": zod.looseObject({

@@ -631,6 +631,51 @@ export const QuotesControllerCreateResponse = zod.object({
 
 
 /**
+ * For a departure with no room for this group — which is every party on a date with no seats left, and a party of four on one with two. When seats free up the oldest entries that fit are offered them by email (`UC-J03`). One entry per address per departure: a second attempt answers `alreadyWaiting` and writes nothing, so the form can be submitted twice without making two of anybody. Refused with `WAITLIST_NOT_NEEDED` when there is room right now, which means the page was reading a stale count and the answer is to book.
+ * @summary Join the waitlist of a date this party cannot book
+ */
+export const waitlistControllerJoinBodyProgrammeRegExp = new RegExp('^[a-z0-9-]+$');
+export const waitlistControllerJoinBodyDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const waitlistControllerJoinBodyNameMin = 1;
+export const waitlistControllerJoinBodyNameMax = 80;
+
+export const waitlistControllerJoinBodyEmailMax = 120;
+
+
+export const waitlistControllerJoinBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+export const waitlistControllerJoinBodyPhoneDefault = null;
+export const waitlistControllerJoinBodyPhoneMax = 30;
+
+export const waitlistControllerJoinBodyTravellersMin = 1;
+export const waitlistControllerJoinBodyTravellersMax = 24;
+
+export const waitlistControllerJoinBodyLocaleDefault = `en`;
+
+export const WaitlistControllerJoinBody = zod.object({
+  "programme": zod.string().regex(waitlistControllerJoinBodyProgrammeRegExp).describe('The programme\'s slug, as the catalogue lists it.'),
+  "date": zod.string().regex(waitlistControllerJoinBodyDateRegExp).describe('The departure day being waited for. A date with no departure is refused.'),
+  "name": zod.string().min(waitlistControllerJoinBodyNameMin).max(waitlistControllerJoinBodyNameMax).describe('Who is waiting, as they wrote it.'),
+  "email": zod.email().max(waitlistControllerJoinBodyEmailMax).regex(waitlistControllerJoinBodyEmailRegExp).describe('Where the offer is sent when a seat frees up. Stored lower-cased, one per departure.'),
+  "phone": zod.string().max(waitlistControllerJoinBodyPhoneMax).nullish().default(waitlistControllerJoinBodyPhoneDefault).describe('Optional. Stored in E.164, the same spelling a booking stores (TP-44).'),
+  "travellers": zod.int().min(waitlistControllerJoinBodyTravellersMin).max(waitlistControllerJoinBodyTravellersMax).describe('How many are travelling together. Refused above the programme\'s booking maximum.'),
+  "locale": zod.enum(['en', 'ar']).default(waitlistControllerJoinBodyLocaleDefault).describe('Which language to write the offer in.')
+})
+
+export const waitlistControllerJoinResponseEntryIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const waitlistControllerJoinResponseTravellersMin = -9007199254740991;
+export const waitlistControllerJoinResponseTravellersMax = 9007199254740991;
+
+
+
+export const WaitlistControllerJoinResponse = zod.object({
+  "entryId": zod.uuid().regex(waitlistControllerJoinResponseEntryIdRegExp).describe('The entry, so the team can be pointed at it.'),
+  "date": zod.string().describe('The departure day being waited for.'),
+  "travellers": zod.int().min(waitlistControllerJoinResponseTravellersMin).max(waitlistControllerJoinResponseTravellersMax).describe('How many the entry is for, as it now stands.'),
+  "alreadyWaiting": zod.boolean().describe('True when this address was already on that date, in which case nothing was written and `travellers` is what the first entry said.')
+})
+
+
+/**
  * Creates a payment attempt and answers with the provider page to send the visitor to. The body says **deposit or full and nothing else** — the amount comes from what the booking was agreed at (`D7`). The deposit is offered once; after it, the rest is the balance. The booking moves to `pending_payment`, **never to `confirmed`**: only the signed webhook does that. 404 for an unknown reference, 409 when there is nothing left to pay or the deposit has already been taken.
  * @summary Start a payment
  */
