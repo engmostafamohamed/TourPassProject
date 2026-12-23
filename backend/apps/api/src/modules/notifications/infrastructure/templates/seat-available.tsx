@@ -1,0 +1,72 @@
+import { formatCount, formatDay, type Language } from '@tourpass/shared';
+import { z } from 'zod';
+
+import { Action, Facts, Layout, Para, Title } from './layout.js';
+import type { EmailTemplate, Say } from './template.js';
+
+/**
+ * A seat came free on a date somebody is waiting for — `TP-47`'s second acceptance criterion,
+ * which `TP-78` is the job that sends.
+ *
+ * **The copy is ours.** The prototype's waitlist offers a seat inside the app and sends nothing.
+ *
+ * It says how long the offer lasts and nothing about a queue position: `TP-78` offers a freed
+ * seat to whoever still *fits*, so there is no line to be third in.
+ */
+const schema = z.object({
+  firstName: z.string(),
+  programme: z.object({ en: z.string(), ar: z.string() }),
+  startDate: z.string(),
+  seats: z.number().int().positive(),
+  /** When the offer lapses and the seat is passed on. */
+  offerExpiresOn: z.string(),
+  bookUrl: z.string(),
+});
+
+export type SeatAvailablePayload = z.infer<typeof schema>;
+
+const SUBJECT: Say = { en: 'A seat is free on your date', ar: 'تم توفر مقعد في تاريخك' };
+
+const SAY = {
+  greeting: { en: 'Hello {name},', ar: 'مرحبًا {name}،' } satisfies Say,
+  intro: {
+    en: 'Room has come free on the date you were waiting for. It is yours to book until the date below.',
+    ar: 'توفر مكان في التاريخ الذي كنت تنتظره، وهو محجوز لك حتى التاريخ التالي.',
+  } satisfies Say,
+  afterwards: {
+    en: 'After that we offer it to the next traveller waiting.',
+    ar: 'بعد ذلك نعرضه على المسافر التالي في قائمة الانتظار.',
+  } satisfies Say,
+  trip: { en: 'Trip', ar: 'الرحلة' } satisfies Say,
+  departs: { en: 'Departs', ar: 'موعد السفر' } satisfies Say,
+  seats: { en: 'Seats held for you', ar: 'المقاعد المحجوزة لك' } satisfies Say,
+  until: { en: 'Yours until', ar: 'محجوزة حتى' } satisfies Say,
+  book: { en: 'Book these seats', ar: 'احجز هذه المقاعد' } satisfies Say,
+};
+
+export const seatAvailable: EmailTemplate = {
+  render(payload: unknown, language: Language) {
+    const data = schema.parse(payload);
+
+    return {
+      subject: SUBJECT[language],
+      element: (
+        <Layout language={language} preview={`${SUBJECT[language]} · ${data.programme[language]}`}>
+          <Title>{SUBJECT[language]}</Title>
+          <Para>{SAY.greeting[language].replace('{name}', data.firstName)}</Para>
+          <Para>{SAY.intro[language]}</Para>
+          <Facts
+            rows={[
+              [SAY.trip[language], data.programme[language]],
+              [SAY.departs[language], formatDay(data.startDate, language)],
+              [SAY.seats[language], formatCount(data.seats, language)],
+              [SAY.until[language], formatDay(data.offerExpiresOn, language)],
+            ]}
+          />
+          <Action href={data.bookUrl}>{SAY.book[language]}</Action>
+          <Para>{SAY.afterwards[language]}</Para>
+        </Layout>
+      ),
+    };
+  },
+};
