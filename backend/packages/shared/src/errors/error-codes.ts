@@ -63,6 +63,15 @@ export const ERROR_CODES = {
   QUOTE_CHANGED: 409,
   /** The code does not exist, has expired, or has been used as often as it may be. */
   VOUCHER_INVALID: 409,
+  /**
+   * Nobody needs to wait for this date: there is room for this party right now (`UC-B07`).
+   *
+   * Added 2026-12-23 with `TP-47`. The happy refusal, and it needs a code of its own because
+   * every other 409 here is bad news a client translates as such: a page told `DEPARTURE_FULL`
+   * would say the opposite of what happened. It is reached when seats freed up between the page
+   * reading the date and the visitor submitting the form, so the right answer is "book it".
+   */
+  WAITLIST_NOT_NEEDED: 409,
   /** The email or password did not match. Never says which. */
   SIGN_IN_INVALID: 401,
   /** The reset code has expired, been used, or never existed. */

@@ -34,3 +34,15 @@ export {
   GenerateDeparturesCommand,
   type DeparturesGenerated,
 } from './application/commands/generate-departures.command.js';
+export {
+  JoinWaitlistCommand,
+  type WaitlistJoined,
+  type WaitlistRequest,
+} from './application/commands/join-waitlist.command.js';
+export {
+  WAITLIST_STATUSES,
+  alreadyWaiting,
+  waitlistJoinProblem,
+  type WaitlistProblem,
+  type WaitlistStatus,
+} from './domain/waitlist.js';
