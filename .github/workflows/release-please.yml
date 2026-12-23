@@ -2,7 +2,7 @@ name: release-please
 
 # Keeps a release pull request open and up to date with everything merged since the last tag.
 # Merging it writes CHANGELOG.md, bumps the one version number this repository has, tags it,
-# and so triggers release.yml, which deploys production (docs/SDLC.md §7).
+# and so triggers deploy.yml, which deploys production -- it fires on a `v*` tag (docs/SDLC.md §7).
 #
 # Nothing is released by merging a feature branch. A release is a deliberate second merge.
 
@@ -26,3 +26,23 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # release-please creates the tag itself when it succeeds, so this job is for when it does not.
+  # On 2026-12-17 the repository was refusing Actions the right to open a pull request, so the
+  # release branch was merged by hand and the repository then sat half-released for two days:
+  # CHANGELOG.md said 1.0.0 and the manifest was bumped, while no v1.0.0 tag existed and deploy.yml
+  # had therefore never run for production. Nothing anywhere said so (TP-456).
+  #
+  # `if: always()` because the release failing is exactly the case this is here for.
+  tagged:
+    name: the released version carries its tag
+    runs-on: ubuntu-latest
+    needs: release
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the tags are the thing being checked, and --is-ancestor needs history
+      # `bash <script>`, not `./<script>`: the scripts in infra/scripts are committed 100644 and
+      # deploy.yml chmods them before it runs them, so the executable bit cannot be relied on.
+      - run: bash infra/scripts/check-release-tag.sh
