@@ -272,6 +272,7 @@ export function BookingFlow({
         <div className={styles.choices}>
           {step === 1 ? (
             <StepDateAndTravellers
+              slug={slug}
               departures={departures}
               quote={quote}
               group={group}

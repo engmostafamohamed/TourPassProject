@@ -2,10 +2,12 @@
 
 import { formatDay, formatMoney, formatNumber, type Language } from '@tourpass/shared';
 import { useLocale, useTranslations } from 'next-intl';
+import { useState } from 'react';
 
 import type { Departures, ProgrammeQuote } from '../../programmes';
-import type { Group } from '../group';
+import { seatsFor, type Group } from '../group';
 import styles from './step-date-travellers.module.css';
+import { WaitlistPanel } from './waitlist-panel';
 
 /** Just enough of `useTranslations` to name a message and fill its holes. */
 type Translate = (key: string, values?: Record<string, string>) => string;
@@ -39,6 +41,7 @@ function groupMessage(departures: Departures, locale: Language, t: Translate): s
  * left and the booking maximum, which is a rule and belongs on the server.
  */
 export function StepDateAndTravellers({
+  slug,
   departures,
   quote,
   group,
@@ -46,6 +49,7 @@ export function StepDateAndTravellers({
   onGroup,
   onDate,
 }: {
+  slug: string;
   departures: Departures;
   quote: ProgrammeQuote;
   group: Group;
@@ -59,13 +63,41 @@ export function StepDateAndTravellers({
   const childAges = quote.childAges;
   const problem = groupMessage(departures, locale, t);
 
+  /**
+   * The date being waited for, which is never the date being booked (`UC-B07`).
+   *
+   * Held here and not in `booking-flow.tsx` because joining the waitlist does not move the flow
+   * on: it is an answer to the one date the visitor cannot have, and the three steps after it are
+   * about a booking that is not happening. Nothing above this component needs to know.
+   */
+  const [waitingFor, setWaitingFor] = useState('');
+
   return (
     <>
       <section aria-labelledby="pick-date">
         <h2 className={styles.heading} id="pick-date">
           {t('chooseDeparture')}
         </h2>
-        <Dates departures={departures} chosen={date} onChoose={onDate} />
+        <Dates
+          departures={departures}
+          chosen={date}
+          waitingFor={waitingFor}
+          onChoose={(picked) => {
+            setWaitingFor('');
+            onDate(picked);
+          }}
+          onWait={setWaitingFor}
+        />
+        {waitingFor === '' ? null : (
+          <WaitlistPanel
+            programme={slug}
+            date={waitingFor}
+            travellers={seatsFor(group)}
+            onClose={() => {
+              setWaitingFor('');
+            }}
+          />
+        )}
       </section>
 
       <section aria-labelledby="pick-travellers">
@@ -160,11 +192,15 @@ export function StepDateAndTravellers({
 function Dates({
   departures,
   chosen,
+  waitingFor,
   onChoose,
+  onWait,
 }: {
   departures: Departures;
   chosen: string;
+  waitingFor: string;
   onChoose: (date: string) => void;
+  onWait: (date: string) => void;
 }) {
   const locale = useLocale() as Language;
   const t = useTranslations('booking');
@@ -183,16 +219,24 @@ function Dates({
         // Null only when nobody asked about a group, which this step always does.
         const roomForUs = departure.fitsGroup !== false;
         const seats = formatNumber(departure.seatsLeft, locale);
+        // "Only 1 seats left" is what this said until `TP-47` looked at a live page. The
+        // programme page has had `seatsLeftOne` since `TP-35`; this screen never got it.
+        const one = departure.seatsLeft === 1;
 
         return (
           <li key={departure.date}>
             <button
               type="button"
-              className={styles.date}
-              aria-pressed={departure.date === chosen}
-              disabled={!roomForUs}
+              className={roomForUs ? styles.date : `${styles.date} ${styles.dateFull}`}
+              // A date with no room is pressed when its waitlist panel is open, which is the one
+              // thing the visitor has chosen to do with it.
+              aria-pressed={departure.date === (roomForUs ? chosen : waitingFor)}
               onClick={() => {
-                onChoose(departure.date);
+                // **Not `disabled`.** It was, until `TP-47`: a party of four looking at a date
+                // with two seats was told "Only 2 seats left" by a button that did nothing, which
+                // is the dead end the waitlist exists to close.
+                if (roomForUs) onChoose(departure.date);
+                else onWait(departure.date);
               }}
             >
               <span className={styles.dateDay}>{formatDay(departure.date, locale, 'weekday')}</span>
@@ -200,12 +244,17 @@ function Dates({
                 {departure.full
                   ? t('dateFull')
                   : !roomForUs
-                    ? t('onlySeatsLeft', { count: seats })
+                    ? one
+                      ? t('onlySeatsLeftOne')
+                      : t('onlySeatsLeft', { count: seats })
                     : departure.seatsLeft <= FEW_SEATS
-                      ? t('fillingFast', { count: seats })
+                      ? one
+                        ? t('fillingFastOne')
+                        : t('fillingFast', { count: seats })
                       : t('goodAvailability')}
               </span>
               {departure.guaranteed ? <span className={styles.badge}>{t('guaranteed')}</span> : null}
+              {roomForUs ? null : <span className={styles.waitlist}>{t('waitlistTag')}</span>}
             </button>
           </li>
         );
