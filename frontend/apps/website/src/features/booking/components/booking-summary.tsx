@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { partyParts, type ProgrammeAddon, type ProgrammeQuote } from '../../programmes';
 import type { Group } from '../group';
+import { VoucherField } from './voucher-field';
 import styles from './booking-summary.module.css';
 
 /** Just enough of `useTranslations` to name a message and fill its holes. */
@@ -46,6 +47,7 @@ export function BookingSummary({
   hint,
   note,
   continueLabel,
+  onVoucher,
 }: {
   quote: ProgrammeQuote;
   group: Group;
@@ -65,6 +67,8 @@ export function BookingSummary({
   note: string | null;
   /** What the button says. Step three writes, so "Continue" would undersell it. */
   continueLabel: string;
+  /** Apply a voucher code. The page asks the server what it is worth; nothing is decided here. */
+  onVoucher: (code: string) => void;
 }) {
   const locale = useLocale() as Language;
   const t = useTranslations('booking');
@@ -103,6 +107,15 @@ export function BookingSummary({
           </div>
         ))}
 
+        {quote.voucher?.applied === true ? (
+          <div className={`${styles.line} ${styles.saved}`}>
+            <dt>
+              {t('voucherLabel')} <span className={styles.code}>{quote.voucher.code}</span>
+            </dt>
+            <dd>−{formatMoney(quote.voucher.discountMinor, quote.currency, locale)}</dd>
+          </div>
+        ) : null}
+
         <div className={`${styles.line} ${styles.total}`}>
           <dt>{t('total')}</dt>
           <dd>{formatMoney(quote.totalMinor, quote.currency, locale)}</dd>
@@ -136,6 +149,8 @@ export function BookingSummary({
           </div>
         ) : null}
       </dl>
+
+      <VoucherField voucher={quote.voucher} busy={stale} onApply={onVoucher} />
 
       {failed ? (
         <p className={styles.error} role="alert">

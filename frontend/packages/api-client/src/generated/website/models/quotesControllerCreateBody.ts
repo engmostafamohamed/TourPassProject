@@ -48,4 +48,10 @@ export type QuotesControllerCreateBody = {
      * @maxItems 40
      */
   addons?: QuotesControllerCreateBodyAddonsItem[];
+  /**
+     * A voucher code. Trimmed and upper-cased, so a code is matched however it was typed. An unknown, expired, used-up, inactive or out-of-scope code is reported on the quote with the reason rather than refused, so the price always comes back (UC-B06).
+     * @maxLength 40
+     * @nullable
+     */
+  voucher?: string | null;
 };

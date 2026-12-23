@@ -116,3 +116,18 @@
   color: var(--tp-danger);
   font-weight: var(--tp-weight-semibold);
 }
+
+/* The one line on the panel that is money coming off rather than going on. */
+.saved dt,
+.saved dd {
+  color: var(--tp-success);
+  font-weight: var(--tp-weight-semibold);
+}
+
+/* A code reads in Latin letters whichever way the page runs. */
+.code {
+  display: inline-block;
+  direction: ltr;
+  font-weight: var(--tp-weight-bold);
+  letter-spacing: 0.04em;
+}

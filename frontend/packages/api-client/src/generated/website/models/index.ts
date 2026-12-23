@@ -55,6 +55,8 @@ export * from './quoteChildAges';
 export * from './quoteControllerGetParams';
 export * from './quoteDeal';
 export * from './quoteDeparture';
+export * from './quotedVoucher';
+export * from './quotedVoucherRefusal';
 export * from './quotesControllerCreateBody';
 export * from './quotesControllerCreateBodyAddonsItem';
 export * from './rating';

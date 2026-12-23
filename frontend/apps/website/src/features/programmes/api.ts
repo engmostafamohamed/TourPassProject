@@ -226,6 +226,22 @@ export interface AddonLine {
   totalMinor: number;
 }
 
+/**
+ * What a voucher code did to this quote.
+ *
+ * **A code that cannot be used comes back here rather than as an error**, so the page always has
+ * a price to show and a reason to print beside the box (`UC-B06`).
+ */
+export interface QuotedVoucher {
+  /** The code as it is stored, so it reads the way it was issued however it was typed. */
+  code: string;
+  applied: boolean;
+  /** Why it was not applied, or null when it was. `voucherMessage` turns it into words. */
+  refusal: string | null;
+  /** What it takes off, in `currency`. 0 whenever `refusal` is set. */
+  discountMinor: number;
+}
+
 export interface ProgrammeQuote {
   /** The departure quoted, or null for the standard price. */
   date: string | null;
@@ -261,7 +277,9 @@ export interface ProgrammeQuote {
   /** The extras picked, priced line by line. The deal does not come off them. */
   addons: AddonLine[];
   addonsMinor: number;
-  /** Everything, extras included — what the booking will charge. */
+  /** The code asked about and what became of it, or null when none was sent (`UC-B06`). */
+  voucher: QuotedVoucher | null;
+  /** Everything, extras included and the voucher taken off — what the booking will charge. */
   totalMinor: number;
 
   depositPct: number;
@@ -284,6 +302,8 @@ export interface QuoteRequest {
   singleRooms?: number;
   /** Codes, each optionally with how many travellers it is for: `['soundlight:2', 'insurance']`. */
   addons?: string[];
+  /** A voucher code, or empty for none. The server says whether it may be used (`UC-B06`). */
+  voucher?: string;
 }
 
 /**
@@ -308,6 +328,7 @@ export async function fetchQuote(
   if (request.addons !== undefined && request.addons.length > 0) {
     query.set('addons', request.addons.join(','));
   }
+  if (request.voucher) query.set('voucher', request.voucher);
 
   const suffix = query.size > 0 ? `?${query.toString()}` : '';
   const response = await fetch(`${apiBase()}/programmes/${encodeURIComponent(slug)}/quote${suffix}`, {

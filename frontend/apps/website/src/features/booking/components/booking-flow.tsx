@@ -51,6 +51,15 @@ export function BookingFlow({
   const [group, setGroup] = useState<Group>(initialGroup);
   const [date, setDate] = useState('');
   const [picks, setPicks] = useState<string[]>(() => lockedAndDefault(initialAddons));
+  /**
+   * The voucher code last applied, or empty for none (`UC-B06`).
+   *
+   * Kept even when the server refused it: the quote carries the reason, the box shows it, and the
+   * code goes to `POST /quotes` and `POST /bookings` unchanged — which is what keeps the stored
+   * quote and the booking the same ask (`TP-369`). Nothing is discounted for a code that failed;
+   * the server applies it or reports why, and the browser decides neither.
+   */
+  const [voucher, setVoucher] = useState('');
   const [lead, setLead] = useState<Lead>({ fullName: '', email: '', phone: '' });
   const [travellers, setTravellers] = useState<Traveller[]>(() => openingParty('', initialGroup));
   const [showProblems, setShowProblems] = useState(false);
@@ -96,7 +105,13 @@ export function BookingFlow({
   const asked = useRef(0);
 
   /** Ask for the price again. Everything the server needs is passed, never remembered. */
-  function requote(next: { group: Group; date: string; picks: string[]; withDepartures: boolean }): void {
+  function requote(next: {
+    group: Group;
+    date: string;
+    picks: string[];
+    voucher: string;
+    withDepartures: boolean;
+  }): void {
     asked.current += 1;
     const mine = asked.current;
 
@@ -110,7 +125,12 @@ export function BookingFlow({
     startTransition(async () => {
       try {
         const [nextQuote, nextDepartures] = await Promise.all([
-          fetchQuote(slug, { ...next.group, date: next.date || null, addons: next.picks }),
+          fetchQuote(slug, {
+            ...next.group,
+            date: next.date || null,
+            addons: next.picks,
+            voucher: next.voucher,
+          }),
           next.withDepartures ? fetchDepartures(slug, seatsFor(next.group)) : Promise.resolve(null),
         ]);
 
@@ -136,17 +156,22 @@ export function BookingFlow({
     setTravellers((current) => keepNames(current, openingParty(lead.fullName, next)));
 
     // The group changed, so which dates have room for it changed too.
-    requote({ group: next, date, picks, withDepartures: true });
+    requote({ group: next, date, picks, voucher, withDepartures: true });
   }
 
   function changeDate(next: string): void {
     setDate(next);
-    requote({ group, date: next, picks, withDepartures: false });
+    requote({ group, date: next, picks, voucher, withDepartures: false });
   }
 
   function changePicks(next: string[]): void {
     setPicks(next);
-    requote({ group, date, picks: next, withDepartures: false });
+    requote({ group, date, picks: next, voucher, withDepartures: false });
+  }
+
+  function changeVoucher(next: string): void {
+    setVoucher(next);
+    requote({ group, date, picks, voucher: next, withDepartures: false });
   }
 
   function changeLead(next: Lead): void {
@@ -187,7 +212,7 @@ export function BookingFlow({
       // screen came from `GET …/quote`, which promises nothing; this writes one down so the
       // booking is checked against what the visitor was actually shown.
       if (agreed.current === null) {
-        const quoted = await agreeQuote(slug, { date, group, addons: picks });
+        const quoted = await agreeQuote(slug, { date, group, addons: picks, voucher });
 
         if (!('quoteId' in quoted)) {
           setRefused(bookingMessage(quoted));
@@ -199,7 +224,7 @@ export function BookingFlow({
 
       const made = await createBooking(
         slug,
-        { date, group, addons: picks, lead, travellers, quoteId: agreed.current },
+        { date, group, addons: picks, voucher, lead, travellers, quoteId: agreed.current },
         key,
       );
 
@@ -218,7 +243,7 @@ export function BookingFlow({
         // `requote` first and the id after, in that order: `requote` clears the agreed quote
         // synchronously — it is the one place that knows the trip changed — so setting the id
         // before calling it would hand the next press a null.
-        requote({ group, date, picks, withDepartures: false });
+        requote({ group, date, picks, voucher, withDepartures: false });
         agreed.current = made.details.quoteId;
         attempt.current = null;
       }
@@ -287,6 +312,7 @@ export function BookingFlow({
             }}
             hint={step === 1 ? t('pickDepartureFirst') : null}
             continueLabel={step === 3 ? t('bookSeats') : t('continue')}
+            onVoucher={changeVoucher}
             note={refused}
           />
         )}

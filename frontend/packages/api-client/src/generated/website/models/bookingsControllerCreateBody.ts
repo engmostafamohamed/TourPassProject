@@ -53,6 +53,12 @@ export type BookingsControllerCreateBody = {
      * @maxItems 40
      */
   addons?: BookingsControllerCreateBodyAddonsItem[];
+  /**
+     * A voucher code. Trimmed and upper-cased, so a code is matched however it was typed. An unknown, expired, used-up, inactive or out-of-scope code is reported on the quote with the reason rather than refused, so the price always comes back (UC-B06).
+     * @maxLength 40
+     * @nullable
+     */
+  voucher?: string | null;
   lead: LeadTraveller;
   /**
      * One per traveller, including the lead. The age groups must add up to `adults`, `children` and `infants`: a party of the right size with the wrong ages has been priced wrongly, and nothing further down would notice.

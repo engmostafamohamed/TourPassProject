@@ -1074,7 +1074,7 @@ export const getQuoteControllerGetUrl = (slug: string,
 }
 
 /**
- * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
+ * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by. A `voucher` code comes back under `voucher` with what it took off — or, if it cannot be used, with the reason and a discount of 0, because a mistyped code must still leave the page a price to show (`UC-B06`).
  * @summary Get a price quote
  */
 export const quoteControllerGet = async (slug: string,
@@ -1125,7 +1125,7 @@ export type QuoteControllerGetQueryError = ProblemDetails
 
 
 /**
- * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
+ * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by. A `voucher` code comes back under `voucher` with what it took off — or, if it cannot be used, with the reason and a discount of 0, because a mistyped code must still leave the page a price to show (`UC-B06`).
  * @summary Get a price quote
  */
 export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = ProblemDetails>(
@@ -1140,7 +1140,7 @@ export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteCon
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
+ * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by. A `voucher` code comes back under `voucher` with what it took off — or, if it cannot be used, with the reason and a discount of 0, because a mistyped code must still leave the page a price to show (`UC-B06`).
  * @summary Get a price quote
  */
 export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = ProblemDetails>(
@@ -1155,7 +1155,7 @@ export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteCon
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
+ * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by. A `voucher` code comes back under `voucher` with what it took off — or, if it cannot be used, with the reason and a discount of 0, because a mistyped code must still leave the page a price to show (`UC-B06`).
  * @summary Get a price quote
  */
 export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = ProblemDetails>(
@@ -1164,7 +1164,7 @@ export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteCon
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by.
+ * Returns the list price, what each rule took off, the trip total, the deposit and the day the balance falls due. 404 for an unknown or unpublished programme, and for a date with no departure — a price for a day nobody can travel is worse than no price. Omit the date for the standard price, with no season applied. Amounts are in minor units of `currency`, and `rate` is what they were priced at. `balanceDueNow` means the departure is nearer than the balance window, so `balanceDueOn` is today rather than a date gone by. A `voucher` code comes back under `voucher` with what it took off — or, if it cannot be used, with the reason and a discount of 0, because a mistyped code must still leave the page a price to show (`UC-B06`).
  * @summary Get a price quote
  */
 export function useQuoteControllerGet<TData = Awaited<ReturnType<typeof quoteControllerGet>>, TError = ProblemDetails>(
