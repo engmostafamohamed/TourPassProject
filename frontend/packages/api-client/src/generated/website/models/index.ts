@@ -67,3 +67,6 @@ export * from './startedPayment';
 export * from './startedPaymentKind';
 export * from './storedQuote';
 export * from './translated';
+export * from './waitlistControllerJoinBody';
+export * from './waitlistControllerJoinBodyLocale';
+export * from './waitlistEntry';

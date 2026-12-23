@@ -2386,8 +2386,105 @@ criterion and the first time anything here has consumed a domain event. The six 
 Fixed here with `D52`, since this task was editing the file anyway. The index is the first thing
 anybody reads and two decisions were invisible from it.
 
+**`TP-47` join the waitlist (2026-12-23) — `TP-6` is finished, and the dead end `TP-42` left is closed**
+
+`UC-B07`, the last story of the booking epic. A date the party cannot book is no longer a button
+that does nothing: it opens the prototype's own panel, and one entry per address per departure is
+stored with the unique index as the check. **1,370 api tests, 242 integration, 340 frontend.**
+
+- **The waitlist opens for any date the party cannot have, not only a literally full one**, and
+  that is the whole of the broadening. `TP-42` left a party of four looking at a date with two
+  seats being told "Only 2 seats left" by a disabled button — the trip runs, they want it, and the
+  site offers them nothing. `waitlistJoinProblem` therefore reads `dateHasRoomFor`, the same rule
+  `fitsGroup` is computed from, so **the ceiling is the lower of the seats left and the booking
+  maximum** and the page never compares `seatsLeft` itself. The prototype's own reminder loop says
+  the same thing from the other end: `pxRemind` skips any entry whose `pax` exceeds `dep.left`, so
+  it already knew a waiting party is measured against the seats and not against "full".
+- **The closed check comes before the seats check, and only a wrong test made that look arbitrary.**
+  Swapping the two **passed**, three runs out of three — because both fixtures used a closed date
+  that was *also* full, where the seats branch is false either way. The unit fixture now asserts
+  `{ seatsLeft: 8, status: 'closed' }` and the integration fixture's closed departure has **every
+  seat free**; both then failed under the swap. Seen running afterwards on the real API: a closed
+  date with 16 free seats answers `DEPARTURE_CLOSED`, not `WAITLIST_NOT_NEEDED`. Telling somebody
+  there is room on a date nobody can book sends them back to a button that will refuse them.
+- **The duplicate is caught by a unique index, not by a query** — `@@unique([departureId, email])`,
+  which `waitlist_entries` has never had although criterion 3 is exactly that. The insert *is* the
+  check (`payment_events.provider_event_id`, `TP-101`), so two taps at once cannot write two rows:
+  the loser catches `P2002`, re-reads, and answers the entry that exists. **Watched failing**:
+  removing the catch turned **6 integration tests** red.
+- **An entry taken off the list comes back, and its stale offer is cleared.** `alreadyWaiting`
+  covers `waiting`, `offered` and `booked`; `expired` and `removed` are somebody who should be able
+  to ask again. Reviving writes the new party and language **and nulls `offeredAt` and
+  `offerExpiresAt`**, because `TP-78` reads those to decide who has already been offered a seat —
+  leaving them would make a fresh entry look like one that had its chance. Watched failing: not
+  clearing them turned 1 integration test red.
+- **The email is required and the phone is extra**, where the prototype has one field reading
+  "WhatsApp number or e-mail". Criterion 2 offers the seat **by email**, `waitlist_entries.email`
+  is NOT NULL, and WhatsApp is `v1.4.0` — so an entry with only a number could be offered nothing
+  at all. Both are normalised by `modules/customers`' own rules, so `Nadia.Farouk@Example.COM`
+  and `NADIA.FAROUK@example.com` are one person and `01001234567` is stored as `+201001234567`.
+  Watched failing: dropping `normalizeEmail` turned 1 integration test red.
+- **No queue position is published.** `waitlist-entry.response.dto.ts` carries the entry's id and
+  the date and nothing else: `TP-78` offers a freed seat to whoever still *fits*, so a party of
+  six is not third in line behind two couples — it is not in that line at all. A number would be a
+  promise nothing keeps.
+- **`customerId` stays null.** The website is anonymous and nothing reads the column; filling it
+  would mean this module asking `customers` who an address belongs to, which is the
+  account-enumeration question `TP-44` already refused to answer in public.
+- **`POST /waitlist` is rate-limited per IP**, the API's own configured number. It is the first
+  public endpoint whose entire purpose is to store an address the product will later email, so
+  without it the list is a mailbox anybody can stuff. Watched failing: removing the guard turned
+  1 integration test red — and it then fired for real during the live walk-through, 429 with
+  `retryAfterSeconds: 900`, which is the finding below.
+- **Seen running**, the API and the website both on the host against the Docker PostgreSQL. One
+  seat left on `luxaswan5`'s 26 Dec: the date renders **"Only 1 seat left · Join the waitlist"**
+  in English and **«مقعد واحد فقط متبقٍ · انضم للانتظار»** in Arabic, as a live button with no
+  `disabled` attribute, and a party of four joining writes one row — `nadia.farouk@example.com`,
+  `+201001234567`, `pax 4`, `waiting`, `customer_id` null. The same address in another spelling
+  answered the **same `entryId`** with `alreadyWaiting: true` and wrote nothing. A date with room
+  answered `WAITLIST_NOT_NEEDED`, a date with no departure `NOT_FOUND`, a bad address
+  `VALIDATION_FAILED` with `D51`'s one shape, and a closed date with every seat free
+  `DEPARTURE_CLOSED`. Removing the entry and asking again revived **the same row** at
+  `pax 2`, `locale ar`, `waiting`, with the offer fields cleared. Reseeded afterwards: 487
+  departures, 0 closed, 0 waitlist entries.
+- **Criterion 2 is not met and is not pretended to be.** Offering a freed seat by email is
+  `TP-78` (`UC-J03`), its own story with its own four sub-tasks, ranked after `TP-52` — and
+  nothing in this product can send an email yet (`D15` chose Resend, `TP-53` is unbuilt, there is
+  no notifications module). The sequence diagram has always had that job reading
+  `BookingCancelled`, which `TP-76` publishes and `TP-46` already consumes. Said on the issue.
+- Checked: **1,370 api tests (+17)**, 22 shared, **242 integration (+20)**, **340 frontend
+  (+13)**, `depcruise` clean (329 modules, 1,116 dependencies), `typecheck` 5/5 both sides, `lint`
+  and `format:check` clean, `next build` with all seven routes, and both contract halves
+  regenerated — `website.json` went from 13 paths to **14** and from 30 models to **31**, with
+  `POST /waitlist` and `WaitlistEntry` in it.
+
+**`TP-47` found three things, and one of them was on a live page in English**
+
+- **"Only 1 seats left."** Step one has said that since `TP-42` — `onlySeatsLeft` and
+  `fillingFast` both take a count and have no singular — while the programme page has had
+  `seatsLeftOne` since `TP-35`. Two screens show the same number and only one of them can count.
+  Fixed here rather than filed, because it is two keys and a ternary in a file this task was
+  already editing and it reads wrongly in both languages. **Arabic's dual is still not handled**
+  by either screen: `{count}` with 2 wants مقعدان, and neither `seatsLeftMany` nor `onlySeatsLeft`
+  can say it. That is ICU plural syntax and a change to the catalogue guard, so it is noted and
+  not done.
+- **Five requests per IP in fifteen minutes is the sign-in number, and a refusal spends one.**
+  The live walk-through hit 429 after six calls, four of which were refusals telling me something
+  true. A visitor who is twice told there is room, mistypes an address once and then joins has
+  used four of five — and on hotel Wi-Fi the five are shared by the whole hotel. This is **`D19`
+  open item 1**, already on the register as the founder's number to set, with a second route as
+  evidence for it rather than a new paragraph with no owner. It is configurable
+  (`RATE_LIMIT_IP_MAX`) and was not quietly raised.
+- **`tsx` cannot start this application, and the error reads like the import fault this file keeps
+  warning about.** `npx tsx src/main.ts` fails with `Nest can't resolve dependencies of the
+  HandleWebhookCommand (?, Symbol(PaymentGateway))` — which is exactly what an erased
+  `import type` produces, and is why it is worth writing down that it is **not** one. esbuild does
+  not implement `emitDecoratorMetadata`, so every injected class is `undefined` at runtime. The
+  ways to run the API are `pnpm dev` (`nest start`), or `pnpm build` then `node dist/main.js`,
+  which is what the walk-through above used.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **922 files in the repository of a planned 1,922**, regenerated 2026-12-23 after `TP-46`. It had said 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **938 files in the repository of a planned 1,926**, regenerated 2026-12-23 after `TP-47`. It had said 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -2419,6 +2516,10 @@ anybody reads and two decisions were invisible from it.
   rows) but carry no key, so nothing ties those back to an issue. Worth one small pass over the
   names.
 - **`TP-4` is finished.** `TP-97` closed it on 2026-12-23; every one of its seven stories and both its tasks are built.
+- **`TP-6` is finished too.** `TP-47` closed it the same day: six stories and four tasks, from the
+  date and the travellers through to the waitlist. One acceptance criterion inside it is open and
+  recorded as such — `TP-47`'s *"the first entries that fit are offered them by email"*, which is
+  `TP-78`, and `TP-45`'s invoice, which is `TP-371`.
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
 **Open decisions — 12, and one of them blocks work now**
@@ -2435,13 +2536,14 @@ is among them any more.
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21, `TP-452`,
-`TP-455` and `TP-39` on 2026-12-22, and **`TP-97`, `TP-454`, `TP-456` and `TP-46` on 2026-12-23** —
-the first of those finished `TP-4`. The next thing is **`TP-47`**, the waitlist, which is the last
-story of `TP-6`.
+`TP-455` and `TP-39` on 2026-12-22, and **`TP-97`, `TP-454`, `TP-456`, `TP-46` and `TP-47` on 2026-12-23** —
+the first of those finished `TP-4` and the last finished `TP-6`. The next thing is **`TP-53`**, the
+confirmation email, which is the whole of `TP-9` and the first thing in this product that sends
+anything to a customer.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
-~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
+~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → `TP-53` → `TP-103` → `TP-425` → …
 
 **`TP-39` was bigger than this file's "English and Arabic" rule suggested**, and the 27-language
 question it raised is closed by `D50`: `v1.0.0` ships two. It was also the first website story with
@@ -2506,7 +2608,9 @@ was built ahead of the backlog on 2026-12-15 at the founder's request (`TP-48`, 
    2026-12-18.** The website can book, and the payment port exists with a fake behind it. Next
    `TP-101` and `TP-45` landed the same day, so **`TP-41`'s first acceptance criterion is
    closed**: a booking is created and confirmed after the payment webhook. **`TP-46` the
-   voucher is done (2026-12-23)**, so what is left in `TP-6` is `TP-47` the waitlist alone. `UC-J01` — the job that releases an
+   voucher is done (2026-12-23) and `TP-47` the waitlist the same day, so `TP-6` is finished** —
+   every one of its six stories and all four of its tasks are built. Criterion 2 of `TP-47` is
+   open on purpose: offering a freed seat by email is `TP-78` (`UC-J03`), its own story. `UC-J01` — the job that releases an
    expired hold, which is `TP-41`'s fourth criterion — is **done (2026-12-21)**. **`UC-J01` is
    `TP-76`, not `TP-92`**: this file said `TP-92` until 2026-12-20, when building `TP-92` showed
    `TP-76` has its own "Job handler and schedule" sub-task (`TP-251`). `TP-92` is the mechanism

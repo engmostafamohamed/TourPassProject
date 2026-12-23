@@ -20,5 +20,9 @@ export {
   type MatchedOn,
 } from './application/queries/find-by-contact.query.js';
 export { egyptianLocalForm, normalizePhone, phoneProblem, type PhoneProblem } from './domain/phone.js';
+// The one spelling of an address, exported for the same reason `normalizePhone` is: anything
+// that stores an email beside a unique index has to agree with this module about what
+// `Nour@x.com` and `nour@x.com` are. `waitlist_entries` is the second such index (TP-47).
+export { normalizeEmail } from './domain/email.js';
 // `D19`'s numbers, so the endpoint's description and the rule that enforces them cannot drift.
 export { SIGN_IN_LIMITS, lockStateFrom, type LockState } from './domain/sign-in-window.js';

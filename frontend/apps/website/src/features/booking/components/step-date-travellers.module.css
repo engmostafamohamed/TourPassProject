@@ -53,7 +53,7 @@
   cursor: pointer;
 }
 
-.date:hover:enabled {
+.date:hover {
   border-color: var(--tp-ink);
 }
 
@@ -63,10 +63,10 @@
   color: var(--tp-ink);
 }
 
-.date:disabled {
+/* A date this party cannot book. The prototype draws it at `opacity:.5`; this sinks the
+   background instead, because the tag inside it is a thing to read and act on. */
+.dateFull {
   background: var(--tp-surface-sunken);
-  color: var(--tp-text-subtle);
-  cursor: not-allowed;
 }
 
 .dateDay {
@@ -84,9 +84,16 @@
   font-weight: var(--tp-weight-semibold);
 }
 
-.date:disabled .low {
-  color: inherit;
-  font-weight: var(--tp-weight-medium);
+.waitlist {
+  align-self: start;
+  margin-block-start: var(--tp-space-1);
+  padding: 2px var(--tp-space-2);
+  background: var(--tp-surface);
+  border: 1px solid var(--tp-border);
+  border-radius: var(--tp-radius-full);
+  color: var(--tp-text);
+  font-size: var(--tp-text-xs);
+  font-weight: var(--tp-weight-bold);
 }
 
 .badge {

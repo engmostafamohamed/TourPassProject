@@ -122,6 +122,12 @@ model WaitlistEntry {
   departure Departure @relation(fields: [departureId], references: [id], onDelete: Cascade)
   customer  Customer? @relation(fields: [customerId], references: [id])
 
+  /// "I am not added twice" (`UC-B07`), and the index is what enforces it rather than a query:
+  /// two identical submits a millisecond apart both read "not waiting" and both insert. The
+  /// email is stored in one spelling (`normalizeEmail`), or `Nour@x.com` and `nour@x.com` are
+  /// two rows and this constraint sees nothing. One row per person per departure, ever — an
+  /// entry they withdrew or whose offer lapsed is revived rather than duplicated (TP-47).
+  @@unique([departureId, email])
   @@index([departureId, status, createdAt])
   @@index([customerId])
   @@map("waitlist_entries")

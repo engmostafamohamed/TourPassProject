@@ -51,9 +51,13 @@ export async function DeparturesList({ departures, slug }: { departures: Departu
           </span>
 
           {departure.waitlistOpen ? (
-            // `TP-47` builds the waitlist. Until then the date is shown as full and offers
-            // nothing, which is honest: a link to a form nobody wrote collects nothing.
-            <span className={`${styles.action} ${styles.waitlist}`}>{t('fullAskUs')}</span>
+            // The form itself lives in step one of the booking flow (`TP-47`), where the visitor
+            // has already said how many are travelling — which is the one thing the waitlist has
+            // to know and this page has never asked. A second copy of it here would be a second
+            // copy of the rule about who may wait.
+            <Link className={`${styles.action} ${styles.waitlist}`} href={`/book/${slug}`}>
+              {t('joinWaitlist')}
+            </Link>
           ) : departure.full ? null : (
             <Link className={`${styles.action} ${styles.book}`} href={`/book/${slug}`}>
               {t('book')}

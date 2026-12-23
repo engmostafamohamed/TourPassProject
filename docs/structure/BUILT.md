@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 774 |
-| Files in the repository | 922 |
-| Files in the plan | 1,922 |
+| Files shown below | 790 |
+| Files in the repository | 938 |
+| Files in the plan | 1,926 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -66,6 +66,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261223060000_voucher_programme/
 │  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261223080000_waitlist_one_entry_per_email/
+│  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
 │  │     │     ├─ _base.prisma
@@ -98,6 +100,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
 │  │     │  │  │  │  │  ├─ generate-departures.command.ts
+│  │     │  │  │  │  │  ├─ join-waitlist.command.ts
 │  │     │  │  │  │  │  └─ take-seats.command.ts
 │  │     │  │  │  │  └─ queries/
 │  │     │  │  │  │     └─ list-departures.query.ts
@@ -108,7 +111,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ schedule.spec.ts
 │  │     │  │  │  │  ├─ schedule.ts
 │  │     │  │  │  │  ├─ seat-capacity.spec.ts
-│  │     │  │  │  │  └─ seat-capacity.ts
+│  │     │  │  │  │  ├─ seat-capacity.ts
+│  │     │  │  │  │  ├─ waitlist.spec.ts
+│  │     │  │  │  │  └─ waitlist.ts
 │  │     │  │  │  ├─ jobs/
 │  │     │  │  │  │  └─ roll-departure-horizon.job.ts
 │  │     │  │  │  ├─ availability.module.ts
@@ -404,11 +409,14 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ booking.response.dto.ts
 │  │     │  │  │  │  │  ├─ create-booking.body.dto.ts
+│  │     │  │  │  │  │  ├─ join-waitlist.body.dto.ts
 │  │     │  │  │  │  │  ├─ quote.body.dto.ts
 │  │     │  │  │  │  │  ├─ stored-quote.response.dto.ts
-│  │     │  │  │  │  │  └─ voucher-code.dto.ts
+│  │     │  │  │  │  │  ├─ voucher-code.dto.ts
+│  │     │  │  │  │  │  └─ waitlist-entry.response.dto.ts
 │  │     │  │  │  │  ├─ bookings.controller.ts
-│  │     │  │  │  │  └─ quotes.controller.ts
+│  │     │  │  │  │  ├─ quotes.controller.ts
+│  │     │  │  │  │  └─ waitlist.controller.ts
 │  │     │  │  │  ├─ checkout/
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ create-payment.body.dto.ts
@@ -491,6 +499,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ events-and-jobs.int-spec.ts
 │  │     │  │  ├─ expire-holds.int-spec.ts
 │  │     │  │  ├─ field-problems.int-spec.ts
+│  │     │  │  ├─ join-the-waitlist.int-spec.ts
 │  │     │  │  ├─ pay-the-deposit.int-spec.ts
 │  │     │  │  ├─ paymob-webhook.int-spec.ts
 │  │     │  │  ├─ photographs.int-spec.ts
@@ -709,7 +718,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ step-travellers.tsx
 │  │  │  │  │  │  │  ├─ voucher-field.module.css
 │  │  │  │  │  │  │  ├─ voucher-field.spec.tsx
-│  │  │  │  │  │  │  └─ voucher-field.tsx
+│  │  │  │  │  │  │  ├─ voucher-field.tsx
+│  │  │  │  │  │  │  ├─ waitlist-panel.module.css
+│  │  │  │  │  │  │  ├─ waitlist-panel.spec.tsx
+│  │  │  │  │  │  │  └─ waitlist-panel.tsx
 │  │  │  │  │  │  ├─ pages/
 │  │  │  │  │  │  │  ├─ booking-page.module.css
 │  │  │  │  │  │  │  ├─ booking-page.tsx
@@ -723,7 +735,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  ├─ travellers.spec.ts
 │  │  │  │  │  │  ├─ travellers.ts
 │  │  │  │  │  │  ├─ voucher.spec.ts
-│  │  │  │  │  │  └─ voucher.ts
+│  │  │  │  │  │  ├─ voucher.ts
+│  │  │  │  │  │  ├─ waitlist.spec.ts
+│  │  │  │  │  │  └─ waitlist.ts
 │  │  │  │  │  ├─ destinations/
 │  │  │  │  │  │  ├─ components/
 │  │  │  │  │  │  │  ├─ city-card.module.css
@@ -905,7 +919,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ startedPayment.ts
 │  │  │  │  │     │  ├─ startedPaymentKind.ts
 │  │  │  │  │     │  ├─ storedQuote.ts
-│  │  │  │  │     │  └─ translated.ts
+│  │  │  │  │     │  ├─ translated.ts
+│  │  │  │  │     │  ├─ waitlistControllerJoinBody.ts
+│  │  │  │  │     │  ├─ waitlistControllerJoinBodyLocale.ts
+│  │  │  │  │     │  └─ waitlistEntry.ts
 │  │  │  │  │     ├─ endpoints.ts
 │  │  │  │  │     └─ zod.ts
 │  │  │  │  ├─ errors.ts

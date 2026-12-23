@@ -10,8 +10,10 @@ import { BookingModule } from '../../modules/booking/index.js';
 import { IdempotencyModule } from '../../platform/idempotency/index.js';
 import { PaymentsModule } from '../../modules/payments/index.js';
 import { ConfigModule } from '../../platform/config/index.js';
+import { RateLimitModule } from '../../platform/http/index.js';
 import { BookingsController } from './booking/bookings.controller.js';
 import { QuotesController } from './booking/quotes.controller.js';
+import { WaitlistController } from './booking/waitlist.controller.js';
 import { CheckoutController } from './checkout/checkout.controller.js';
 import { AddonsController } from './programmes/addons.controller.js';
 import { DeparturesController } from './programmes/departures.controller.js';
@@ -38,6 +40,10 @@ import { SettingsModule } from '../../modules/settings/index.js';
     PaymentsModule,
     SettingsModule,
     ConfigModule,
+    // The per-IP half of `D19`, for `POST /waitlist` alone: the one public endpoint here whose
+    // purpose is to store an address the product will later email. Imported rather than
+    // registered globally, so what is limited is visible in the file that limits it.
+    RateLimitModule,
   ],
   controllers: [
     ProgrammesController,
@@ -46,6 +52,7 @@ import { SettingsModule } from '../../modules/settings/index.js';
     AddonsController,
     BookingsController,
     QuotesController,
+    WaitlistController,
     CheckoutController,
     ReviewsController,
     QuoteController,

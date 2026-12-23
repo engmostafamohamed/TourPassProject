@@ -49,7 +49,9 @@ import type {
   Reviews,
   ReviewsControllerListParams,
   StartedPayment,
-  StoredQuote
+  StoredQuote,
+  WaitlistControllerJoinBody,
+  WaitlistEntry
 } from './models';
 
 import { apiFetch } from '../../http';
@@ -735,6 +737,82 @@ export const useQuotesControllerCreate = <TError = ProblemDetails,
         TContext
       > => {
       return useMutation(getQuotesControllerCreateMutationOptions(options), queryClient);
+    }
+
+export const getWaitlistControllerJoinUrl = () => {
+
+
+
+
+  return `/waitlist`
+}
+
+/**
+ * For a departure with no room for this group — which is every party on a date with no seats left, and a party of four on one with two. When seats free up the oldest entries that fit are offered them by email (`UC-J03`). One entry per address per departure: a second attempt answers `alreadyWaiting` and writes nothing, so the form can be submitted twice without making two of anybody. Refused with `WAITLIST_NOT_NEEDED` when there is room right now, which means the page was reading a stale count and the answer is to book.
+ * @summary Join the waitlist of a date this party cannot book
+ */
+export const waitlistControllerJoin = async (waitlistControllerJoinBody: WaitlistControllerJoinBody, options?: Parameters<typeof apiFetch>[1]): Promise<WaitlistEntry> => {
+
+  return apiFetch<WaitlistEntry>(getWaitlistControllerJoinUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(waitlistControllerJoinBody)
+  }
+);}
+
+
+
+
+
+export const getWaitlistControllerJoinMutationKey = () => ['waitlistControllerJoin'] as const;
+
+export const getWaitlistControllerJoinMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof waitlistControllerJoin>>, TError,WaitlistControllerJoinMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof waitlistControllerJoin>>, TError,WaitlistControllerJoinMutationVariables, TContext> => {
+
+const mutationKey = getWaitlistControllerJoinMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof waitlistControllerJoin>>, WaitlistControllerJoinMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  waitlistControllerJoin(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WaitlistControllerJoinMutationResult = NonNullable<Awaited<ReturnType<typeof waitlistControllerJoin>>>
+    export type WaitlistControllerJoinMutationBody = WaitlistControllerJoinBody
+    export type WaitlistControllerJoinMutationError = ProblemDetails
+    export type WaitlistControllerJoinMutationVariables = {data: WaitlistControllerJoinBody}
+
+    /**
+ * For a departure with no room for this group — which is every party on a date with no seats left, and a party of four on one with two. When seats free up the oldest entries that fit are offered them by email (`UC-J03`). One entry per address per departure: a second attempt answers `alreadyWaiting` and writes nothing, so the form can be submitted twice without making two of anybody. Refused with `WAITLIST_NOT_NEEDED` when there is room right now, which means the page was reading a stale count and the answer is to book.
+ * @summary Join the waitlist of a date this party cannot book
+ */
+export const useWaitlistControllerJoin = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof waitlistControllerJoin>>, TError,WaitlistControllerJoinMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof waitlistControllerJoin>>,
+        TError,
+        WaitlistControllerJoinMutationVariables,
+        TContext
+      > => {
+      return useMutation(getWaitlistControllerJoinMutationOptions(options), queryClient);
     }
 
 export const getCheckoutControllerStartUrl = (ref: string,) => {

@@ -60,6 +60,7 @@
               "QUOTE_EXPIRED",
               "QUOTE_CHANGED",
               "VOUCHER_INVALID",
+              "WAITLIST_NOT_NEEDED",
               "SIGN_IN_INVALID",
               "RESET_CODE_INVALID",
               "EMAIL_TAKEN",

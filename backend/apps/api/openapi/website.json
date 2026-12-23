@@ -767,6 +767,159 @@
         ]
       }
     },
+    "/waitlist": {
+      "post": {
+        "description": "For a departure with no room for this group — which is every party on a date with no seats left, and a party of four on one with two. When seats free up the oldest entries that fit are offered them by email (`UC-J03`). One entry per address per departure: a second attempt answers `alreadyWaiting` and writes nothing, so the form can be submitted twice without making two of anybody. Refused with `WAITLIST_NOT_NEEDED` when there is room right now, which means the page was reading a stale count and the answer is to book.",
+        "operationId": "WaitlistController_join",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "programme": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]+$",
+                    "description": "The programme's slug, as the catalogue lists it.",
+                    "example": "luxaswan5"
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "The departure day being waited for. A date with no departure is refused.",
+                    "example": "2027-03-06"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "Who is waiting, as they wrote it.",
+                    "example": "Nour Hassan"
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                    "description": "Where the offer is sent when a seat frees up. Stored lower-cased, one per departure.",
+                    "example": "nour@example.com"
+                  },
+                  "phone": {
+                    "default": null,
+                    "description": "Optional. Stored in E.164, the same spelling a booking stores (TP-44).",
+                    "example": "+201001234567",
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "travellers": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 24,
+                    "description": "How many are travelling together. Refused above the programme's booking maximum.",
+                    "example": 4
+                  },
+                  "locale": {
+                    "default": "en",
+                    "description": "Which language to write the offer in.",
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "ar"
+                    ]
+                  }
+                },
+                "required": [
+                  "programme",
+                  "date",
+                  "name",
+                  "email",
+                  "travellers"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The entry, new or the one already there.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistEntry"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such published programme, or no departure on that date.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`DEPARTURE_CLOSED` when the date is past its cut-off, blacked out or closed. `WAITLIST_NOT_NEEDED` when there is room for this party right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many joins from this network. `details.retryAfterSeconds` says how long.",
+            "headers": {
+              "Retry-After": {
+                "description": "How many seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "example": 900
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Join the waitlist of a date this party cannot book",
+        "tags": [
+          "booking"
+        ]
+      }
+    },
     "/bookings/{ref}/payments": {
       "post": {
         "description": "Creates a payment attempt and answers with the provider page to send the visitor to. The body says **deposit or full and nothing else** — the amount comes from what the booking was agreed at (`D7`). The deposit is offered once; after it, the rest is the balance. The booking moves to `pending_payment`, **never to `confirmed`**: only the signed webhook does that. 404 for an unknown reference, 409 when there is nothing left to pay or the deposit has already been taken.",
@@ -2577,6 +2730,46 @@
         ],
         "additionalProperties": false
       },
+      "WaitlistEntry": {
+        "type": "object",
+        "properties": {
+          "entryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The entry, so the team can be pointed at it."
+          },
+          "date": {
+            "type": "string",
+            "description": "The departure day being waited for.",
+            "example": "2027-03-06"
+          },
+          "travellers": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many the entry is for, as it now stands.",
+            "example": 4
+          },
+          "alreadyWaiting": {
+            "type": "boolean",
+            "description": "True when this address was already on that date, in which case nothing was written and `travellers` is what the first entry said."
+          }
+        },
+        "required": [
+          "entryId",
+          "date",
+          "travellers",
+          "alreadyWaiting"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "entryId": "0194f0a2-6f3a-7c1b-9a2e-6b1d3f5a7c91",
+          "date": "2027-03-06",
+          "travellers": 4,
+          "alreadyWaiting": false
+        }
+      },
       "StartedPayment": {
         "type": "object",
         "properties": {
@@ -3157,6 +3350,7 @@
               "QUOTE_EXPIRED",
               "QUOTE_CHANGED",
               "VOUCHER_INVALID",
+              "WAITLIST_NOT_NEEDED",
               "SIGN_IN_INVALID",
               "RESET_CODE_INVALID",
               "EMAIL_TAKEN",
