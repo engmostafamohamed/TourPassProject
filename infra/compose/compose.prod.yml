@@ -45,8 +45,40 @@ x-app-environment: &app-environment
   PAYMOB_PUBLIC_KEY: ${PAYMOB_PUBLIC_KEY:-}
   PAYMOB_HMAC_SECRET: ${PAYMOB_HMAC_SECRET:-}
   PAYMOB_INTEGRATION_IDS: ${PAYMOB_INTEGRATION_IDS:-}
+  # How email leaves (D15, TP-103). Both processes read it: the API writes a message into the
+  # outbox and the worker's `dispatch-outbox` is what sends it.
+  #
+  # **The transport is the difference between the two environments.** Staging is `smtp` at the
+  # Mailpit below, which accepts everything and delivers nothing, so staging cannot email a real
+  # person — CLAUDE.md requires that staging never holds real personal data, and an environment
+  # that *can* reach a real customer is one that eventually does. Production is `resend`.
+  #
+  # Blank means no transport at all: both processes start, every message is still written to
+  # `outbox_messages`, and the dispatcher claims nothing rather than burning its four attempts.
+  # So a deploy is never blocked on this, and nothing is lost while it is unset.
+  MAIL_TRANSPORT: ${MAIL_TRANSPORT:-}
+  MAIL_FROM: ${MAIL_FROM:-}
+  SMTP_URL: ${SMTP_URL:-}
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
 
 services:
+  # Staging's mail server, and nothing else's.
+  #
+  # Behind the `mail` profile, which **`.env.staging` switches on with `COMPOSE_PROFILES` and
+  # `.env.production` leaves unset** — so the difference between the two environments stays
+  # where every other difference is, in the env file, and `deploy.sh` needs no flag of its own.
+  #
+  # **The web page is published on the loopback only**, and that is not caution for its own
+  # sake: Mailpit has no password, and its inbox is every message the product has sent. Read it
+  # through an SSH tunnel (`ssh -L 8025:127.0.0.1:8025 <server>`, then http://localhost:8025),
+  # which is how the three "QA on staging" sub-tasks check what an email said. The SMTP port is
+  # not published at all — only the Docker network reaches it.
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: [mail]
+    restart: unless-stopped
+    ports: ['127.0.0.1:8025:8025']
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
