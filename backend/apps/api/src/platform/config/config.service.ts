@@ -93,6 +93,11 @@ export class ConfigService {
     return this.env.PUBLIC_WEBSITE_URL.replace(/\/$/, '');
   }
 
+  /** The client dashboard, which every link in a customer's email points at. No trailing slash. */
+  get publicAppUrl(): string {
+    return this.env.PUBLIC_APP_URL.replace(/\/$/, '');
+  }
+
   /**
    * The bucket, or `undefined` when none is configured (`TP-452`).
    *

@@ -14,6 +14,7 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '::1', '[::1]'
 const PUBLIC_URL_EXAMPLES = {
   PUBLIC_API_URL: 'https://api.tourpass.com',
   PUBLIC_WEBSITE_URL: 'https://tourpass.com',
+  PUBLIC_APP_URL: 'https://app.tourpass.com',
 } as const;
 
 function pointsAtThisMachine(url: string): boolean {
@@ -163,6 +164,20 @@ export const envSchema = z
     PUBLIC_WEBSITE_URL: z.url().default('http://localhost:3000'),
 
     /**
+     * The client dashboard, where a customer's own trips live (`app.tourpass.com`).
+     *
+     * Every link this product mails a customer points here: *"Open my trip"* on a confirmation
+     * and *"Pay the balance"* on a reminder are the prototype's own `go: { view: 'trips' }`
+     * (`pxRemind`), and `D34` builds that portal onto its own hostname.
+     *
+     * It is a third address and not a path under the website, because it is a third host. The
+     * default is the developer's own `vite --mode client`, and **production refuses it below**:
+     * an email is read on somebody else's machine, so a link to `localhost` is the one broken
+     * link nobody sending it ever sees.
+     */
+    PUBLIC_APP_URL: z.url().default('http://localhost:5173'),
+
+    /**
      * The S3-compatible bucket photographs and documents are stored in (`D1`, `TP-452`).
      *
      * **All four together or none at all**, enforced below. Nothing here has a default, because
@@ -251,17 +266,19 @@ export const envSchema = z
       });
     }
 
-    // The two public addresses, for the same reason and with more at stake than a default looks
-    // like it carries. `PUBLIC_API_URL` is what a payment provider is told to call back on and
-    // `PUBLIC_WEBSITE_URL` is where a paying visitor's browser is sent afterwards. Left at their
+    // The three public addresses, for the same reason and with more at stake than a default looks
+    // like it carries. `PUBLIC_API_URL` is what a payment provider is told to call back on,
+    // `PUBLIC_WEBSITE_URL` is where a paying visitor's browser is sent afterwards, and
+    // `PUBLIC_APP_URL` is the link inside every email a customer receives. Left at their
     // defaults in production, Paymob is asked to call the machine it is running on — so the
     // webhook never arrives, and a held booking is confirmed *only* by a payment event (`D31 §2`)
-    // — and the customer who has just paid lands on a dead page on their own computer.
+    // — the customer who has just paid lands on a dead page on their own computer, and every
+    // confirmation mailed out invites them to open a trip on a machine that is not theirs.
     //
     // Checking the value and not merely that one was set is the stronger guard: it catches the
     // variable nobody set *and* the deploy that copied `.env.example` without editing it.
     if (env.NODE_ENV === 'production') {
-      for (const name of ['PUBLIC_API_URL', 'PUBLIC_WEBSITE_URL'] as const) {
+      for (const name of ['PUBLIC_API_URL', 'PUBLIC_WEBSITE_URL', 'PUBLIC_APP_URL'] as const) {
         if (pointsAtThisMachine(env[name])) {
           ctx.addIssue({
             code: 'custom',

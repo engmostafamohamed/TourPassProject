@@ -146,6 +146,8 @@ services:
       # API refuses to start on a localhost one there.
       PUBLIC_API_URL: http://localhost:${API_PORT:-4000}
       PUBLIC_WEBSITE_URL: http://localhost:${WEBSITE_PORT:-3000}
+      # Where every link inside an email goes (TP-53): the client dashboard's own host.
+      PUBLIC_APP_URL: http://localhost:${CLIENT_PORT:-5173}
       # The bucket (TP-452). Local MinIO credentials, which are in this file already.
       #
       # Two addresses, for the same reason the website has two: the API writes through
