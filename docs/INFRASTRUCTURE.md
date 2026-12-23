@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,913 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,920 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -718,14 +718,13 @@ tourpass/
 │  │     │  │  │  │  ├─ quotes.controller.ts                   # POST /quotes: stores the quote a booking is made against (TP-369). Pricing a page is a read — see programmes/quote.controller.ts
 │  │     │  │  │  │  ├─ bookings.controller.ts                 # POST /bookings (Idempotency-Key), GET /bookings/:ref/status
 │  │     │  │  │  │  ├─ waitlist.controller.ts                 # POST /waitlist
-│  │     │  │  │  │  ├─ codes.controller.ts                    # POST /codes/validate: voucher or agent coupon
 │  │     │  │  │  │  └─ dto/
-│  │     │  │  │  │     ├─ quote.body.dto.ts                   # What POST /quotes accepts: who, when and which extras, and nothing about money (D7)
+│  │     │  │  │  │     ├─ quote.body.dto.ts                   # What POST /quotes accepts: who, when, which extras and which code, and nothing about money (D7)
 │  │     │  │  │  │     ├─ stored-quote.response.dto.ts        # The quote's id, when it stops being honoured, and the price it holds
 │  │     │  │  │  │     ├─ create-booking.dto.ts
 │  │     │  │  │  │     ├─ booking-status.response.dto.ts
 │  │     │  │  │  │     ├─ join-waitlist.dto.ts
-│  │     │  │  │  │     └─ validate-code.dto.ts
+│  │     │  │  │  │     └─ voucher-code.dto.ts                 # A code as a visitor types it, for all three endpoints that take one. TP-46 dropped the planned codes.controller.ts with it: validating a code on its own would answer "yes" and leave the page to guess what it was worth, while the quote answers both in one request and is the only thing allowed to decide the amount
 │  │     │  │  │  ├─ checkout/
 │  │     │  │  │  │  ├─ checkout.controller.ts                 # POST /bookings/:ref/payments (deposit or full), GET /payments/:id/status
 │  │     │  │  │  │  └─ dto/
@@ -1068,6 +1067,7 @@ tourpass/
 │  │     │     │  │  │  ├─ single-room.ts +spec
 │  │     │     │  │  │  ├─ vehicle.ts +spec
 │  │     │     │  │  │  └─ deal.ts +spec
+│  │     │     │  │  ├─ voucher-discount.ts +spec              # What a code takes off, in minor units: a percentage of the trip or a fixed amount, capped at the trip and never negative (D52). The validity is promotions'; only the arithmetic is here
 │  │     │     │  │  ├─ addon-quote.ts +spec                   # Per person, group, night or day, and both at once
 │  │     │     │  │  ├─ route-quote.ts +spec                   # Price of route changes
 │  │     │     │  │  ├─ deposit.ts +spec                       # Deposit and balance due date
@@ -1092,10 +1092,10 @@ tourpass/
 │  │     │     │  ├─ promotions.module.ts
 │  │     │     │  ├─ index.ts
 │  │     │     │  ├─ permissions.ts                            # deals.edit, vouchers.edit
-│  │     │     │  ├─ listeners.ts                              # BookingCancelled -> give back the voucher use
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ deal.ts +spec                          # Countdown, rolling and seat limit
-│  │     │     │  │  └─ voucher.ts +spec                       # Kind, scope, expiry and limit
+│  │     │     │  │  ├─ voucher.ts +spec                       # Which kinds and scopes v1.0.0 sells, and why a code cannot be used: inactive, expired, used up, wrong programme, or a scope nothing can evaluate (D52)
+│  │     │     │  │  └─ voucher-code.ts                        # Trim and upper-case, so a code matches however it was typed. One definition, because a stored quote and the booking made against it are compared
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
 │  │     │     │  │  │  ├─ create-deal.command.ts
@@ -1108,10 +1108,12 @@ tourpass/
 │  │     │     │  │  │  └─ release-voucher.command.ts
 │  │     │     │  │  └─ queries/
 │  │     │     │  │     ├─ active-deal.query.ts                # The live deal on one programme, or nothing (TP-36)
-│  │     │     │  │     ├─ validate-voucher.query.ts
+│  │     │     │  │     ├─ validate-voucher.query.ts           # Whether a code may be used on this programme, and what it offers. Answers rather than throws: a quote with a bad code still has a price to report (UC-B06). No unit spec on purpose — each refusal needs a real row, so apply-a-voucher.int-spec.ts asserts them and domain/voucher.spec.ts the predicate
 │  │     │     │  │     └─ voucher-usage.query.ts
-│  │     │     │  └─ infrastructure/
-│  │     │     │     └─ prisma-promotions.repository.ts
+│  │     │     │  ├─ infrastructure/
+│  │     │     │  │  └─ prisma-promotions.repository.ts
+│  │     │     │  └─ jobs/
+│  │     │     │     └─ release-voucher-on-cancel.job.ts       # BookingCancelled -> give back the voucher use (UC-B06). A job and not the planned listeners.ts: TP-92 made @Job(eventQueue(...)) the one way anything consumes an event, and this is the first thing in the repository that reads one
 │  │     │     ├─ booking/
 │  │     │     │  ├─ booking.module.ts                         # Binds the ports to other modules' services
 │  │     │     │  ├─ index.ts
@@ -1703,6 +1705,7 @@ tourpass/
 │  │        │  ├─ stored-quote.int-spec.ts                     # TP-369: the price a visitor saw is the price they are charged, or they are refused (D49)
 │  │        │  ├─ photographs.int-spec.ts                      # TP-452: a city and a place carry a photograph, and moving one variable moves every address
 │  │        │  ├─ field-problems.int-spec.ts                   # TP-454: a pipe, a domain rule and a unique index all answer the same details.fields
+│  │        │  ├─ apply-a-voucher.int-spec.ts                  # UC-B06: the discount is shown, each refusal says why, the last use is taken once however many bookings race for it, and a cancellation gives it back (TP-46)
 │  │        │  ├─ catalog-publish.int-spec.ts
 │  │        │  ├─ seat-lock.int-spec.ts                        # Two bookings for the last seat at the same moment
 │  │        │  ├─ booking-flow.int-spec.ts
@@ -1977,6 +1980,7 @@ tourpass/
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  ├─ api.ts
 │  │  │  │  │  │  ├─ schemas.ts                                # UX-only validation from the generated zod
+│  │  │  │  │  │  ├─ voucher.ts +spec                          # Each refusal the API answers, as the key of a message. The server sends a reason and never a sentence, so the words come from whichever language the page is in (UC-B06). +spec reads both catalogues, because messages.spec.ts cannot see a key built from a variable
 │  │  │  │  │  │  ├─ hooks/
 │  │  │  │  │  │  │  ├─ use-quote.ts
 │  │  │  │  │  │  │  └─ use-booking-draft.ts
@@ -1989,9 +1993,9 @@ tourpass/
 │  │  │  │  │  │     ├─ step-addons.tsx
 │  │  │  │  │  │     ├─ step-travellers.tsx +spec              # +spec is the first test of a form on this site: a label bound to every control, the aria wiring, and a blank row per traveller rather than the prototype's "Traveller 2" (TP-455)
 │  │  │  │  │  │     ├─ step-payment.tsx
-│  │  │  │  │  │     ├─ booking-summary.tsx
+│  │  │  │  │  │     ├─ booking-summary.tsx +spec              # +spec is UC-B06's first criterion as a test: the discount line, the new total, and the old total gone from the panel (TP-46)
 │  │  │  │  │  │     ├─ price-breakdown.tsx
-│  │  │  │  │  │     └─ voucher-input.tsx
+│  │  │  │  │  │     └─ voucher-field.tsx +spec                # The prototype's own arrangement: a closed "Have a promo code?" that opens a box. +spec asserts the bound label, the dir="ltr" on the code and a sentence for each of the six refusals, in both languages (TP-46). Planned as voucher-input.tsx; it is a field, and the file beside it is a stylesheet of the same name
 │  │  │  │  │  ├─ checkout/
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  ├─ api.ts
