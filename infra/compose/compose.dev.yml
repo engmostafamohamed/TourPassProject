@@ -157,6 +157,13 @@ services:
       STORAGE_ACCESS_KEY_ID: tourpass
       STORAGE_SECRET_ACCESS_KEY: tourpass123
       STORAGE_PUBLIC_URL: http://localhost:${MINIO_PORT:-9000}/${STORAGE_BUCKET:-tourpass}
+      # Email (TP-103). Mailpit is already in this file; nothing pointed at it until now. It
+      # accepts everything and delivers nothing, and shows it all at http://localhost:8025 —
+      # so a development run can never reach a real person, which is the same reason staging
+      # is on this transport (D15).
+      MAIL_TRANSPORT: smtp
+      MAIL_FROM: TourPass <no-reply@tourpass.test>
+      SMTP_URL: smtp://mailpit:1025
     ports: ['${API_PORT:-4000}:4000']
     depends_on:
       postgres: { condition: service_healthy }
@@ -189,9 +196,19 @@ services:
       # minus the HTTP layer — so this is required here too. It was not until `TP-92`, because
       # until then `WorkerModule` was empty and read no configuration at all.
       SESSION_SECRET: local-development-only-not-a-real-secret
+      # The worker is the process that actually sends: the API only ever writes a row into the
+      # outbox, and `dispatch-outbox` runs here (TP-103). The API has the same three variables
+      # on purpose — one configuration read by both, so "why did nothing arrive" is answered in
+      # one place.
+      MAIL_TRANSPORT: smtp
+      MAIL_FROM: TourPass <no-reply@tourpass.test>
+      SMTP_URL: smtp://mailpit:1025
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+      # Not a healthcheck, only an order: Mailpit takes a moment to bind its port, and a worker
+      # that starts first would log one failed send a minute before succeeding for ever after.
+      mailpit: { condition: service_started }
     volumes:
       - ../../backend/apps/api/src:/app/apps/api/src
       - ../../backend/packages/shared/src:/app/packages/shared/src

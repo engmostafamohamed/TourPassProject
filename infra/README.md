@@ -259,6 +259,24 @@ None of this is code, and nobody but the owner can do it.
    marks a domain failed. **These records must be DNS-only too**, for the same reason as item 3: a
    proxied record does not resolve to what the verification check reads. Staging needs none of
    this — it sends to Mailpit and can reach nobody, which is deliberate (`D15`).
+
+   Then **four variables** (`TP-103`). Production: `MAIL_TRANSPORT=resend`, `MAIL_FROM` and the
+   `RESEND_API_KEY` from the account. Staging: `MAIL_TRANSPORT=smtp`, `SMTP_URL=smtp://mailpit:1025`
+   and **`COMPOSE_PROFILES=mail`**, which is what starts the Mailpit service in
+   `compose.prod.yml` — that one line is the only difference between the two files besides the
+   credentials, so "the two environments differ by the env file and nothing else" stays true.
+   Nothing is blocked while all four are blank: both processes start, every message is still
+   written to `outbox_messages`, and the dispatcher claims nothing rather than spending its four
+   attempts.
+
+   **Read staging's inbox through an SSH tunnel**, never over the internet: Mailpit has no
+   password and its inbox is every message the product has sent, so its page is published on the
+   loopback only.
+
+   ```bash
+   ssh -L 8025:127.0.0.1:8025 <deploy-user>@<staging-host>
+   # then open http://localhost:8025 in your own browser
+   ```
 9. **An R2 bucket and a token for it** (`TP-452`), one per environment. Created by hand in the
    Cloudflare dashboard, because the API's credentials are deliberately not allowed to create a
    bucket: a process that can make one can make one nobody is watching. Give the token **object

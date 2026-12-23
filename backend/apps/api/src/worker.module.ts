@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { CustomersModule } from './modules/customers/customers.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { AuthModule } from './platform/auth/index.js';
 import { ConfigModule } from './platform/config/index.js';
@@ -41,6 +42,11 @@ import { LoggerModule } from './platform/logger/index.js';
     // provider about the money, gives the seats back and cancels the booking, so the graph is
     // genuinely most of the booking flow (`UC-J01`, `TP-76`).
     PaymentsModule, // expire-holds (UC-J01)
+
+    // The outbox, which is the only reason anybody receives anything. Every other job in this
+    // list can fail quietly for a day and nobody outside notices; this one is the product
+    // speaking to its customers (`dispatch-outbox`, `TP-103`).
+    NotificationsModule,
 
     // Two more arrive inside `PaymentsModule` above and are named here because this list is the
     // answer to "what runs in the background": a reader counting the comments would otherwise

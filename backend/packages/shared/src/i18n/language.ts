@@ -1,0 +1,35 @@
+/**
+ * Which languages this product is written in.
+ *
+ * `v1.0.0` ships English and Arabic (`D50`). The prototype's other 25 are an overlay on the
+ * English that `cms.prisma` already fits — keyed `@@id([textKey, locale])` — so adding one later
+ * unbuilds nothing, and this list is what would grow.
+ *
+ * **One list, because four files had written it out by hand**: two request DTOs, the programme
+ * search and the programme response. That was inert while nothing branched on a language; the
+ * first code to choose a template by it is the first code that could get it wrong.
+ *
+ * The website has its own copy, in `frontend/packages/shared`, and that is the architecture
+ * rather than a lapse: the two workspaces share no code at all, by design, and the only thing
+ * that crosses is the OpenAPI contract. The contract is what keeps them honest — a locale this
+ * list does not hold is refused by the request schema generated from it.
+ */
+export const LANGUAGES = ['en', 'ar'] as const;
+
+export type Language = (typeof LANGUAGES)[number];
+
+/**
+ * What to write in when nobody has said, or has said something this build cannot write.
+ *
+ * It is a real fallback and not a formality: `customers.locale` is a `String` column, so it can
+ * hold `fr` from a prototype import or an empty string from a bad write, and a template looked up
+ * by a locale nothing answers for renders an empty email.
+ */
+export const DEFAULT_LANGUAGE: Language = 'en';
+
+export function isLanguage(value: unknown): value is Language {
+  return typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value);
+}
+
+/** Text a traveller reads, in both languages: the shape every title and name is stored in. */
+export type Translated = Record<Language, string>;

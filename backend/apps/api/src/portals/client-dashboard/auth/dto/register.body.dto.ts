@@ -1,3 +1,4 @@
+import { DEFAULT_LANGUAGE, LANGUAGES } from '@tourpass/shared';
 import { z } from 'zod';
 
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '../../../../modules/customers/index.js';
@@ -52,8 +53,8 @@ export const registerBodySchema = z
       )
       .meta({ example: false }),
     locale: z
-      .enum(['en', 'ar'])
-      .default('en')
+      .enum(LANGUAGES)
+      .default(DEFAULT_LANGUAGE)
       .describe('Which language their emails and invoices are written in.')
       .meta({ example: 'en' }),
     country: z

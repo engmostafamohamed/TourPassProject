@@ -70,7 +70,15 @@ export class JobRunner implements OnApplicationBootstrap {
     // exists, rather than every queue paying for the one that might.
     await boss.work(declaration.queue, { batchSize: 1 }, async ([job]: BossJob<object>[]) => {
       if (!job) return;
-      await run(job.data);
+
+      // `?? undefined` is load-bearing, and it was found by running it (`TP-103`). A job that
+      // carries no payload — which is every scheduled sweep — arrives with `data: null`, and a
+      // handler written `run(now: Date = new Date())` is then handed **null**: a default
+      // parameter applies to `undefined` only, so the default never fires and the first use of
+      // `now` throws. `expire-quotes` had failed that way on both of the two nights it had ever
+      // run, deleting nothing, and nothing said so — the sweep is not load-bearing, so its
+      // silence looked exactly like success.
+      await run(job.data ?? undefined);
     });
 
     if (declaration.cron) {

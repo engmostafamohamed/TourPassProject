@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
+import { mailSettings, type MailSettings } from '../mail/mail.settings.js';
 import { storageSettings, type StorageSettings } from '../storage/storage.settings.js';
 import { type Env, readEnv } from './env.schema.js';
 
@@ -102,6 +103,17 @@ export class ConfigService {
    */
   get storage(): StorageSettings | undefined {
     return storageSettings(this.env as unknown as Record<string, string | undefined>);
+  }
+
+  /**
+   * How email is sent, or `undefined` when nothing is configured (`D15`).
+   *
+   * The same shape and the same reasoning as `storage` above: the schema has already refused a
+   * half-set transport, so either the values that matter are here or none of them is. CI
+   * configures no mail server at all, so `undefined` is the state the whole test suite runs in.
+   */
+  get mail(): MailSettings | undefined {
+    return mailSettings(this.env as unknown as Record<string, string | undefined>);
   }
 
   /** Which payment provider is in use (`D28`). `fake` is refused in production by the schema. */

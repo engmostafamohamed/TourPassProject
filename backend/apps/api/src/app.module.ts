@@ -15,6 +15,7 @@ import { RequestIdMiddleware } from './platform/http/index.js';
 import { JobsModule } from './platform/jobs/index.js';
 import { LoggerModule } from './platform/logger/index.js';
 import { StorageModule } from './platform/storage/index.js';
+import { NotificationsModule } from './modules/notifications/index.js';
 import { ClientDashboardModule } from './portals/client-dashboard/index.js';
 import { WebsiteModule } from './portals/website/index.js';
 import { WebhooksModule } from './portals/webhooks/index.js';
@@ -44,6 +45,11 @@ import { ServiceController } from './service.controller.js';
     // For `/health`, which asks the bucket whether it is there. The catalogue imports it too,
     // for the URL of a photograph (`TP-452`).
     StorageModule,
+
+    // The outbox. The API only ever *writes* a message — in the same transaction as the thing
+    // that caused it — and the worker is what sends it, the same split as every other job
+    // (`D36`, `TP-103`).
+    NotificationsModule,
 
     WebsiteModule,
     WebhooksModule,

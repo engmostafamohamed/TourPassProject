@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { LANGUAGES } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { NOT_RATED, ProgrammeRatingsQuery, type ProgrammeRating } from '../../../reviews/index.js';
@@ -143,7 +144,7 @@ function filterClause(filters: ProgrammeFilters, currency: Currency): Record<str
     if (term) {
       // Both languages, because a visitor reading Arabic types Arabic. `title` and `blurb` are
       // jsonb { en, ar }, so each language is its own path.
-      clause['OR'] = ['en', 'ar'].flatMap((lang) => [
+      clause['OR'] = LANGUAGES.flatMap((lang) => [
         { title: { path: [lang], string_contains: term } },
         { blurb: { path: [lang], string_contains: term } },
       ]);
