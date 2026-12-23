@@ -15,6 +15,7 @@ const asked = (over: Partial<QuotedRequest> = {}): QuotedRequest => ({
   infants: 0,
   singleRooms: 0,
   addons: [],
+  voucher: null,
   ...over,
 });
 

@@ -17,18 +17,25 @@ export interface AgreedQuote {
 /**
  * Honours a stored quote, or refuses to (`D31 §1`, `TP-369`).
  *
- * Four things have to be true before a booking may be charged: the quote exists, it has not run
- * out, it is a price for what is actually being booked, and that price has not moved. They are
- * checked in that order, because each is only a sensible question once the one before it is
- * answered — and each gets its own refusal, because they are four different things to tell a
- * visitor and one of them is not their fault at all.
+ * Five things have to be true before a booking may be charged: the quote exists, it has not run
+ * out, it is a price for what is actually being booked, the voucher it was priced with can still
+ * be used, and that price has not moved. They are checked in that order, because each is only a
+ * sensible question once the one before it is answered — and each gets its own refusal, because
+ * they are five different things to tell a visitor and two of them are not their fault at all.
  *
  * | | |
  * |---|---|
  * | the id is unknown | `NOT_FOUND` — a client fault; nothing was ever agreed |
  * | it has run out | `QUOTE_EXPIRED`, with a fresh quote to book against |
- * | it prices something else | `VALIDATION_FAILED` with `details.quote` naming the field |
+ * | it prices something else | `VALIDATION_FAILED` naming the field (`D51`) |
+ * | its voucher no longer works | `VALIDATION_FAILED` naming `voucher` and why, with a fresh quote |
  * | the price has moved | `QUOTE_CHANGED`, with both totals and a fresh quote |
+ *
+ * **The voucher is asked about before the total**, and that order was decided by watching it the
+ * other way round: a code that ran out between the quote and the booking makes the price go up, so
+ * the total comparison fires first and answers `QUOTE_CHANGED` — *"the price has changed"* — which
+ * is true and tells the visitor nothing they can act on. They know what changed: the code they
+ * were holding stopped working, and `UC-B06`'s second criterion asks to be told which.
  *
  * **The last two refusals carry a new quote id**, because `D31 §1` says the difference is returned
  * *to accept*. Accepting is booking again against the new quote, and nothing else — there is
@@ -54,6 +61,10 @@ export class AgreedQuoteQuery {
       select: {
         id: true,
         request: true,
+        // The answer as it was given, so this can ask what the *stored* quote made of the voucher.
+        // A code that was already refused when the price was agreed changed nothing and must not
+        // refuse the booking: the visitor was shown the full price and accepted it.
+        quote: true,
         totalMinor: true,
         currency: true,
         expiresAt: true,
@@ -90,6 +101,25 @@ export class AgreedQuoteQuery {
     }
 
     const quote = await this.getQuote.run(slug, asked, now);
+
+    // Priced with a code and re-priced without it. The use went in between — a limited voucher is
+    // a promise with money behind it, and the hundred-and-first booking does not get the discount
+    // because the hundredth had not been made when its quote was read. A fresh quote goes with the
+    // refusal, the same as the two below: the new price is there to be accepted, not charged.
+    const wasApplied = (stored.quote as unknown as ProgrammeQuote).voucher?.applied === true;
+
+    if (wasApplied && quote.voucher !== null && !quote.voucher.applied) {
+      const fresh = await this.storeQuote.run(slug, asked, now);
+      const message = `The voucher ${quote.voucher.code} can no longer be used on this booking.`;
+
+      throw new DomainError('VALIDATION_FAILED', message, {
+        ...fieldProblem('voucher', quote.voucher.refusal ?? 'not_found', message),
+        quoteId: fresh.id,
+        expiresAt: fresh.expiresAt,
+        totalMinor: fresh.quote.totalMinor,
+        currency: fresh.quote.currency,
+      });
+    }
 
     if (quote.totalMinor !== stored.totalMinor || quote.currency !== stored.currency) {
       const fresh = await this.storeQuote.run(slug, asked, now);

@@ -4,11 +4,12 @@ import { DomainError } from '@tourpass/shared';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { startOfUtcDay } from '../../../availability/index.js';
 import { bookingTermsOf, visibleToVisitorsWhere } from '../../../catalog/index.js';
-import { ActiveDealQuery } from '../../../promotions/index.js';
+import { ActiveDealQuery, ValidateVoucherQuery, type VoucherRefusal } from '../../../promotions/index.js';
 import { addonQuote, type AddonPick, type AddonUnit } from '../../domain/addon-quote.js';
 import { convertMinor, US_DOLLAR, type Currency } from '../../../settings/index.js';
 import { amountsDue } from '../../domain/deposit.js';
 import { pricingRulesOf, type PricingRuleRow } from '../../domain/pricing-rules.js';
+import { voucherDiscountMinor } from '../../domain/voucher-discount.js';
 import { quote, type Travellers } from '../../domain/quote.js';
 
 /** What a page shows: every number, and enough of the reasons to explain them. */
@@ -62,7 +63,16 @@ export interface ProgrammeQuote {
    */
   addons: PublicAddonLine[];
   addonsMinor: number;
-  /** Everything, extras included — what the booking will charge, and what the deposit is of. */
+  /**
+   * The code asked about and what became of it, or null when none was (`UC-B06`).
+   *
+   * **A code that cannot be used is reported here, not thrown.** A visitor who mistypes one must
+   * still see the trip's real total, and a 422 would leave the page with neither a price nor a
+   * reason. `discountMinor` is 0 whenever `refusal` is set, so a page can read the total without
+   * checking which it got.
+   */
+  voucher: QuotedVoucher | null;
+  /** Everything: the extras added and the voucher taken off. What the deposit is of. */
   totalMinor: number;
 
   depositPct: number;
@@ -77,6 +87,17 @@ export interface ProgrammeQuote {
   deal: { offPct: number; endsAt: string | null; seatsLeft: number | null } | null;
   /** Null when no date was asked about. */
   departure: { seatsLeft: number; guaranteed: boolean } | null;
+}
+
+/** What a code did to this quote. */
+export interface QuotedVoucher {
+  /** The code as it is stored, so a page can show it the way it was issued. */
+  code: string;
+  applied: boolean;
+  /** Why it was not applied, or null when it was. */
+  refusal: VoucherRefusal | null;
+  /** What it takes off the trip, in the currency asked for. 0 when it was refused. */
+  discountMinor: number;
 }
 
 /** One priced extra, as a visitor may see it: everything but what it cost TourPass. */
@@ -101,6 +122,13 @@ export interface QuoteRequest extends Travellers {
    * the booking is what has to record it (`BookingAddon.onDate`, `TP-41`).
    */
   addons?: readonly AddonPick[];
+  /**
+   * A voucher code typed by the visitor, or null.
+   *
+   * Unlike an unknown add-on code, an unknown voucher is **not** dropped in silence: somebody
+   * typed this one and is waiting to be told whether it worked (`UC-B06`).
+   */
+  voucher?: string | null;
 }
 
 /**
@@ -119,6 +147,7 @@ export class GetQuoteQuery {
   constructor(
     private readonly prisma: PrismaService,
     private readonly activeDeal: ActiveDealQuery,
+    private readonly validateVoucher: ValidateVoucherQuery,
   ) {}
 
   /**
@@ -219,8 +248,14 @@ export class GetQuoteQuery {
       { days: programme.days, nights: programme.nights },
     );
 
+    // The voucher comes off the trip and never off the extras (`D52`), so it is taken from
+    // `priced.totalMinor` -- the seats and the rooms -- and the extras are added at full price.
+    // The deposit is then a percentage of what is actually charged, which is what the prototype
+    // does: `deposit = total * depPct` with the voucher already subtracted.
+    const voucher = await this.voucherOn(programme.id, request.voucher ?? null, priced.totalMinor, now);
+
     // Dollars, every one of them, down to `due`. Only the return below leaves the base.
-    const totalUsdMinor = priced.totalMinor + extras.totalMinor;
+    const totalUsdMinor = priced.totalMinor + extras.totalMinor - voucher.discountUsdMinor;
     const due = amountsDue(totalUsdMinor, terms.depositPct, terms.balanceDueDays, request.date, now);
 
     const shown = (usdMinor: number): number => convertMinor(usdMinor, currency);
@@ -260,6 +295,7 @@ export class GetQuoteQuery {
         totalMinor: shown(totalMinor),
       })),
       addonsMinor: shown(extras.totalMinor),
+      voucher: voucher.quoted ? { ...voucher.quoted, discountMinor: shown(voucher.discountUsdMinor) } : null,
       totalMinor: shown(totalUsdMinor),
 
       depositPct: terms.depositPct,
@@ -277,6 +313,36 @@ export class GetQuoteQuery {
             }
           : null,
       departure: departure ? { seatsLeft: departure.seatsLeft, guaranteed: departure.guaranteed } : null,
+    };
+  }
+
+  /**
+   * What a typed code does to this quote, in dollars.
+   *
+   * Separated from `run` because it answers two things at once -- the amount the arithmetic needs
+   * and the verdict the page needs -- and reading them inline made the one line that computes the
+   * total impossible to see.
+   */
+  private async voucherOn(
+    programmeId: string,
+    code: string | null,
+    tripUsdMinor: number,
+    now: Date,
+  ): Promise<{ quoted: Omit<QuotedVoucher, 'discountMinor'> | null; discountUsdMinor: number }> {
+    if (code === null || code.trim() === '') return { quoted: null, discountUsdMinor: 0 };
+
+    const check = await this.validateVoucher.run(code, programmeId, now);
+
+    if (!check.usable) {
+      return {
+        quoted: { code: check.code, applied: false, refusal: check.refusal },
+        discountUsdMinor: 0,
+      };
+    }
+
+    return {
+      quoted: { code: check.code, applied: true, refusal: null },
+      discountUsdMinor: voucherDiscountMinor(check, tripUsdMinor),
     };
   }
 
