@@ -95,8 +95,11 @@ describe('UC-B15 create an account', () => {
     expect(refused.body).toMatchObject({ code: 'VALIDATION_FAILED' });
     // Naming the field, so a form can show it under the right input rather than at the top.
     // Under `details`, which is where `ProblemDetails` carries the safe extra fields.
+    // `too_small` is zod's reason, not `domain/password.ts`'s `too_short`: the DTO bounds the
+    // password with the same exported constants, so the pipe refuses it first and this test has
+    // always been about the pipe. One path either way, which is what a form needs (`D51`).
     expect(refused.body).toMatchObject({
-      details: { fields: [{ path: 'password', message: 'At least 8 characters.' }] },
+      details: { fields: [{ path: 'password', reason: 'too_small', message: 'At least 8 characters.' }] },
     });
 
     // The criterion is "before anything is saved", which is a claim about rows and is why this
@@ -118,12 +121,15 @@ describe('UC-B15 create an account', () => {
     expect(again.body).toMatchObject({ code: 'EMAIL_TAKEN' });
     // "Asked to sign in instead" needs the form to know *which* field was the problem.
     //
-    // Note the shape: a conflict says `details.field: 'email'`, a singular string, while a
-    // validation failure says `details.fields: [{ path, message }]`, a list of objects. Two
-    // shapes for the same question, so a form has to handle both. Asserted as it actually is
-    // rather than as it ought to be — found by running this test, and written down on TP-431
-    // rather than changed here, because changing it changes the contract.
-    expect(again.body).toMatchObject({ details: { field: 'email' } });
+    // **This is where `TP-454` was found and this is the assertion it changed.** The comment that
+    // stood here said a conflict answers `details.field: 'email'`, a bare string, while a
+    // validation failure answers `details.fields: [{ path, message }]`, a list — two shapes for
+    // one question, asserted as they were rather than as they ought to be, and written down on
+    // `TP-431` because changing them changes the contract. `D51` changed the contract: a conflict
+    // about one field is a list of one, in the same `details.fields` as everything else.
+    expect(again.body).toMatchObject({
+      details: { fields: [{ path: 'email', reason: 'taken' }] },
+    });
     expect(second.holds('tp_customer')).toBe(false);
 
     // The first account is untouched — the second attempt did not overwrite the name.
@@ -140,7 +146,10 @@ describe('UC-B15 create an account', () => {
     const clash = await register(api.browser(), accountFor('phone-second', { phone }));
     expect(clash.status).toBe(409);
     // Not EMAIL_TAKEN: that would send them to sign in with an address that has no account.
-    expect(clash.body).toMatchObject({ code: 'PHONE_TAKEN', details: { field: 'phone' } });
+    expect(clash.body).toMatchObject({
+      code: 'PHONE_TAKEN',
+      details: { fields: [{ path: 'phone', reason: 'taken' }] },
+    });
   });
 
   it('records when and where the WhatsApp consent was given (TP-431)', async () => {

@@ -49,7 +49,9 @@ describe('TP-369 whether a booking asks for what was quoted', () => {
     ['adults', { adults: 3 }],
     ['children', { children: 0 }],
     ['infants', { infants: 1 }],
-    ['single_rooms', { singleRooms: 1 }],
+    // The request's own spelling, not a snake_case translation of it: it travels as a
+    // `FieldProblem.path`, and a form looks the control up by this (`D51`, `TP-454`).
+    ['singleRooms', { singleRooms: 1 }],
   ] as const)('TP-369 names %s when it differs', (field, change) => {
     expect(quotedRequestMismatch(asked(), asked(change))).toBe(field);
   });

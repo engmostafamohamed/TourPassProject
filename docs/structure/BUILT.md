@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 744 |
-| Files in the repository | 892 |
-| Files in the plan | 1,909 |
+| Files shown below | 752 |
+| Files in the repository | 900 |
+| Files in the plan | 1,913 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -318,6 +318,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ health.controller.ts
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ http/
+│  │     │  │  │  ├─ field-problem-shape.spec.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ ip-rate-limit.guard.ts
 │  │     │  │  │  ├─ openapi.contract.spec.ts
@@ -473,6 +474,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ departures-group-size.int-spec.ts
 │  │     │  │  ├─ events-and-jobs.int-spec.ts
 │  │     │  │  ├─ expire-holds.int-spec.ts
+│  │     │  │  ├─ field-problems.int-spec.ts
 │  │     │  │  ├─ pay-the-deposit.int-spec.ts
 │  │     │  │  ├─ paymob-webhook.int-spec.ts
 │  │     │  │  ├─ photographs.int-spec.ts
@@ -512,7 +514,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  └─ levels.ts
 │  │     │  ├─ errors/
 │  │     │  │  ├─ domain-error.ts
-│  │     │  │  └─ error-codes.ts
+│  │     │  │  ├─ error-codes.ts
+│  │     │  │  ├─ field-problem.spec.ts
+│  │     │  │  └─ field-problem.ts
 │  │     │  ├─ events/
 │  │     │  │  ├─ domain-event.spec.ts
 │  │     │  │  └─ domain-event.ts
@@ -785,6 +789,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  ├─ generated/
 │  │  │  │  │  ├─ admin/
 │  │  │  │  │  │  ├─ models/
+│  │  │  │  │  │  │  ├─ fieldProblem.ts
 │  │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  │  ├─ problemDetails.ts
 │  │  │  │  │  │  │  ├─ problemDetailsCode.ts
@@ -793,6 +798,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  ├─ agent/
 │  │  │  │  │  │  ├─ models/
+│  │  │  │  │  │  │  ├─ fieldProblem.ts
 │  │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  │  ├─ problemDetails.ts
 │  │  │  │  │  │  │  ├─ problemDetailsCode.ts
@@ -802,6 +808,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  ├─ client/
 │  │  │  │  │  │  ├─ models/
 │  │  │  │  │  │  │  ├─ customer.ts
+│  │  │  │  │  │  │  ├─ fieldProblem.ts
 │  │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  │  ├─ problemDetails.ts
 │  │  │  │  │  │  │  ├─ problemDetailsCode.ts
@@ -835,6 +842,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ departures.ts
 │  │  │  │  │     │  ├─ departuresControllerListParams.ts
 │  │  │  │  │     │  ├─ departuresGroupProblem.ts
+│  │  │  │  │     │  ├─ fieldProblem.ts
 │  │  │  │  │     │  ├─ groupLimits.ts
 │  │  │  │  │     │  ├─ index.ts
 │  │  │  │  │     │  ├─ leadTraveller.ts

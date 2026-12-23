@@ -5,8 +5,13 @@
  * Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.
  * OpenAPI spec version: v1
  */
+import type { FieldProblem } from './fieldProblem';
 
 /**
- * Safe extra fields — which field failed, how many seats are left.
+ * Safe extra facts about the failure: how many seats are left, when to retry, a fresh quote id. `fields` is the one place an input is named (`D51`); everything else is a fact about the failure rather than something a person can correct.
  */
-export type ProblemDetailsDetails = { [key: string]: unknown };
+export type ProblemDetailsDetails = {
+  /** Which inputs were wrong. One entry for a conflict about a single field. */
+  fields?: FieldProblem[];
+  [key: string]: unknown;
+ };

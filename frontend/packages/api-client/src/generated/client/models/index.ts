@@ -7,6 +7,7 @@
  */
 
 export * from './customer';
+export * from './fieldProblem';
 export * from './problemDetails';
 export * from './problemDetailsCode';
 export * from './problemDetailsDetails';

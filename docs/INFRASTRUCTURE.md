@@ -457,6 +457,20 @@ The documents carry a **relative** `servers` URL (`/api/v1/<portal>`), so a clie
 
 Each operation carries its parameters, its request body, whichever `2xx` it answers with as a named schema plus an example, and the failures it can return: `422` and `500` everywhere, and `401`, `404` or `409` where each can happen, every one of them a `ProblemDetails`. All of it is generated from the zod schemas that validate the request — `ApiQueriesFrom` for a query, `ApiParamFrom` for a path parameter, `ApiBodyFrom` for a body — so nothing can be added to an endpoint and left out of its contract; a parameter with no `.describe()`, a request body with no schema and a success with no shape each fail `openapi.contract.spec.ts`.
 
+**Every failure answers the same body, and there is one shape for naming an input** (`D51`). A `ProblemDetails` carries `code`, `status`, `title`, `requestId` and `details`; `details` is an open bag of safe extra facts — the seats left, `retryAfterSeconds`, a fresh quote id — with exactly one reserved key:
+
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "status": 422,
+  "title": "The request did not match what this endpoint accepts.",
+  "requestId": "062d8789-…",
+  "details": { "fields": [{ "path": "lead.email", "reason": "invalid_format", "message": "Invalid email address" }] }
+}
+```
+
+`details.fields` is **always a list** and is the only place a field is named — a conflict about one field is a list of one, so `EMAIL_TAKEN` and a validation failure read the same way. `path` is a dotted path into the request body, so a form finds its control; `reason` is a stable name to branch on; `message` is English for the developer, never for a traveller. `FieldProblem` is a named model in all four contracts, so a generated client gets `fields?: FieldProblem[]`. Six shapes had grown before `TP-454`, including a bare `details.field: "email"`; `field-problem-shape.spec.ts` reads the source and fails if one of them comes back.
+
 **An API client caches the document, and a stale cache looks exactly like a correct answer.** The Apidog MCP server kept a copy from before the paths were corrected and went on serving `/website/programmes` while the file on disk said `/programmes` — the mistake is invisible, because what comes back is a valid contract, just not this one. Its `refresh_project_oas_*` tool clears it. **After `pnpm openapi:generate` changes a contract, refresh the client that reads it**, and check a path you know changed rather than that an answer arrived.
 
 ### 6.5 Naming conventions
@@ -487,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,909 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,913 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -607,6 +621,7 @@ tourpass/
 │  │     │  │  │  ├─ versioning.ts                             # /api/v1
 │  │     │  │  │  ├─ problem-details.filter.ts                 # Turns a DomainError into one standard error response
 │  │     │  │  │  ├─ zod-validation.pipe.ts
+│  │     │  │  │  ├─ field-problem-shape.spec.ts               # Reads the source: nobody brings back a second shape for which input was wrong (TP-454, D51)
 │  │     │  │  │  ├─ zod-openapi.ts +spec                      # The contract, written from the schemas the request is checked against
 │  │     │  │  │  ├─ pagination.decorator.ts
 │  │     │  │  │  ├─ rate-limit.module.ts                      # One named throttler for the per-IP layer; in production that layer is Cloudflare (D19)
@@ -1687,6 +1702,7 @@ tourpass/
 │  │        │  ├─ child-takes-a-seat.int-spec.ts               # D48: a child takes a seat, and the two paths agree (TP-453)
 │  │        │  ├─ stored-quote.int-spec.ts                     # TP-369: the price a visitor saw is the price they are charged, or they are refused (D49)
 │  │        │  ├─ photographs.int-spec.ts                      # TP-452: a city and a place carry a photograph, and moving one variable moves every address
+│  │        │  ├─ field-problems.int-spec.ts                   # TP-454: a pipe, a domain rule and a unique index all answer the same details.fields
 │  │        │  ├─ catalog-publish.int-spec.ts
 │  │        │  ├─ seat-lock.int-spec.ts                        # Two bookings for the last seat at the same moment
 │  │        │  ├─ booking-flow.int-spec.ts
@@ -1728,7 +1744,8 @@ tourpass/
 │     │     ├─ portals.ts +spec                                # The portals and their route prefixes; read by the session middleware and the contract generator alike
 │     │     ├─ errors/
 │     │     │  ├─ domain-error.ts
-│     │     │  └─ error-codes.ts                               # DEPARTURE_FULL, VERSION_CONFLICT ...
+│     │     │  ├─ error-codes.ts                               # DEPARTURE_FULL, VERSION_CONFLICT ...
+│     │     │  └─ field-problem.ts +spec                       # The one shape for which input was wrong: details.fields, always a list (D51)
 │     │     ├─ events/                                         # Shape of every cross-module event, so no module imports another
 │     │     │  ├─ domain-event.ts
 │     │     │  ├─ index.ts

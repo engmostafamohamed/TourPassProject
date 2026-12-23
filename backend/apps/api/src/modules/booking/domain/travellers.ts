@@ -16,6 +16,8 @@
  * paid collects the most sensitive thing on the form for a booking that may never happen.
  */
 
+import type { FieldProblem } from '@tourpass/shared';
+
 export type AgeGroup = 'adult' | 'child' | 'infant';
 
 export const AGE_GROUPS: readonly AgeGroup[] = ['adult', 'child', 'infant'];
@@ -134,6 +136,40 @@ export function partyProblem(
   }
 
   return null;
+}
+
+/**
+ * The same problem as the one shape an error names an input with (`D51`).
+ *
+ * **The path lives here, beside the rule, because the rule is what knows which field it is
+ * about.** `create-booking.command.ts` only knows it was handed a reason code, and a command that
+ * decided `lead_email_invalid` means `lead.email` would be a second opinion about a rule it does
+ * not own — the same two-copies fault this project has now recorded five times.
+ *
+ * The switch carries no `default` on purpose: a seventh `TravellerProblem` fails to compile here
+ * rather than reaching a client as a field problem with no field.
+ */
+export function travellerFieldProblem(problem: TravellerProblem): FieldProblem {
+  switch (problem) {
+    case 'lead_name_missing':
+      return { path: 'lead.fullName', reason: problem, message: 'The lead traveller needs a name.' };
+    case 'lead_email_invalid':
+      return { path: 'lead.email', reason: problem, message: 'That is not an email address.' };
+    case 'traveller_name_missing':
+      return { path: 'travellers', reason: problem, message: 'Every traveller needs a name.' };
+    case 'party_size_wrong':
+      return {
+        path: 'travellers',
+        reason: problem,
+        message: 'The list of travellers is not the size this booking asks for.',
+      };
+    case 'age_groups_do_not_match':
+      return {
+        path: 'travellers',
+        reason: problem,
+        message: 'The age groups do not match the adults, children and infants asked for.',
+      };
+  }
 }
 
 export function countByAgeGroup(travellers: readonly Traveller[]): PartyCount {

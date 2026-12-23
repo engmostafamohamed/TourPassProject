@@ -88,7 +88,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 105 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
 | `docs/structure/` | `structure.txt` (source of the planned file tree), `render.mjs`, `snapshot.mjs`, `BUILT.md` (what exists today, generated from git) and the searchable page. | Edit `structure.txt`, then run `render.mjs`, then `snapshot.mjs`. |
-| `docs/DECISIONS.md` | The decision register, `D1`–`D37`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
+| `docs/DECISIONS.md` | The decision register, `D1`–`D51`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
 | `docs/DATA-MODEL.md` | Every prototype collection with its fields. | Input; the ERDs in `docs/diagrams/` supersede it. |
 | `docs/SCREENS.md` | Every prototype screen and the file that holds it. | Map of the screens. |
 | `docs/PLAN.md` | The build plan: two tracks (legal and technical), 5 phases over ~13 sprints, mapped onto the Jira epics, with the launch gate. | Rewritten 2026-11-27 as vertical slices. Start here to know what to build next. |
@@ -296,11 +296,12 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D50**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D51**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
-  languages), plus the `D29` rows for
+  languages) and **`D51` on 2026-12-23** (`TP-454`: one shape for "which input was wrong"), plus
+  the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
   `@aws-sdk/client-s3` (2026-12-22, `TP-452`) and `@vitejs/plugin-react` (2026-12-22, `TP-455`).
   **`D29` names every library** — one that is not listed there is not added without a new entry.
@@ -2128,8 +2129,76 @@ design has been resting on and never had**. **1,316 api tests, 196 integration t
   'pg-boss'` failed at load; the app imports `{ fromPrisma, PgBoss }`, which is what the package
   actually exports. Worth knowing before concluding that a queue is unreachable.
 
+**`TP-454` one shape for "which input was wrong" (2026-12-23) — six shapes, in four modules, for
+one question**
+
+`D51`. `details.fields` is now **always a list of `{ path, reason, message }`** and the only place
+an error names an input; a conflict about one field answers a list of one, and a fact about the
+failure keeps its own key. **1,324 api tests, 22 shared, 203 integration.**
+
+- **The issue named two shapes and there were six.** `ProblemDetails.details` is
+  `Record<string, unknown>` and has to be — it carries the seats left, `retryAfterSeconds`, a slug
+  and a fresh quote id as well as a field name — so nothing type-checks what goes in it, and each
+  shape was written by somebody looking at the error in front of them: `fields: [{ path, message }]`
+  from the validation pipe and again from the password rule, `{ lead }`, `{ party }` and
+  `{ group, seats }` from the booking command, `{ quote: 'single_rooms' }` from the quote check,
+  and `{ field: 'email' }` from the two conflicts. **A form that handled one was silently broken on
+  the other five.**
+- **Nothing in the frontend read any of them**, which is the only reason this could be changed at
+  no cost. `features/booking/api.ts` reads `details.quoteId`, `totalMinor` and `differenceMinor`
+  and nothing else. Checked before deciding, not after.
+- **The path is a dotted path into the body, and the rule that refused it owns the path.**
+  `travellerFieldProblem` and `groupFieldProblem` live beside their rules, because a command that
+  decided `lead_email_invalid` means `lead.email` would be a second opinion about a rule it does
+  not own — the fault this file has now recorded six times. The switch in `travellerFieldProblem`
+  carries **no `default`**, so a seventh reason fails to compile rather than reaching a client as
+  a field problem with no field.
+- **A domain rule keeps its reason vocabulary.** `groupSizeProblem` still answers
+  `'above_maximum'`, because `GET /departures` reports it as `groupProblem` on a **successful**
+  read: it is a fact about a group, not only a refusal, and the contract has carried those words
+  since `TP-42`.
+- **The contract declares it.** `FieldProblem` is a named model in **all four** documents and
+  `ProblemDetails.details.properties.fields` points at it, so a generated client now gets
+  `fields?: FieldProblem[]` where it had an untyped bag. Keeping it needed one real fix: the
+  pruner added `ProblemDetails` by name *after* walking the refs, so the two portals with no paths
+  kept a schema whose `$ref` had been pruned — a dangling reference orval refuses outright. It is
+  a **root** of the walk now.
+- **The guard is the one this repository already uses for a rule outside the type system**
+  (`photos.spec.mts`, `schedule-defaults.spec.ts`): `field-problem-shape.spec.ts` reads every
+  source file as text and fails if one of the five removed spellings comes back, or if a file
+  writes `fields: [` by hand instead of going through the helper. **It caught my own `password.ts`
+  on its first run.** What it does not catch is said in it: a new word nobody has used yet.
+- **The real test asks the running API.** `field-problems.int-spec.ts` drives a pipe refusal, a
+  domain refusal, two unique-index conflicts and a two-field body through HTTP and asserts them
+  all with **one** `expectOneShape`, which is the claim no single-case test can make: that a 422
+  from a pipe, a 422 from a domain rule and a 409 from an index carry the same thing. Watched
+  failing four times — the bare `field` key put back → 1 unit and 2 integration red; the contract
+  pruner reverted → 1 red naming `agent`; `single_rooms` restored → 1 unit and 1 integration red;
+  a path naming the rule instead of the field → 1 red.
+- Checked: **1,324 api tests (+8)**, **22 shared (+4)**, **203 integration (+7)**, 300 frontend
+  unchanged, `depcruise` clean (312 modules, 1,042 dependencies), `typecheck` 5/5 both sides,
+  `lint` and `format:check` clean, and **both** contract halves regenerated — all four documents
+  gained `FieldProblem`, and `website.json` went from 28 models to 29.
+
+**`TP-454` found two things, and one of them is a test that was not testing what it said**
+
+- **`assertPasswordAllowed`'s `too_short` is unreachable through `POST /auth/register`.** The DTO
+  bounds the password with the same constants `domain/password.ts` exports, so the pipe refuses
+  first with zod's `too_small` — and `customer-register.int-spec.ts` had asserted
+  `message: 'At least 8 characters.'` with no reason, which passed because **both layers write the
+  same sentence**. It has never tested the domain rule. Both name `password`, which is the point
+  of the whole task: one path, whichever layer refuses. The rule stays as the defence for a caller
+  that does not come through that DTO, such as `D38`'s account at the end of a booking. The same
+  is true of the booking's lead: `z.email()` and `.min(1)` in the DTO shadow `leadTravellerProblem`
+  entirely, so the integration test uses a **party mismatch** instead — one adult declared, two
+  travellers listed, which no schema can see.
+- **`quotedRequestMismatch` answered `'single_rooms'`, a spelling no field on any request has.**
+  Harmless while it was a reason code under `details.quote`; a real defect the moment it became a
+  `path` a form looks a control up by. It is `keyof QuotedRequest` now, so it is the body's own
+  spelling and cannot drift from it.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **892 files in the repository of a planned 1,909**, regenerated 2026-12-23 after `TP-97`. It had said 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **900 files in the repository of a planned 1,913**, regenerated 2026-12-23 after `TP-454`. It had said 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -2177,12 +2246,12 @@ is among them any more.
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21, `TP-452`,
-`TP-455` and `TP-39` on 2026-12-22, and **`TP-97` on 2026-12-23**, which finished `TP-4`. The next
-thing is **`TP-454`**, one shape for "which field was wrong". The order, **verified in Jira by
-`ORDER BY Rank ASC` and not inferred**, is:
+`TP-455` and `TP-39` on 2026-12-22, and **`TP-97` and `TP-454` on 2026-12-23** — the first of those
+finished `TP-4`. The next thing is **`TP-456`**, the release that cannot open its own pull request.
+The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
-`TP-454` → `TP-456` → `TP-46` → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
+~~`TP-454`~~ → `TP-456` → `TP-46` → `TP-47` → `TP-53` → `TP-103` → `TP-425` → …
 
 **`TP-39` was bigger than this file's "English and Arabic" rule suggested**, and the 27-language
 question it raised is closed by `D50`: `v1.0.0` ships two. It was also the first website story with

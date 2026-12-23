@@ -17,7 +17,7 @@ export interface ProblemDetails {
   status: number;
   /** For the developer reading it. The text a person sees is the client's. */
   title: string;
-  /** Safe extra fields — which field failed, how many seats are left. */
+  /** Safe extra facts about the failure: how many seats are left, when to retry, a fresh quote id. `fields` is the one place an input is named (`D51`); everything else is a fact about the failure rather than something a person can correct. */
   details?: ProblemDetailsDetails;
   /** The same id as the x-request-id header and the log line. */
   requestId: string;

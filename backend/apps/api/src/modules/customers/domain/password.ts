@@ -1,4 +1,4 @@
-import { DomainError } from '@tourpass/shared';
+import { DomainError, fieldProblem } from '@tourpass/shared';
 
 /**
  * What counts as an acceptable password.
@@ -29,18 +29,23 @@ export const MAX_PASSWORD_LENGTH = 200;
  * Throws unless this password may be used. Returns nothing: there is no "mostly acceptable".
  *
  * `VALIDATION_FAILED` with the field named, so the client can put the message under the right
- * input — the same shape `ZodValidationPipe` raises, because to the client it is the same thing.
+ * input — the same shape `ZodValidationPipe` raises, because to the client it is the same thing
+ * (`D51`: there is one shape, and this is it).
  */
 export function assertPasswordAllowed(password: string): void {
   if (password.length < MIN_PASSWORD_LENGTH) {
-    throw new DomainError('VALIDATION_FAILED', 'The password is too short.', {
-      fields: [{ path: 'password', message: `At least ${MIN_PASSWORD_LENGTH} characters.` }],
-    });
+    throw new DomainError(
+      'VALIDATION_FAILED',
+      'The password is too short.',
+      fieldProblem('password', 'too_short', `At least ${MIN_PASSWORD_LENGTH} characters.`),
+    );
   }
 
   if (password.length > MAX_PASSWORD_LENGTH) {
-    throw new DomainError('VALIDATION_FAILED', 'The password is too long.', {
-      fields: [{ path: 'password', message: `At most ${MAX_PASSWORD_LENGTH} characters.` }],
-    });
+    throw new DomainError(
+      'VALIDATION_FAILED',
+      'The password is too long.',
+      fieldProblem('password', 'too_long', `At most ${MAX_PASSWORD_LENGTH} characters.`),
+    );
   }
 }

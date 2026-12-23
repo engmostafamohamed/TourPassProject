@@ -23,6 +23,7 @@ export {
   FALLBACK_MAX_PAX,
   dateHasRoomFor,
   groupLimitsOf,
+  groupFieldProblem,
   groupSizeProblem,
   largestGroupFor,
   type GroupLimits,

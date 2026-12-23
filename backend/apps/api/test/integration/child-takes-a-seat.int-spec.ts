@@ -66,7 +66,7 @@ interface Created {
 interface Problem {
   code: string;
   status: number;
-  details?: { group?: string; seats?: number };
+  details?: { fields?: { path: string; reason: string; message: string }[]; seats?: number };
 }
 
 /** Two adults and two children: the family the whole issue is about. */
@@ -307,7 +307,12 @@ describe('TP-453 a child takes a seat', () => {
 
     expect(reply.status).toBe(422);
     expect(reply.body.code).toBe('VALIDATION_FAILED');
-    expect(reply.body.details?.group).toBe('above_maximum');
+    expect(reply.body.details?.fields?.[0]).toMatchObject({
+      path: 'travellers',
+      reason: 'above_maximum',
+    });
+    // Still its own key, and deliberately not a field problem: `seats` is what the server worked
+    // out from the party, not an input a form has a control for (`D51`).
     expect(reply.body.details?.seats).toBe(6);
     expect(await seatsSold()).toBe(0);
   });

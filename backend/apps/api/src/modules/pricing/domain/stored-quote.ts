@@ -51,8 +51,15 @@ export interface QuotedRequest {
   addons: { code: string; qty?: number }[];
 }
 
-/** Which field of the booking asks for something other than what was quoted. */
-export type QuotedRequestMismatch = 'date' | 'adults' | 'children' | 'infants' | 'single_rooms' | 'addons';
+/**
+ * Which field of the booking asks for something other than what was quoted.
+ *
+ * `keyof QuotedRequest` rather than a hand-written list, so it is **the body's own spelling** and
+ * cannot drift from it. That matters now the answer travels as a `FieldProblem.path` (`D51`): a
+ * form looks the control up by this, and the old hand-written `'single_rooms'` matched no field
+ * on any request this API accepts.
+ */
+export type QuotedRequestMismatch = keyof QuotedRequest;
 
 /**
  * Whether a booking asks for the same thing the quote was a price for.
@@ -75,7 +82,7 @@ export function quotedRequestMismatch(
   if (quoted.adults !== asked.adults) return 'adults';
   if (quoted.children !== asked.children) return 'children';
   if (quoted.infants !== asked.infants) return 'infants';
-  if (quoted.singleRooms !== asked.singleRooms) return 'single_rooms';
+  if (quoted.singleRooms !== asked.singleRooms) return 'singleRooms';
   if (!sameAddons(quoted.addons, asked.addons)) return 'addons';
 
   return null;

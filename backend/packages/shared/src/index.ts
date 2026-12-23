@@ -45,6 +45,7 @@ export {
 } from './events/domain-event.js';
 export { DomainError, isDomainError } from './errors/domain-error.js';
 export { ERROR_CODES, statusFor, type ErrorCode } from './errors/error-codes.js';
+export { fieldProblem, fieldProblems, type FieldProblem } from './errors/field-problem.js';
 export {
   CONTRACT_PORTALS,
   isPortal,
