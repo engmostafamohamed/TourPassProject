@@ -6,7 +6,10 @@ import base from './base.mjs';
  * Decorators make a few of the base rules noisy, so they are relaxed here and nowhere else.
  */
 export default tseslint.config(...base, {
-  files: ['**/*.ts'],
+  // `.tsx` as well since TP-103: the email templates are React components, and the app's own
+  // rule set has to reach the app's own files. None of them is a Nest provider — nothing in a
+  // template is injected — so the relaxations below cost nothing there.
+  files: ['**/*.ts', '**/*.tsx'],
   rules: {
     // Nest resolves providers from decorator metadata, so empty constructors with
     // parameter properties and decorator-only classes are normal here.

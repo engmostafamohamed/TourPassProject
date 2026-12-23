@@ -12,7 +12,12 @@
     // Still separate from the app's config: these are ES modules where the app is CommonJS, and
     // an import in scripts/ names the .ts file Node will actually open.
     "allowImportingTsExtensions": true,
-    "noEmit": true
+    "noEmit": true,
+
+    // The integration suite imports the email templates, which are `.tsx` (TP-103). Without this
+    // every one of them is `TS6142: --jsx is not set` — and `pnpm typecheck` is the only thing
+    // that says so, because `tsc -p tsconfig.json` on its own checks a different set of files.
+    "jsx": "react-jsx"
   },
   "include": ["scripts/**/*.mts", "test/**/*.ts"]
 }
