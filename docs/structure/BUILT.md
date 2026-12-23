@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 752 |
-| Files in the repository | 900 |
-| Files in the plan | 1,913 |
+| Files shown below | 754 |
+| Files in the repository | 902 |
+| Files in the plan | 1,915 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -316,7 +316,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ health/
 │  │     │  │  │  ├─ health.controller.spec.ts
 │  │     │  │  │  ├─ health.controller.ts
-│  │     │  │  │  └─ index.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ released-version.spec.ts
 │  │     │  │  ├─ http/
 │  │     │  │  │  ├─ field-problem-shape.spec.ts
 │  │     │  │  │  ├─ index.ts
@@ -965,6 +966,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  ├─ tourpass.postman_collection.json
 │  │  └─ tourpass.postman_environment.json
 │  ├─ scripts/
+│  │  ├─ check-release-tag.sh
 │  │  ├─ deploy.sh
 │  │  ├─ healthcheck.sh
 │  │  └─ rollback.sh

@@ -164,6 +164,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
             index.ts
             health.controller.ts # /health: database, storage and version number
             health.controller.spec.ts
+            released-version.spec.ts # BACKEND_VERSION equals the released version and keeps the comment release-please finds the line by, both read as text (TP-456)
           observability/
             index.ts
             sentry.ts
@@ -2266,6 +2267,7 @@ infra/
     deploy.sh # Pull, migrate, replace, check, roll back on failure. Run on the server by deploy.yml or by hand
     rollback.sh # Put the previous tag back. Code only: there are no down migrations
     healthcheck.sh # Asks the public hostnames over HTTPS, not the containers
+    check-release-tag.sh # Fails when the version the manifest says is released carries no tag: a release pull request merged by hand never gets one (TP-456)
 docs/
   backlog/ # Initial Jira backlog; Jira is the source of truth after import
     source.mjs # Versions, epics, acceptance criteria, tasks and sub-task rules
