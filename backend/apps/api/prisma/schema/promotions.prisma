@@ -36,21 +36,27 @@ model Deal {
 }
 
 model Voucher {
-  id         String       @id @default(uuid(7)) @db.Uuid
-  code       String       @unique
-  kind       VoucherKind
+  id          String       @id @default(uuid(7)) @db.Uuid
+  code        String       @unique
+  kind        VoucherKind
   /// A percentage for `percent`, minor units for `fixed`.
-  value      Int
-  scope      VoucherScope @default(all)
-  expiresOn  DateTime?    @map("expires_on") @db.Date
-  usageLimit Int?         @map("usage_limit")
-  usedCount  Int          @default(0) @map("used_count")
-  active     Boolean      @default(true)
-  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  value       Int
+  scope       VoucherScope @default(all)
+  /// Which programme a `programme`-scoped voucher is for. Required by that scope and forbidden
+  /// by the others: a scope that names nothing cannot be checked, so `TP-46` added the column
+  /// rather than leave `UC-B06`'s "out-of-scope" criterion with no case it could ever answer.
+  programmeId String?      @map("programme_id") @db.Uuid
+  expiresOn   DateTime?    @map("expires_on") @db.Date
+  usageLimit  Int?         @map("usage_limit")
+  usedCount   Int          @default(0) @map("used_count")
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  programme   Programme?          @relation(fields: [programmeId], references: [id], onDelete: Cascade)
   redemptions VoucherRedemption[]
 
+  @@index([programmeId])
   @@map("vouchers")
 }
 

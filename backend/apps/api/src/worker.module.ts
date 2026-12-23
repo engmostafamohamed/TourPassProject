@@ -49,6 +49,11 @@ import { LoggerModule } from './platform/logger/index.js';
     // `roll-departure-horizon` (`TP-97`) — the one that keeps the far end of the booking
     // calendar filled. Neither is imported again: Nest would dedupe it, and a second entry
     // invites the question of why the first one is not enough.
+    //
+    // `PromotionsModule` arrives the same way, through `BookingModule`, and brings the **first
+    // event consumer** this repository has ever had: `event.BookingCancelled`, which gives back
+    // the voucher use a cancelled booking had taken (`UC-B06`, `TP-46`). It is on no cron — an
+    // event queue is worked when something is published to it.
   ],
 })
 export class WorkerModule {}

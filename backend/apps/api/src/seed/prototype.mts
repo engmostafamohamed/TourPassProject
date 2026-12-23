@@ -206,7 +206,12 @@ export interface ProtoVoucher {
   limit?: number | null;
   used?: number;
   active?: boolean;
-  expires?: number;
+  /**
+   * `"2026-12-31"`, a calendar day -- **not** an instant in milliseconds, which is what this was
+   * declared as until `TP-46`. `toInstant` takes a number, so every expiry read as `null` and all
+   * eight seeded vouchers said they never expire, two of them long after they had.
+   */
+  expires?: string;
 }
 
 export interface Db {

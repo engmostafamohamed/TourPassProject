@@ -107,6 +107,7 @@ model Programme {
   pricingRules PricingRule[]
   storedQuotes StoredQuote[]
   deals        Deal[]
+  vouchers     Voucher[]
   bookings     Booking[]
   reviews      Review[]
 

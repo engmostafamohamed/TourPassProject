@@ -38,7 +38,9 @@ import {
   toMinor,
   translated,
   voucherKind,
+  voucherNotPortable,
   voucherScope,
+  voucherScopeProgramme,
 } from './mapping.mts';
 import { daysFrom, nightsFrom } from './duration.mts';
 import { jpegSize } from './jpeg-size.mts';
@@ -661,8 +663,20 @@ async function main(): Promise<void> {
     });
   }
 
+  // Vouchers. Three of the prototype's eight cannot be stored at all and are reported rather
+  // than folded onto something the schema does hold -- see `voucherNotPortable` (`TP-46`, `D52`).
+  const vouchersSkipped: string[] = [];
+
   for (const voucher of db.vouchers ?? []) {
+    const notPortable = voucherNotPortable(voucher);
+    if (notPortable) {
+      vouchersSkipped.push(`${voucher.code} (${notPortable})`);
+      continue;
+    }
+
     const kind = voucherKind(voucher.kind);
+    const scopeProgramme = voucherScopeProgramme(voucher.scope);
+
     await prisma.voucher.create({
       data: {
         code: voucher.code,
@@ -670,11 +684,18 @@ async function main(): Promise<void> {
         scope: voucherScope(voucher.scope),
         // A percentage stays a percentage; an amount off becomes minor units like all money.
         value: kind === 'percent' ? (voucher.value ?? 0) : toMinor(voucher.value),
-        usageLimit: voucher.limit ?? null,
+        // Which programme the scope means. `cruise` is both a segment name in the prototype and
+        // a programme id, so the two line up exactly.
+        programmeId: scopeProgramme ? (programmeIds.get(scopeProgramme) ?? null) : null,
+        // `limit: 0` is the prototype's "no limit" (`!v.limit`), not "no uses allowed". Stored as
+        // 0 it read as used up the moment anything compared it with `used`, which is 214 on
+        // `TP-WELCOME10`.
+        usageLimit: voucher.limit ? voucher.limit : null,
         usedCount: voucher.used ?? 0,
         active: voucher.active !== false,
-        // The prototype keeps an expiry instant; the schema keeps the day it stops working.
-        expiresOn: toDate(toInstant(voucher.expires)?.toISOString().slice(0, 10)),
+        // The prototype keeps the calendar day it stops working, as "2026-12-31". It was read
+        // through `toInstant`, which takes a number, so every expiry stored as null.
+        expiresOn: toDate(voucher.expires),
       },
     });
   }
@@ -699,6 +720,15 @@ async function main(): Promise<void> {
         .join(', ')}`,
     );
   }
+  // Said out loud, every run. A row the product cannot hold is a fact about the product, and
+  // the previous version of this hid three of them by rewriting what they meant (`TP-46`).
+  if (vouchersSkipped.length > 0) {
+    console.log(
+      `Vouchers stored: ${await prisma.voucher.count()}. Not portable, so not stored: ` +
+        vouchersSkipped.join('; '),
+    );
+  }
+
   console.log('Seeded. Every count matches the prototype.');
 }
 

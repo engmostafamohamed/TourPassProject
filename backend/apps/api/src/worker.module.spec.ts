@@ -1,6 +1,8 @@
 import { NestFactory } from '@nestjs/core';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { eventQueue } from '@tourpass/shared';
+
 import { SCHEDULED_QUEUES, SWEEP_QUEUES } from './platform/jobs/queues.js';
 import { WorkerModule } from './worker.module.js';
 
@@ -127,6 +129,18 @@ describe('TP-92: the worker', () => {
     for (const queue of [...SWEEP_QUEUES, ...SCHEDULED_QUEUES]) {
       expect(scheduled.find((entry) => entry.queue === queue)?.cron).toMatch(/^[\d ,*/-]+$/);
     }
+  });
+
+  /**
+   * The event half, which `TP-92` left empty on purpose: the bus existed and nothing consumed an
+   * event until `TP-46`. Only the one queue that has a handler is asserted — the other three are
+   * declared and deliberately unconsumed, and asserting them would be asserting work nobody has
+   * done.
+   */
+  it('TP-46 subscribes to BookingCancelled, or a voucher use is never given back', async () => {
+    await startWorker();
+
+    expect(subscribed).toContain(eventQueue('BookingCancelled'));
   });
 
   it('subscribes to each queue once', async () => {
