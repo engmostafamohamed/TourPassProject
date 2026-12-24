@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 840 |
-| Files in the repository | 988 |
-| Files in the plan | 1,952 |
+| Files shown below | 862 |
+| Files in the repository | 1010 |
+| Files in the plan | 1,967 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -71,6 +71,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ 20261223085145_outbox_messages/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261223140000_outbox_recipient_index/
+│  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261224120000_password_reset_code/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
@@ -175,6 +177,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ commands/
 │  │     │  │  │  │  │  ├─ create-account.command.spec.ts
 │  │     │  │  │  │  │  ├─ create-account.command.ts
+│  │     │  │  │  │  │  ├─ request-password-reset.command.ts
+│  │     │  │  │  │  │  ├─ reset-password.command.ts
 │  │     │  │  │  │  │  ├─ sign-in.command.spec.ts
 │  │     │  │  │  │  │  └─ sign-in.command.ts
 │  │     │  │  │  │  ├─ queries/
@@ -188,6 +192,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ password.ts
 │  │     │  │  │  │  ├─ phone.spec.ts
 │  │     │  │  │  │  ├─ phone.ts
+│  │     │  │  │  │  ├─ reset-code.spec.ts
+│  │     │  │  │  │  ├─ reset-code.ts
 │  │     │  │  │  │  ├─ sign-in-window.spec.ts
 │  │     │  │  │  │  └─ sign-in-window.ts
 │  │     │  │  │  ├─ jobs/
@@ -214,6 +220,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │     ├─ hold-expired.tsx
 │  │     │  │  │  │     ├─ index.ts
 │  │     │  │  │  │     ├─ layout.tsx
+│  │     │  │  │  │     ├─ password-reset-code.tsx
 │  │     │  │  │  │     ├─ payment-receipt.tsx
 │  │     │  │  │  │     ├─ seat-available.tsx
 │  │     │  │  │  │     ├─ sign-in-link.tsx
@@ -445,6 +452,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ customer.response.dto.ts
 │  │     │  │  │  │  │  ├─ register.body.dto.ts
+│  │     │  │  │  │  │  ├─ request-password-reset.body.dto.ts
+│  │     │  │  │  │  │  ├─ reset-password.body.dto.ts
 │  │     │  │  │  │  │  └─ sign-in.body.dto.ts
 │  │     │  │  │  │  └─ auth.controller.ts
 │  │     │  │  │  ├─ profile/
@@ -562,6 +571,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ paymob-webhook.int-spec.ts
 │  │     │  │  ├─ photographs.int-spec.ts
 │  │     │  │  ├─ programme-addons.int-spec.ts
+│  │     │  │  ├─ reset-a-password.int-spec.ts
 │  │     │  │  ├─ seat-locking.int-spec.ts
 │  │     │  │  ├─ sign-in-rate-limit.int-spec.ts
 │  │     │  │  └─ stored-quote.int-spec.ts
@@ -689,13 +699,24 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │        ├─ features/
 │  │  │  │        │  ├─ auth/
 │  │  │  │        │  │  ├─ components/
+│  │  │  │        │  │  │  ├─ auth-card.module.css
+│  │  │  │        │  │  │  ├─ auth-card.tsx
+│  │  │  │        │  │  │  ├─ forgot-password-form.tsx
+│  │  │  │        │  │  │  ├─ reset-password-form.tsx
 │  │  │  │        │  │  │  └─ sign-in-form.tsx
 │  │  │  │        │  │  ├─ pages/
-│  │  │  │        │  │  │  ├─ sign-in-page.module.css
+│  │  │  │        │  │  │  ├─ forgot-password-page.spec.tsx
+│  │  │  │        │  │  │  ├─ forgot-password-page.tsx
+│  │  │  │        │  │  │  ├─ reset-password-page.spec.tsx
+│  │  │  │        │  │  │  ├─ reset-password-page.tsx
 │  │  │  │        │  │  │  ├─ sign-in-page.spec.tsx
 │  │  │  │        │  │  │  └─ sign-in-page.tsx
 │  │  │  │        │  │  ├─ api.ts
-│  │  │  │        │  │  └─ index.ts
+│  │  │  │        │  │  ├─ handed-email.ts
+│  │  │  │        │  │  ├─ index.ts
+│  │  │  │        │  │  ├─ paths.ts
+│  │  │  │        │  │  ├─ reset-code-message.spec.ts
+│  │  │  │        │  │  └─ reset-code-message.ts
 │  │  │  │        │  ├─ home/
 │  │  │  │        │  │  ├─ pages/
 │  │  │  │        │  │  │  ├─ home-page.module.css
@@ -914,6 +935,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ problemDetailsDetails.ts
 │  │  │  │  │  │  │  ├─ register.ts
 │  │  │  │  │  │  │  ├─ registerLocale.ts
+│  │  │  │  │  │  │  ├─ requestPasswordReset.ts
+│  │  │  │  │  │  │  ├─ resetPassword.ts
 │  │  │  │  │  │  │  ├─ session.ts
 │  │  │  │  │  │  │  ├─ sessionsControllerRevokeOthers200.ts
 │  │  │  │  │  │  │  └─ signIn.ts
