@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { LANGUAGES } from '@tourpass/shared';
+import { LANGUAGES, translatedOf } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { NOT_RATED, ProgrammeRatingsQuery, type ProgrammeRating } from '../../../reviews/index.js';
@@ -191,11 +191,11 @@ type Row = {
 function toListItem(row: Row, rating: ProgrammeRating, currency: Currency): ProgrammeListItem {
   return {
     slug: row.slug,
-    title: translated(row.title),
-    blurb: row.blurb === null ? null : translated(row.blurb),
+    title: translatedOf(row.title),
+    blurb: row.blurb === null ? null : translatedOf(row.blurb),
     type: row.type.code,
-    typeName: translated(row.type.name),
-    cities: row.cities.map((link) => ({ slug: link.city.slug, name: translated(link.city.name) })),
+    typeName: translatedOf(row.type.name),
+    cities: row.cities.map((link) => ({ slug: link.city.slug, name: translatedOf(link.city.name) })),
     days: row.days,
     nights: row.nights,
     // Every programme is priced in dollars (D26), so this is a conversion out of one.
@@ -204,14 +204,5 @@ function toListItem(row: Row, rating: ProgrammeRating, currency: Currency): Prog
     featured: row.featured,
     rating: rating.average,
     reviewCount: rating.count,
-  };
-}
-
-/** Translated text is `jsonb { en, ar }`; Prisma hands it back as `unknown`. */
-function translated(value: unknown): { en: string; ar: string } {
-  const text = (value ?? {}) as { en?: unknown; ar?: unknown };
-  return {
-    en: typeof text.en === 'string' ? text.en : '',
-    ar: typeof text.ar === 'string' ? text.ar : '',
   };
 }

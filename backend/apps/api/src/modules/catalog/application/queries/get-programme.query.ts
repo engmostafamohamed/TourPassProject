@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DomainError } from '@tourpass/shared';
+import { DomainError, translatedOf } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { ProgrammeRatingsQuery } from '../../../reviews/index.js';
@@ -106,8 +106,8 @@ export class GetProgrammeQuery {
 
     const rating = await this.ratings.forOne(row.id);
 
-    const title = translated(row.title);
-    const blurb = row.blurb === null ? null : translated(row.blurb);
+    const title = translatedOf(row.title);
+    const blurb = row.blurb === null ? null : translatedOf(row.blurb);
     const seo = (row.seo ?? {}) as { title?: unknown; description?: unknown };
 
     return {
@@ -115,10 +115,10 @@ export class GetProgrammeQuery {
       title,
       blurb,
       type: row.type.code,
-      typeName: translated(row.type.name),
+      typeName: translatedOf(row.type.name),
       cities: row.cities.map((link) => ({
         slug: link.city.slug,
-        name: translated(link.city.name),
+        name: translatedOf(link.city.name),
       })),
       days: row.days,
       nights: row.nights,
@@ -133,8 +133,8 @@ export class GetProgrammeQuery {
       excludes: stringList(row.excludes),
       itinerary: row.itinerary.map((day) => ({
         dayNo: day.dayNo,
-        title: translated(day.title),
-        body: day.body === null ? null : translated(day.body),
+        title: translatedOf(day.title),
+        body: day.body === null ? null : translatedOf(day.body),
       })),
       guide: row.defaultGuide
         ? {
@@ -146,30 +146,22 @@ export class GetProgrammeQuery {
       terms: bookingTermsOf(row),
       gallery: row.media.map((item) => ({
         storageKey: item.media.storageKey,
-        alt: item.media.alt === null ? null : translated(item.media.alt),
+        alt: item.media.alt === null ? null : translatedOf(item.media.alt),
       })),
 
       // No programme in the seed has SEO text. Falling back to the title and blurb is what the
       // prototype does, and is better than a share card that says "TourPass" for every trip.
       seo: {
-        title: hasText(seo.title) ? translated(seo.title) : title,
-        description: hasText(seo.description) ? translated(seo.description) : (blurb ?? title),
+        title: hasText(seo.title) ? translatedOf(seo.title) : title,
+        description: hasText(seo.description) ? translatedOf(seo.description) : (blurb ?? title),
       },
     };
   }
 }
 
-function translated(value: unknown): { en: string; ar: string } {
-  const text = (value ?? {}) as { en?: unknown; ar?: unknown };
-  return {
-    en: typeof text.en === 'string' ? text.en : '',
-    ar: typeof text.ar === 'string' ? text.ar : '',
-  };
-}
-
 /** True when a translated field actually says something in at least one language. */
 function hasText(value: unknown): boolean {
-  const text = translated(value);
+  const text = translatedOf(value);
   return text.en.trim() !== '' || text.ar.trim() !== '';
 }
 

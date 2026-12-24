@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { cairoDay, DomainError } from '@tourpass/shared';
+import { cairoDay, DomainError, translatedOf } from '@tourpass/shared';
 
 import type { AddonKind, AddonUnit } from '../../../../generated/prisma/enums.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
@@ -110,8 +110,8 @@ export class ListProgrammeAddonsQuery {
 
           return {
             code: addon.code,
-            name: translated(addon.name),
-            description: addon.description === null ? null : translated(addon.description),
+            name: translatedOf(addon.name),
+            description: addon.description === null ? null : translatedOf(addon.description),
             kind: addon.kind,
             unit: addon.unit,
             priceMinor: convertMinor(addon.priceMinor, currency),
@@ -130,11 +130,4 @@ export class ListProgrammeAddonsQuery {
         .sort((a, b) => a.code.localeCompare(b.code))
     );
   }
-}
-
-/** Prisma gives `Json`, which is `unknown` until something says what shape it is. */
-function translated(value: unknown): { en: string; ar: string } {
-  const text = value as { en?: string; ar?: string } | null;
-
-  return { en: text?.en ?? '', ar: text?.ar ?? '' };
 }
