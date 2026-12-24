@@ -1,5 +1,45 @@
 # Changelog
 
+## [1.2.0](https://github.com/engmostafamohamed/TourPassProject/compare/v1.1.0...v1.2.0) (2026-12-24)
+
+
+### Features
+
+* **api:** a port for sending email, with Resend and SMTP behind it (TP-103) ([089fbb5](https://github.com/engmostafamohamed/TourPassProject/commit/089fbb5f53697ad4e01dbe7d72ec3867e6cdafc7))
+* **api:** record a bounce the provider tells us about (TP-53) ([1a42d22](https://github.com/engmostafamohamed/TourPassProject/commit/1a42d22d55f4edc1d0636b48af6e850ebe1e49d8))
+* **api:** the address a customer's own trip lives at (TP-53) ([d558480](https://github.com/engmostafamohamed/TourPassProject/commit/d558480492e63f53b96f775882573306620880d0))
+* apply a voucher (TP-46) ([62ee2e0](https://github.com/engmostafamohamed/TourPassProject/commit/62ee2e0737213a53cd46c21e62b99ba22eda5846))
+* **availability:** store one waitlist entry per address per departure (TP-47) ([0831429](https://github.com/engmostafamohamed/TourPassProject/commit/083142926a30497f01f0c64d9932ada06463d90e))
+* **availability:** who may wait for a seat, and who is already waiting (TP-47) ([b48d82c](https://github.com/engmostafamohamed/TourPassProject/commit/b48d82c55b1a92f9db20cddda74fcfffe5b597fb))
+* **booking:** the confirmation, the receipt and the reminder nobody gets twice (TP-53) ([9cc65e5](https://github.com/engmostafamohamed/TourPassProject/commit/9cc65e54be277e7a8d4201bff775d90732f2bf52))
+* **booking:** the confirmation, the receipt, and the reminder nobody gets twice (TP-53) ([0df8fc5](https://github.com/engmostafamohamed/TourPassProject/commit/0df8fc59f6ac1bb6ffb21d277d84a14dc951857d))
+* **client-dashboard:** a customer opens their own trip (TP-49) ([bcb3e97](https://github.com/engmostafamohamed/TourPassProject/commit/bcb3e9718c00a8357232998cff67b7948cb02fd8))
+* **client-dashboard:** open my trip from the email link (TP-49) ([c73594b](https://github.com/engmostafamohamed/TourPassProject/commit/c73594bb96c20382ab375b1bfbfbcba6f5b45ede))
+* **customers:** a forgotten password is a code, not a dead end (TP-425) ([051c4ad](https://github.com/engmostafamohamed/TourPassProject/commit/051c4ad4d008542791669df25377f6e2784678f0))
+* **customers:** reset a forgotten password with a six-digit code (TP-425) ([8909b77](https://github.com/engmostafamohamed/TourPassProject/commit/8909b77bc9fbf5bb1e90ae8bcebb6c1aef289a87))
+* **dashboards:** a forgotten password has somewhere to go (TP-425) ([8967966](https://github.com/engmostafamohamed/TourPassProject/commit/89679668ff48e037236944d54f1289152ea8eca4))
+* **dashboards:** the trip page, in both languages (TP-49) ([6f89b3f](https://github.com/engmostafamohamed/TourPassProject/commit/6f89b3fd2dc5f38b865a02215a1b5ce456a12a91))
+* **notifications:** six emails, each in English and Arabic (TP-103) ([df79b58](https://github.com/engmostafamohamed/TourPassProject/commit/df79b580b8ca10458ec5d056943dc205ca6b5899))
+* **notifications:** the email outbox and its templates (TP-103) ([4335d41](https://github.com/engmostafamohamed/TourPassProject/commit/4335d41882a856ae89b63d0d8444943e65f9d791))
+* **notifications:** the outbox table, and the rules that read it (TP-103) ([04a66cb](https://github.com/engmostafamohamed/TourPassProject/commit/04a66cb29d3e59749a9ff260398acc3ef4cad05c))
+* **notifications:** write the message in the transaction, send it from the worker (TP-103) ([577a63c](https://github.com/engmostafamohamed/TourPassProject/commit/577a63cefa0e8380f36e5fb0f191f7a468204cab))
+* **shared:** one list of the languages, and the formatting an email needs (TP-103) ([6e2aad4](https://github.com/engmostafamohamed/TourPassProject/commit/6e2aad48fbd3cbaab30637a16d502e025b09dcb8))
+* **website:** an endpoint for joining a date's waitlist (TP-47) ([85a9307](https://github.com/engmostafamohamed/TourPassProject/commit/85a93075a0871e431c951a5333afa80947f15f85))
+* **website:** join the waitlist (TP-47) ([dceecb4](https://github.com/engmostafamohamed/TourPassProject/commit/dceecb4e28d2316807c691f5e3d2e45558d6e970))
+
+
+### Fixes
+
+* **customers:** recognise a code for longer than it works (TP-425) ([0caaefe](https://github.com/engmostafamohamed/TourPassProject/commit/0caaefe4af8e6116355d00c4dfcd68e7121d8448))
+* **http:** a single parameter names itself in details.fields (TP-49) ([294dec3](https://github.com/engmostafamohamed/TourPassProject/commit/294dec3286e303a2791fa947d8823a1c1765597b))
+* **jobs:** a job with no payload must not defeat its handler's default (TP-103) ([845a13a](https://github.com/engmostafamohamed/TourPassProject/commit/845a13a50e669e2ea2b67c2b6930d51d64542453))
+* **payments:** a balance payment must credit the booking it is for (TP-53) ([46a750b](https://github.com/engmostafamohamed/TourPassProject/commit/46a750bc9a306b32d5ea8a8efba3eb5ed8800566))
+
+
+### Refactoring
+
+* **catalog:** one reader for a translated column (TP-49) ([76b0e37](https://github.com/engmostafamohamed/TourPassProject/commit/76b0e378917f2e1ae721e3db2c8852a6331c30a4))
+
 ## [1.1.0](https://github.com/engmostafamohamed/TourPassProject/compare/v1.0.0...v1.1.0) (2026-12-23)
 
 
