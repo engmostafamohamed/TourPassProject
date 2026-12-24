@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestj
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 
+import { BOOKING_REF } from '../../../modules/booking/index.js';
 import {
   CreatePaymentIntentCommand,
   PaymentStatusQuery,
@@ -19,10 +20,16 @@ import {
 import { createPaymentBodySchema, type CreatePaymentBodyDto } from './dto/create-payment.body.dto.js';
 import { paymentStatusSchema, startedPaymentSchema } from './dto/payment.response.dto.js';
 
-/** `TP-EG11-3201`, as the booking endpoint answered with. */
+/**
+ * `TP-EG11-3201`, as the booking endpoint answered with.
+ *
+ * The pattern is `BOOKING_REF`, from the module that mints a reference, and is not written out
+ * again here: a controller with its own copy of the shape is a controller that can start
+ * refusing references the booking module happily creates.
+ */
 const bookingRefSchema = z
   .string()
-  .regex(/^TP-[A-Z0-9]{1,4}-\d{4}$/, 'A booking reference looks like TP-EG11-3201.')
+  .regex(BOOKING_REF, 'A booking reference looks like TP-EG11-3201.')
   .describe('The booking reference, as `POST /bookings` answered with.')
   .meta({ example: 'TP-EG11-3201' });
 

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { DealOffer } from '../../../../modules/pricing/index.js';
-import { translated } from '../../shared/translated.schema.js';
+import { translated } from '../../../../platform/http/index.js';
 
 /**
  * What `GET /deals` answers with.
