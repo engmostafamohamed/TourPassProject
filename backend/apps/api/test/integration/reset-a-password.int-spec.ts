@@ -5,6 +5,7 @@ import {
   RESET_CODE_MAX_ATTEMPTS,
   RESET_CODE_MINUTES,
 } from '../../src/modules/customers/index.js';
+import { ConfigService } from '../../src/platform/config/config.service.js';
 import { startApi, type Browser, type TestApi } from '../setup/test-app.js';
 
 /**
@@ -160,7 +161,15 @@ describe('TP-425 asking for a code', () => {
 
     const payload = message?.payload as { url: string; code: string; minutesValid: number };
 
-    expect(payload.url).toBe(`${process.env.PUBLIC_APP_URL ?? ''}/reset-password`);
+    // Asked of the **running application**, not of `process.env`. The first version of this read
+    // the variable directly and passed locally, where `backend/.env` sets it, then failed in CI,
+    // where it is not set and the schema's development default answers instead. The rule being
+    // tested is that the link comes from the app's configured address, so the app is what to ask
+    // — the same lesson as turbo stripping `DATABASE_URL`: the local run was not the run CI does.
+    const appUrl = api.get(ConfigService).publicAppUrl;
+
+    expect(appUrl).not.toBe('');
+    expect(payload.url).toBe(`${appUrl}/reset-password`);
     expect(payload.minutesValid).toBe(RESET_CODE_MINUTES);
 
     // The link carries no code and no token. One that did would reset the password of anybody
