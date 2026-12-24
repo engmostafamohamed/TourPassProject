@@ -2844,6 +2844,13 @@ rulings are `D54`.
   dashboard was therefore run on the host, which is the documented second way (`infra/README.md`),
   and the container is left stopped — `docker compose up -d client-dashboard` after a Docker
   Desktop restart is what brings it back. Nothing in the repository causes or fixes it.
+- **And it landed red on CI for the project's own recurring reason.** The test pinning the emailed
+  button's path read `process.env.PUBLIC_APP_URL`, which `backend/.env` sets here and CI does not
+  — so the app fell back to its schema's development default and the test compared against an
+  empty string: `expected 'http://localhost:5173/reset-password' to be '/reset-password'`. It asks
+  the **running application** now (`api.get(ConfigService).publicAppUrl`), which is the rule being
+  tested in the first place. Same shape as turbo stripping `DATABASE_URL`: **the local run was not
+  the run CI does.**
 - **The plan had the domain file as `reset-token.ts`** and every export in it says *code*. Renamed
   in `structure.txt` rather than in the code, with the reason on the line — the opposite call from
   `TP-53`'s `balance.ts`, where the plan's name was the better one.
