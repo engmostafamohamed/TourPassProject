@@ -57,6 +57,35 @@
     "title": "There is nothing at this address",
     "backHome": "Go to your dashboard"
   },
+  "trip": {
+    "whenHeading": "When",
+    "whoHeading": "Who is travelling",
+    "extrasHeading": "Extras",
+    "moneyHeading": "Payment",
+    "dates": "{{from}} to {{to}}",
+    "singleRoomsOne": "One single room.",
+    "singleRoomsMany": "{{rooms}} single rooms.",
+    "total": "Trip total",
+    "paid": "Paid so far",
+    "owed": "Still owed",
+    "dueOn": "The rest is due by {{day}}.",
+    "settled": "Paid in full. Nothing is owed.",
+    "back": "Back to my dashboard",
+    "missingTitle": "We have no trip with that reference",
+    "missingBody": "Check the reference in your confirmation email. If it is right, the trip may belong to another account — sign in with the address you booked with.",
+    "status": {
+      "held": "Your seats are held",
+      "pending_payment": "Waiting for your payment",
+      "confirmed": "Confirmed",
+      "completed": "Finished",
+      "cancelled": "Cancelled"
+    },
+    "ageGroup": {
+      "adult": "Adult",
+      "child": "Child",
+      "infant": "Infant"
+    }
+  },
   "errors": {
     "SIGN_IN_INVALID": "That email address and password do not match an account.",
     "RATE_LIMITED": "Too many attempts. Please wait a few minutes and try again.",

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { translated } from '../../shared/translated.schema.js';
+import { translated } from '../../../../platform/http/index.js';
 
 /**
  * What `GET /settings` answers with: the things a page has to know before it can draw itself.

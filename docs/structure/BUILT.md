@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 862 |
-| Files in the repository | 1010 |
-| Files in the plan | 1,967 |
+| Files shown below | 882 |
+| Files in the repository | 1030 |
+| Files in the plan | 1,975 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -133,7 +133,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ send-balance-reminders.command.ts
 │  │     │  │  │  │  │  └─ send-payment-email.command.ts
 │  │     │  │  │  │  └─ queries/
-│  │     │  │  │  │     └─ find-lapsed-holds.query.ts
+│  │     │  │  │  │     ├─ find-lapsed-holds.query.ts
+│  │     │  │  │  │     └─ get-my-trip.query.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ balance.spec.ts
 │  │     │  │  │  │  ├─ balance.ts
@@ -373,7 +374,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ database.module.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ prisma.service.ts
-│  │     │  │  │  └─ transaction.ts
+│  │     │  │  │  ├─ transaction.ts
+│  │     │  │  │  └─ translated-column.spec.ts
 │  │     │  │  ├─ events/
 │  │     │  │  │  ├─ event-bus.spec.ts
 │  │     │  │  │  ├─ event-bus.ts
@@ -395,8 +397,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ problem-details.filter.ts
 │  │     │  │  │  ├─ rate-limit.module.ts
 │  │     │  │  │  ├─ request-id.middleware.ts
+│  │     │  │  │  ├─ translated.schema.ts
 │  │     │  │  │  ├─ zod-openapi.spec.ts
 │  │     │  │  │  ├─ zod-openapi.ts
+│  │     │  │  │  ├─ zod-validation.pipe.spec.ts
 │  │     │  │  │  └─ zod-validation.pipe.ts
 │  │     │  │  ├─ idempotency/
 │  │     │  │  │  ├─ expire-idempotency-keys.job.ts
@@ -460,6 +464,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  └─ session.response.dto.ts
 │  │     │  │  │  │  └─ sessions.controller.ts
+│  │     │  │  │  ├─ trips/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  └─ trip.response.dto.ts
+│  │     │  │  │  │  └─ trips.controller.ts
 │  │     │  │  │  ├─ client-dashboard.module.ts
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ webhooks/
@@ -522,8 +530,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  └─ settings.response.dto.ts
 │  │     │  │  │  │  └─ settings.controller.ts
 │  │     │  │  │  ├─ shared/
-│  │     │  │  │  │  ├─ photo.schema.ts
-│  │     │  │  │  │  └─ translated.schema.ts
+│  │     │  │  │  │  └─ photo.schema.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ website.module.ts
 │  │     │  │  └─ .gitkeep
@@ -567,6 +574,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ expire-holds.int-spec.ts
 │  │     │  │  ├─ field-problems.int-spec.ts
 │  │     │  │  ├─ join-the-waitlist.int-spec.ts
+│  │     │  │  ├─ open-my-trip.int-spec.ts
 │  │     │  │  ├─ pay-the-deposit.int-spec.ts
 │  │     │  │  ├─ paymob-webhook.int-spec.ts
 │  │     │  │  ├─ photographs.int-spec.ts
@@ -722,10 +730,19 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │        │  │  │  ├─ home-page.module.css
 │  │  │  │        │  │  │  └─ home-page.tsx
 │  │  │  │        │  │  └─ index.ts
-│  │  │  │        │  └─ not-found/
+│  │  │  │        │  ├─ not-found/
+│  │  │  │        │  │  ├─ pages/
+│  │  │  │        │  │  │  └─ not-found-page.tsx
+│  │  │  │        │  │  └─ index.ts
+│  │  │  │        │  └─ trips/
 │  │  │  │        │     ├─ pages/
-│  │  │  │        │     │  └─ not-found-page.tsx
-│  │  │  │        │     └─ index.ts
+│  │  │  │        │     │  ├─ trip-page.module.css
+│  │  │  │        │     │  ├─ trip-page.spec.tsx
+│  │  │  │        │     │  └─ trip-page.tsx
+│  │  │  │        │     ├─ api.spec.ts
+│  │  │  │        │     ├─ api.ts
+│  │  │  │        │     ├─ index.ts
+│  │  │  │        │     └─ paths.ts
 │  │  │  │        ├─ main.tsx
 │  │  │  │        └─ router.tsx
 │  │  │  ├─ index.html
@@ -939,7 +956,14 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ resetPassword.ts
 │  │  │  │  │  │  │  ├─ session.ts
 │  │  │  │  │  │  │  ├─ sessionsControllerRevokeOthers200.ts
-│  │  │  │  │  │  │  └─ signIn.ts
+│  │  │  │  │  │  │  ├─ signIn.ts
+│  │  │  │  │  │  │  ├─ translated.ts
+│  │  │  │  │  │  │  ├─ trip.ts
+│  │  │  │  │  │  │  ├─ tripAddon.ts
+│  │  │  │  │  │  │  ├─ tripPaymentStatus.ts
+│  │  │  │  │  │  │  ├─ tripStatus.ts
+│  │  │  │  │  │  │  ├─ tripTraveller.ts
+│  │  │  │  │  │  │  └─ tripTravellerAgeGroup.ts
 │  │  │  │  │  │  ├─ endpoints.ts
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  └─ website/

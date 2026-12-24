@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { ProgrammeDetail, ProgrammeList, ProgrammeListItem } from '../../../../modules/catalog/index.js';
-import { translated, translatedOrNull } from '../../shared/translated.schema.js';
+import { translated, translatedOrNull } from '../../../../platform/http/index.js';
 
 /**
  * What the programme endpoints answer with.

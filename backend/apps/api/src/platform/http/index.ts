@@ -4,4 +4,5 @@ export { ProblemDetailsFilter, type ProblemDetails } from './problem-details.fil
 export { RateLimitModule } from './rate-limit.module.js';
 export { REQUEST_ID_HEADER, RequestIdMiddleware } from './request-id.middleware.js';
 export { ApiBodyFrom, ApiParamFrom, ApiProblemResponses, ApiQueriesFrom, jsonSchema } from './zod-openapi.js';
+export { translated, translatedOrNull } from './translated.schema.js';
 export { ZodValidationPipe } from './zod-validation.pipe.js';

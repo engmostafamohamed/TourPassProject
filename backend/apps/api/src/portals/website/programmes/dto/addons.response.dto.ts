@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { ProgrammeAddon } from '../../../../modules/catalog/index.js';
-import { translated, translatedOrNull } from '../../shared/translated.schema.js';
+import { translated, translatedOrNull } from '../../../../platform/http/index.js';
 
 /**
  * What `GET /programmes/:slug/addons` answers with.

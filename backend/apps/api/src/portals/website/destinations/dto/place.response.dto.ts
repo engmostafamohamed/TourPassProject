@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { PlaceListItem } from '../../../../modules/catalog/index.js';
 import { photoOrNull } from '../../shared/photo.schema.js';
-import { translated, translatedOrNull } from '../../shared/translated.schema.js';
+import { translated, translatedOrNull } from '../../../../platform/http/index.js';
 
 /**
  * What `GET /places` answers with.

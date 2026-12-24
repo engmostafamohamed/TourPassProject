@@ -60,7 +60,7 @@ export const joinWaitlistBodySchema = z.object({
     .meta({ example: 4 }),
   locale: z
     // The two languages `v1.0.0` ships (`D50`), which is also what every piece of translated text
-    // in this API carries (`shared/translated.schema.ts`). It is here because the offer is an
+    // in this API carries (`platform/http/translated.schema.ts`). It is here because the offer is an
     // email written to a person, and the only moment anybody knows which language they were
     // reading is the moment they ask.
     .enum(LANGUAGES)

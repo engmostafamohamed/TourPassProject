@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import ar from './ar.json';
@@ -54,5 +56,100 @@ describe('the dashboards’ two translation files', () => {
     });
 
     expect(untranslated).toEqual([]);
+  });
+});
+
+/**
+ * Every message a component asks for, and whether the two files answer it (`TP-49`).
+ *
+ * The check above says the two files **agree**; this one says they are **asked** the right
+ * questions. A key no file has renders as the key path itself — `trip.status.confirmed` printed
+ * where a status should be — and nothing else reports it: i18next falls back silently, which is
+ * right at run time and useless as a warning. The website has had this guard since `TP-39`,
+ * which it added after finding `booking.adultsMany` printed on a live page; this app did not,
+ * and the trip page is the first here to build a key from a variable at all.
+ *
+ * Keys here are full dotted paths against one default namespace — `t('trip.total')` — so there
+ * are no namespaces to resolve, which is why this is a dozen lines and the website's is fifty.
+ */
+
+const I18N_DIR = import.meta.dirname;
+const APP_SRC = join(I18N_DIR, '..', '..');
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sourceFiles(path);
+
+    return /\.tsx?$/.test(entry.name) && !entry.name.endsWith('.spec.ts') && !entry.name.endsWith('.spec.tsx')
+      ? [path]
+      : [];
+  });
+}
+
+const SOURCES = sourceFiles(APP_SRC).map((file) => ({
+  file: file.slice(APP_SRC.length + 1).replace(/\\/g, '/'),
+  text: readFileSync(file, 'utf8'),
+}));
+
+/** `t('trip.total')` — a literal key, with the names it fills in. */
+const ASKS = SOURCES.flatMap(({ file, text }) =>
+  [...text.matchAll(/\bt\('([\w.]+)'(?:,\s*\{([^}]*)\})?\s*\)/g)].map((match) => ({
+    file,
+    key: match[1] as string,
+    values: (match[2] ?? '')
+      .split(',')
+      .map((part) => /^\s*(\w+)/.exec(part)?.[1])
+      .filter((name): name is string => name !== undefined),
+  })),
+);
+
+/**
+ * `` t(`trip.status.${trip.status}`) ``, as the pattern its key must match.
+ *
+ * The literal pieces either side of the `${…}` are what is certain; `\w+` stands in for the rest.
+ * It cannot say that *every* member of the family exists — nothing can, short of knowing what the
+ * variable holds — but it catches a whole family nobody wrote, and a family written in one
+ * language only is caught by the test above.
+ */
+const BUILT = SOURCES.flatMap(({ file, text }) =>
+  [...text.matchAll(/\bt\(`([\w.]*\$\{[^`]*)`\)/g)].map((match) => ({
+    file,
+    pattern: new RegExp(`^${(match[1] as string).replace(/\$\{[^}]*\}/g, '\\w+')}$`),
+  })),
+);
+
+describe('the messages the screens ask for', () => {
+  it('reads the whole app, so a pass here means something', () => {
+    expect(SOURCES.length).toBeGreaterThan(15);
+    expect(ASKS.length).toBeGreaterThan(20);
+  });
+
+  it.each(['en', 'ar'] as const)('%s answers every key a screen asks for', (language) => {
+    const keys = new Set(keysOf(language === 'en' ? en : ar));
+    const missing = ASKS.filter((ask) => !keys.has(ask.key)).map((ask) => `${ask.file}: ${ask.key}`);
+
+    expect(missing).toEqual([]);
+  });
+
+  it.each(['en', 'ar'] as const)('%s fills in every placeholder a screen passes', (language) => {
+    const file = language === 'en' ? en : ar;
+    const wrong = ASKS.filter((ask) => {
+      const message = valueAt(file, ask.key);
+      if (typeof message !== 'string') return false;
+
+      return ask.values.some((name) => !message.includes(`{{${name}}}`));
+    }).map((ask) => `${ask.file}: ${ask.key}`);
+
+    expect(wrong).toEqual([]);
+  });
+
+  it.each(['en', 'ar'] as const)('%s has a key for every family a screen builds', (language) => {
+    const keys = keysOf(language === 'en' ? en : ar);
+    const empty = BUILT.filter((built) => !keys.some((key) => built.pattern.test(key))).map(
+      (built) => `${built.file}: nothing matches ${built.pattern.source}`,
+    );
+
+    expect(empty).toEqual([]);
   });
 });

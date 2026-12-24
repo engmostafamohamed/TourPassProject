@@ -72,6 +72,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D52 | What a voucher is in `v1.0.0` | Decided |
 | D53 | A confirmation is a call inside the transaction, not an event | Decided |
 | D54 | A forgotten password is a six-digit code, and what a refusal may say | Decided |
+| D55 | A trip is reached by reference **and** customer, and a refusal says nothing more | Decided |
 
 ---
 
@@ -2384,10 +2385,81 @@ The integration test now back-dates both dates and was watched failing against t
 - [ ] Nothing suppresses a bounced address, so a reset code sent to a dead mailbox bounces in
   silence (`D53`'s own open item).
 
+## D55 — A trip is reached by reference **and** customer, and a refusal says nothing more
+
+**Status:** Decided — 2026-12-24, while building `TP-49` (`UC-B10`).
+**Decision owner:** engineering.
+**Found by:** writing the first route in this product that answers with **somebody's own data**.
+Everything before it was either public (the catalogue, a quote) or about the caller themselves (a
+session, an account). A booking belongs to one customer and is named by a string that travels in
+an email, so for the first time the question *whose is this?* has to be answered on every request.
+
+**Context**
+
+Every confirmation and every balance reminder this product has sent since `TP-53` carries a button
+pointing at `${PUBLIC_APP_URL}/trips/<ref>`, and **no such page existed** — the link in each one
+went nowhere. `TP-49` is that page, and `TP-50`, `TP-51` and `TP-52` are three more routes under
+the same `/trips/:ref`: the invoice, the balance payment and the cancellation. Whatever this one
+decides, those three copy.
+
+**Decision**
+
+1. **The customer is part of the lookup, not a check after it.** `findFirst({ where: { ref,
+   customerId } })`, with the id taken from the session actor and never from the request. There is
+   deliberately no code path that reads a booking and then decides whether to return it: a
+   comparison can be forgotten, a `where` clause cannot be half-written. `@CustomerId()` throws on
+   its own if the actor is not a customer, so a route that forgets `@RequireActor` fails closed —
+   which was watched happening: removing the guard changed no test, because the decorator caught it.
+
+2. **A reference that is not yours answers `404`, not `403`.** A 403 says *that reference exists
+   and is not yours*, which is a reference checker — and `TP-41` makes the number random precisely
+   so that nobody can enumerate bookings. The two refusals have to be **indistinguishable**, so the
+   integration test asserts them against each other rather than each on its own.
+
+3. **A malformed reference and somebody else's reference are one sentence to the reader.** The page
+   folds `404` and `422` into *we have no trip with that reference*. Telling them apart on screen
+   would undo ruling 2 from the other end: anyone could learn which strings are references.
+
+4. **`cost_minor` is absent from the shape, not stripped by a serializer.** `booking_addons` keeps
+   what an extra costs TourPass beside what it sold for, and the public quote published that field
+   for a fortnight before the `#45` review caught it. A customer is no more entitled to it than a
+   stranger, so `MyTripAddon` has no such field to fill in and a test asserts the word does not
+   appear in the response at all.
+
+5. **Money is three figures from the server, never two and a subtraction.** `outstandingMinor` comes
+   from `modules/booking/domain/balance.ts`, the one rule that decides what is owed. A page that
+   worked it out for itself would be the frontend deciding money, and a second copy of the rule.
+
+6. **A single path or query parameter names itself in `details.fields`** — a correction *inside*
+   `D51` rather than a new shape. `ZodValidationPipe` had `ArgumentMetadata` in its signature and
+   ignored it, so for a bare-string schema zod's empty path went straight through: **seven
+   operations answered a malformed `slug` or `ref` with `path: ''`**, which tells a client nothing.
+   Nest knows the name and hands it over; the pipe uses it now. Nothing had ever asserted a
+   parameter's path, which is why this survived `D51`'s own pass.
+
+**Consequences**
+
+- `TP-50`, `TP-51` and `TP-52` inherit rulings 1–3 without deciding them again. A new route under
+  `/trips/:ref` that reads the reference without the customer is a bug, not a variation.
+- The trip page publishes **no queue position and no other customer's anything**. It also carries no
+  tab bar: this is the second page behind the guard, and `D44`'s line — a shell arrives with the
+  pages it leads to — still holds.
+- Ruling 6 changes the contract's *behaviour* and not its schema: `details.fields` was already
+  declared on every portal (`D51`), and what changes is that the field is filled in.
+
+**Follow-ups**
+
+- The balance a trip shows is read-only until `TP-51` puts a "Pay the balance" button on it.
+- The invoice `TP-45`'s criterion 2 asks for is still `TP-371`, so the trip page links to none.
+- Arabic's **dual** is still unhandled: `singleRooms: 2` wants غرفتان and the catalogue has one
+  singular and one plural, the same gap `TP-47` recorded for seats. It is ICU plural syntax and a
+  change to the message guard, so it is written down rather than half-done.
+
 ## Changelog
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | D55 decided while building `TP-49`: **a trip is reached by reference and customer, and a refusal says nothing more**. The signed-in customer is part of the `findFirst`, not a comparison after it, and a reference that belongs to somebody else answers **404, never 403** — a 403 would say *that reference exists and is not yours*, which is the guessing game `TP-41`'s random reference exists to close, so the two refusals are asserted against each other. The page folds 404 and 422 into one sentence for the same reason. `cost_minor` is **absent from the shape** rather than stripped, after the `#45` review found the public quote publishing it; the money is three server-side figures, with `outstandingMinor` from the one rule that decides it. And a correction **inside `D51`**: `ZodValidationPipe` ignored the `ArgumentMetadata` in its own signature, so seven operations answered a malformed `slug` or `ref` with `path: ''` — nothing had ever asserted a parameter's path. `TP-50`, `TP-51` and `TP-52` inherit all of it. |
 | 2026-12-24 | D54 decided while building `TP-425`: **a forgotten password is a six-digit code**, hashed with argon2 and counted down by an `attempts` column, never a link that resets. Asking answers **204 whatever happens** and the three-per-quarter-hour cap is silent, so the form cannot be asked which addresses have booked a trip to Egypt; the screen says *if* that address has an account, and a test asserts the hedge. The code is **verified before its state is read**, which is what makes `expired`, `already_used` and `too_many_attempts` safe to say at all — only somebody who typed the right digits hears them. `RESET_CODE_INVALID` is corrected from 400 to **401**. A reset revokes every session and starts none. And a **defect every test passed**: the lookup window was as short as the code's own life, so an expired code fell out of the search at the instant it expired and could never be *told* it had expired — both specs had back-dated `expiresAt` alone, a state the real path never produces. Found by typing a real code into the running API an hour late. |
 | 2026-12-23 | D53 decided while building `TP-53`: **a confirmation is a call inside the transaction, not an event**. `TP-92`'s bus delivers at least once, so an event handler that writes an outbox row can write two confirmations and nothing in the row tells them apart; the confirming transaction is already guarded by `payment_events.provider_event_id`, so a row written inside it is written exactly once or not at all. `BookingConfirmed` and `PaymentSucceeded` therefore stay declared and unpublished, with their comments saying why. One email per payment event, chosen by the booking and not the amount: the event that confirms writes the confirmation, any later payment writes a receipt. The balance reminder is a daily sweep, because nothing happens at the moment a balance falls due, and its "once" is `balance_reminders`'s unique index rather than a query. Only `confirmed` bookings are reminded — narrower than the prototype, which would chase a half-made booking for money. `reminderDays` is read live and `balanceDueOn` from the snapshot, because one is an operating preference and the other is a term of the agreement (`D7`). A **defect** came out of the same reading: a balance payment's webhook answered 409 and credited nothing, because `assertBookingMove` refuses `confirmed → confirmed`. |
 | 2026-12-23 | D52 decided while building `TP-46`: **what a voucher is in `v1.0.0`**. Two kinds and two scopes — a percentage or a fixed amount, on everything or on one programme, which the founder chose and which `vouchers.programme_id` is added for; a percentage is **of the trip price only**, matching the deal `TP-43` read out of the prototype. The prototype's `addon` kind and its `residents` and `groups` scopes are **not ported** and the seed skips those three vouchers by name rather than storing something they are not — it had been folding `addon` onto `fixed`, which made `TP-BALLOON` $120 off any booking, and it had dropped every expiry date and stored `limit: 0` as used-up. A scope nothing can evaluate is **refused, never honoured**. The expiry is inclusive, as the prototype's own filter is. A refusal is reported on the quote with its reason and never thrown, because a mistyped code must still leave a price on the page; the six reasons are one published list the contract, the client and the website's messages all read. `AgreedQuoteQuery` gained a fifth ordered check ahead of the total, so a code that died between the quote and the booking says *that* rather than "the price has changed". |

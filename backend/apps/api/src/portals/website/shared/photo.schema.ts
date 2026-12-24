@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { translatedOrNull } from './translated.schema.js';
+import { translatedOrNull } from '../../../platform/http/index.js';
 
 /**
  * A photograph, as every page gets one.

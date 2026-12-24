@@ -1,0 +1,165 @@
+/* One trip. One column, 390px up, the same frame the sign-in card is built in. */
+
+.page {
+  margin-inline: auto;
+  max-inline-size: 42rem;
+  padding: var(--tp-space-6) var(--tp-space-4) var(--tp-space-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-6);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+}
+
+.ref {
+  margin: 0;
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-subtle);
+  letter-spacing: 0.08em;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--tp-text-xl);
+  font-weight: 700;
+  color: var(--tp-text);
+}
+
+.status {
+  margin: 0;
+  align-self: flex-start;
+  padding: var(--tp-space-1) var(--tp-space-3);
+  border-radius: var(--tp-radius-full);
+  background: var(--tp-surface-sunken);
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-muted);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-3);
+  padding: var(--tp-space-5);
+  border: 1px solid var(--tp-border-subtle);
+  border-radius: var(--tp-radius-lg);
+  background: var(--tp-surface);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--tp-text-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tp-text-subtle);
+}
+
+.dates {
+  margin: 0;
+  font-size: var(--tp-text-lg);
+  color: var(--tp-text);
+}
+
+.travellers,
+.extras {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+}
+
+.traveller,
+.extra {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--tp-space-3);
+  align-items: baseline;
+}
+
+.travellerName,
+.extraName {
+  color: var(--tp-text);
+}
+
+.travellerAge,
+.extraDate {
+  color: var(--tp-text-subtle);
+  font-size: var(--tp-text-sm);
+}
+
+.extraDate {
+  margin-inline-start: var(--tp-space-2);
+}
+
+.extraPrice {
+  color: var(--tp-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.rooms {
+  margin: 0;
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-sm);
+}
+
+.money {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+}
+
+.moneyRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--tp-space-3);
+}
+
+.moneyLabel {
+  margin: 0;
+  color: var(--tp-text-muted);
+}
+
+.moneyValue,
+.moneyOwed {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.moneyValue {
+  color: var(--tp-text);
+}
+
+/* What is still owed is the one figure somebody came here to read. */
+.moneyOwed {
+  color: var(--tp-text);
+  font-weight: 700;
+}
+
+.due {
+  margin: 0;
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-sm);
+}
+
+.settled {
+  margin: 0;
+  color: var(--tp-success);
+  font-size: var(--tp-text-sm);
+}
+
+.missing {
+  margin: 0;
+  color: var(--tp-text-muted);
+}
+
+.back {
+  align-self: flex-start;
+  color: var(--tp-accent-strong);
+}

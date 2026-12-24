@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { CityListItem } from '../../../../modules/catalog/index.js';
 import { photoOrNull } from '../../shared/photo.schema.js';
-import { translated } from '../../shared/translated.schema.js';
+import { translated } from '../../../../platform/http/index.js';
 
 /**
  * What `GET /cities` answers with.

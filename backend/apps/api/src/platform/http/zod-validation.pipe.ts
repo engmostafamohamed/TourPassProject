@@ -19,7 +19,7 @@ import type { ZodType } from 'zod';
 export class ZodValidationPipe implements PipeTransform {
   constructor(private readonly schema: ZodType) {}
 
-  transform(value: unknown, _metadata: ArgumentMetadata): unknown {
+  transform(value: unknown, metadata: ArgumentMetadata): unknown {
     const result = this.schema.safeParse(value);
     if (result.success) return result.data;
 
@@ -28,7 +28,7 @@ export class ZodValidationPipe implements PipeTransform {
       'The request did not match what this endpoint accepts.',
       fieldProblems(
         result.error.issues.map((issue) => ({
-          path: issue.path.join('.'),
+          path: pathOf(issue, metadata),
           // zod's own vocabulary — `too_small`, `invalid_type`, `invalid_format`. Not ours, but
           // stable and documented, which is what `reason` is for: a client branches on it rather
           // than on the English in `message`.
@@ -38,4 +38,20 @@ export class ZodValidationPipe implements PipeTransform {
       ),
     );
   }
+}
+
+/**
+ * Which input an issue is about, in `D51`'s one shape.
+ *
+ * For a body or a whole query object zod says it: `['lead', 'email']` is `lead.email`. For a
+ * **single** parameter — `@Param('ref', …)`, `@Query('city', …)` — the schema is a bare string, so
+ * zod has nothing to name it with and `issue.path` is empty. Nest knows the name and hands it over
+ * in `metadata.data`, which this pipe used to throw away: seven operations answered a malformed
+ * `slug` or `ref` with `path: ''`, which tells a client exactly nothing. Found by `TP-49`, writing
+ * the first test that ever asserted a parameter's path.
+ */
+function pathOf(issue: { path: PropertyKey[] }, metadata: ArgumentMetadata): string {
+  if (issue.path.length > 0) return issue.path.join('.');
+
+  return metadata.data ?? '';
 }
