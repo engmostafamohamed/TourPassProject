@@ -25,6 +25,7 @@ enum OutboxTemplate {
   payment_receipt
   balance_due
   sign_in_link
+  password_reset_code
   seat_available
   hold_expired
 

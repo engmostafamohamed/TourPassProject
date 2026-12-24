@@ -74,8 +74,20 @@ export const ERROR_CODES = {
   WAITLIST_NOT_NEEDED: 409,
   /** The email or password did not match. Never says which. */
   SIGN_IN_INVALID: 401,
-  /** The reset code has expired, been used, or never existed. */
-  RESET_CODE_INVALID: 400,
+  /**
+   * The reset code did not match, or matched and can no longer be spent.
+   *
+   * **Was 400 until 2026-12-24, and `TP-425` is the first thing to throw it.** A malformed
+   * request is a 400; this request is well formed — zod has already accepted the address, the six
+   * digits and the new password — and what is wrong is the credential, which is a 401 and the
+   * same status as `SIGN_IN_INVALID` beside it. Corrected rather than worked around, because
+   * nothing had ever answered with it.
+   *
+   * It is **bare** for a wrong code and carries `details.fields` only when the code was right and
+   * is expired, used or guessed at too often: a stranger must not be able to learn that an
+   * address asked for a reset (`UC-B16`).
+   */
+  RESET_CODE_INVALID: 401,
   /** That email already has an account. */
   EMAIL_TAKEN: 409,
   /**

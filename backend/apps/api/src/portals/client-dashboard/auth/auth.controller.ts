@@ -16,6 +16,12 @@ import {
   CreateAccountCommand,
   type CustomerProfile,
   MeQuery,
+  RESET_CODES_PER_WINDOW,
+  RESET_CODE_LENGTH,
+  RESET_CODE_MAX_ATTEMPTS,
+  RESET_CODE_MINUTES,
+  RequestPasswordResetCommand,
+  ResetPasswordCommand,
   SIGN_IN_LIMITS,
   SignInCommand,
 } from '../../../modules/customers/index.js';
@@ -29,6 +35,11 @@ import {
 } from '../../../platform/http/index.js';
 import { customerResponseSchema } from './dto/customer.response.dto.js';
 import { registerBodySchema, type RegisterBodyDto } from './dto/register.body.dto.js';
+import {
+  requestPasswordResetBodySchema,
+  type RequestPasswordResetBodyDto,
+} from './dto/request-password-reset.body.dto.js';
+import { resetPasswordBodySchema, type ResetPasswordBodyDto } from './dto/reset-password.body.dto.js';
 import { signInBodySchema, type SignInBodyDto } from './dto/sign-in.body.dto.js';
 
 /**
@@ -49,6 +60,8 @@ export class AuthController {
   constructor(
     private readonly createAccount: CreateAccountCommand,
     private readonly signIn: SignInCommand,
+    private readonly requestReset: RequestPasswordResetCommand,
+    private readonly resetPassword: ResetPasswordCommand,
     private readonly me: MeQuery,
     private readonly sessions: SessionService,
   ) {}
@@ -134,6 +147,85 @@ export class AuthController {
 
     await this.startSession(req, res, customer.id);
     return this.me.run(customer.id);
+  }
+
+  /**
+   * `UC-B16`, first half. **It always answers 204**, and the reasons it might not have sent
+   * anything are listed in the description rather than in the status, because every one of them
+   * is the answer to a question this form must refuse: *does this address have an account here?*
+   */
+  @Post('password-reset')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  // The per-IP half of `D19`. This endpoint takes an address and sends it an email, so without a
+  // limit it is a way of posting mail to a stranger from our domain. The per-**customer** cap is
+  // inside the command, enforced in silence for the reason above.
+  @UseGuards(IpRateLimitGuard)
+  @ApiOperation({
+    summary: 'Ask for a password reset code',
+    description:
+      'Sends a ' +
+      String(RESET_CODE_LENGTH) +
+      '-digit code to the address, valid for ' +
+      String(RESET_CODE_MINUTES) +
+      ' minutes, of which only the hash is stored. **204 whatever happens** — an address with no ' +
+      'account, a blocked account and a customer who has already been sent ' +
+      String(RESET_CODES_PER_WINDOW) +
+      ' codes inside the window all answer exactly this, because any difference would turn the ' +
+      'form into a way of asking which email addresses have booked a trip to Egypt (Law 151 of ' +
+      '2020). Making a code stops every earlier one working, so only the newest is live. 429 ' +
+      'when too many requests come from one network, which is the one refusal that says nothing ' +
+      'about the address.',
+  })
+  @ApiBodyFrom(requestPasswordResetBodySchema)
+  @ApiNoContentResponse({
+    description: 'Taken. If that address has an active account, a code is on its way to it.',
+  })
+  @ApiProblemResponses({
+    tooManyRequests: '`RATE_LIMITED`. Too many requests from this network. `Retry-After` says how long.',
+  })
+  async askForResetCode(
+    @Body(new ZodValidationPipe(requestPasswordResetBodySchema)) body: RequestPasswordResetBodyDto,
+  ): Promise<void> {
+    await this.requestReset.run(body.email);
+  }
+
+  /**
+   * `UC-B16`, second half: the code is spent, the password is changed, and **every session this
+   * customer has is revoked** — which is the point of the story, since somebody resetting a
+   * password often believes another person has it.
+   *
+   * It does not sign them in. The page sends them to the form, where the new password works.
+   */
+  @Post('password-reset/confirm')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(IpRateLimitGuard)
+  @ApiOperation({
+    summary: 'Set a new password with a reset code',
+    description:
+      'Changes the password and **revokes every session on every device**, including this one — ' +
+      'a reset that left another browser signed in would be theatre. It does not start a ' +
+      'session: sign in afterwards with the new password. `RESET_CODE_INVALID` is the only ' +
+      'refusal, for an unknown address, an address that never asked, and a wrong code alike, ' +
+      'with no `details` at all. A code that is **right** but too late answers the same status ' +
+      'with `details.fields[0].reason` naming it — `expired`, `already_used` or ' +
+      '`too_many_attempts` — because by then the caller has proved they can read the email. ' +
+      'After ' +
+      String(RESET_CODE_MAX_ATTEMPTS) +
+      ' wrong codes the token is spent and a new one has to be asked for.',
+  })
+  @ApiBodyFrom(resetPasswordBodySchema)
+  @ApiNoContentResponse({ description: 'The password is changed and every session is revoked.' })
+  @ApiProblemResponses({
+    unauthorized:
+      '`RESET_CODE_INVALID`. Bare for anything that is not a right code — an unknown address, ' +
+      'an address that never asked, a wrong code. With `details.fields` naming the reason only ' +
+      'when the code was right and can no longer be spent.',
+    tooManyRequests: '`RATE_LIMITED`. Too many requests from this network.',
+  })
+  async setNewPassword(
+    @Body(new ZodValidationPipe(resetPasswordBodySchema)) body: ResetPasswordBodyDto,
+  ): Promise<void> {
+    await this.resetPassword.run(body);
   }
 
   @Post('sign-out')

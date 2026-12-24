@@ -5,6 +5,7 @@ import type { OutboxTemplateKey } from '../../domain/template-key.js';
 import { balanceDue } from './balance-due.js';
 import { bookingConfirmed } from './booking-confirmed.js';
 import { holdExpired } from './hold-expired.js';
+import { passwordResetCode } from './password-reset-code.js';
 import { paymentReceipt } from './payment-receipt.js';
 import { seatAvailable } from './seat-available.js';
 import { signInLink } from './sign-in-link.js';
@@ -22,6 +23,7 @@ export const EMAIL_TEMPLATES: Record<OutboxTemplateKey, EmailTemplate> = {
   payment_receipt: paymentReceipt,
   balance_due: balanceDue,
   sign_in_link: signInLink,
+  password_reset_code: passwordResetCode,
   seat_available: seatAvailable,
   hold_expired: holdExpired,
 };
@@ -54,6 +56,7 @@ export type { EmailTemplate, Say } from './template.js';
 export type { BalanceDuePayload } from './balance-due.js';
 export type { BookingConfirmedPayload } from './booking-confirmed.js';
 export type { HoldExpiredPayload } from './hold-expired.js';
+export type { PasswordResetCodePayload } from './password-reset-code.js';
 export type { PaymentReceiptPayload } from './payment-receipt.js';
 export type { SeatAvailablePayload } from './seat-available.js';
 export type { SignInLinkPayload } from './sign-in-link.js';

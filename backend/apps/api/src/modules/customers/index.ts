@@ -11,6 +11,19 @@ export {
   SignInCommand,
 } from './application/commands/sign-in.command.js';
 export { type CustomerProfile, MeQuery } from './application/queries/me.query.js';
+export { RequestPasswordResetCommand } from './application/commands/request-password-reset.command.js';
+export {
+  ResetPasswordCommand,
+  type ResetPasswordInput,
+} from './application/commands/reset-password.command.js';
+// `UC-B16`'s numbers, so the endpoint's description, the form's hint and the rule that enforces
+// them cannot drift — the same reason `SIGN_IN_LIMITS` is exported below.
+export {
+  RESET_CODES_PER_WINDOW,
+  RESET_CODE_LENGTH,
+  RESET_CODE_MAX_ATTEMPTS,
+  RESET_CODE_MINUTES,
+} from './domain/reset-code.js';
 // The password rule, so the DTO that refuses a short password and the command that refuses it
 // read the same number. Two copies of `8` is one copy too many.
 export { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './domain/password.js';

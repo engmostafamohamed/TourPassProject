@@ -13,6 +13,8 @@ export * from './problemDetailsCode';
 export * from './problemDetailsDetails';
 export * from './register';
 export * from './registerLocale';
+export * from './requestPasswordReset';
+export * from './resetPassword';
 export * from './session';
 export * from './sessionsControllerRevokeOthers200';
 export * from './signIn';

@@ -28,6 +28,8 @@ import type {
   Customer,
   ProblemDetails,
   Register,
+  RequestPasswordReset,
+  ResetPassword,
   Session,
   SessionsControllerRevokeOthers200,
   SignIn
@@ -223,6 +225,158 @@ export const useAuthControllerSignInWithPassword = <TError = ProblemDetails,
         TContext
       > => {
       return useMutation(getAuthControllerSignInWithPasswordMutationOptions(options), queryClient);
+    }
+
+export const getAuthControllerAskForResetCodeUrl = () => {
+
+
+
+
+  return `/auth/password-reset`
+}
+
+/**
+ * Sends a 6-digit code to the address, valid for 15 minutes, of which only the hash is stored. **204 whatever happens** — an address with no account, a blocked account and a customer who has already been sent 3 codes inside the window all answer exactly this, because any difference would turn the form into a way of asking which email addresses have booked a trip to Egypt (Law 151 of 2020). Making a code stops every earlier one working, so only the newest is live. 429 when too many requests come from one network, which is the one refusal that says nothing about the address.
+ * @summary Ask for a password reset code
+ */
+export const authControllerAskForResetCode = async (requestPasswordReset: RequestPasswordReset, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getAuthControllerAskForResetCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(requestPasswordReset)
+  }
+);}
+
+
+
+
+
+export const getAuthControllerAskForResetCodeMutationKey = () => ['authControllerAskForResetCode'] as const;
+
+export const getAuthControllerAskForResetCodeMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerAskForResetCode>>, TError,AuthControllerAskForResetCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerAskForResetCode>>, TError,AuthControllerAskForResetCodeMutationVariables, TContext> => {
+
+const mutationKey = getAuthControllerAskForResetCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerAskForResetCode>>, AuthControllerAskForResetCodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authControllerAskForResetCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerAskForResetCodeMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerAskForResetCode>>>
+    export type AuthControllerAskForResetCodeMutationBody = RequestPasswordReset
+    export type AuthControllerAskForResetCodeMutationError = ProblemDetails
+    export type AuthControllerAskForResetCodeMutationVariables = {data: RequestPasswordReset}
+
+    /**
+ * Sends a 6-digit code to the address, valid for 15 minutes, of which only the hash is stored. **204 whatever happens** — an address with no account, a blocked account and a customer who has already been sent 3 codes inside the window all answer exactly this, because any difference would turn the form into a way of asking which email addresses have booked a trip to Egypt (Law 151 of 2020). Making a code stops every earlier one working, so only the newest is live. 429 when too many requests come from one network, which is the one refusal that says nothing about the address.
+ * @summary Ask for a password reset code
+ */
+export const useAuthControllerAskForResetCode = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerAskForResetCode>>, TError,AuthControllerAskForResetCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerAskForResetCode>>,
+        TError,
+        AuthControllerAskForResetCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthControllerAskForResetCodeMutationOptions(options), queryClient);
+    }
+
+export const getAuthControllerSetNewPasswordUrl = () => {
+
+
+
+
+  return `/auth/password-reset/confirm`
+}
+
+/**
+ * Changes the password and **revokes every session on every device**, including this one — a reset that left another browser signed in would be theatre. It does not start a session: sign in afterwards with the new password. `RESET_CODE_INVALID` is the only refusal, for an unknown address, an address that never asked, and a wrong code alike, with no `details` at all. A code that is **right** but too late answers the same status with `details.fields[0].reason` naming it — `expired`, `already_used` or `too_many_attempts` — because by then the caller has proved they can read the email. After 5 wrong codes the token is spent and a new one has to be asked for.
+ * @summary Set a new password with a reset code
+ */
+export const authControllerSetNewPassword = async (resetPassword: ResetPassword, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getAuthControllerSetNewPasswordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(resetPassword)
+  }
+);}
+
+
+
+
+
+export const getAuthControllerSetNewPasswordMutationKey = () => ['authControllerSetNewPassword'] as const;
+
+export const getAuthControllerSetNewPasswordMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerSetNewPassword>>, TError,AuthControllerSetNewPasswordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerSetNewPassword>>, TError,AuthControllerSetNewPasswordMutationVariables, TContext> => {
+
+const mutationKey = getAuthControllerSetNewPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerSetNewPassword>>, AuthControllerSetNewPasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authControllerSetNewPassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerSetNewPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerSetNewPassword>>>
+    export type AuthControllerSetNewPasswordMutationBody = ResetPassword
+    export type AuthControllerSetNewPasswordMutationError = ProblemDetails
+    export type AuthControllerSetNewPasswordMutationVariables = {data: ResetPassword}
+
+    /**
+ * Changes the password and **revokes every session on every device**, including this one — a reset that left another browser signed in would be theatre. It does not start a session: sign in afterwards with the new password. `RESET_CODE_INVALID` is the only refusal, for an unknown address, an address that never asked, and a wrong code alike, with no `details` at all. A code that is **right** but too late answers the same status with `details.fields[0].reason` naming it — `expired`, `already_used` or `too_many_attempts` — because by then the caller has proved they can read the email. After 5 wrong codes the token is spent and a new one has to be asked for.
+ * @summary Set a new password with a reset code
+ */
+export const useAuthControllerSetNewPassword = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerSetNewPassword>>, TError,AuthControllerSetNewPasswordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerSetNewPassword>>,
+        TError,
+        AuthControllerSetNewPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthControllerSetNewPasswordMutationOptions(options), queryClient);
     }
 
 export const getAuthControllerSignOutUrl = () => {
