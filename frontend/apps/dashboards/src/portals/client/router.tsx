@@ -3,12 +3,22 @@ import { createBrowserRouter } from 'react-router';
 import { SESSION_ROUTE_ID, requireSession } from '@/platform/routing/require-session';
 import { HOME_PATH, SIGN_IN_PATH } from '@/platform/routing/return-to';
 
-import { SignInPage } from './features/auth';
+import {
+  FORGOT_PASSWORD_PATH,
+  ForgotPasswordPage,
+  RESET_PASSWORD_PATH,
+  ResetPasswordPage,
+  SignInPage,
+} from './features/auth';
 import { HomePage } from './features/home';
 import { NotFoundPage } from './features/not-found';
 
 /**
  * Every route of the client dashboard (`D44`'s minimum shell).
+ *
+ * **Three public routes now, not one.** `TP-425` added the two a forgotten password needs, and
+ * `/reset-password` is the address the emailed button opens — so it has to be a route whether or
+ * not anybody came through `/forgot-password` to reach it.
  *
  * **The catch-all is inside the guard, not beside it.** This portal is private end to end — the
  * sign-in form is its only public page — so an unknown address is only ever answered to somebody
@@ -18,6 +28,8 @@ import { NotFoundPage } from './features/not-found';
  */
 export const router = createBrowserRouter([
   { path: SIGN_IN_PATH, Component: SignInPage },
+  { path: FORGOT_PASSWORD_PATH, Component: ForgotPasswordPage },
+  { path: RESET_PASSWORD_PATH, Component: ResetPasswordPage },
   {
     path: HOME_PATH,
     id: SESSION_ROUTE_ID,

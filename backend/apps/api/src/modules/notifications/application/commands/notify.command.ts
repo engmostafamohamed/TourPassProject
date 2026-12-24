@@ -7,6 +7,7 @@ import type {
   BalanceDuePayload,
   BookingConfirmedPayload,
   HoldExpiredPayload,
+  PasswordResetCodePayload,
   PaymentReceiptPayload,
   SeatAvailablePayload,
   SignInLinkPayload,
@@ -25,6 +26,7 @@ export type Notification =
   | { template: 'payment_receipt'; payload: PaymentReceiptPayload }
   | { template: 'balance_due'; payload: BalanceDuePayload }
   | { template: 'sign_in_link'; payload: SignInLinkPayload }
+  | { template: 'password_reset_code'; payload: PasswordResetCodePayload }
   | { template: 'seat_available'; payload: SeatAvailablePayload }
   | { template: 'hold_expired'; payload: HoldExpiredPayload };
 

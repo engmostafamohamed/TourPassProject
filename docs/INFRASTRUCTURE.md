@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,952 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,967 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -767,10 +767,12 @@ tourpass/
 │  │     │  │  ├─ client-dashboard/                            # /api/v1/client/...: signed-in customers
 │  │     │  │  │  ├─ client-dashboard.module.ts
 │  │     │  │  │  ├─ auth/
-│  │     │  │  │  │  ├─ auth.controller.ts                     # POST /auth/register, /auth/sign-in, /auth/sign-out, GET /auth/me (D38: no link, no OTP)
+│  │     │  │  │  │  ├─ auth.controller.ts                     # POST /auth/register, /auth/sign-in, /auth/sign-out, /auth/password-reset, /auth/password-reset/confirm, GET /auth/me (D38: no link, no OTP)
 │  │     │  │  │  │  └─ dto/
 │  │     │  │  │  │     ├─ sign-in.body.dto.ts
 │  │     │  │  │  │     ├─ register.body.dto.ts
+│  │     │  │  │  │     ├─ request-password-reset.body.dto.ts  # UC-B16: one address, and the same 204 whatever it is (TP-425)
+│  │     │  │  │  │     ├─ reset-password.body.dto.ts          # UC-B16: the address, the six digits and the new password (TP-425)
 │  │     │  │  │  │     └─ customer.response.dto.ts
 │  │     │  │  │  ├─ home/
 │  │     │  │  │  │  └─ home.controller.ts                     # GET /home: next trip, amount due, notifications, points
@@ -1238,7 +1240,7 @@ tourpass/
 │  │     │     │  │  ├─ consent.ts +spec                       # WhatsApp and newsletter consent
 │  │     │     │  │  ├─ email.ts +spec                         # One spelling per account: the unique index is case-sensitive
 │  │     │     │  │  ├─ password.ts +spec                      # Eight characters and nothing else asked of it (D38)
-│  │     │     │  │  ├─ reset-token.ts +spec                   # The six-digit reset code (D36); the sign-in link is not ported (D38)
+│  │     │     │  │  ├─ reset-code.ts +spec                    # The six-digit reset code (D36, D54); the sign-in link is not ported (D38). Planned as reset-token.ts, renamed because every export in it says code and the row it describes is the token
 │  │     │     │  │  └─ sign-in-window.ts +spec                # Five failures in fifteen minutes, and how long is left (D19)
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ sign-in-attempts.service.ts            # Counts the wrong answers in a table, so the count holds across instances (D19)
@@ -1460,6 +1462,7 @@ tourpass/
 │  │     │     │  │     ├─ balance-due.tsx                     # Both of BalanceReminder's kinds, soon and due, in the prototype's own words
 │  │     │     │  │     ├─ seat-available.tsx
 │  │     │     │  │     ├─ sign-in-link.tsx
+│  │     │     │  │     ├─ password-reset-code.tsx             # UC-B16: six digits in the body, and a button that carries only the address of the form (D54)
 │  │     │     │  │     ├─ hold-expired.tsx
 │  │     │     │  │     ├─ review-request.tsx                  # v1.5.0
 │  │     │     │  │     └─ agent-approved.tsx                  # v1.2.0
@@ -1726,6 +1729,7 @@ tourpass/
 │  │        │  ├─ currency-switch.int-spec.ts                  # UC-W07: one row enables a currency, and every figure in a reply is converted by the server (TP-39, D50)
 │  │        │  ├─ departure-generation.int-spec.ts             # The horizon refills itself and a blackout date is never offered (TP-97)
 │  │        │  ├─ email-outbox.int-spec.ts                     # TP-103: the row is written in the caller's transaction, claimed once by whichever worker gets there, and retried four times
+│  │        │  ├─ reset-a-password.int-spec.ts                 # UC-B16: only the hash is stored, every outcome answers the same, and a right code that is too late is told why while a wrong one is told nothing (TP-425)
 │  │        │  ├─ confirmations-and-reminders.int-spec.ts      # UC-B14: a deposit confirms and writes one email, a later payment writes a receipt, the reminder goes once per kind, and a signed bounce is recorded (TP-53)
 │  │        │  ├─ catalog-publish.int-spec.ts
 │  │        │  ├─ seat-locking.int-spec.ts                     # Planned as seat-lock.int-spec.ts. Two bookings for the last seat at the same moment, run twelve times: two racers passed a command with no lock in it (TP-99)
@@ -2138,12 +2142,20 @@ tourpass/
 │  │     │     │     ├─ auth/
 │  │     │     │     │  ├─ index.ts
 │  │     │     │     │  ├─ api.ts
+│  │     │     │     │  ├─ paths.ts                            # The two public routes a forgotten password needs; /reset-password is also written on the backend, so each side pins it (D54)
+│  │     │     │     │  ├─ reset-code-message.ts +spec         # Which of the four refusals a code earned. Its own spec, because messages.spec.ts cannot see a key built from a variable (TP-46's lesson)
+│  │     │     │     │  ├─ handed-email.ts                     # The address the step before passed in the router's state, and nothing else believed from it
 │  │     │     │     │  ├─ pages/
 │  │     │     │     │  │  ├─ sign-in-page.tsx +spec           # +spec renders it in both languages and reads the markup
-│  │     │     │     │  │  ├─ sign-in-page.module.css
+│  │     │     │     │  │  ├─ forgot-password-page.tsx +spec   # UC-B16: asks for an address, then says "if that address has an account" — never that it does (D54)
+│  │     │     │     │  │  ├─ reset-password-page.tsx +spec    # UC-B16: the address the emailed button opens, so it asks for the address as well as the code
 │  │     │     │     │  │  └─ verify-page.tsx                  # Opens the email link or takes the OTP
 │  │     │     │     │  └─ components/
+│  │     │     │     │     ├─ auth-card.tsx                    # The frame every page reachable without a session wears. Lifted out of sign-in-page.tsx by TP-425, which was its second and third use
+│  │     │     │     │     ├─ auth-card.module.css             # Planned as pages/sign-in-page.module.css, moved with the frame
 │  │     │     │     │     ├─ sign-in-form.tsx
+│  │     │     │     │     ├─ forgot-password-form.tsx
+│  │     │     │     │     ├─ reset-password-form.tsx
 │  │     │     │     │     └─ otp-input.tsx
 │  │     │     │     ├─ home/
 │  │     │     │     │  ├─ index.ts

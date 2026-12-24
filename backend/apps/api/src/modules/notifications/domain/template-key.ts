@@ -1,5 +1,5 @@
 /**
- * Which message this is (`TP-103`'s six).
+ * Which message this is (`TP-103`'s six, and `TP-425`'s seventh).
  *
  * Hand-declared rather than imported from the generated Prisma enum, the same convention as
  * `booking.ts` and `waitlist.ts`: a domain file that imports the database's vocabulary cannot be
@@ -11,6 +11,7 @@ export const OUTBOX_TEMPLATES = [
   'payment_receipt',
   'balance_due',
   'sign_in_link',
+  'password_reset_code',
   'seat_available',
   'hold_expired',
 ] as const;

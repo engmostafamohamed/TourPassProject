@@ -1,4 +1,5 @@
-/* The sign-in screen. One column at every width: there is nothing to put beside it. */
+/* Every page this portal answers without a session. One column at every width: there is
+   nothing to put beside it at 390px, and nothing worth putting beside it above that. */
 
 .page {
   display: flex;
@@ -48,7 +49,21 @@
 }
 
 .footnote {
-  margin: var(--tp-space-6) 0 0;
+  margin-block-start: var(--tp-space-6);
   font-size: var(--tp-text-sm);
   color: var(--tp-text-subtle);
+}
+
+/* The footnote holds a sentence, a link, or both stacked. Styled by element rather than by a
+   class because the pages cannot reach this stylesheet — it belongs to the card. */
+.footnote p {
+  margin: 0 0 var(--tp-space-2);
+}
+
+.footnote p:last-child {
+  margin-block-end: 0;
+}
+
+.footnote a {
+  color: var(--tp-accent-deep);
 }

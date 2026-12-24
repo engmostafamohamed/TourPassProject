@@ -16,6 +16,36 @@
     "submitting": "Signing in…",
     "noAccount": "No account yet? You get one when you book a trip."
   },
+  "forgotPassword": {
+    "link": "Forgot your password?",
+    "title": "Forgot your password?",
+    "intro": "Type the address you booked with and we will send you a code to set a new one.",
+    "email": "Email address",
+    "emailHint": "The address you booked with.",
+    "submit": "Send me a code",
+    "submitting": "Sending…",
+    "sentTitle": "Check your email",
+    "sentIntro": "If that address has a TourPass account, a six-digit code is on its way.",
+    "sentNewest": "Only the newest code works, so use the last email you were sent.",
+    "enterCode": "Enter the code",
+    "backToSignIn": "Back to sign in"
+  },
+  "resetPassword": {
+    "title": "Set a new password",
+    "intro": "Type the code from the email and the password you want from now on.",
+    "email": "Email address",
+    "emailHint": "The address the code was sent to.",
+    "code": "Code from the email",
+    "codeHint": "Six digits, leading zeros included.",
+    "password": "New password",
+    "passwordHint": "At least {{min}} characters.",
+    "submit": "Save the new password",
+    "submitting": "Saving…",
+    "doneTitle": "Your password is changed",
+    "doneIntro": "Every device that was signed in has been signed out, this one included. Sign in with the new password.",
+    "goToSignIn": "Sign in",
+    "noCode": "No code? Ask for a new one."
+  },
   "home": {
     "title": "Welcome back, {{name}}",
     "intro": "Your trips, documents and payments will appear here as each one is built.",
@@ -34,6 +64,12 @@
     "NETWORK": "We could not reach TourPass. Check your connection and try again.",
     "UNKNOWN": "Something went wrong at our end. Please try again.",
     "emailInvalid": "That does not look like an email address.",
-    "passwordRequired": "Please enter your password."
+    "passwordRequired": "Please enter your password.",
+    "RESET_CODE_INVALID": "That code does not match a reset request for that address. Check the digits, or ask for a new code.",
+    "resetCodeExpired": "That code has expired. Ask for a new one.",
+    "resetCodeAlreadyUsed": "That code has already been used. Ask for a new one.",
+    "resetCodeTooManyAttempts": "That code was entered wrongly too many times. Ask for a new one.",
+    "codeInvalid": "Type the six digits from the email.",
+    "passwordTooShort": "Use at least {{min}} characters."
   }
 }

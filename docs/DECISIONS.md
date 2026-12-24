@@ -71,6 +71,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D51 | One shape for "which input was wrong" | Decided |
 | D52 | What a voucher is in `v1.0.0` | Decided |
 | D53 | A confirmation is a call inside the transaction, not an event | Decided |
+| D54 | A forgotten password is a six-digit code, and what a refusal may say | Decided |
 
 ---
 
@@ -1594,7 +1595,7 @@ Two things follow. The screen is **designed, not ported** — so its copy and la
 - A field, a button and an error message in `@tourpass/ui`, on `TP-426`'s tokens. — *done in `TP-272`*
 - `platform/auth/` and `platform/routing/require-session.tsx` as `structure.txt` plans them. — *done in `TP-272`, as `require-session.**ts**`: a route with children and no `Component` already renders its `<Outlet/>`, so the planned component was three lines doing what the router does by default, and a file without JSX also stops the fast-refresh rule firing on a module that exports both a component and a loader*
 - The screen's English and Arabic copy, written rather than ported, at 390px with `dir="rtl"`. — *done in `TP-272`. `react-i18next` as this table names, with `platform/i18n/{en,ar}.json`; `lang` and `dir` are set on `<html>`, not on a wrapper, so the page mirrors above everything a portal could render into*
-- A "forgotten password" link that is shown only once `TP-425` can send. — *open, with `D15`*
+- A "forgotten password" link that is shown only once `TP-425` can send. — **closed 2026-12-24 by `TP-425`** (`D54`): the outbox, the template and the dispatcher exist, so the link is on the form.
 - `TP-430` reuses these components for the register step on the booking page. — *`TP-430`*
 - CORS, so the dashboards may call the API at all from their own hosts. — *done with `TP-85`: `ALLOWED_ORIGINS`*
 - **Added 2026-12-19, found while building it.** `@tourpass/api-client` exported each portal's
@@ -2301,10 +2302,93 @@ not at all**.
   bounce too. Suppression is a rule about an address rather than about a message, and it needs a
   decision about who may clear it.
 
+## D54 — A forgotten password is a six-digit code, and what a refusal may say
+
+**Status:** Decided — 2026-12-24, while building `TP-425` (`UC-B16`).
+**Decision owner:** engineering.
+**Found by:** `D44`'s own open follow-up — *"a 'forgotten password' link that is shown only once
+`TP-425` can send"* — reaching the top of the backlog now that `TP-103` and `TP-53` have built
+the outbox, the templates and the dispatcher.
+
+**Context**
+
+`D38` says a password is reset by email and `D36` says there is no SMS, and that is the whole of
+what had been decided. Everything else was open, and two of the open parts pull against each other:
+the screen has to be **useful** to somebody locked out of their account, and it must not become a
+way of asking *which email addresses have booked a trip to Egypt* (Law 151 of 2020) — the same
+question `SignInCommand` spends an argon2 verification to refuse.
+
+The prototype is no help at all. It has no sign-in screen, so it has no forgotten password either;
+`app-strings.js` has password copy only for *changing* one inside the profile, which is a
+signed-in screen. The same gap `D44` recorded, one story later.
+
+**Decision**
+
+1. **A six-digit code in the body of the email, never a link that resets.** A link carrying a token
+   resets the password of anybody who can read the mailbox with one click, and gets copied into
+   chat messages and bug reports with the token inside it. Typing six digits is a deliberate second
+   step. The email does carry a button, and it carries only the **address of the form**.
+2. **The code is stored as an argon2 hash with an attempt counter beside it.** `login_tokens`
+   existed with a `token_hash` whose comment claimed a leak of the table *"signs nobody in"* — false
+   for a fast hash of six digits, which is a 10⁶ search anybody can finish in seconds. The counter
+   (`attempts`, new) is what makes a short secret safe: the code lives fifteen minutes, survives
+   five wrong guesses, and only the newest of an address's codes works.
+3. **Asking answers 204 whatever happens, and the cap is silent.** An address with no account, a
+   blocked account and a customer who has already been sent three codes inside the window all
+   answer exactly the same, because any difference is an answer to the question above. The cap is
+   three per fifteen minutes and exists against a different abuse — a form that takes an address
+   and emails it is a way to fill a stranger's inbox — so refusing it *visibly* would undo the
+   equal reply. The screen therefore says *"if that address has an account"* and never *"we have
+   sent"*, and a test asserts those words, because that hedge is exactly what gets "improved" away.
+4. **The code is verified before its state is read, and that order is the ruling.** Criterion 4
+   asks for a clear error on an expired or used code, and giving it safely depends entirely on the
+   order: a stranger typing `000000` at an address whose code had lapsed must be told nothing,
+   while somebody who typed the right six digits has already proved they can read the email and may
+   be told `expired`, `already_used` or `too_many_attempts`. One code — `RESET_CODE_INVALID` — for
+   all of it, with the reason in `D51`'s `details.fields` only when the digits were right.
+5. **`RESET_CODE_INVALID` is a 401, not the 400 it was registered as.** A well-formed request
+   carrying a credential that does not check out is not a malformed request. Corrected in
+   `@tourpass/shared` rather than worked around in the controller.
+6. **The lookup window outlives the code, and the two are not one number.** A code is found by when
+   it was made; a window as short as the code's own life drops the token at the instant it expires,
+   so the `expired` answer ruling 4 exists for **can never be given**. `RESET_CODE_LOOKUP_MINUTES`
+   is four times `RESET_CODE_MINUTES`: a code is *recognised* for an hour and *works* for a quarter
+   of one. Found by running it, not by reading it — see below.
+7. **A reset revokes every session on every device and starts none.** Somebody resetting a password
+   is often somebody who thinks another person has it, so leaving that person's phone signed in
+   would make the reset theatre. It does not sign the customer in either: a flow whose purpose is
+   to end every session should not end by starting one, and the page sends them to the form.
+8. **Two public routes, and the path is pinned on both sides.** `/forgot-password` asks,
+   `/reset-password` spends — and the second is the address the emailed button opens, so it stands
+   on its own and asks for the address as well as the code. The backend builds that button as
+   `${PUBLIC_APP_URL}/reset-password` and the two workspaces share no code by design, so each side
+   pins the string in its own spec and a rename fails there rather than arriving as a dead link.
+
+**What this cost to get wrong once, and it is the entry's most useful part**
+
+Ruling 6 is a defect that every test passed. Both the unit spec and the integration spec had
+back-dated `expiresAt` **alone** and left `createdAt` at now — a state the real path never produces,
+because the two move together — so an expired code reported its reason in the tests and reported
+nothing at all in the product. It was found by typing a real code into the running API an hour after
+asking for it. That is the test double that lies, for the fourth time in this repository
+(`SessionMiddleware`'s request double, the Prisma error shape, `addon-quote`'s own unit test, this).
+The integration test now back-dates both dates and was watched failing against the old window.
+
+**Follow-ups**
+
+- [x] `attempts` on `login_tokens`, and the column's comment corrected.
+- [x] `password_reset_code` added to `OutboxTemplate`, with the template in both languages.
+- [x] `D44`'s forgotten-password follow-up closed: the link is on the sign-in page.
+- [ ] **The per-IP figure is still `D19` open item 1.** These two routes are rate-limited at the
+  API's configured number, which is five in fifteen minutes shared by everyone behind one address.
+- [ ] Nothing suppresses a bounced address, so a reset code sent to a dead mailbox bounces in
+  silence (`D53`'s own open item).
+
 ## Changelog
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | D54 decided while building `TP-425`: **a forgotten password is a six-digit code**, hashed with argon2 and counted down by an `attempts` column, never a link that resets. Asking answers **204 whatever happens** and the three-per-quarter-hour cap is silent, so the form cannot be asked which addresses have booked a trip to Egypt; the screen says *if* that address has an account, and a test asserts the hedge. The code is **verified before its state is read**, which is what makes `expired`, `already_used` and `too_many_attempts` safe to say at all — only somebody who typed the right digits hears them. `RESET_CODE_INVALID` is corrected from 400 to **401**. A reset revokes every session and starts none. And a **defect every test passed**: the lookup window was as short as the code's own life, so an expired code fell out of the search at the instant it expired and could never be *told* it had expired — both specs had back-dated `expiresAt` alone, a state the real path never produces. Found by typing a real code into the running API an hour late. |
 | 2026-12-23 | D53 decided while building `TP-53`: **a confirmation is a call inside the transaction, not an event**. `TP-92`'s bus delivers at least once, so an event handler that writes an outbox row can write two confirmations and nothing in the row tells them apart; the confirming transaction is already guarded by `payment_events.provider_event_id`, so a row written inside it is written exactly once or not at all. `BookingConfirmed` and `PaymentSucceeded` therefore stay declared and unpublished, with their comments saying why. One email per payment event, chosen by the booking and not the amount: the event that confirms writes the confirmation, any later payment writes a receipt. The balance reminder is a daily sweep, because nothing happens at the moment a balance falls due, and its "once" is `balance_reminders`'s unique index rather than a query. Only `confirmed` bookings are reminded — narrower than the prototype, which would chase a half-made booking for money. `reminderDays` is read live and `balanceDueOn` from the snapshot, because one is an operating preference and the other is a term of the agreement (`D7`). A **defect** came out of the same reading: a balance payment's webhook answered 409 and credited nothing, because `assertBookingMove` refuses `confirmed → confirmed`. |
 | 2026-12-23 | D52 decided while building `TP-46`: **what a voucher is in `v1.0.0`**. Two kinds and two scopes — a percentage or a fixed amount, on everything or on one programme, which the founder chose and which `vouchers.programme_id` is added for; a percentage is **of the trip price only**, matching the deal `TP-43` read out of the prototype. The prototype's `addon` kind and its `residents` and `groups` scopes are **not ported** and the seed skips those three vouchers by name rather than storing something they are not — it had been folding `addon` onto `fixed`, which made `TP-BALLOON` $120 off any booking, and it had dropped every expiry date and stored `limit: 0` as used-up. A scope nothing can evaluate is **refused, never honoured**. The expiry is inclusive, as the prototype's own filter is. A refusal is reported on the quote with its reason and never thrown, because a mistyped code must still leave a price on the page; the six reasons are one published list the contract, the client and the website's messages all read. `AgreedQuoteQuery` gained a fifth ordered check ahead of the total, so a code that died between the quote and the booking says *that* rather than "the price has changed". |
 | 2026-12-23 | D51 decided while building `TP-454`: **one shape for "which input was wrong"**. Six had grown in four modules, because `ProblemDetails.details` is an untyped bag and each was written by somebody looking at the error in front of them. `details.fields` is now always a list of `{ path, reason, message }` and the only place an input is named; a conflict about one field is a list of one, and a fact about the failure keeps its own key. The path is a **dotted path into the request body**, owned by the rule that refused it, so a form finds its control; the reason is a stable name, because `TP-39`'s Arabic interface cannot match English text. `FieldProblem` is a named model in all four contracts, so a generated client gets a type where it had an untyped bag. Two corrections came with it: `quotedRequestMismatch` becomes `keyof QuotedRequest` — `'single_rooms'` matched no field on any request this API accepts — and `assertPasswordAllowed`'s `too_short` is recorded as unreachable through the register route, which the test that claimed to cover it had never noticed. |

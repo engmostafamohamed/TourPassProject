@@ -85,6 +85,40 @@ export const AuthControllerSignInWithPasswordResponse = zod.object({
 
 
 /**
+ * Sends a 6-digit code to the address, valid for 15 minutes, of which only the hash is stored. **204 whatever happens** — an address with no account, a blocked account and a customer who has already been sent 3 codes inside the window all answer exactly this, because any difference would turn the form into a way of asking which email addresses have booked a trip to Egypt (Law 151 of 2020). Making a code stops every earlier one working, so only the newest is live. 429 when too many requests come from one network, which is the one refusal that says nothing about the address.
+ * @summary Ask for a password reset code
+ */
+export const authControllerAskForResetCodeBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+
+
+export const AuthControllerAskForResetCodeBody = zod.object({
+  "email": zod.email().regex(authControllerAskForResetCodeBodyEmailRegExp).describe('The address of the account. Case does not matter; the reply is the same whether or not it has one.')
+})
+
+export const AuthControllerAskForResetCodeResponse = zod.void()
+
+
+/**
+ * Changes the password and **revokes every session on every device**, including this one — a reset that left another browser signed in would be theatre. It does not start a session: sign in afterwards with the new password. `RESET_CODE_INVALID` is the only refusal, for an unknown address, an address that never asked, and a wrong code alike, with no `details` at all. A code that is **right** but too late answers the same status with `details.fields[0].reason` naming it — `expired`, `already_used` or `too_many_attempts` — because by then the caller has proved they can read the email. After 5 wrong codes the token is spent and a new one has to be asked for.
+ * @summary Set a new password with a reset code
+ */
+export const authControllerSetNewPasswordBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+export const authControllerSetNewPasswordBodyCodeRegExp = new RegExp('^\\d{6}$');
+export const authControllerSetNewPasswordBodyPasswordMin = 8;
+export const authControllerSetNewPasswordBodyPasswordMax = 200;
+
+
+
+export const AuthControllerSetNewPasswordBody = zod.object({
+  "email": zod.email().regex(authControllerSetNewPasswordBodyEmailRegExp).describe('The address the code was sent to.'),
+  "code": zod.string().regex(authControllerSetNewPasswordBodyCodeRegExp).describe('The 6 digits from the email, leading zeros included.'),
+  "password": zod.string().min(authControllerSetNewPasswordBodyPasswordMin).max(authControllerSetNewPasswordBodyPasswordMax).describe('The new password. Never logged and never returned.')
+})
+
+export const AuthControllerSetNewPasswordResponse = zod.void()
+
+
+/**
  * Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish, and "you were not signed in" is not a problem anyone can act on.
  * @summary Sign out
  */

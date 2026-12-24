@@ -147,6 +147,148 @@
         ]
       }
     },
+    "/auth/password-reset": {
+      "post": {
+        "description": "Sends a 6-digit code to the address, valid for 15 minutes, of which only the hash is stored. **204 whatever happens** — an address with no account, a blocked account and a customer who has already been sent 3 codes inside the window all answer exactly this, because any difference would turn the form into a way of asking which email addresses have booked a trip to Egypt (Law 151 of 2020). Making a code stops every earlier one working, so only the newest is live. 429 when too many requests come from one network, which is the one refusal that says nothing about the address.",
+        "operationId": "AuthController_askForResetCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestPasswordReset"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Taken. If that address has an active account, a code is on its way to it."
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`. Too many requests from this network. `Retry-After` says how long.",
+            "headers": {
+              "Retry-After": {
+                "description": "How many seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "example": 900
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask for a password reset code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/password-reset/confirm": {
+      "post": {
+        "description": "Changes the password and **revokes every session on every device**, including this one — a reset that left another browser signed in would be theatre. It does not start a session: sign in afterwards with the new password. `RESET_CODE_INVALID` is the only refusal, for an unknown address, an address that never asked, and a wrong code alike, with no `details` at all. A code that is **right** but too late answers the same status with `details.fields[0].reason` naming it — `expired`, `already_used` or `too_many_attempts` — because by then the caller has proved they can read the email. After 5 wrong codes the token is spent and a new one has to be asked for.",
+        "operationId": "AuthController_setNewPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The password is changed and every session is revoked."
+          },
+          "401": {
+            "description": "`RESET_CODE_INVALID`. Bare for anything that is not a right code — an unknown address, an address that never asked, a wrong code. With `details.fields` naming the reason only when the code was right and can no longer be spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`. Too many requests from this network.",
+            "headers": {
+              "Retry-After": {
+                "description": "How many seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "example": 900
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set a new password with a reset code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/sign-out": {
       "post": {
         "description": "Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish, and \"you were not signed in\" is not a problem anyone can act on.",
@@ -541,6 +683,51 @@
         },
         "required": [
           "email",
+          "password"
+        ]
+      },
+      "RequestPasswordReset": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "description": "The address of the account. Case does not matter; the reply is the same whether or not it has one.",
+            "example": "nour@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ResetPassword": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "description": "The address the code was sent to.",
+            "example": "nour@example.com"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "description": "The 6 digits from the email, leading zeros included.",
+            "example": "004271"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200,
+            "description": "The new password. Never logged and never returned.",
+            "example": "the nile is long"
+          }
+        },
+        "required": [
+          "email",
+          "code",
           "password"
         ]
       },

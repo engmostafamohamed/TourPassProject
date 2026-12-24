@@ -296,13 +296,15 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D53**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D54**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
   languages), **`D51` on 2026-12-23** (`TP-454`: one shape for "which input was wrong"),
-  **`D52` on 2026-12-23** (`TP-46`: what a voucher is in `v1.0.0`) and **`D53` on 2026-12-23**
-  (`TP-53`: a confirmation is a call inside the transaction, not an event), plus
+  **`D52` on 2026-12-23** (`TP-46`: what a voucher is in `v1.0.0`), **`D53` on 2026-12-23**
+  (`TP-53`: a confirmation is a call inside the transaction, not an event) and **`D54` on
+  2026-12-24** (`TP-425`: a forgotten password is a six-digit code, and what a refusal may say —
+  which also **closes `D44`'s last open follow-up**, the forgotten-password link), plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
   `@aws-sdk/client-s3` (2026-12-22, `TP-452`) and `@vitejs/plugin-react` (2026-12-22, `TP-455`).
@@ -1310,7 +1312,8 @@ working portal** — and `@tourpass/ui` from the tokens of `TP-426` to its first
   and the markup read: label bound to input by `htmlFor`/`id`, `aria-describedby` pointing at each
   hint, `type="email"`/`type="password"`, `dir="ltr"` on the address inside an RTL page, no
   translation key printed anywhere, and no forgotten-password link — which `D44` holds back until
-  `TP-425` can send one.
+  `TP-425` can send one. *(`TP-425` landed on 2026-12-24, so the link is there now and the test
+  that asserted its absence asserts its presence.)*
 - **`D34` holds, measured on the built bundles.** The client bundle carries both languages of its
   own copy (498 KB); the agent and admin bundles carry **none of it** (214 KB each).
 - Checked: frontend 145 tests, `typecheck` 5/5, `lint` clean, `format:check` clean, all three
@@ -2726,8 +2729,134 @@ rulings are `D53`.
   dist/worker.js`** is the way to run either process from a build, and it is worth knowing before
   concluding that a deploy is misconfigured.
 
+**`TP-425` a forgotten password is a code (2026-12-24) — the link `D44` held back for five days**
+
+`UC-B16`. `POST /auth/password-reset` emails six digits, `POST /auth/password-reset/confirm`
+spends them, and the sign-in page has the link it has been missing since `TP-272`. **1,543 api
+tests, 285 integration, 403 frontend** — 109 of those in `apps/dashboards`, which had 46. The eight
+rulings are `D54`.
+
+- **`D44`'s own follow-up is the reason this is a story at all.** It reads *"a 'forgotten password'
+  link that is shown only once `TP-425` can send"*, and `sign-in-page.spec.tsx` had a test
+  asserting the link's **absence** — `expect(html.toLowerCase()).not.toContain('forgot')`. That
+  test is now its opposite, asserted by the address it goes to and not only by its words.
+  `TP-103`'s outbox and `TP-53`'s dispatcher are what made it sendable.
+- **Six digits in the body, never a link that resets.** A link carrying a token resets the password
+  of anybody who can read the mailbox with one click, and gets copied into chat messages and bug
+  reports with the token inside it. The email's button carries only the **address of the form**,
+  and a test asserts the code is not in the URL.
+- **The schema's own comment about the column was false and is corrected.** `login_tokens.token_hash`
+  claimed *"a leak of this table signs nobody in"* — true of a long random token, false of a fast
+  hash of six digits, which is a 10⁶ search anybody finishes in seconds. It is argon2, and
+  `attempts` (new) is what makes a short secret safe at all: fifteen minutes, five wrong guesses,
+  and only the newest code works.
+- **Asking answers 204 whatever happens, and the three-per-quarter-hour cap is silent.** Any
+  difference between an address with an account and one without turns the form into a way of asking
+  which addresses have booked a trip to Egypt (Law 151 of 2020). So the screen says *"if that
+  address has a TourPass account"* and never *"we have sent"* — and `forgot-password-page.spec.tsx`
+  **asserts that hedge in both languages**, because it is exactly the wording somebody improves away.
+- **The code is verified before its state is read, and that order is the whole of criterion 4.** A
+  stranger typing `000000` at an address whose code has lapsed is told nothing; somebody who typed
+  the right six digits has proved they can read the email and is told `expired`, `already_used` or
+  `too_many_attempts` in `D51`'s one shape. The frontend's `resetCodeMessageKey` turns each into a
+  different sentence, because three of the four end in "ask for a new one" and one means "check the
+  digits".
+- **`RESET_CODE_INVALID` is corrected from 400 to 401.** A well-formed request carrying a credential
+  that does not check out is not a malformed request — and `ApiProblemResponses` has no
+  `badRequest`, which is the API telling you the code was registered wrongly rather than a gap.
+- **Every session dies and none is started.** Somebody resetting a password often thinks another
+  person has it, so leaving that person's phone signed in would make the reset theatre.
+  `SessionService.revokeAllFor` has carried the comment *"called when a password changes"* since
+  `TP-95` with nothing calling it; this is the caller. It is called **after** the transaction, not
+  inside it: revoking is an `UPDATE` over every session the customer has, and holding those rows
+  while the password is written makes two ordinary operations wait on each other.
+- **Two public routes, and `/reset-password` is pinned on both sides.** It is the address the
+  emailed button opens, so it stands alone and asks for the address as well as the code; the
+  backend builds the button from `PUBLIC_APP_URL` and the two workspaces share no code by design,
+  so each spec pins the string and a rename fails there rather than in somebody's inbox.
+- **`AuthCard` is the second and third use, not an abstraction before one.** The frame — one
+  column, 390px up, the language switch above everything — was inside `sign-in-page.tsx`; three
+  pages now wear it, and the three pages are a dozen lines each.
+- **Watched failing, seven times.** Reading the state before verifying the code → 1 integration
+  test red; `revokeAllFor` removed → 1 red; an unknown address throwing instead of answering like a
+  wrong code → 1 red; the attempt counter removed → 1 red; the cap forced off → 1 red; a class the
+  stylesheet does not declare → 1 red; a stylesheet that is not there → 1 red. The link taken off
+  the sign-in page turned 2 red, a reason with no Arabic words turned 2 red across two specs, and
+  the hedge "improved" into *"we have sent a code"* turned 2 red. All restored, all green.
+- **Seen running**, the API and the worker on the host and the client dashboard's dev server on
+  5273, against the Docker PostgreSQL and Mailpit. Two devices signed in; a code asked for as
+  `NADIA.Walkthrough@Example.COM`; **one outbox row and none at all for an address with no
+  account**; the dispatcher's cron fired on its own at 12:27:24 — `Outbox: 1 claimed — sent 1,
+  failed 0` — and Mailpit held *Your password reset code*, `928506`, with the button pointing at
+  `http://localhost:5173/reset-password`. Then `000000` → a **bare** 401 with no `details` and
+  `attempts` 0 → 1; the real code, at a third spelling of the address → **204**; both devices
+  **401 while still holding their cookies**; the old password 401 and the new one 200; the same
+  code again → `already_used`. The dev server was then asked for the router and the page modules
+  it actually serves, and both carry the new routes. Cleaned up afterwards: the walkthrough
+  customer, its sessions, tokens and outbox rows deleted, Mailpit emptied, 25 customers and 0
+  tokens left, and all three processes stopped.
+- Checked: **1,543 api tests**, 43 shared, **285 integration + 1 todo** across 23 files, **403
+  frontend** (50 shared, 32 ui, 212 website, 109 dashboards), `depcruise` clean (383 modules,
+  1,324 dependencies), `typecheck` 5/5 both sides, `lint` and `format:check` clean, `next build`
+  and all three `vite build`s passing, and both contract halves regenerated — `client.json` went
+  from 5 paths to **7** and from 6 schemas to **8**.
+- **`D34` holds, measured on the built bundles.** The client bundle is 508 KB and carries these
+  screens; the agent and admin bundles are 216 KB each and **contain the string
+  `forgot-password` nowhere**.
+
+**`TP-425` found a defect every test passed, and only running it could have found it**
+
+- **An expired code could never be *told* it had expired.** A code is looked up by when it was made
+  and stops working fifteen minutes later, and the lookup window was **the same fifteen minutes** —
+  so a token fell out of the search at the instant it expired, nothing matched, and the caller got
+  the bare refusal instead of *"that code has expired, ask for a new one"*. Ruling 4 of `D54` exists
+  to give that answer and ruling 6 is what makes it reachable: `RESET_CODE_LOOKUP_MINUTES` is four
+  times `RESET_CODE_MINUTES`, so a code is **recognised for an hour and works for a quarter of one**.
+  Found by typing a real code into the running API an hour after asking for it.
+  **Both specs had asserted the behaviour and both were fiction**: each back-dated `expiresAt`
+  alone and left `createdAt` at now, a state the real path never produces, because the two move
+  together. That is the test double that lies for the fourth time in this repository —
+  `SessionMiddleware`'s request double, the Prisma error shape, `addon-quote`'s own unit test, this.
+  The integration test back-dates both now and was watched failing against the old window; the
+  unit spec asserts the window outlives the code. Then seen running: a code made half an hour ago
+  answers `expired` to the right digits and **nothing at all** to `000000`.
+- **The first version of that integration fix was still wrong, by one millisecond.** It back-dated
+  by exactly `RESET_CODE_LOOKUP_MINUTES` and the filter is `gt`, so the token sat one instant
+  outside the window and the test failed for a reason that had nothing to do with the code. Half an
+  hour is the honest fixture: inside the window that recognises a code, outside the quarter-hour it
+  works for.
+- **`apps/dashboards` had no guard against a renamed stylesheet or an undeclared class**, which
+  `@tourpass/ui` has had since `TP-272` and the website since `TP-455`. Vite generates
+  `declare module '*.module.css'`, so any path type-checks and `styles.anything` is a string; this
+  app has no build that would notice either. `styles.spec.ts` now asks both questions of every
+  component, and was watched failing both ways.
+- **ESLint caught a helper exported from a page**, and it was right to: `emailHandedOver` broke fast
+  refresh, and the rule about what to believe from the router's state deserved its own file
+  (`handed-email.ts`) rather than being a second export from a component module.
+- **React 19 emits `inputMode` and `maxLength` verbatim in static markup**, the same way it does
+  `autoComplete` and unlike `autoFocus`. Two assertions were wrong, not the page. And a prefilled
+  value is **not** in static markup at all: `react-hook-form` writes a default into an uncontrolled
+  input from its ref callback, which happens in a browser — so the prefill is tested as the pure
+  function it is, and not as markup server rendering never produces.
+- **Docker Desktop still cannot create a container with a bind mount from `D:`**, the same fault
+  this file records from 2026-12-22: `docker compose restart client-dashboard` failed with
+  `mkdir /run/desktop/mnt/host/d: file exists` and stopped the container it could not restart. The
+  dashboard was therefore run on the host, which is the documented second way (`infra/README.md`),
+  and the container is left stopped — `docker compose up -d client-dashboard` after a Docker
+  Desktop restart is what brings it back. Nothing in the repository causes or fixes it.
+- **And it landed red on CI for the project's own recurring reason.** The test pinning the emailed
+  button's path read `process.env.PUBLIC_APP_URL`, which `backend/.env` sets here and CI does not
+  — so the app fell back to its schema's development default and the test compared against an
+  empty string: `expected 'http://localhost:5173/reset-password' to be '/reset-password'`. It asks
+  the **running application** now (`api.get(ConfigService).publicAppUrl`), which is the rule being
+  tested in the first place. Same shape as turbo stripping `DATABASE_URL`: **the local run was not
+  the run CI does.**
+- **The plan had the domain file as `reset-token.ts`** and every export in it says *code*. Renamed
+  in `structure.txt` rather than in the code, with the reason on the line — the opposite call from
+  `TP-53`'s `balance.ts`, where the plan's name was the better one.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **988 files in the repository of a planned 1,952**, regenerated 2026-12-23 after `TP-53`. It had said 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,010 files in the repository of a planned 1,967**, regenerated 2026-12-24 after `TP-425`. It had said 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -2785,14 +2914,16 @@ is among them any more.
 **Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21, `TP-452`,
 `TP-455` and `TP-39` on 2026-12-22, and **`TP-97`, `TP-454`, `TP-456`, `TP-46`, `TP-47`, `TP-103`
 and `TP-53` on 2026-12-23** — the first of those finished `TP-4`, `TP-47` finished `TP-6` and
-`TP-53` finished **`TP-9`**, which was one story wide. The next thing is **`TP-425`**, the sign-in
-link (`UC-B16`): `D44` held the forgotten-password link back until something could send one, and
-`TP-103` and `TP-53` are that — the outbox, the templates, the dispatcher and the
-`sign_in_link` template all exist, and nothing writes a row into it yet.
+`TP-53` finished **`TP-9`**, which was one story wide. **`TP-425` was done on 2026-12-24**, which
+closes `D44`'s last follow-up. The next thing is **`TP-49`** (`UC-B10`, open my trip from the
+email link) — and note before starting it that the confirmation `TP-53` ships already carries
+`${PUBLIC_APP_URL}/trips/<ref>` as its main button, and **no such route exists**: the link in
+every confirmation sent so far goes nowhere, which is what `TP-49` is.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
-~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → `TP-425` → …
+~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
+`TP-49` → `TP-51` → `TP-50` → `TP-52` → `TP-78` → `TP-80` → `TP-54` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

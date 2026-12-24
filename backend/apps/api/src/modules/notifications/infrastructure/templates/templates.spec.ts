@@ -47,6 +47,11 @@ const PAYLOADS: Record<OutboxTemplateKey, unknown> = {
     url: 'https://app.tourpass.test/sign-in/once?token=abc',
     minutesValid: 15,
   },
+  password_reset_code: {
+    code: '004271',
+    minutesValid: 15,
+    url: 'https://app.tourpass.test/reset-password',
+  },
   seat_available: {
     firstName: 'Nadia',
     programme: { en: 'Luxor and Aswan', ar: 'الأقصر وأسوان' },
