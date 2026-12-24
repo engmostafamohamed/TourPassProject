@@ -94,3 +94,31 @@ export function resetCodeState(token: ResetToken, now: Date): ResetCodeState {
 export function resetWindowStart(now: Date): Date {
   return new Date(now.getTime() - RESET_CODE_MINUTES * 60_000);
 }
+
+/**
+ * How long after it was made a code is still **recognised** — which is not how long it works.
+ *
+ * Deliberately longer than `RESET_CODE_MINUTES`, and that is the whole of it. A code is looked up
+ * by when it was made, and it stops working fifteen minutes after that — so a window of fifteen
+ * minutes means a code leaves the search at the same instant it expires, and the one answer
+ * criterion 4 asks for, *"that code has expired, ask for a new one"*, can never be given: nothing
+ * matches, so the caller gets the bare refusal and no idea what to do about it.
+ *
+ * Found by running it (`TP-425`), an hour after asking for the code. Both tests of the expiry had
+ * back-dated `expiresAt` and left `createdAt` at now — a state the real path never produces, and
+ * the test double that lies this file has been caught by three times before.
+ *
+ * An hour: long enough that somebody who comes back to a tab and types their code is told what
+ * happened, short enough that a code found in an old mailbox is simply not recognised.
+ */
+export const RESET_CODE_LOOKUP_MINUTES = RESET_CODE_MINUTES * 4;
+
+/**
+ * The oldest code still worth comparing against.
+ *
+ * Only the newest `RESET_CODES_PER_WINDOW` inside it are read, so the work stays bounded at three
+ * argon2 verifications however many codes an hour holds.
+ */
+export function resetLookupStart(now: Date): Date {
+  return new Date(now.getTime() - RESET_CODE_LOOKUP_MINUTES * 60_000);
+}

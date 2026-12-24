@@ -139,6 +139,36 @@ describe('TP-425 asking for a code', () => {
     expect(Math.round(minutes)).toBe(RESET_CODE_MINUTES);
   });
 
+  /**
+   * The button in the email, and the one thing about it a test can know.
+   *
+   * The address is built from `PUBLIC_APP_URL` so that moving the dashboard moves the link with
+   * no deploy of anything else, and the path is written out here and in the client dashboard's
+   * own `paths.ts` — two workspaces that share no code by design. Each side pins the string, so
+   * a rename fails on whichever side moved rather than arriving as a dead link in an inbox.
+   */
+  it('points the emailed button at the page that takes the code', async () => {
+    const email = await account('link');
+
+    await ask(email);
+
+    const message = await api.prisma.outboxMessage.findFirst({
+      where: { toEmail: email, template: 'password_reset_code' },
+      orderBy: { createdAt: 'desc' },
+      select: { payload: true },
+    });
+
+    const payload = message?.payload as { url: string; code: string; minutesValid: number };
+
+    expect(payload.url).toBe(`${process.env.PUBLIC_APP_URL ?? ''}/reset-password`);
+    expect(payload.minutesValid).toBe(RESET_CODE_MINUTES);
+
+    // The link carries no code and no token. One that did would reset the password of anybody
+    // who could read the mailbox with a single click, and would be copied into chat messages and
+    // bug reports with the code inside it.
+    expect(payload.url).not.toContain(payload.code);
+  });
+
   it('answers an address with no account exactly as it answers one with', async () => {
     const known = await account('known');
     const unknown = addressFor('nobody');
@@ -293,10 +323,19 @@ describe('TP-425 spending a code', () => {
     await ask(email);
     const code = await emailedCode(email);
 
+    // **Both dates move, because in the real world they move together.** The first version of
+    // this test back-dated `expiresAt` alone and left `createdAt` at now — and it passed against
+    // a command that could not answer `expired` at all, because the lookup window was as short as
+    // the code's own life, so a lapsed token had already fallen out of the search. Found an hour
+    // later by typing a real code into the running API (`RESET_CODE_LOOKUP_MINUTES`).
+    // Made half an hour ago and therefore expired a quarter of an hour ago: inside the window
+    // that recognises a code, outside the quarter-hour it works for. That is the state somebody
+    // reaches by coming back to the tab, and the one this test originally could not produce.
     const token = await newestToken(email);
+    const madeAt = new Date(Date.now() - 30 * 60_000);
     await api.prisma.loginToken.update({
       where: { id: token.id },
-      data: { expiresAt: new Date(Date.now() - 60_000) },
+      data: { createdAt: madeAt, expiresAt: new Date(madeAt.getTime() + RESET_CODE_MINUTES * 60_000) },
     });
 
     // A **wrong** code against the same lapsed token says nothing at all. This is the leak the

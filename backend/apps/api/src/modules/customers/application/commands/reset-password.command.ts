@@ -11,7 +11,7 @@ import {
   type ResetCodeState,
   type ResetToken,
   resetCodeState,
-  resetWindowStart,
+  resetLookupStart,
 } from '../../domain/reset-code.js';
 
 export interface ResetPasswordInput {
@@ -79,11 +79,16 @@ export class ResetPasswordCommand {
     // from a typo. Matching the one they actually hold lets the answer be `already_used`, which
     // is criterion 4's clear error. The list is bounded by `RESET_CODES_PER_WINDOW`, so this is
     // at most three argon2 verifications on a route somebody reaches once.
+    //
+    // **`resetLookupStart` and not `resetWindowStart`**, which are two rules and were one number.
+    // A code is recognised for an hour and works for fifteen minutes; a search window as short as
+    // the code's own life drops the token at the instant it expires, so an expired code could
+    // never be *told* it had expired. See `RESET_CODE_LOOKUP_MINUTES`.
     const tokens = await this.prisma.loginToken.findMany({
       where: {
         customerId: customer.id,
         channel: 'email_code',
-        createdAt: { gt: resetWindowStart(now) },
+        createdAt: { gt: resetLookupStart(now) },
       },
       orderBy: { createdAt: 'desc' },
       take: RESET_CODES_PER_WINDOW,

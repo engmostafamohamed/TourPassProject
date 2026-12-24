@@ -9,6 +9,8 @@ import {
   newResetCode,
   resetCodeExpiry,
   resetCodeState,
+  RESET_CODE_LOOKUP_MINUTES,
+  resetLookupStart,
   resetWindowStart,
 } from './reset-code.js';
 
@@ -98,6 +100,24 @@ describe('resetWindowStart', () => {
     // window on purpose: a customer whose newest code is still live has had one sent recently.
     expect(resetWindowStart(NOW).toISOString()).toBe('2026-12-24T09:45:00.000Z');
     expect(RESET_CODES_PER_WINDOW).toBe(3);
+  });
+});
+
+describe('resetLookupStart', () => {
+  it('looks back further than a code lives, which is the whole reason it exists', () => {
+    // **The defect this constant was added for.** A code is found by when it was made and stops
+    // working fifteen minutes later, so a search window of fifteen minutes drops the token at the
+    // instant it expires — and `expired`, the one answer criterion 4 asks for, can never be given.
+    expect(RESET_CODE_LOOKUP_MINUTES).toBeGreaterThan(RESET_CODE_MINUTES);
+    expect(resetLookupStart(NOW).toISOString()).toBe('2026-12-24T09:00:00.000Z');
+  });
+
+  it('still holds a code that has only just run out', () => {
+    // A code made at the oldest live moment — `RESET_CODE_MINUTES` ago — expires now. It has to
+    // still be inside the search, or somebody typing it is told nothing they can act on.
+    const madeWhenItWouldExpireNow = new Date(NOW.getTime() - RESET_CODE_MINUTES * 60_000);
+
+    expect(madeWhenItWouldExpireNow.getTime()).toBeGreaterThan(resetLookupStart(NOW).getTime());
   });
 });
 
