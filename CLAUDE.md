@@ -88,7 +88,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 105 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
 | `docs/structure/` | `structure.txt` (source of the planned file tree), `render.mjs`, `snapshot.mjs`, `BUILT.md` (what exists today, generated from git) and the searchable page. | Edit `structure.txt`, then run `render.mjs`, then `snapshot.mjs`. |
-| `docs/DECISIONS.md` | The decision register, `D1`–`D51`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
+| `docs/DECISIONS.md` | The decision register, `D1`–`D55`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
 | `docs/DATA-MODEL.md` | Every prototype collection with its fields. | Input; the ERDs in `docs/diagrams/` supersede it. |
 | `docs/SCREENS.md` | Every prototype screen and the file that holds it. | Map of the screens. |
 | `docs/PLAN.md` | The build plan: two tracks (legal and technical), 5 phases over ~13 sprints, mapped onto the Jira epics, with the launch gate. | Rewritten 2026-11-27 as vertical slices. Start here to know what to build next. |
@@ -296,15 +296,17 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D54**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D55**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
   languages), **`D51` on 2026-12-23** (`TP-454`: one shape for "which input was wrong"),
   **`D52` on 2026-12-23** (`TP-46`: what a voucher is in `v1.0.0`), **`D53` on 2026-12-23**
-  (`TP-53`: a confirmation is a call inside the transaction, not an event) and **`D54` on
+  (`TP-53`: a confirmation is a call inside the transaction, not an event), **`D54` on
   2026-12-24** (`TP-425`: a forgotten password is a six-digit code, and what a refusal may say —
-  which also **closes `D44`'s last open follow-up**, the forgotten-password link), plus
+  which also **closes `D44`'s last open follow-up**, the forgotten-password link) and **`D55` the
+  same day** (`TP-49`: a trip is reached by reference **and** customer, and a refusal says nothing
+  more — which `TP-50`, `TP-51` and `TP-52` inherit), plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
   `@aws-sdk/client-s3` (2026-12-22, `TP-452`) and `@vitejs/plugin-react` (2026-12-22, `TP-455`).
@@ -2855,8 +2857,101 @@ rulings are `D54`.
   in `structure.txt` rather than in the code, with the reason on the line — the opposite call from
   `TP-53`'s `balance.ts`, where the plan's name was the better one.
 
+**`TP-49` open my trip from the email link (2026-12-24) — the button every confirmation has
+carried since `TP-53` now leads somewhere**
+
+`UC-B10`, the first story of `TP-7`. `GET /api/v1/client/trips/:ref` and the page behind it: the
+dates, everyone travelling, the extras bought, what has been paid, what is still owed and the day
+the rest falls due. **1,557 api tests, 291 integration, 432 frontend.** The six rulings are `D55`.
+
+- **The link was already in every email and led nowhere.** `tripLink` has been writing
+  `${PUBLIC_APP_URL}/trips/<ref>` into the confirmation and the balance reminder since 2026-12-23,
+  and its own comment said the page "does not exist yet (`TP-49`)". The integration test therefore
+  **takes the reference out of the delivered email** rather than typing it in — the first thing in
+  this repository to follow one of its own links.
+- **The customer is part of the lookup, not a check after it.** `findFirst({ where: { ref,
+  customerId } })`, so criterion 3 is the query having nothing to return rather than a comparison
+  somebody could forget. **And the refusal is `404`, never `403`**: a 403 says *that reference
+  exists and is not yours*, which is the guessing game `TP-41`'s random reference exists to close.
+  The two refusals are asserted **against each other**, which is the only way to claim they are
+  indistinguishable. The page folds `422` in with them for the same reason.
+- **`cost_minor` is absent from the shape, not stripped by a caller.** The `#45` review found the
+  public quote publishing every margin in the catalogue; a customer is no more entitled to it than
+  a stranger. The fixture's add-on carries a **non-zero** cost on purpose, so the assertion means
+  something, and it is asserted at both ends — the API's response and the rendered page.
+- **Money is three figures from the server.** `outstandingMinor` comes from
+  `booking/domain/balance.ts`; a page that subtracted for itself would be the frontend deciding
+  money and a second copy of the rule.
+- **Watched failing, five times.** Dropping `customerId` from the lookup → 1 integration test red;
+  letting the cost out → 1 red; sorting the party by name → 1 red; reversing it in the page → 2
+  frontend tests red; reverting the pipe's parameter name → 1 unit and 1 integration test red.
+  **The sixth break was absorbed**, and that is worth more than the five: removing
+  `@RequireActor('customer')` changed **nothing**, because `@CustomerId()` throws on its own — its
+  comment has said since `TP-95` that a route which forgets the guard "fails closed", and this is
+  the first time anybody checked.
+- **Seen running**, the API and the worker on the host and the client dev server on 5173, against
+  the Docker PostgreSQL, Mailpit and MinIO. An account registered, `TP-LUXA-8563` booked for two
+  adults with a balloon on 2 Jan 2027, the trip read **`held` / `awaiting`** and **401 signed
+  out**; the deposit paid and the webhook fired → **`confirmed` / `deposit_paid`, $1,500 total,
+  $300 paid, $1,200 owed**, with the word `cost` nowhere in the body. The dispatcher's cron then
+  sent *Booking confirmed · TP-LUXA-8563*, whose button read
+  `http://localhost:5173/trips/TP-LUXA-8563` — and the page was rendered **from that live
+  response** in both languages: `Confirmed · 2 January 2027 to 6 January 2027 · Nadia Farouk /
+  Omar Farouk · One single room · $1,500 / $300 / $1,200 · due 24 December 2026`, and
+  «مؤكَّدة · من ٢ يناير ٢٠٢٧ إلى ٦ يناير ٢٠٢٧ · ‏١٬٥٠٠ US$ · ‏١٬٢٠٠ US$» with no leaked key.
+  Cleaned up afterwards: 25 customers, 73 bookings, 0 outbox rows, 0 stored quotes, Mailpit empty,
+  and all three processes stopped.
+- **`D34` holds, measured on the built bundles.** The client bundle is 536 KB and carries the trip
+  route; the agent and admin bundles are 224 KB each and mention `trips/` **nowhere**.
+- Checked: **1,557 api tests (+14)**, 43 shared, **291 integration + 1 todo (+6)** across 24 files,
+  **432 frontend (+29)** — 50 shared, 32 ui, 212 website, **138 dashboards (was 109)** —
+  `depcruise` clean (388 modules, 1,355 dependencies), `typecheck` 5/5 both sides, `lint` and
+  `format:check` clean, `next build` and all three `vite build`s passing, and both contract halves
+  regenerated: `client.json` went from 7 paths to **8** and from 8 schemas to **12**, with `Trip`,
+  `TripAddon`, `TripTraveller` and `Translated` in it.
+
+**`TP-49` found four copies of one rule, a seventh operation answering nothing, and a guard that
+had never been checked**
+
+- **`translatedOf` had four copies and two of them disagreed.** The function is in
+  `@tourpass/shared` and its comment names the three defects it exists to prevent — `TP-33`'s empty
+  city names, `TP-440`'s dropped place fields, `TP-43`'s thrown-away add-on extras, every one of
+  them *a type that lied about the data, so the compiler could not help*. Two modules imported it;
+  **three catalogue queries each declared their own**, and `list-programme-addons` read
+  `text?.en ?? ''` where the other two checked `typeof`, so a number came through typed as a
+  string. Mine would have been the fifth. **Sixth time** for this fault (`seatsFor`,
+  `DEFAULT_CHILD_PCT`, the photo maps, `travellers-text`, `scheduleFrom`, this), and
+  `translated-column.spec.ts` is the text guard that stops a seventh.
+- **`checkout.controller.ts` had copied the booking reference's regex** that
+  `domain/booking-ref.ts` owns, and mine would have been the third copy. Both read `BOOKING_REF`
+  now: a controller with its own idea of the shape is a controller that can refuse references the
+  booking module happily creates.
+- **Seven operations answered a malformed parameter with `path: ''`.** `ZodValidationPipe` has
+  `ArgumentMetadata` in its signature and ignored it, so for a bare-string schema — `@Param('ref')`,
+  `@Param('slug')` on four website routes — zod's empty path went straight through and a client was
+  told nothing about which parameter it meant. `D51`'s own subject, missed by `D51`'s own pass
+  because **nothing had ever asserted a parameter's path**. The pipe had no unit spec at all; it
+  has four now.
+- **The contract builder refused a second `Translated`** — `Two different schemas are both called
+  Translated. Give one of them another id.` — which is that guard doing exactly its job. The schema
+  lived in `portals/website/shared/` and a second portal now answers with it, so it moved to
+  `platform/http`, which both portals already import through. Eight importers, one line each.
+- **`apps/dashboards` had no check that a key a screen asks for exists**, which the website has had
+  since `TP-39` — added there after `booking.adultsMany` printed on a live page. This page is the
+  first here to build a key from a variable (`` t(`trip.status.${trip.status}`) ``), which is
+  exactly that shape. The guard is there now, and the three breaks it answers were measured: a key
+  missing from **one** language is caught by "say the same things"; missing from **both** is caught
+  by "prints no translation key", because nothing can fall back; a **family nobody wrote** is caught
+  by the pattern check.
+- And two smaller ones: **the trip page named three design tokens that do not exist**
+  (`--tp-space-8`, `--tp-font-mono`, `--tp-radius-pill`) and `TP-425`'s style guard caught all
+  three before anything was rendered — a `var(--tp-…)` that is not declared is dropped silently by
+  the browser and reported by no build. And **`pnpm typecheck` is three `tsc` runs**: a direct
+  `tsc -p tsconfig.json` was green while the spec config reported three errors, which is this
+  file's own recorded lesson from `TP-103`, hit again. **Run the command CI runs.**
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **1,010 files in the repository of a planned 1,967**, regenerated 2026-12-24 after `TP-425`. It had said 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,030 files in the repository of a planned 1,975**, regenerated 2026-12-24 after `TP-49`. It had said 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -2914,16 +3009,18 @@ is among them any more.
 **Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21, `TP-452`,
 `TP-455` and `TP-39` on 2026-12-22, and **`TP-97`, `TP-454`, `TP-456`, `TP-46`, `TP-47`, `TP-103`
 and `TP-53` on 2026-12-23** — the first of those finished `TP-4`, `TP-47` finished `TP-6` and
-`TP-53` finished **`TP-9`**, which was one story wide. **`TP-425` was done on 2026-12-24**, which
-closes `D44`'s last follow-up. The next thing is **`TP-49`** (`UC-B10`, open my trip from the
-email link) — and note before starting it that the confirmation `TP-53` ships already carries
-`${PUBLIC_APP_URL}/trips/<ref>` as its main button, and **no such route exists**: the link in
-every confirmation sent so far goes nowhere, which is what `TP-49` is.
+`TP-53` finished **`TP-9`**, which was one story wide. **`TP-425` and `TP-49` were both done on 2026-12-24** — the
+first closes `D44`'s last follow-up, and the second makes the confirmation's own button lead
+somewhere for the first time. The next thing is **`TP-51`** (`UC-B11`, pay the balance), which is
+the button the trip page is missing: it shows what is owed and the day it falls due, and has no way
+to pay it. Read `D55` before it — the three remaining `/trips/:ref` routes (`TP-51` the balance,
+`TP-50` the invoice, `TP-52` the cancellation) inherit its rulings rather than deciding them
+again.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-`TP-49` → `TP-51` → `TP-50` → `TP-52` → `TP-78` → `TP-80` → `TP-54` → …
+~~`TP-49`~~ → `TP-51` → `TP-50` → `TP-52` → `TP-78` → `TP-80` → `TP-54` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the
@@ -3073,7 +3170,9 @@ neither is in scope. `TP-1`, `TP-2`, `TP-3` and `TP-14` carry tasks, not stories
 
 **`TP-7` has four stories, not three.** This file said three (sign in, see the booking, see the
 invoice) until 2026-12-15. The fourth is `UC-B16` reset a forgotten password, which `D38` added on
-2026-12-11 and this file was never corrected for.
+2026-12-11 and this file was never corrected for. **Three of the four are done**: `TP-48` sign in,
+`TP-425` the reset and `TP-49` the trip itself. Only `TP-50`, the invoice, is left — and it waits
+on `TP-371`, because there is nothing to show until an invoice is issued (`D31 §3`).
 
 **Nothing is left on the "find out, not decide" list.** `index.html` was the last entry and was
 answered on 2026-12-15 (see "How to read the prototype"): it is the entry shell that runs the

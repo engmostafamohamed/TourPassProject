@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,967 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,975 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -603,6 +603,7 @@ tourpass/
 │  │     │  │  ├─ database/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ database.module.ts
+│  │     │  │  │  ├─ translated-column.spec.ts                 # Reads the source: nobody writes a second reader for a jsonb { en, ar } column, after four had grown and two disagreed (TP-49)
 │  │     │  │  │  ├─ prisma.service.ts
 │  │     │  │  │  └─ transaction.ts                            # One transaction across several modules
 │  │     │  │  ├─ events/
@@ -620,7 +621,8 @@ tourpass/
 │  │     │  │  ├─ http/
 │  │     │  │  │  ├─ versioning.ts                             # /api/v1
 │  │     │  │  │  ├─ problem-details.filter.ts                 # Turns a DomainError into one standard error response
-│  │     │  │  │  ├─ zod-validation.pipe.ts
+│  │     │  │  │  ├─ zod-validation.pipe.ts +spec              # It also names a single parameter: for a bare-string schema zod's path is empty, so the name comes from Nest's ArgumentMetadata (TP-49, D51)
+│  │     │  │  │  ├─ translated.schema.ts                      # Text in both languages: the one shape every title and name takes. Here and not in a portal, because two portals answer with it and one model id means one definition (TP-49)
 │  │     │  │  │  ├─ field-problem-shape.spec.ts               # Reads the source: nobody brings back a second shape for which input was wrong (TP-454, D51)
 │  │     │  │  │  ├─ zod-openapi.ts +spec                      # The contract, written from the schemas the request is checked against
 │  │     │  │  │  ├─ pagination.decorator.ts
@@ -687,7 +689,6 @@ tourpass/
 │  │     │  │  ├─ website/                                     # /api/v1/website/...: public pages and booking, no sign-in, rate-limited
 │  │     │  │  │  ├─ website.module.ts                         # Imports only the domain modules this portal uses
 │  │     │  │  │  ├─ shared/
-│  │     │  │  │  │  ├─ translated.schema.ts                   # Text in both languages: the one shape every title and name takes
 │  │     │  │  │  │  └─ photo.schema.ts                        # A photograph: the whole address, the alt text, and the stored size so a page reserves the space (TP-452)
 │  │     │  │  │  ├─ home/
 │  │     │  │  │  │  ├─ home.controller.ts                     # GET /home: the section order staff set in the admin (UC-S22)
@@ -1160,6 +1161,7 @@ tourpass/
 │  │     │     │  │  │  └─ send-balance-reminders.command.ts   # One batch of reminders; the unique index is what keeps it to one per kind
 │  │     │     │  │  └─ queries/
 │  │     │     │  │     ├─ find-lapsed-holds.query.ts          # A batch of bookings whose hold has run out, oldest first
+│  │     │     │  │     ├─ get-my-trip.query.ts                # One trip of the signed-in customer: the reference AND the customer are the lookup, so another customer's reference has nothing to return (UC-B10, TP-49, D55). Not get-booking.query.ts, which is the admin's and sees every booking
 │  │     │     │  │     ├─ get-booking.query.ts
 │  │     │     │  │     ├─ my-bookings.query.ts
 │  │     │     │  │     ├─ admin-list-bookings.query.ts
@@ -1731,6 +1733,7 @@ tourpass/
 │  │        │  ├─ email-outbox.int-spec.ts                     # TP-103: the row is written in the caller's transaction, claimed once by whichever worker gets there, and retried four times
 │  │        │  ├─ reset-a-password.int-spec.ts                 # UC-B16: only the hash is stored, every outcome answers the same, and a right code that is too late is told why while a wrong one is told nothing (TP-425)
 │  │        │  ├─ confirmations-and-reminders.int-spec.ts      # UC-B14: a deposit confirms and writes one email, a later payment writes a receipt, the reminder goes once per kind, and a signed bounce is recorded (TP-53)
+│  │        │  ├─ open-my-trip.int-spec.ts                     # UC-B10: the trip opens from the link in its own confirmation email, and another customer's reference is refused exactly as one that does not exist (TP-49, TP-273)
 │  │        │  ├─ catalog-publish.int-spec.ts
 │  │        │  ├─ seat-locking.int-spec.ts                     # Planned as seat-lock.int-spec.ts. Two bookings for the last seat at the same moment, run twelve times: two racers passed a command with no lock in it (TP-99)
 │  │        │  ├─ book-a-trip.int-spec.ts                      # Planned as booking-flow.int-spec.ts; named for its story (UC-B01, TP-41)
@@ -2169,10 +2172,12 @@ tourpass/
 │  │     │     │     │     └─ not-found-page.tsx
 │  │     │     │     ├─ trips/
 │  │     │     │     │  ├─ index.ts
-│  │     │     │     │  ├─ api.ts
+│  │     │     │     │  ├─ paths.ts                            # /trips/:ref, which the backend's trip-link.ts also builds. Two workspaces share no code, so each side pins the string (TP-49)
+│  │     │     │     │  ├─ api.ts +spec                        # A loader, like requireSession. 404 and 422 are one answer: telling them apart would make the page a way of checking whether a reference exists
 │  │     │     │     │  ├─ pages/
 │  │     │     │     │  │  ├─ trips-page.tsx
-│  │     │     │     │  │  ├─ trip-page.tsx                    # Progress, route map, day by day, guide
+│  │     │     │     │  │  ├─ trip-page.tsx +spec              # Dates, travellers, extras, paid, owed and the due date. Progress, route map, day by day and the guide arrive with v1.1.0
+│  │     │     │     │  │  ├─ trip-page.module.css
 │  │     │     │     │  │  ├─ trip-documents-page.tsx
 │  │     │     │     │  │  ├─ trip-change-page.tsx
 │  │     │     │     │  │  └─ trip-cancel-page.tsx             # Shows the refund amount before confirming
