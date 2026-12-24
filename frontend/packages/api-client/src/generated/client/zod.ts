@@ -174,3 +174,85 @@ export const SessionsControllerListResponse = zod.array(SessionsControllerListRe
 export const SessionsControllerRevokeOthersResponse = zod.object({
   "ended": zod.int()
 })
+
+
+/**
+ * One booking of the signed-in account, with its dates, everyone travelling, the extras bought, what has been paid, what is still owed and the day the rest falls due.
+ *
+ * **A reference that belongs to somebody else answers 404, not 403.** The signed-in customer is part of the lookup rather than a check after it, so there is nothing to return; and 403 would say *that reference exists and is not yours*, which hands back the guessing game a random reference exists to close.
+ * @summary Open my trip
+ */
+export const tripsControllerOpenPathRefRegExp = new RegExp('^TP-[A-Z0-9]{1,4}-\\d{4}$');
+
+
+export const TripsControllerOpenParams = zod.object({
+  "ref": zod.string().regex(tripsControllerOpenPathRefRegExp).describe('The booking reference, as it appears in the confirmation email.')
+})
+
+export const tripsControllerOpenResponseAdultsMin = -9007199254740991;
+export const tripsControllerOpenResponseAdultsMax = 9007199254740991;
+
+export const tripsControllerOpenResponseChildrenMin = -9007199254740991;
+export const tripsControllerOpenResponseChildrenMax = 9007199254740991;
+
+export const tripsControllerOpenResponseInfantsMin = -9007199254740991;
+export const tripsControllerOpenResponseInfantsMax = 9007199254740991;
+
+export const tripsControllerOpenResponseSingleRoomsMin = -9007199254740991;
+export const tripsControllerOpenResponseSingleRoomsMax = 9007199254740991;
+
+export const tripsControllerOpenResponseAddonsItemQtyMin = -9007199254740991;
+export const tripsControllerOpenResponseAddonsItemQtyMax = 9007199254740991;
+
+export const tripsControllerOpenResponseAddonsItemTotalMinorMin = -9007199254740991;
+export const tripsControllerOpenResponseAddonsItemTotalMinorMax = 9007199254740991;
+
+export const tripsControllerOpenResponseCurrencyMin = 3;
+export const tripsControllerOpenResponseCurrencyMax = 3;
+
+export const tripsControllerOpenResponseTotalMinorMin = -9007199254740991;
+export const tripsControllerOpenResponseTotalMinorMax = 9007199254740991;
+
+export const tripsControllerOpenResponsePaidMinorMin = -9007199254740991;
+export const tripsControllerOpenResponsePaidMinorMax = 9007199254740991;
+
+export const tripsControllerOpenResponseOutstandingMinorMin = -9007199254740991;
+export const tripsControllerOpenResponseOutstandingMinorMax = 9007199254740991;
+
+
+
+export const TripsControllerOpenResponse = zod.object({
+  "ref": zod.string().describe('The booking reference, as it appears in every email.'),
+  "status": zod.enum(['held', 'pending_payment', 'confirmed', 'completed', 'cancelled']).describe('Where the booking stands, as `booking_status` spells it.'),
+  "paymentStatus": zod.enum(['awaiting', 'deposit_paid', 'paid', 'refunded']).describe('How much of it has been paid for, as `booking_payment_status` spells it.'),
+  "programmeSlug": zod.string().describe('The programme booked, so the page can link back to it.'),
+  "programmeTitle": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What the programme is called.'),
+  "startDate": zod.string().describe('The first day of the trip, `YYYY-MM-DD` in Cairo.'),
+  "endDate": zod.string().describe('The last day, `YYYY-MM-DD` in Cairo.'),
+  "adults": zod.int().min(tripsControllerOpenResponseAdultsMin).max(tripsControllerOpenResponseAdultsMax).describe('Adults travelling.'),
+  "children": zod.int().min(tripsControllerOpenResponseChildrenMin).max(tripsControllerOpenResponseChildrenMax).describe('Children travelling. They take a seat whether or not they are charged (`D48`).'),
+  "infants": zod.int().min(tripsControllerOpenResponseInfantsMin).max(tripsControllerOpenResponseInfantsMax).describe('Infants travelling.'),
+  "singleRooms": zod.int().min(tripsControllerOpenResponseSingleRoomsMin).max(tripsControllerOpenResponseSingleRoomsMax).describe('Single rooms asked for.'),
+  "travellers": zod.array(zod.object({
+  "fullName": zod.string().describe('The traveller\'s name as it was given at booking.'),
+  "ageGroup": zod.enum(['adult', 'child', 'infant']).describe('Which price band they travel on, as `traveller_age_group` spells it.')
+})).describe('Everyone on the booking, in the order they were entered — the lead traveller first.'),
+  "addons": zod.array(zod.object({
+  "code": zod.string().describe('The catalogue code, e.g. `balloon`.'),
+  "name": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What the extra is called.'),
+  "qty": zod.int().min(tripsControllerOpenResponseAddonsItemQtyMin).max(tripsControllerOpenResponseAddonsItemQtyMax).describe('How many were bought. The unit decides what one is: a night, a person, a day.'),
+  "totalMinor": zod.int().min(tripsControllerOpenResponseAddonsItemTotalMinorMin).max(tripsControllerOpenResponseAddonsItemTotalMinorMax).describe('What this line came to, in minor units of the booking currency.'),
+  "onDate": zod.string().nullable().describe('The night it is for, `YYYY-MM-DD`, or null for an extra not sold by the night.')
+})).describe('The extras bought, in the order they were priced.'),
+  "currency": zod.string().min(tripsControllerOpenResponseCurrencyMin).max(tripsControllerOpenResponseCurrencyMax).describe('The currency the booking was agreed in.'),
+  "totalMinor": zod.int().min(tripsControllerOpenResponseTotalMinorMin).max(tripsControllerOpenResponseTotalMinorMax).describe('The agreed price of the whole trip, in minor units.'),
+  "paidMinor": zod.int().min(tripsControllerOpenResponsePaidMinorMin).max(tripsControllerOpenResponsePaidMinorMax).describe('What has been received so far, in minor units.'),
+  "outstandingMinor": zod.int().min(tripsControllerOpenResponseOutstandingMinorMin).max(tripsControllerOpenResponseOutstandingMinorMax).describe('What is still owed, in minor units. Never below zero.'),
+  "balanceDueOn": zod.string().nullable().describe('The day the rest falls due, `YYYY-MM-DD`, or null for a booking that owes nothing by a date.')
+})

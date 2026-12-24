@@ -494,6 +494,81 @@
           "profile"
         ]
       }
+    },
+    "/trips/{ref}": {
+      "get": {
+        "description": "One booking of the signed-in account, with its dates, everyone travelling, the extras bought, what has been paid, what is still owed and the day the rest falls due.\n\n**A reference that belongs to somebody else answers 404, not 403.** The signed-in customer is part of the lookup rather than a check after it, so there is nothing to return; and 403 would say *that reference exists and is not yours*, which hands back the guessing game a random reference exists to close.",
+        "operationId": "TripsController_open",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "description": "The booking reference, as it appears in the confirmation email.",
+            "schema": {
+              "type": "string",
+              "pattern": "^TP-[A-Z0-9]{1,4}-\\d{4}$",
+              "example": "TP-EG11-3201"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The trip.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trip"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This account has no trip with that reference.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Open my trip",
+        "tags": [
+          "trips"
+        ]
+      }
     }
   },
   "info": {
@@ -528,6 +603,26 @@
       }
     },
     "schemas": {
+      "Translated": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "ar": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "en": "Luxor",
+          "ar": "الأقصر"
+        }
+      },
       "Register": {
         "type": "object",
         "properties": {
@@ -784,6 +879,205 @@
           "createdAt",
           "expiresAt",
           "current"
+        ],
+        "additionalProperties": false
+      },
+      "Trip": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "The booking reference, as it appears in every email.",
+            "example": "TP-EG11-3201"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "held",
+              "pending_payment",
+              "confirmed",
+              "completed",
+              "cancelled"
+            ],
+            "description": "Where the booking stands, as `booking_status` spells it."
+          },
+          "paymentStatus": {
+            "type": "string",
+            "enum": [
+              "awaiting",
+              "deposit_paid",
+              "paid",
+              "refunded"
+            ],
+            "description": "How much of it has been paid for, as `booking_payment_status` spells it."
+          },
+          "programmeSlug": {
+            "type": "string",
+            "description": "The programme booked, so the page can link back to it.",
+            "example": "cairo4"
+          },
+          "programmeTitle": {
+            "description": "What the programme is called.",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "The first day of the trip, `YYYY-MM-DD` in Cairo."
+          },
+          "endDate": {
+            "type": "string",
+            "description": "The last day, `YYYY-MM-DD` in Cairo."
+          },
+          "adults": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Adults travelling."
+          },
+          "children": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Children travelling. They take a seat whether or not they are charged (`D48`)."
+          },
+          "infants": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Infants travelling."
+          },
+          "singleRooms": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Single rooms asked for."
+          },
+          "travellers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TripTraveller"
+            },
+            "description": "Everyone on the booking, in the order they were entered — the lead traveller first."
+          },
+          "addons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TripAddon"
+            },
+            "description": "The extras bought, in the order they were priced."
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3,
+            "description": "The currency the booking was agreed in.",
+            "example": "USD"
+          },
+          "totalMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The agreed price of the whole trip, in minor units."
+          },
+          "paidMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What has been received so far, in minor units."
+          },
+          "outstandingMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What is still owed, in minor units. Never below zero."
+          },
+          "balanceDueOn": {
+            "description": "The day the rest falls due, `YYYY-MM-DD`, or null for a booking that owes nothing by a date.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "status",
+          "paymentStatus",
+          "programmeSlug",
+          "programmeTitle",
+          "startDate",
+          "endDate",
+          "adults",
+          "children",
+          "infants",
+          "singleRooms",
+          "travellers",
+          "addons",
+          "currency",
+          "totalMinor",
+          "paidMinor",
+          "outstandingMinor",
+          "balanceDueOn"
+        ],
+        "additionalProperties": false
+      },
+      "TripTraveller": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "description": "The traveller's name as it was given at booking."
+          },
+          "ageGroup": {
+            "type": "string",
+            "enum": [
+              "adult",
+              "child",
+              "infant"
+            ],
+            "description": "Which price band they travel on, as `traveller_age_group` spells it."
+          }
+        },
+        "required": [
+          "fullName",
+          "ageGroup"
+        ],
+        "additionalProperties": false
+      },
+      "TripAddon": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The catalogue code, e.g. `balloon`.",
+            "example": "balloon"
+          },
+          "name": {
+            "description": "What the extra is called.",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "qty": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many were bought. The unit decides what one is: a night, a person, a day."
+          },
+          "totalMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What this line came to, in minor units of the booking currency."
+          },
+          "onDate": {
+            "description": "The night it is for, `YYYY-MM-DD`, or null for an extra not sold by the night.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "qty",
+          "totalMinor",
+          "onDate"
         ],
         "additionalProperties": false
       },

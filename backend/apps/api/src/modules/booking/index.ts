@@ -12,6 +12,12 @@ export {
 } from './application/commands/send-payment-email.command.js';
 export { FindLapsedHoldsQuery, type LapsedHold } from './application/queries/find-lapsed-holds.query.js';
 export {
+  GetMyTripQuery,
+  type MyTrip,
+  type MyTripAddon,
+  type MyTripTraveller,
+} from './application/queries/get-my-trip.query.js';
+export {
   balanceReminderDue,
   MIN_REMINDABLE_MINOR,
   outstandingMinor,

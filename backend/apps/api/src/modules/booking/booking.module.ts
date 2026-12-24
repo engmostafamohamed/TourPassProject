@@ -12,6 +12,7 @@ import { ExpireHoldCommand } from './application/commands/expire-hold.command.js
 import { SendBalanceRemindersCommand } from './application/commands/send-balance-reminders.command.js';
 import { SendPaymentEmailCommand } from './application/commands/send-payment-email.command.js';
 import { FindLapsedHoldsQuery } from './application/queries/find-lapsed-holds.query.js';
+import { GetMyTripQuery } from './application/queries/get-my-trip.query.js';
 import { SendBalanceRemindersJob } from './jobs/send-balance-reminders.job.js';
 
 /**
@@ -45,10 +46,17 @@ import { SendBalanceRemindersJob } from './jobs/send-balance-reminders.job.js';
     CreateBookingCommand,
     ExpireHoldCommand,
     FindLapsedHoldsQuery,
+    GetMyTripQuery,
     SendBalanceRemindersCommand,
     SendBalanceRemindersJob,
     SendPaymentEmailCommand,
   ],
-  exports: [CreateBookingCommand, ExpireHoldCommand, FindLapsedHoldsQuery, SendPaymentEmailCommand],
+  exports: [
+    CreateBookingCommand,
+    ExpireHoldCommand,
+    FindLapsedHoldsQuery,
+    GetMyTripQuery,
+    SendPaymentEmailCommand,
+  ],
 })
 export class BookingModule {}

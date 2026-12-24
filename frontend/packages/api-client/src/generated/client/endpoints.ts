@@ -32,7 +32,8 @@ import type {
   ResetPassword,
   Session,
   SessionsControllerRevokeOthers200,
-  SignIn
+  SignIn,
+  Trip
 } from './models';
 
 import { apiFetch } from '../../http';
@@ -758,3 +759,121 @@ export const useSessionsControllerRevokeOthers = <TError = ProblemDetails,
       > => {
       return useMutation(getSessionsControllerRevokeOthersMutationOptions(options), queryClient);
     }
+
+export const getTripsControllerOpenUrl = (ref: string,) => {
+
+
+
+
+  return `/trips/${ref}`
+}
+
+/**
+ * One booking of the signed-in account, with its dates, everyone travelling, the extras bought, what has been paid, what is still owed and the day the rest falls due.
+ *
+ * **A reference that belongs to somebody else answers 404, not 403.** The signed-in customer is part of the lookup rather than a check after it, so there is nothing to return; and 403 would say *that reference exists and is not yours*, which hands back the guessing game a random reference exists to close.
+ * @summary Open my trip
+ */
+export const tripsControllerOpen = async (ref: string, options?: Parameters<typeof apiFetch>[1]): Promise<Trip> => {
+
+  return apiFetch<Trip>(getTripsControllerOpenUrl(ref),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTripsControllerOpenQueryKey = (ref: string,) => {
+    return [
+    `/trips/${ref}`
+    ] as const;
+    }
+
+
+export const getTripsControllerOpenQueryOptions = <TData = Awaited<ReturnType<typeof tripsControllerOpen>>, TError = ProblemDetails>(ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerOpen>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTripsControllerOpenQueryKey(ref);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof tripsControllerOpen>>> = ({ signal }) => tripsControllerOpen(ref, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: ref !== null && ref !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tripsControllerOpen>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TripsControllerOpenQueryResult = NonNullable<Awaited<ReturnType<typeof tripsControllerOpen>>>
+export type TripsControllerOpenQueryError = ProblemDetails
+
+
+/**
+ * One booking of the signed-in account, with its dates, everyone travelling, the extras bought, what has been paid, what is still owed and the day the rest falls due.
+ *
+ * **A reference that belongs to somebody else answers 404, not 403.** The signed-in customer is part of the lookup rather than a check after it, so there is nothing to return; and 403 would say *that reference exists and is not yours*, which hands back the guessing game a random reference exists to close.
+ * @summary Open my trip
+ */
+export function useTripsControllerOpen<TData = Awaited<ReturnType<typeof tripsControllerOpen>>, TError = ProblemDetails>(
+ ref: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerOpen>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tripsControllerOpen>>,
+          TError,
+          Awaited<ReturnType<typeof tripsControllerOpen>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * One booking of the signed-in account, with its dates, everyone travelling, the extras bought, what has been paid, what is still owed and the day the rest falls due.
+ *
+ * **A reference that belongs to somebody else answers 404, not 403.** The signed-in customer is part of the lookup rather than a check after it, so there is nothing to return; and 403 would say *that reference exists and is not yours*, which hands back the guessing game a random reference exists to close.
+ * @summary Open my trip
+ */
+export function useTripsControllerOpen<TData = Awaited<ReturnType<typeof tripsControllerOpen>>, TError = ProblemDetails>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerOpen>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tripsControllerOpen>>,
+          TError,
+          Awaited<ReturnType<typeof tripsControllerOpen>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * One booking of the signed-in account, with its dates, everyone travelling, the extras bought, what has been paid, what is still owed and the day the rest falls due.
+ *
+ * **A reference that belongs to somebody else answers 404, not 403.** The signed-in customer is part of the lookup rather than a check after it, so there is nothing to return; and 403 would say *that reference exists and is not yours*, which hands back the guessing game a random reference exists to close.
+ * @summary Open my trip
+ */
+export function useTripsControllerOpen<TData = Awaited<ReturnType<typeof tripsControllerOpen>>, TError = ProblemDetails>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerOpen>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * One booking of the signed-in account, with its dates, everyone travelling, the extras bought, what has been paid, what is still owed and the day the rest falls due.
+ *
+ * **A reference that belongs to somebody else answers 404, not 403.** The signed-in customer is part of the lookup rather than a check after it, so there is nothing to return; and 403 would say *that reference exists and is not yours*, which hands back the guessing game a random reference exists to close.
+ * @summary Open my trip
+ */
+export function useTripsControllerOpen<TData = Awaited<ReturnType<typeof tripsControllerOpen>>, TError = ProblemDetails>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tripsControllerOpen>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTripsControllerOpenQueryOptions(ref,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
