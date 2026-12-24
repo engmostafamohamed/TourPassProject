@@ -8,6 +8,8 @@ import ar from '@/platform/i18n/ar.json';
 import en from '@/platform/i18n/en.json';
 import { type Language, directionOf } from '@tourpass/shared';
 
+import { FORGOT_PASSWORD_PATH } from '../paths';
+
 import { SignInPage } from './sign-in-page';
 
 /**
@@ -122,11 +124,14 @@ describe('TP-272: the sign-in page', () => {
       expect(html).toContain('dir="ltr"');
     });
 
-    it('offers no forgotten-password link, which D44 holds back until TP-425 can send', () => {
+    it('offers the forgotten-password link, which TP-425 is what finally made sendable', () => {
       const html = render(language);
 
-      expect(html.toLowerCase()).not.toContain('forgot');
-      expect(html).not.toContain('نسيت');
+      // `D44` held this back until something could send an email, and this test asserted its
+      // absence for four days. It is the link somebody locked out of their account needs, so it
+      // is asserted by the address it goes to and not only by its words.
+      expect(html).toContain(`href="${FORGOT_PASSWORD_PATH}"`);
+      expect(html).toContain(copy.forgotPassword.link);
     });
   });
 

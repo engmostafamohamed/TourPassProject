@@ -1,40 +1,34 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
-import { LanguageSwitch } from '@/platform/i18n/language-switch';
-
+import { AuthCard } from '../components/auth-card';
 import { SignInForm } from '../components/sign-in-form';
+import { FORGOT_PASSWORD_PATH } from '../paths';
 
-import styles from './sign-in-page.module.css';
-
-/**
- * The only page of this portal somebody can reach without a session.
- *
- * One column, 390px upward, and the language switch at the top — a visitor who cannot read the
- * form cannot be asked to sign in before changing the language.
- */
+/** The only page of this portal somebody can reach knowing nothing at all. */
 export function SignInPage() {
   const { t } = useTranslation();
 
   return (
-    <main className={styles.page}>
-      <div className={styles.card}>
-        <header className={styles.header}>
-          <p className={styles.brand}>{t('appName')}</p>
-          <LanguageSwitch />
-        </header>
-
-        <h1 className={styles.title}>{t('signIn.title')}</h1>
-        <p className={styles.intro}>{t('signIn.intro')}</p>
-
-        <SignInForm />
-
-        {/*
-          No "forgotten password" link. `D44` holds it back until `TP-425` can send an email and
-          `D15` has chosen how — a link to a page that sends nothing is worse than no link, since
-          somebody locked out would wait for a message that is never coming.
-        */}
-        <p className={styles.footnote}>{t('signIn.noAccount')}</p>
-      </div>
-    </main>
+    <AuthCard
+      title={t('signIn.title')}
+      intro={t('signIn.intro')}
+      footnote={
+        <>
+          {/*
+            `D44` held this link back until something could send an email. `TP-103` built the
+            outbox and the templates and `TP-425` the code, so it is here now — a link to a page
+            that sends nothing is worse than no link, because somebody locked out waits for a
+            message that is never coming.
+          */}
+          <p>
+            <Link to={FORGOT_PASSWORD_PATH}>{t('forgotPassword.link')}</Link>
+          </p>
+          <p>{t('signIn.noAccount')}</p>
+        </>
+      }
+    >
+      <SignInForm />
+    </AuthCard>
   );
 }
