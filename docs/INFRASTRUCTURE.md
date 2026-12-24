@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,936 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,952 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -666,7 +666,8 @@ tourpass/
 │  │     │  │  │  ├─ mail.client.ts                            # The port: to, subject, html, text in, a provider message id out. No provider vocabulary, the same rule as PaymentGateway
 │  │     │  │  │  ├─ mail.settings.ts +spec                    # The transport read off the environment. No imports at all, so a script can load it
 │  │     │  │  │  ├─ resend.mail.client.ts +spec               # Production (D15). One fetch POST, which is why the resend package is declined (D29)
-│  │     │  │  │  └─ smtp.mail.client.ts +spec                 # Development, CI and staging, where Mailpit accepts everything and delivers nothing so staging cannot reach a real person (D15)
+│  │     │  │  │  ├─ smtp.mail.client.ts +spec                 # Development, CI and staging, where Mailpit accepts everything and delivers nothing so staging cannot reach a real person (D15)
+│  │     │  │  │  └─ webhook-signature.ts +spec                # Svix's scheme, which Resend signs with. Hand-rolled over node:crypto, and checked against Svix's own published test vector (TP-53)
 │  │     │  │  ├─ logger/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ logger.module.ts
@@ -974,6 +975,8 @@ tourpass/
 │  │     │  │     ├─ webhooks.module.ts
 │  │     │  │     ├─ paymob/
 │  │     │  │     │  └─ paymob-webhook.controller.ts           # Verifies the HMAC, stores the PaymentEvent, hands over to payments
+│  │     │  │     ├─ resend/
+│  │     │  │     │  └─ resend-webhook.controller.ts           # Verifies the Svix signature, then records a bounce. 200 to anything it verified, or the provider retries for ever (TP-53)
 │  │     │  │     └─ whatsapp/
 │  │     │  │        └─ whatsapp-webhook.controller.ts         # GET to verify, POST for events
 │  │     │  └─ modules/                                        # 23 domain modules: business rules and table ownership, shared by every portal
@@ -1124,14 +1127,15 @@ tourpass/
 │  │     │     │  ├─ booking.module.ts                         # Binds the ports to other modules' services
 │  │     │     │  ├─ index.ts
 │  │     │     │  ├─ permissions.ts                            # bookings.view, bookings.create, bookings.edit, bookings.cancel, bookings.export
-│  │     │     │  ├─ listeners.ts                              # PaymentSucceeded -> confirm, PaymentRefunded -> update payment status
+│  │     │     │  ├─ # No listeners.ts: a confirmation is written inside the confirming transaction, never from an event (D53)
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ booking.ts +spec                       # held → pending_payment → confirmed → completed | cancelled
 │  │     │     │  │  ├─ booking-ref.ts +spec                   # TP-EG11-3201
 │  │     │     │  │  ├─ hold.ts +spec                          # Which statuses a hold lapses in, when, and how many seats go back
 │  │     │     │  │  ├─ travellers.ts +spec                    # Adults, children, infants and single rooms
 │  │     │     │  │  ├─ cancellation-policy.ts +spec           # Refund amount by time left before the trip
-│  │     │     │  │  ├─ balance.ts +spec                       # Amount owed, due date and reminder kind
+│  │     │     │  │  ├─ balance.ts +spec                       # Amount owed, and which of the two reminders is due (ported from pxRemind)
+│  │     │     │  │  ├─ trip-link.ts +spec                     # The address a customer's own trip lives at, built from PUBLIC_APP_URL (TP-53)
 │  │     │     │  │  ├─ price-snapshot.ts +spec                # Price and policy snapshot at booking time
 │  │     │     │  │  └─ custom-route.ts +spec                  # The traveller's changes to the route
 │  │     │     │  ├─ application/
@@ -1149,7 +1153,9 @@ tourpass/
 │  │     │     │  │  │  ├─ complete-booking.command.ts
 │  │     │     │  │  │  ├─ assign-guide.command.ts
 │  │     │     │  │  │  ├─ add-note.command.ts
-│  │     │     │  │  │  └─ resolve-discount-code.command.ts    # Voucher or agent coupon
+│  │     │     │  │  │  ├─ resolve-discount-code.command.ts    # Voucher or agent coupon
+│  │     │     │  │  │  ├─ send-payment-email.command.ts       # The confirmation or the receipt, into the outbox, in the caller's transaction (D53)
+│  │     │     │  │  │  └─ send-balance-reminders.command.ts   # One batch of reminders; the unique index is what keeps it to one per kind
 │  │     │     │  │  └─ queries/
 │  │     │     │  │     ├─ find-lapsed-holds.query.ts          # A batch of bookings whose hold has run out, oldest first
 │  │     │     │  │     ├─ get-booking.query.ts
@@ -1162,7 +1168,7 @@ tourpass/
 │  │     │     │  │  ├─ prisma-booking.repository.ts
 │  │     │     │  │  └─ bookings-export.csv.ts
 │  │     │     │  └─ jobs/
-│  │     │     │     ├─ balance-reminders.job.ts
+│  │     │     │     ├─ send-balance-reminders.job.ts          # Daily. In SCHEDULED_QUEUES: nothing else chases a balance
 │  │     │     │     └─ complete-finished-trips.job.ts
 │  │     │     ├─ payments/
 │  │     │     │  ├─ payments.module.ts
@@ -1434,6 +1440,7 @@ tourpass/
 │  │     │     │  │  ├─ commands/
 │  │     │     │  │  │  ├─ notify.command.ts                   # Writes the message into the outbox inside the caller's transaction, and sends nothing
 │  │     │     │  │  │  ├─ dispatch-outbox.command.ts +spec    # Claims the due messages in one statement, renders and sends. FOR UPDATE SKIP LOCKED, so two workers never send one message twice
+│  │     │     │  │  │  ├─ record-bounce.command.ts            # Marks the message a bounce names, found by provider_message_id. Only a bounce; an open is tracking nobody asked for (TP-53)
 │  │     │     │  │  │  ├─ mark-read.command.ts                # v1.1.0: in-app notifications, which the outbox does not carry
 │  │     │     │  │  │  └─ mark-all-read.command.ts            # v1.1.0
 │  │     │     │  │  └─ queries/
@@ -1712,9 +1719,17 @@ tourpass/
 │  │        │  ├─ photographs.int-spec.ts                      # TP-452: a city and a place carry a photograph, and moving one variable moves every address
 │  │        │  ├─ field-problems.int-spec.ts                   # TP-454: a pipe, a domain rule and a unique index all answer the same details.fields
 │  │        │  ├─ apply-a-voucher.int-spec.ts                  # UC-B06: the discount is shown, each refusal says why, the last use is taken once however many bookings race for it, and a cancellation gives it back (TP-46)
+│  │        │  ├─ departures-group-size.int-spec.ts            # UC-B02: a date with room for the coach but not for this party (TP-42)
+│  │        │  ├─ programme-addons.int-spec.ts                 # UC-B03: which extras are offered, and what each one adds to the price (TP-43)
+│  │        │  ├─ customer-match.int-spec.ts                   # UC-B04: one spelling of an address and one of a number, whichever way they were typed (TP-44)
+│  │        │  ├─ pay-the-deposit.int-spec.ts                  # UC-B05: the deposit is offered once, and the rest is the balance (TP-45)
+│  │        │  ├─ currency-switch.int-spec.ts                  # UC-W07: one row enables a currency, and every figure in a reply is converted by the server (TP-39, D50)
+│  │        │  ├─ departure-generation.int-spec.ts             # The horizon refills itself and a blackout date is never offered (TP-97)
+│  │        │  ├─ email-outbox.int-spec.ts                     # TP-103: the row is written in the caller's transaction, claimed once by whichever worker gets there, and retried four times
+│  │        │  ├─ confirmations-and-reminders.int-spec.ts      # UC-B14: a deposit confirms and writes one email, a later payment writes a receipt, the reminder goes once per kind, and a signed bounce is recorded (TP-53)
 │  │        │  ├─ catalog-publish.int-spec.ts
-│  │        │  ├─ seat-lock.int-spec.ts                        # Two bookings for the last seat at the same moment
-│  │        │  ├─ booking-flow.int-spec.ts
+│  │        │  ├─ seat-locking.int-spec.ts                     # Planned as seat-lock.int-spec.ts. Two bookings for the last seat at the same moment, run twelve times: two racers passed a command with no lock in it (TP-99)
+│  │        │  ├─ book-a-trip.int-spec.ts                      # Planned as booking-flow.int-spec.ts; named for its story (UC-B01, TP-41)
 │  │        │  ├─ paymob-webhook.int-spec.ts                   # Signature and repeated events
 │  │        │  ├─ cancellation-refund.int-spec.ts
 │  │        │  ├─ join-the-waitlist.int-spec.ts                # Planned as waitlist.int-spec.ts; named for its story, as the sub-task asks (TP-47)

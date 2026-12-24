@@ -29,8 +29,15 @@ export interface DomainEventPayloads {
   /**
    * A held booking became confirmed, which only a payment event can do (`D31 §2`).
    *
-   * Published by `HandleWebhookCommand` (`TP-101`). `TP-53`'s confirmation email is the first
-   * consumer that will want it.
+   * **Nothing publishes it, and `TP-53` is the reason.** It was written expecting the
+   * confirmation email to be its first consumer; building it that way would have been a defect.
+   * pg-boss delivers at least once, so a redelivered event writes a second outbox row and the
+   * customer is confirmed twice — while the transaction that confirms the booking is already
+   * guarded by `payment_events.provider_event_id` and can write the message itself, exactly once,
+   * in the same commit (`D36`). So `SendPaymentEmailCommand` is called, not published to.
+   *
+   * It stays declared because a later consumer may genuinely be one: anything that is allowed to
+   * run twice, or that lives in a module the booking cannot call, wants this rather than a call.
    */
   BookingConfirmed: { bookingId: string; reference: string; customerId: string };
 
@@ -39,6 +46,9 @@ export interface DomainEventPayloads {
    *
    * Separate from `BookingConfirmed` because a balance payment confirms nothing — the booking is
    * already confirmed — and an invoice still has to be written for it.
+   *
+   * Unpublished for now, for `BookingConfirmed`'s reason: the receipt a balance payment earns is
+   * written in the same transaction (`TP-53`). The invoice (`TP-371`) may well want this.
    */
   PaymentSucceeded: { paymentId: string; bookingId: string; amountMinor: number; currency: string };
 

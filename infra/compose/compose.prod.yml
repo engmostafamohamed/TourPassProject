@@ -35,6 +35,9 @@ x-app-environment: &app-environment
   # ever confirms. Derived from SITE_DOMAIN, like every other hostname in this file.
   PUBLIC_API_URL: https://api.${SITE_DOMAIN}
   PUBLIC_WEBSITE_URL: https://${SITE_DOMAIN}
+  # Where every link inside an email goes (TP-53). Same hostname Caddy serves the client
+  # dashboard on, so the two cannot disagree about where a customer's trips live.
+  PUBLIC_APP_URL: https://app.${SITE_DOMAIN}
   # Which payment provider is real here (D28). `fake` takes no money and is refused outright in
   # production by the environment schema, so this must be set — and the worker needs it as much
   # as the API does, because `expire-holds` asks the provider about a booking before it cancels
@@ -60,6 +63,9 @@ x-app-environment: &app-environment
   MAIL_FROM: ${MAIL_FROM:-}
   SMTP_URL: ${SMTP_URL:-}
   RESEND_API_KEY: ${RESEND_API_KEY:-}
+  # Resend's webhook signing secret (TP-53). Blank anywhere a bounce cannot be reported, and the
+  # endpoint then refuses every callback rather than believing an unsigned one.
+  RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
 
 services:
   # Staging's mail server, and nothing else's.

@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 827 |
-| Files in the repository | 975 |
-| Files in the plan | 1,936 |
+| Files shown below | 840 |
+| Files in the repository | 988 |
+| Files in the plan | 1,952 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -70,6 +70,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261223085145_outbox_messages/
 │  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261223140000_outbox_recipient_index/
+│  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
 │  │     │     ├─ _base.prisma
@@ -125,10 +127,14 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
 │  │     │  │  │  │  │  ├─ create-booking.command.ts
-│  │     │  │  │  │  │  └─ expire-hold.command.ts
+│  │     │  │  │  │  │  ├─ expire-hold.command.ts
+│  │     │  │  │  │  │  ├─ send-balance-reminders.command.ts
+│  │     │  │  │  │  │  └─ send-payment-email.command.ts
 │  │     │  │  │  │  └─ queries/
 │  │     │  │  │  │     └─ find-lapsed-holds.query.ts
 │  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ balance.spec.ts
+│  │     │  │  │  │  ├─ balance.ts
 │  │     │  │  │  │  ├─ booking-ref.spec.ts
 │  │     │  │  │  │  ├─ booking-ref.ts
 │  │     │  │  │  │  ├─ booking.spec.ts
@@ -136,7 +142,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ hold.spec.ts
 │  │     │  │  │  │  ├─ hold.ts
 │  │     │  │  │  │  ├─ travellers.spec.ts
-│  │     │  │  │  │  └─ travellers.ts
+│  │     │  │  │  │  ├─ travellers.ts
+│  │     │  │  │  │  ├─ trip-link.spec.ts
+│  │     │  │  │  │  └─ trip-link.ts
+│  │     │  │  │  ├─ jobs/
+│  │     │  │  │  │  └─ send-balance-reminders.job.ts
 │  │     │  │  │  ├─ booking.module.ts
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ catalog/
@@ -188,7 +198,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  └─ commands/
 │  │     │  │  │  │     ├─ dispatch-outbox.command.ts
-│  │     │  │  │  │     └─ notify.command.ts
+│  │     │  │  │  │     ├─ notify.command.ts
+│  │     │  │  │  │     └─ record-bounce.command.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ recipient.spec.ts
 │  │     │  │  │  │  ├─ recipient.ts
@@ -416,7 +427,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ resend.mail.client.spec.ts
 │  │     │  │  │  ├─ resend.mail.client.ts
 │  │     │  │  │  ├─ smtp.mail.client.spec.ts
-│  │     │  │  │  └─ smtp.mail.client.ts
+│  │     │  │  │  ├─ smtp.mail.client.ts
+│  │     │  │  │  ├─ webhook-signature.spec.ts
+│  │     │  │  │  └─ webhook-signature.ts
 │  │     │  │  ├─ observability/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ sentry.ts
@@ -443,6 +456,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ webhooks/
 │  │     │  │  │  ├─ paymob/
 │  │     │  │  │  │  └─ paymob-webhook.controller.ts
+│  │     │  │  │  ├─ resend/
+│  │     │  │  │  │  └─ resend-webhook.controller.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ webhooks.module.ts
 │  │     │  │  ├─ website/
@@ -531,6 +546,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ apply-a-voucher.int-spec.ts
 │  │     │  │  ├─ book-a-trip.int-spec.ts
 │  │     │  │  ├─ child-takes-a-seat.int-spec.ts
+│  │     │  │  ├─ confirmations-and-reminders.int-spec.ts
 │  │     │  │  ├─ currency-switch.int-spec.ts
 │  │     │  │  ├─ customer-match.int-spec.ts
 │  │     │  │  ├─ customer-register.int-spec.ts

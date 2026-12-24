@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import type { PrismaTransaction } from '../../../../platform/database/index.js';
-import { assertBookingMove } from '../../../booking/index.js';
+import { assertBookingMove, SendPaymentEmailCommand, type BookingStatus } from '../../../booking/index.js';
 import { assertPaymentMove } from '../../domain/payment.js';
 import type { GatewayEvent } from '../ports.js';
 
@@ -57,7 +57,10 @@ export interface AppliedEvent {
 export class ApplyPaymentEventCommand {
   private readonly logger = new Logger('payments');
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly email: SendPaymentEmailCommand,
+  ) {}
 
   async run(payment: PaymentRow, event: GatewayEvent, source: EventSource): Promise<AppliedEvent> {
     return this.prisma.$transaction(async (tx) => {
@@ -109,6 +112,10 @@ export class ApplyPaymentEventCommand {
       // `D31 §2`, read out of the data: all four bookings with a failed payment sit in
       // `pending_payment` with their hold already lapsed. A failed card does not un-ask for the
       // money, so the booking does not move back to `held`; a retry is a new `Payment` row.
+      //
+      // **No email.** A declined card is the card issuer's news, not ours, and the traveller is
+      // looking at the result on screen; a message about it would arrive after they had already
+      // tried again.
       return;
     }
 
@@ -119,7 +126,18 @@ export class ApplyPaymentEventCommand {
 
     const paidMinor = booking.paidMinor + payment.amountMinor;
 
-    assertBookingMove(booking.status as 'held' | 'pending_payment', 'confirmed');
+    // **A balance payment arrives at a booking that is already confirmed**, and asking for a move
+    // it does not need is refused: `assertBookingMove` rejects `from === to` on purpose, because
+    // a command that re-confirms a confirmed booking has usually run twice. Its own comment says
+    // what to do instead — *"where repeating really is harmless, the caller checks the status
+    // first"* — and this is that caller.
+    //
+    // Found by `TP-53`: nothing had ever sent the second callback, so the deposit path was green
+    // and the balance path answered **409**. The provider had taken the money, `paid_minor` was
+    // never credited, and Paymob would have retried that callback for ever.
+    if (booking.status !== 'confirmed') {
+      assertBookingMove(booking.status as BookingStatus, 'confirmed');
+    }
 
     await tx.booking.update({
       where: { id: payment.bookingId },
@@ -132,6 +150,15 @@ export class ApplyPaymentEventCommand {
         // the seats of a confirmed booking.
         heldUntil: null,
       },
+    });
+
+    // Last, and inside this transaction (`D36`, `TP-53`). The row either commits with the
+    // confirmation or disappears with it, so a customer is never told about a booking that was
+    // rolled back and never left untold about one that was not.
+    await this.email.run(tx, {
+      bookingId: payment.bookingId,
+      amountMinor: payment.amountMinor,
+      confirmedNow: booking.status !== 'confirmed',
     });
   }
 }

@@ -70,6 +70,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D50 | The enabled currencies are a settings row; `v1.0.0` ships two languages | Decided |
 | D51 | One shape for "which input was wrong" | Decided |
 | D52 | What a voucher is in `v1.0.0` | Decided |
+| D53 | A confirmation is a call inside the transaction, not an event | Decided |
 
 ---
 
@@ -2207,10 +2208,104 @@ code behind them. So for the two kinds `v1.0.0` actually sells there was **no ru
   from an admin screen `TP-11` has not built, and it is refused until then.
 - The admin's voucher screen (`TP-11`) must not offer a kind or a scope this list does not hold.
 
+## D53 — A confirmation is a call inside the transaction, not an event
+
+**Status:** Decided — 2026-12-23, while building `TP-53` (`UC-B14`).
+**Decision owner:** engineering.
+**Found by:** reading `TP-92`'s bus against `TP-103`'s outbox and asking which of the two writes the
+confirmation. The sequence diagrams have always drawn an arrow from `PaymentSucceeded` to the
+mailer, so the event looked like the settled answer.
+
+**Context**
+
+The pieces were all there and disagreed about who joins them. `TP-92` built an event bus on pg-boss
+that `BookingConfirmed` and `PaymentSucceeded` were declared for and **nothing ever published**;
+`TP-103` built an outbox whose row is written in the caller's transaction and whose own
+documentation says it guards nothing against being written twice, because *"whether a confirmation
+is owed is the caller's question"*. Both of those are deliberate. Neither says which one the
+customer's confirmation comes out of.
+
+The difference is not style. **pg-boss delivers at least once**, by design: a handler that writes an
+outbox row can be delivered the same event twice and write two confirmations, and there is nothing
+in the row to tell the second one apart from a genuinely separate email. The confirming transaction,
+by contrast, is already guarded — `payment_events.provider_event_id` is unique and `TP-101` ignores
+a repeated webhook by it — so a row written inside that transaction is written **exactly once, or
+not at all**.
+
+**Decision**
+
+1. **`ApplyPaymentEventCommand` calls `SendPaymentEmailCommand` inside its own transaction.** No
+   event, no listener. The outbox row and the booking's new status are one write: an email about a
+   booking that was rolled back is impossible, and a confirmed booking with no email is impossible.
+2. **One email per payment event, and which one depends on the booking, not on the amount.** The
+   event that *confirms* a booking writes `booking_confirmed`; any later payment on an
+   already-confirmed booking writes `payment_receipt`. A second confirmation of a trip somebody has
+   already been told is confirmed is the one email that makes a product look broken.
+3. **The reminder is a scheduled sweep, not an event**, because nothing happens at the moment a
+   balance falls due: there is no request, no callback and no state change to hang a publish on. It
+   is in `SCHEDULED_QUEUES` and runs daily.
+4. **The reminder's "once" is a unique index**, not a query. `balance_reminders` has carried
+   `@@unique([bookingId, kind])` since `TP-88` with nothing writing to it; the insert is the check,
+   and `P2002` means somebody else sent it.
+5. **Only `confirmed` bookings are reminded** — narrower than the prototype's `pxRemind`, which
+   reminds anything with a balance. A `held` booking has not paid a deposit and a `pending_payment`
+   one is mid-checkout; chasing either for a balance asks for money against a booking that may be
+   cancelled within the hour.
+6. **`reminderDays` is read live from the programme; `balanceDueOn` is read from the booking.** The
+   date the balance falls due is a **term of the agreement** and was snapshotted when the booking was
+   made (`D7`). How many days before it we choose to write is an operating preference, and changing
+   it should change the next reminder without a migration.
+7. **Every link inside an email comes from `PUBLIC_APP_URL`**, a new variable with no default in
+   production. An email outlives the deploy that sent it, so a hard-coded host is a dead link in
+   somebody's inbox for ever.
+
+**Rejected**
+
+- **Publishing `BookingConfirmed` and letting a handler mail it.** At-least-once delivery turns a
+  retried job into a second confirmation, and the only cure would be a sent-already table — which is
+  the transaction's guarantee rebuilt badly, one table later.
+- **A guard in `notify` against writing the same message twice.** It would be a second opinion about
+  a rule the caller owns, and the two callers already have one each:
+  `payment_events.provider_event_id` and `balance_reminders`'s unique index.
+- **Sending from inside the request.** `D36`'s whole argument: a send that succeeds and is then
+  rolled back cannot be taken back, and one that fails would roll back a booking somebody has paid
+  for.
+- **Reminding on `held` and `pending_payment` too, as the prototype does.** It emails people who owe
+  nothing yet about money, which is the most expensive kind of wrong email there is.
+
+**Consequences**
+
+- `BookingConfirmed` and `PaymentSucceeded` stay declared and unpublished, and their comments in
+  `@tourpass/shared` now say why rather than implying a wiring job nobody has done. The bus's first
+  real consumer is still `TP-46`'s `event.BookingCancelled`.
+- A **defect** came out of the same reading and is fixed with it: a balance payment's webhook
+  answered **409 and credited nothing**, because `assertBookingMove` refuses `confirmed → confirmed`.
+  The provider had taken the money, `paid_minor` was never credited and Paymob would have retried
+  for ever. Nothing had ever sent that second callback — `TP-45`'s suite starts a balance payment to
+  check it is *called* a balance and stops there.
+- `send-balance-reminders` is the fourth `SCHEDULED_QUEUES` member, so a deploy that skips
+  `pnpm jobs:deploy` is found at boot (`D46`).
+- A bounce is recorded through `/api/v1/webhooks/resend`, signed with Svix's scheme and matched by
+  `provider_message_id`. `RESEND_WEBHOOK_SECRET` is optional and **with no secret the endpoint
+  refuses everything**: a forged bounce would mark a real customer's address dead.
+- `outbox_messages` gains `(to_email, status)`, because a bounce is a fact about an address and
+  `customers.email` is unique.
+
+**Follow-ups**
+
+- **The confirmation does not carry an invoice**, which `UC-B14`'s first criterion asks for. That is
+  `TP-371` (`D31 §3`) and is recorded as open on the issue rather than counted as met.
+- **Nothing shows a bounce to staff**, because no admin screen exists. The row and its index are
+  what `TP-11` will read.
+- **A bounced address is not stopped from being written to again.** Every future message to it will
+  bounce too. Suppression is a rule about an address rather than about a message, and it needs a
+  decision about who may clear it.
+
 ## Changelog
 
 | Date | Change |
 |---|---|
+| 2026-12-23 | D53 decided while building `TP-53`: **a confirmation is a call inside the transaction, not an event**. `TP-92`'s bus delivers at least once, so an event handler that writes an outbox row can write two confirmations and nothing in the row tells them apart; the confirming transaction is already guarded by `payment_events.provider_event_id`, so a row written inside it is written exactly once or not at all. `BookingConfirmed` and `PaymentSucceeded` therefore stay declared and unpublished, with their comments saying why. One email per payment event, chosen by the booking and not the amount: the event that confirms writes the confirmation, any later payment writes a receipt. The balance reminder is a daily sweep, because nothing happens at the moment a balance falls due, and its "once" is `balance_reminders`'s unique index rather than a query. Only `confirmed` bookings are reminded — narrower than the prototype, which would chase a half-made booking for money. `reminderDays` is read live and `balanceDueOn` from the snapshot, because one is an operating preference and the other is a term of the agreement (`D7`). A **defect** came out of the same reading: a balance payment's webhook answered 409 and credited nothing, because `assertBookingMove` refuses `confirmed → confirmed`. |
 | 2026-12-23 | D52 decided while building `TP-46`: **what a voucher is in `v1.0.0`**. Two kinds and two scopes — a percentage or a fixed amount, on everything or on one programme, which the founder chose and which `vouchers.programme_id` is added for; a percentage is **of the trip price only**, matching the deal `TP-43` read out of the prototype. The prototype's `addon` kind and its `residents` and `groups` scopes are **not ported** and the seed skips those three vouchers by name rather than storing something they are not — it had been folding `addon` onto `fixed`, which made `TP-BALLOON` $120 off any booking, and it had dropped every expiry date and stored `limit: 0` as used-up. A scope nothing can evaluate is **refused, never honoured**. The expiry is inclusive, as the prototype's own filter is. A refusal is reported on the quote with its reason and never thrown, because a mistyped code must still leave a price on the page; the six reasons are one published list the contract, the client and the website's messages all read. `AgreedQuoteQuery` gained a fifth ordered check ahead of the total, so a code that died between the quote and the booking says *that* rather than "the price has changed". |
 | 2026-12-23 | D51 decided while building `TP-454`: **one shape for "which input was wrong"**. Six had grown in four modules, because `ProblemDetails.details` is an untyped bag and each was written by somebody looking at the error in front of them. `details.fields` is now always a list of `{ path, reason, message }` and the only place an input is named; a conflict about one field is a list of one, and a fact about the failure keeps its own key. The path is a **dotted path into the request body**, owned by the rule that refused it, so a form finds its control; the reason is a stable name, because `TP-39`'s Arabic interface cannot match English text. `FieldProblem` is a named model in all four contracts, so a generated client gets a type where it had an untyped bag. Two corrections came with it: `quotedRequestMismatch` becomes `keyof QuotedRequest` — `'single_rooms'` matched no field on any request this API accepts — and `assertPasswordAllowed`'s `too_short` is recorded as unreachable through the register route, which the test that claimed to cover it had never noticed. |
 | 2026-12-21 | D48 decided by the founder, starting `TP-453`: **an unpriced child takes a seat.** `GET /departures` counted adults + children for `fitsGroup` while `POST /bookings` took `quote.pax` — the charged heads, which is zero children on every programme we have — so a family of four was told a date had room and given two seats, the booking row said nobody brought a child while `booking_travellers` listed two, and an expired hold gave back two seats of four. The **price is untouched**: `payingChildren` still returns 0 and all 242 golden rows pass, because `D17` makes that file the reference. `seatsFor` becomes the one rule and `seatsHeldBy` is that function over the booking's own row; the row now records the party that travels; and the booking endpoint enforces the group limits, which nothing checked at all. `D43` ruling 3's publish checklist stays open as the fix for the money. |

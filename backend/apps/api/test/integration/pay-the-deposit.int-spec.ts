@@ -131,6 +131,14 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
+  // Confirming a payment now writes a message into the outbox (`TP-53`), so this suite creates
+  // rows it did not used to. Left behind they are a `pending` message that `email-outbox`'s
+  // dispatcher claims — it claims everything that is due, by design — which made its counts
+  // depend on which files had run first. **A suite cleans up what it creates**, outbox rows
+  // included.
+  await api.prisma.outboxMessage.deleteMany({
+    where: { toEmail: { endsWith: `${run}@example.invalid` } },
+  });
   await api.prisma.paymentEvent.deleteMany({ where: { payment: { booking: { programmeId } } } });
   await api.prisma.payment.deleteMany({ where: { booking: { programmeId } } });
   await api.prisma.booking.deleteMany({ where: { programmeId } });
@@ -141,6 +149,10 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
+  await api.prisma.outboxMessage.deleteMany({
+    where: { toEmail: { endsWith: `${run}@example.invalid` } },
+  });
+
   if (programmeId) {
     await api.prisma.paymentEvent.deleteMany({ where: { payment: { booking: { programmeId } } } });
     await api.prisma.payment.deleteMany({ where: { booking: { programmeId } } });
@@ -313,6 +325,24 @@ describe('TP-45 what it refuses', () => {
     expect((await pay(browser, booking.ref, 'full')).body).toMatchObject({
       amountMinor: 16_000,
       kind: 'balance',
+    });
+  });
+
+  it('TP-53 credits a balance payment and marks the booking paid', async () => {
+    const browser = api.browser();
+    const booking = await book(browser);
+    const deposit = await pay(browser, booking.ref, 'deposit');
+    await webhook(browser, deposit.body.reference);
+
+    const balance = await pay(browser, booking.ref, 'full');
+    const reply = await webhook(browser, balance.body.reference);
+
+    expect(reply.status).toBe(200);
+    expect((await statusOf(browser, booking.ref)).body).toMatchObject({
+      status: 'confirmed',
+      paymentStatus: 'paid',
+      paidMinor: BASE_MINOR,
+      outstandingMinor: 0,
     });
   });
 

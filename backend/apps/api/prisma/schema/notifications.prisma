@@ -68,6 +68,10 @@ model OutboxMessage {
   @@index([status, nextTryAt])
   /// What the admin reads: every message about one booking or one customer.
   @@index([subjectKind, subjectId])
+  /// A bounce is a fact about an **address**, not about a booking (TP-53), so this is how staff
+  /// find out that a customer stopped receiving anything: `customers.email` is unique, so the
+  /// address identifies the person.
+  @@index([toEmail, status])
   @@map("outbox_messages")
 }
 

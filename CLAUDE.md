@@ -296,11 +296,13 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D51**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D53**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
-  languages) and **`D51` on 2026-12-23** (`TP-454`: one shape for "which input was wrong"), plus
+  languages), **`D51` on 2026-12-23** (`TP-454`: one shape for "which input was wrong"),
+  **`D52` on 2026-12-23** (`TP-46`: what a voucher is in `v1.0.0`) and **`D53` on 2026-12-23**
+  (`TP-53`: a confirmation is a call inside the transaction, not an event), plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
   `@aws-sdk/client-s3` (2026-12-22, `TP-452`) and `@vitejs/plugin-react` (2026-12-22, `TP-455`).
@@ -2602,8 +2604,130 @@ and Arabic, and the worker sends it with retries. **1,476 api tests, 43 shared, 
   (`Get-CimInstance Win32_Process … | Stop-Process`) and check nothing is left before reading a log
   as evidence.
 
+**`TP-53` the confirmation, the receipt and the reminder (2026-12-23) — the first email a customer
+of this product will ever get**
+
+`UC-B14`, and the whole of `TP-9`. `TP-103` built the outbox, the six templates and the sending;
+what was missing was anything that writes a row. Now a confirmed deposit writes one, a later
+payment writes a receipt instead, a balance falling due writes a reminder nobody gets twice, and a
+bounce comes back through a signed webhook. **1,506 api tests, 272 integration, 43 shared.** The
+rulings are `D53`.
+
+- **It is a call inside the transaction and not an event, and that is the decision.** `TP-92`'s bus
+  declared `BookingConfirmed` and `PaymentSucceeded` and published neither, and the sequence
+  diagrams draw an arrow from the event to the mailer — so the event looked like the settled
+  answer. **pg-boss delivers at least once**: a handler that writes an outbox row can be handed the
+  same event twice and write two confirmations, and nothing in the row tells the second apart from
+  a genuinely separate email. The confirming transaction is **already guarded**
+  (`payment_events.provider_event_id`, `TP-101`), so a row written inside it is written exactly
+  once or not at all. The two event names stay declared and unpublished, with their comments in
+  `@tourpass/shared` now saying why instead of implying a wiring job nobody did.
+- **Which email depends on the booking, not on the amount.** The event that *confirms* writes
+  `booking_confirmed`; any later payment on an already-confirmed booking writes `payment_receipt`.
+  A second "booking confirmed" for a trip somebody has already been told is confirmed is the one
+  email that makes a product look broken.
+- **A defect came out of reading it, and it had money attached.** A balance payment's webhook
+  answered **409 and credited nothing** — `assertBookingMove` refuses `confirmed → confirmed`, and
+  a balance payment arrives at a booking that is already confirmed. The provider had taken the
+  money, `paid_minor` was never credited, the `Payment` row rolled back to `pending`, and Paymob
+  would have retried for ever. **Nothing had ever sent that second callback**: `TP-45`'s own suite
+  starts a balance payment to check it is *called* a balance and stops there. Watched failing first
+  — `expected 409 to be 200` — then fixed in the one place that decides it.
+- **The reminder is a sweep, because nothing happens at the moment a balance falls due.** There is
+  no request, no callback and no state change to hang a publish on. `send-balance-reminders` runs
+  daily and is in `SCHEDULED_QUEUES`, not `SWEEP_QUEUES`: nothing else chases a balance, so if it
+  does not run nobody is asked for the money.
+- **Its "once" is `balance_reminders`'s unique index, not a query.** `@@unique([bookingId, kind])`
+  has been in the schema since `TP-88` with nothing writing to it; the insert is the check and
+  `P2002` means somebody else sent it — the same shape as `payment_events.provider_event_id` and
+  `waitlist_entries`'s pair.
+- **Only `confirmed` bookings are reminded**, which is narrower than the prototype's `pxRemind` on
+  purpose. A `held` booking has paid no deposit and a `pending_payment` one is mid-checkout;
+  asking either for a balance chases money against a booking that may be cancelled within the hour.
+- **`reminderDays` is read live from the programme and `balanceDueOn` from the booking.** The date
+  the balance falls due is a **term of the agreement** and was snapshotted when the booking was made
+  (`D7`); how many days before it we choose to write is an operating preference that should change
+  the next reminder with no migration.
+- **Every link in an email comes from `PUBLIC_APP_URL`**, a third public address beside the API and
+  the website, with no production default and a refusal to start on a localhost value outside
+  development. An email outlives the deploy that sent it, so a hard-coded host is a dead link in
+  somebody's inbox for ever.
+- **The bounce is signed, not authenticated** — `/api/v1/webhooks/resend`, the same argument as the
+  Paymob callback. A forged bounce would mark a real customer's address dead and silence every
+  email they are owed, so **with no secret configured the endpoint refuses everything**. The scheme
+  is Svix's, which Resend uses, hand-rolled over `node:crypto`, and **Svix publishes a test vector
+  which the spec asserts** — so it is checked against the scheme's author rather than against
+  itself, one better than `TP-100`'s Paymob HMAC, whose field order came from two third-party SDKs
+  that happened to agree with each other. It is matched by `provider_message_id`, which is the only
+  thing of ours a bounce carries and which `TP-103` wrote a comment about and never read.
+- **200 to anything it verified**, including an event we do not act on and a bounce about a message
+  we have no record of — two environments sharing one Resend account is the ordinary cause of the
+  second, and anything else makes Resend retry for ever a callback nothing can act on. Only a bounce
+  is recorded: an open or a click would turn the outbox into a tracking table nobody asked for (Law
+  151 of 2020), and a spam complaint is a different fact that `outbox_status` has no member for.
+- **Watched failing, five times.** The `confirmed → confirmed` fix reverted → `expected 409 to be
+  200`; the email call removed from `ApplyPaymentEventCommand` → **10 integration tests** red;
+  `if (payment.confirmedNow)` forced true → 1 red, the receipt one; `balanceReminder.create`
+  removed → **2** red; the signature refusal skipped → **2** red, the unsigned and the forged. All
+  five restored, all green.
+- **Seen running**, the real worker and the real API on the host against the Docker PostgreSQL and
+  Mailpit. The worker logs `Running 9 job handlers: … send-balance-reminders` where it logged
+  eight. Booking `TP-ABUS-4471` (two adults, `abusimbel`, 28 Dec, $190) was made through the API,
+  the deposit paid and the webhook fired: `confirmed`, `deposit_paid`, and **one `pending` outbox
+  row** carrying `tripUrl: http://localhost:5173/trips/TP-ABUS-4471` from `PUBLIC_APP_URL`. The
+  dispatcher's cron fired on its own a minute later — `Outbox: 1 claimed — sent 1, failed 0` — and
+  Mailpit held *Booking confirmed · TP-ABUS-4471*, `$190` / `$38` / `$152`, with the plain-text part
+  derived from the HTML. Then the reminder job twice: `1 bookings read — 0 due soon, 1 due now, 0
+  already reminded`, then **`0 due now, 1 already reminded`** — one `balance_reminders` row, one
+  email. Then the balance: **200**, `paid`, `paid_minor 19000`, outstanding **0**, and a
+  `payment_receipt` — *Payment received · $152* — not a second confirmation. Then three bounces at
+  the webhook: signed → **200** and the message `bounced` with `last_error:
+  bounce:Permanent/General`; unsigned → **403 `incomplete`**; wrong key → **403 `bad_signature`**.
+  Reseeded and the outbox emptied afterwards.
+- **The new index was measured, not asserted.** `(to_email, status)` is how staff find out that a
+  customer stopped receiving anything, and on a three-row table the planner correctly ignores it —
+  which proves nothing either way. Loaded to 20,000 rows and `ANALYZE`d, the plan is
+  `Index Scan using outbox_messages_to_email_status_idx`; the rows were then deleted.
+- Checked: **1,506 api tests**, 43 shared, **272 integration**, 340 frontend untouched, `depcruise`
+  clean (376 modules, 1,287 dependencies), `typecheck` 5/5, `lint` and `format:check` clean, and the
+  contracts regenerated and **unchanged** — the Resend controller is `@ApiExcludeController()`,
+  because the admin document is a map of the back office and a provider's callback is not part of
+  any portal's public surface.
+- **Two criteria are not fully met and both are said on the issue.** Criterion 1 asks for the
+  confirmation *"with the invoice"*: that is `TP-371` (`D31 §3`), an invoicing module with a
+  submission port, because `D11` may require every sales invoice to go to the ETA portal. Criterion
+  3's *"staff can see it on the customer"* is half met — the bounce is recorded and indexed by
+  address — and the screen that shows it is `TP-11`, which does not exist.
+
+**`TP-53` found three things, and one of them had leaked across four test files**
+
+- **Three existing suites were creating outbox rows and cleaning up none of them.** The full
+  integration run failed one test in `email-outbox.int-spec.ts` while both files passed alone, and
+  the database had **24 leftover `sent` rows**. Confirming a payment writes a message now, so
+  `pay-the-deposit`, `expire-holds` and `paymob-webhook` create rows they never used to — and the
+  dispatcher claims **everything due, by design** — so that suite's counts had quietly become a
+  function of which files had run before it. The same shape as `TP-92`'s dead-letter queue, where a
+  test consumed a production queue. **A suite cleans up what it creates**, and the comment in all
+  three says so.
+- **The plan had nine integration tests the repository already has**, and two more under names
+  nothing was built as (`booking-flow` → `book-a-trip`, `seat-lock` → `seat-locking`). Eleven of 22
+  files were therefore invisible from `structure.txt`, which is the one place that says what the
+  test suite is meant to cover. Fixed here rather than filed: it is eleven lines in a plan file, and
+  the next session reading it for "what has no test" would have drawn the wrong conclusion from it.
+  **`balance.ts` was already planned** — *"Amount owed, due date and reminder kind"*, which is
+  exactly what this task built — so the file was renamed from `balance-reminder.ts` to the planned
+  name rather than the plan being bent to it. Two files called `balance.ts` and
+  `balance-reminder.ts` holding half the same rules each is how a rule ends up in two places, and
+  this file has recorded what that costs six times.
+- **`node dist/worker.js` does not load `.env`, and nothing in this repository does.** `pnpm dev`
+  goes through `nest start`, and the integration suite loads `backend/.env` itself; a plain `node`
+  run gets `DATABASE_URL: expected string, received undefined` from the config schema, which reads
+  exactly like a broken environment rather than an unloaded file. **`node --env-file=../../.env
+  dist/worker.js`** is the way to run either process from a build, and it is worth knowing before
+  concluding that a deploy is misconfigured.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **975 files in the repository of a planned 1,936**, regenerated 2026-12-23 after `TP-103`. It had said 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **988 files in the repository of a planned 1,952**, regenerated 2026-12-23 after `TP-53`. It had said 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -2639,6 +2763,10 @@ and Arabic, and the worker sends it with retries. **1,476 api tests, 43 shared, 
   date and the travellers through to the waitlist. One acceptance criterion inside it is open and
   recorded as such — `TP-47`'s *"the first entries that fit are offered them by email"*, which is
   `TP-78`, and `TP-45`'s invoice, which is `TP-371`.
+- **`TP-9` is finished, and it was one story wide.** `TP-53` closed it on 2026-12-23, with
+  `TP-103` the task underneath it. Its first criterion's *"with the invoice"* is open and is
+  `TP-371`; its third asks that staff see a bounce, which is recorded and has no screen until
+  `TP-11`.
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
 **Open decisions — 12, and one of them blocks work now**
@@ -2655,15 +2783,16 @@ is among them any more.
 **`D27` is the launch blocker and no code can clear it:** there is no registered company, and selling tour packages in Egypt needs a Ministry of Tourism licence. It gates the Paymob account (D18), the USD question (D26) and e-invoicing (D11). **Development is not blocked** — D28 builds every payment story against `FakeGateway` and the Paymob sandbox. Of the 32 epics only `TP-14` waits on it.
 
 **Next, in this order.** `TP-453`, `TP-98` and `TP-369` were done on 2026-12-21, `TP-452`,
-`TP-455` and `TP-39` on 2026-12-22, and **`TP-97`, `TP-454`, `TP-456`, `TP-46`, `TP-47` and
-`TP-103` on 2026-12-23** — the first of those finished `TP-4` and `TP-47` finished `TP-6`. The next
-thing is **`TP-53`**, the confirmation email, which is the whole of `TP-9` and the first thing that
-puts a real message in front of a customer: the outbox, the six templates and the sending are built,
-and what is missing is the booking that writes a row into it.
+`TP-455` and `TP-39` on 2026-12-22, and **`TP-97`, `TP-454`, `TP-456`, `TP-46`, `TP-47`, `TP-103`
+and `TP-53` on 2026-12-23** — the first of those finished `TP-4`, `TP-47` finished `TP-6` and
+`TP-53` finished **`TP-9`**, which was one story wide. The next thing is **`TP-425`**, the sign-in
+link (`UC-B16`): `D44` held the forgotten-password link back until something could send one, and
+`TP-103` and `TP-53` are that — the outbox, the templates, the dispatcher and the
+`sign_in_link` template all exist, and nothing writes a row into it yet.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
-~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → `TP-53` → `TP-425` → …
+~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → `TP-425` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the
@@ -2728,7 +2857,8 @@ was built ahead of the backlog on 2026-12-15 at the founder's request (`TP-48`, 
    `TP-44` traveller details, `TP-41` create the booking, `TP-45` pay, `TP-47` the waitlist) and
    four tasks (`TP-370` state machines — **done 2026-12-17**, `TP-99` seat locking — **done
    2026-12-18**, `TP-100`
-   Paymob behind the port, `TP-101` the webhook), then `TP-53` the confirmation email in `TP-9`.
+   Paymob behind the port, `TP-101` the webhook), then `TP-53` the confirmation email in `TP-9`,
+   which is **done (2026-12-23)** and was the whole of that epic.
    **`TP-42` is done (2026-12-17); `TP-43`, `TP-44`, `TP-99`, `TP-41` and `TP-100` on
    2026-12-18.** The website can book, and the payment port exists with a fake behind it. Next
    `TP-101` and `TP-45` landed the same day, so **`TP-41`'s first acceptance criterion is
