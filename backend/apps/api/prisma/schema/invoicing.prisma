@@ -22,6 +22,14 @@ model Invoice {
   currency      String      @db.Char(3)
   issuedOn      DateTime    @map("issued_on") @db.Date
   pdfId         String?     @map("pdf_id") @db.Uuid
+  /// What the submission port answered, or null while it has not been submitted yet.
+  ///
+  /// `D31 §3` promises that adding ETA e-invoicing (`D11`) is "an adapter plus the returned UUID
+  /// stored on the invoice — not a rewrite", and this is where that UUID goes. The no-op adapter
+  /// of launch answers with no reference at all, so the column stays null and `submittedAt` is
+  /// what says the invoice has been through the port.
+  submissionId  String?     @map("submission_id")
+  submittedAt   DateTime?   @map("submitted_at") @db.Timestamptz(3)
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -36,7 +44,33 @@ model Invoice {
   @@index([customerId])
   @@index([creditForId])
   @@index([pdfId])
+  /// Everything still waiting for the submission port, soonest first.
+  @@index([submittedAt])
   @@map("invoices")
+}
+
+/// The next number in a series, one row per series and year.
+///
+/// `D31 §3` asks for exactly this and says why: "a sequence derived from a count of rows produces
+/// gaps and duplicates under concurrency". The prototype does derive it that way —
+/// `invoice-kit.js` takes `Math.max(...used) + 1` over the invoices it can see — which is the
+/// same shape of mistake as its `3200 + db.bookings.length` booking reference, and the same call
+/// is made here: the numbering *scheme* is ported and its arithmetic is not.
+///
+/// The row is locked inside the issuing transaction, so a rolled-back invoice un-numbers itself
+/// and leaves no gap, and two invoices can never be handed the same number.
+///
+/// `series` is a column rather than this being a single row because a credit note may be required
+/// to draw on a sequence of its own (`TP-51`, `D11`): today exactly one series is in use.
+model InvoiceCounter {
+  series     String   @db.VarChar(8)
+  year       Int
+  lastNumber Int      @default(0) @map("last_number")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([series, year])
+  @@map("invoice_counters")
 }
 
 model InvoiceLine {
