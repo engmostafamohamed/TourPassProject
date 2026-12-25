@@ -73,6 +73,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D53 | A confirmation is a call inside the transaction, not an event | Decided |
 | D54 | A forgotten password is a six-digit code, and what a refusal may say | Decided |
 | D55 | A trip is reached by reference **and** customer, and a refusal says nothing more | Decided |
+| D56 | One invoice per booking, numbered from a counter row, and submitted outside its own transaction | Decided |
 
 ---
 
@@ -2455,10 +2456,103 @@ decides, those three copy.
   singular and one plural, the same gap `TP-47` recorded for seats. It is ICU plural syntax and a
   change to the message guard, so it is written down rather than half-done.
 
+## D56 — One invoice per booking, numbered from a counter row, and submitted outside its own transaction
+
+**Status:** Decided — 2026-12-24, while building `TP-371`.
+**Decision owner:** engineering, inside `D31 §3`.
+**Found by:** `TP-51` (`UC-B12`, download an invoice) being at the top of the backlog with its
+first acceptance criterion — *"given a succeeded payment, an invoice with a yearly sequence number
+exists for it"* — naming a task ranked **after** it. The same inversion as `TP-46`/`TP-41` and
+`TP-103`/`TP-53`: the story that needs the mechanism was ranked ahead of the mechanism.
+
+**Context**
+
+`D31 §3` settled the shape two years of this register ago and left everything inside it open: the
+`invoices` and `invoice_lines` tables have existed since `TP-88`, nothing had ever written a row,
+and `TP-45`'s second criterion (*"an invoice is issued"*) and `TP-53`'s first (*"the confirmation
+with the invoice"*) have both been recorded as open ever since. `D11` — whether Egypt's
+e-invoicing reaches a tour package — cannot be answered until `D27` produces a registered company,
+so every ruling here has to be one that an answer to `D11` does not invalidate.
+
+**Decision**
+
+1. **One invoice per booking, not one per payment.** The prototype says so in `invoice-kit.js`'s own
+   header — *"invoice: a booking's invoice (one per booking)"*, with payments as receipts — and it
+   is also what an invoice *is*: a document for a sale, not for a transfer of money. The deposit
+   therefore issues it and the balance issues nothing, which is the same condition `D53` uses to
+   choose between the confirmation and the receipt. Enforced by
+   `invoices_one_per_booking_idx`, a **partial** unique index: a credit note carries the same
+   `booking_id` and a plain unique index would refuse the first refund.
+
+2. **One series, `TPI-<year>-<sequence>`, from a counter row locked in the issuing transaction.**
+   The scheme is the prototype's and its arithmetic deliberately is not — `Math.max(...used) + 1`
+   over the invoices it can see, which is the same mistake as its `3200 + db.bookings.length`
+   booking reference. Reinstating it and running six issues at once fails **every time** with
+   `Unique constraint failed on invoices_number_key`: two documents, one number.
+   It is **not a PostgreSQL `SEQUENCE`**, and that is the subtler half. A sequence deliberately
+   keeps its value through a rollback, so every abandoned booking would burn a number and the
+   series would be full of holes — and a gap is the first thing an auditor counts. A counter row
+   un-increments with the transaction that failed, so the sequence has no holes **and** no
+   duplicates.
+
+3. **No VAT until `D11`.** `invoices.vat_minor` stays 0, `subtotal` equals `total`, and the planned
+   `domain/vat.ts` is **not built**. A rate written now would be a tax ruling made in a domain file
+   by whoever was nearest, and `D11` is the entry that owns it.
+
+4. **The figures come from the booking's typed columns, and the trip line is the remainder.**
+   Never from `priceSnapshot`, which is `jsonb` — the untyped blob that has cost this repository
+   four defects (`TP-33`, `TP-440`, `TP-43`, `TP-46`), each one a type that did not declare the
+   data. One line per add-on from `booking_addons`, and the trip is what is left of
+   `booking.totalMinor` after them: a voucher and a deal both come off the trip price and never off
+   the extras, so dividing the trip back out per head would print a unit price nobody was charged.
+   Taken as the remainder, the lines add up to the booking's own total **by construction**.
+
+5. **Issuing is a call inside the confirming transaction; submitting is a job outside it.** The row
+   commits with the sale or not at all — an invoice for a booking that rolled back is a numbered
+   legal document for something that never happened. Handing it to an authority is the opposite
+   case: a government portal on the end of a network call must never be able to hold a traveller's
+   booking confirmation open, which is `D36`'s argument one table over. So `submit-invoices` runs
+   every five minutes, locks one invoice at a time with `FOR UPDATE`, and a failure simply leaves
+   it for the next run — the behaviour a portal that may be down for a day actually needs.
+
+6. **`invoices.submission_id` and `invoices.submitted_at` exist now, with nothing to put in them.**
+   `D31 §3` promises that ETA submission is "an adapter plus the returned UUID stored on the
+   invoice — not a rewrite", and a promise with no column behind it is a promise plus a migration.
+   The no-op adapter answers `submissionId: null`, which is a complete answer and not a missing
+   one: that column means *the authority acknowledged this document*, and at launch nobody did.
+
+7. **No event, for `D53`'s reason.** The planned `listeners.ts` was to be `PaymentSucceeded →
+   invoice`, and pg-boss delivers **at least once**: a handler that writes a numbered document can
+   be handed the same event twice, and nothing in `invoices` would tell the second apart from a
+   genuine re-issue. The confirming transaction is already guarded by
+   `payment_events.provider_event_id`. A refund's credit note may yet be an event, because nothing
+   guards *that* — which is `TP-51`'s question, not this one's.
+
+**Consequences**
+
+- `TP-45`'s second acceptance criterion and `TP-53`'s first are **met**, after six days and one day
+  open respectively. Both were recorded on their issues rather than quietly counted.
+- `modules/invoicing` is the tenth domain module, and the worker's fifth scheduled job.
+- The partial unique index is written in SQL because Prisma's schema language cannot express one,
+  so `prisma migrate dev` does not know about it and would offer to drop it. An integration test
+  reads `pg_indexes` and fails if it is gone — a silently lost guarantee turned into a red test.
+- A credit note draws on no series yet. `TP-51` decides whether it shares `TPI` or takes its own,
+  which is why `invoice_counters` is keyed by series rather than being a single row.
+
+**Follow-ups**
+
+- `TP-51` (`UC-B12`): the invoice a customer can read and download, and the credit note. Its
+  rendering is the planned `invoice-pdf.renderer.ts`, and `MediaAsset.pdfId` is already on the row.
+- `D11`, when it closes: a VAT rule, `domain/vat.ts`, and an ETA adapter behind the port. Nothing
+  else should have to change, and if something does, this decision was wrong.
+- Nothing has ever been submitted to a real authority, exactly as nothing has ever been charged
+  through real Paymob credentials (`TP-100`). The adapter that will be is not written.
+
 ## Changelog
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | D56 decided while building `TP-371`, inside `D31 §3`: **one invoice per booking, numbered from a counter row, and submitted outside its own transaction**. The `invoices` tables have existed since `TP-88` with nothing ever writing a row, which is why `TP-45`'s second criterion and `TP-53`'s first were both open. A booking is invoiced once, when it becomes a sale — the deposit issues it and the balance gets a receipt — enforced by a **partial** unique index, partial because a credit note carries the same `booking_id`. The number is the prototype's `TPI-<year>-<seq>` scheme and deliberately **not** its `Math.max(...used) + 1`: reinstating that and issuing six at once fails every run with two documents on one number. It is not a PostgreSQL `SEQUENCE` either, because a sequence keeps its value through a rollback and every abandoned booking would burn a number — a counter row un-increments, so the series has neither gaps nor duplicates. VAT stays **0** and `vat.ts` is not built, because `D11` owns that ruling. The figures come from typed columns and never from `priceSnapshot`, with the trip line taken as the remainder so the lines add up by construction. Issuing is a call inside the confirming transaction (`D53`'s reading, not an event — pg-boss delivers at least once); **submitting is a five-minute job outside it**, so a government portal can never hold a booking confirmation open. `submission_id` and `submitted_at` exist now with nothing to put in them, which is what makes `D31 §3`'s "an adapter, not a rewrite" true. |
 | 2026-12-24 | D55 decided while building `TP-49`: **a trip is reached by reference and customer, and a refusal says nothing more**. The signed-in customer is part of the `findFirst`, not a comparison after it, and a reference that belongs to somebody else answers **404, never 403** — a 403 would say *that reference exists and is not yours*, which is the guessing game `TP-41`'s random reference exists to close, so the two refusals are asserted against each other. The page folds 404 and 422 into one sentence for the same reason. `cost_minor` is **absent from the shape** rather than stripped, after the `#45` review found the public quote publishing it; the money is three server-side figures, with `outstandingMinor` from the one rule that decides it. And a correction **inside `D51`**: `ZodValidationPipe` ignored the `ArgumentMetadata` in its own signature, so seven operations answered a malformed `slug` or `ref` with `path: ''` — nothing had ever asserted a parameter's path. `TP-50`, `TP-51` and `TP-52` inherit all of it. |
 | 2026-12-24 | D54 decided while building `TP-425`: **a forgotten password is a six-digit code**, hashed with argon2 and counted down by an `attempts` column, never a link that resets. Asking answers **204 whatever happens** and the three-per-quarter-hour cap is silent, so the form cannot be asked which addresses have booked a trip to Egypt; the screen says *if* that address has an account, and a test asserts the hedge. The code is **verified before its state is read**, which is what makes `expired`, `already_used` and `too_many_attempts` safe to say at all — only somebody who typed the right digits hears them. `RESET_CODE_INVALID` is corrected from 400 to **401**. A reset revokes every session and starts none. And a **defect every test passed**: the lookup window was as short as the code's own life, so an expired code fell out of the search at the instant it expired and could never be *told* it had expired — both specs had back-dated `expiresAt` alone, a state the real path never produces. Found by typing a real code into the running API an hour late. |
 | 2026-12-23 | D53 decided while building `TP-53`: **a confirmation is a call inside the transaction, not an event**. `TP-92`'s bus delivers at least once, so an event handler that writes an outbox row can write two confirmations and nothing in the row tells them apart; the confirming transaction is already guarded by `payment_events.provider_event_id`, so a row written inside it is written exactly once or not at all. `BookingConfirmed` and `PaymentSucceeded` therefore stay declared and unpublished, with their comments saying why. One email per payment event, chosen by the booking and not the amount: the event that confirms writes the confirmation, any later payment writes a receipt. The balance reminder is a daily sweep, because nothing happens at the moment a balance falls due, and its "once" is `balance_reminders`'s unique index rather than a query. Only `confirmed` bookings are reminded — narrower than the prototype, which would chase a half-made booking for money. `reminderDays` is read live and `balanceDueOn` from the snapshot, because one is an operating preference and the other is a term of the agreement (`D7`). A **defect** came out of the same reading: a balance payment's webhook answered 409 and credited nothing, because `assertBookingMove` refuses `confirmed → confirmed`. |
