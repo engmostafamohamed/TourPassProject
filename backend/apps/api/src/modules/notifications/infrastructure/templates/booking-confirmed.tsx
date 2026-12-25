@@ -23,6 +23,14 @@ const schema = z.object({
   /** Null when nothing is left to pay. */
   balanceDueOn: z.string().nullable(),
   tripUrl: z.string(),
+  /**
+   * The invoice issued with this booking (`TP-371`), or null.
+   *
+   * Nullable because every message already written into the outbox before `TP-371` landed has no
+   * such field, and a template that refused to render one of those would lose a confirmation
+   * somebody is owed.
+   */
+  invoiceNumber: z.string().nullable().default(null),
 });
 
 export type BookingConfirmedPayload = z.infer<typeof schema>;
@@ -40,6 +48,7 @@ const SAY = {
     ar: 'باقي المبلغ مستحق قبل السفر، ويمكنك دفعه من رحلتك في أي وقت.',
   } satisfies Say,
   reference: { en: 'Reference', ar: 'رقم الحجز' } satisfies Say,
+  invoice: { en: 'Invoice', ar: 'رقم الفاتورة' } satisfies Say,
   trip: { en: 'Trip', ar: 'الرحلة' } satisfies Say,
   departs: { en: 'Departs', ar: 'موعد السفر' } satisfies Say,
   total: { en: 'Total', ar: 'الإجمالي' } satisfies Say,
@@ -61,6 +70,11 @@ export const bookingConfirmed: EmailTemplate = {
       [SAY.total[language], money(data.totalMinor)],
       [SAY.paid[language], money(data.paidMinor)],
     ];
+
+    // `TP-45`'s second criterion, met at last: the confirmation carries the invoice it was
+    // issued under. Omitted rather than shown blank when there is none — a row reading
+    // "Invoice —" invites a question nobody can answer.
+    if (data.invoiceNumber) rows.push([SAY.invoice[language], data.invoiceNumber]);
 
     if (data.balanceMinor > 0) {
       rows.push([SAY.outstanding[language], money(data.balanceMinor)]);

@@ -64,6 +64,9 @@ const CONFIRMATION: Notification = {
     balanceMinor: 110_400,
     balanceDueOn: '2026-12-12',
     tripUrl: 'https://app.tourpass.test/trips/TP-TEST-0001',
+    // Required rather than optional on purpose (`TP-371`): the template defaults it to null, but
+    // a caller has to say so, or a new one forgets and sends a confirmation with no invoice on it.
+    invoiceNumber: null,
   },
 };
 

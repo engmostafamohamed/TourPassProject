@@ -148,6 +148,10 @@ async function arrangeBooking(suffix: string, amountMinor = DEPOSIT_MINOR): Prom
 
 afterEach(async () => {
   await api.prisma.outboxMessage.deleteMany({ where: { toEmail: `tp101.${run}@example.invalid` } });
+  // Confirming a payment now issues an invoice (`TP-371`), so this suite creates rows it did not
+  // used to. `invoices` does not cascade from the booking — a numbered document outlives what it
+  // was for — so it goes first, or `booking.deleteMany` fails on its foreign key.
+  await api.prisma.invoice.deleteMany({ where: { customerId } });
   await api.prisma.paymentEvent.deleteMany({ where: { payment: { customerId } } });
   await api.prisma.payment.deleteMany({ where: { customerId } });
   await api.prisma.booking.deleteMany({ where: { customerId } });
@@ -161,6 +165,7 @@ afterAll(async () => {
   await api.prisma.outboxMessage.deleteMany({ where: { toEmail: `tp101.${run}@example.invalid` } });
 
   if (programmeId) {
+    await api.prisma.invoice.deleteMany({ where: { customerId } });
     await api.prisma.paymentEvent.deleteMany({ where: { payment: { customerId } } });
     await api.prisma.payment.deleteMany({ where: { customerId } });
     await api.prisma.booking.deleteMany({ where: { customerId } });
@@ -274,6 +279,7 @@ describe('TP-101 the same callback twice', () => {
         paidMinor: DEPOSIT_MINOR,
       });
 
+      await api.prisma.invoice.deleteMany({ where: { customerId } });
       await api.prisma.paymentEvent.deleteMany({ where: { payment: { customerId } } });
       await api.prisma.payment.deleteMany({ where: { customerId } });
       await api.prisma.booking.deleteMany({ where: { customerId } });

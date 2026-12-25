@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { ConfigModule, ConfigService } from '../../platform/config/index.js';
 import { BookingModule } from '../booking/index.js';
+import { InvoicingModule } from '../invoicing/index.js';
 import { ApplyPaymentEventCommand } from './application/commands/apply-payment-event.command.js';
 import { CreatePaymentIntentCommand } from './application/commands/create-payment-intent.command.js';
 import { HandleWebhookCommand } from './application/commands/handle-webhook.command.js';
@@ -23,7 +24,7 @@ import { PaymobGateway } from './infrastructure/gateways/paymob.gateway.js';
  * This factory therefore never has to defend against it, and does not pretend to.
  */
 @Module({
-  imports: [ConfigModule, BookingModule],
+  imports: [ConfigModule, BookingModule, InvoicingModule],
   providers: [
     HandleWebhookCommand,
     ApplyPaymentEventCommand,

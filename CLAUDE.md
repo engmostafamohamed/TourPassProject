@@ -296,7 +296,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D55**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D56**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
@@ -306,7 +306,9 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   2026-12-24** (`TP-425`: a forgotten password is a six-digit code, and what a refusal may say —
   which also **closes `D44`'s last open follow-up**, the forgotten-password link) and **`D55` the
   same day** (`TP-49`: a trip is reached by reference **and** customer, and a refusal says nothing
-  more — which `TP-50`, `TP-51` and `TP-52` inherit), plus
+  more — which `TP-50`, `TP-51` and `TP-52` inherit) and **`D56` on 2026-12-24** (`TP-371`: one
+  invoice per booking, numbered from a counter row, and submitted outside its own transaction),
+  plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
   `@aws-sdk/client-s3` (2026-12-22, `TP-452`) and `@vitejs/plugin-react` (2026-12-22, `TP-455`).
@@ -2950,8 +2952,109 @@ had never been checked**
   `tsc -p tsconfig.json` was green while the spec config reported three errors, which is this
   file's own recorded lesson from `TP-103`, hit again. **Run the command CI runs.**
 
+**`TP-371` the invoice (2026-12-24) — two closed issues had an open criterion waiting on it**
+
+`D31 §3`, built as its one line asks: an invoice issued through an internal submission port with a
+no-op adapter, numbered from a counter row locked in the same transaction. **1,570 api tests, 302
+integration tests.** The seven rulings are `D56`.
+
+- **The `invoices` tables have existed since `TP-88` and nothing had ever written a row.** That is
+  why `TP-45`'s second criterion (*"an invoice is issued"*) and `TP-53`'s first (*"the confirmation
+  with the invoice"*) were both recorded as open on closed issues. Both are met now, and the
+  confirmation carries the number.
+- **The counter is the whole task, and the running database shows it better than any test.** After
+  the walk-through below, `invoice_counters` said **145** while `invoices` held **exactly one
+  row**: the integration suite had issued 144 and deleted every one of them, and the next invoice
+  was still `TPI-2026-0145`. A number that has been on a document is never reissued. The
+  prototype's own arithmetic — `Math.max(...used) + 1` in `invoice-kit.js` — would have gone back
+  to `0001` and printed numbers that had already been used, which is the same shape of mistake as
+  its `3200 + db.bookings.length` booking reference.
+- **It is not a PostgreSQL `SEQUENCE`**, and that is the half a careless version gets wrong. A
+  sequence deliberately keeps its value through a rollback, so every abandoned booking would burn
+  a number — and a gap is the first thing an auditor counts. A counter row un-increments with the
+  transaction that failed, so the series has **neither gaps nor duplicates**, and there is a test
+  for each half.
+- **One invoice per booking, not one per payment.** The prototype says so in its own header and so
+  does an accountant: an invoice is a document for a sale, not for a transfer of money. The deposit
+  issues it, the balance gets a receipt — the same condition `D53` uses to choose between the two
+  emails — and `invoices_one_per_booking_idx` makes it true. **Partial** on purpose: a credit note
+  carries the same `booking_id` and a plain unique index would refuse the first refund.
+- **Issued inside the confirming transaction; submitted outside it.** An invoice for a booking that
+  rolled back is a numbered legal document for something that never happened, so the row commits
+  with the sale. Handing it to an authority is the opposite case: a government portal on the end of
+  a network call must never hold a traveller's confirmation open, which is `D36`'s argument one
+  table over. So `submit-invoices` is the worker's **tenth** job handler, locking one invoice at a
+  time, and a failure simply leaves it for the next run.
+- **`submission_id` and `submitted_at` exist now with nothing to put in them.** `D31 §3` promises
+  ETA submission is "an adapter plus the returned UUID stored on the invoice — not a rewrite", and
+  a promise with no column behind it is a promise plus a migration. The no-op answers
+  `submissionId: null`, which is a complete answer: that column means *the authority acknowledged
+  this*, and nobody did.
+- **No VAT, and `vat.ts` deliberately unbuilt.** `vat_minor` is 0 and `D11` is open. A rate written
+  in a domain file would be a tax ruling made by whoever was nearest.
+- **The figures come from typed columns and the trip line is the remainder.** Never from
+  `priceSnapshot`, the `jsonb` blob behind four of this repository's defects. One line per add-on
+  from `booking_addons`, the trip taken as what is left of `totalMinor` — because a voucher and a
+  deal both come off the trip price and never off the extras, so dividing it back out per head
+  would print a unit price nobody was charged. The lines add up **by construction**.
+- **Watched failing, five times.** The counter replaced by the prototype's `max + 1` → the race
+  test red **three runs out of three**, with `Unique constraint failed on invoices_number_key` —
+  two documents, one number. The partial index dropped → 2 red. Issuing on every payment instead of
+  only on confirmation → 1 red. The number not passed to the email → 1 red. Submission not recorded
+  → 2 red. All five restored, all green.
+- **Seen running**, the API and the worker on the host against the Docker PostgreSQL and Mailpit.
+  The worker logs `Running 10 job handlers: … submit-invoices` where it logged nine. Booking
+  `TP-LUXA-9073` (two adults, `luxaswan5`, 2 Jan 2027, one balloon, $1,500) was made through the
+  real API and its deposit confirmed by a webhook → **`TPI-2026-0145`**, issued 2026-12-25 in
+  Cairo, subtotal 150000, VAT 0, `submitted_at` null, with **two lines in both languages** —
+  *Luxor and Aswan, airport to airport* / «الأقصر وأسوان، من المطار إلى المطار» at 138000 and
+  *Hot-air balloon at dawn, Luxor* at 12000, which is 150000 exactly. The dispatcher's cron sent it
+  a minute later (`Outbox: 2 claimed — sent 2, failed 0`) and Mailpit held *Booking confirmed ·
+  TP-LUXA-9073* reading **`Invoice: TPI-2026-0145`** between `Paid: $300` and `Still to pay:
+  $1,200`. Then the five-minute job fired on its own at 15:35:26 — `Invoices: submitted 1, failed
+  0` — and the row carried `submitted_at` with `submission_id` still null. Then the balance: `paid`
+  in full, **one invoice**, and a `payment_receipt` with no invoice number rather than a second
+  confirmation. Cleaned up afterwards: 73 bookings, 25 customers, 0 invoices, 0 outbox rows, 0
+  stored quotes, Mailpit empty — and the counter left at 145 on purpose.
+- Checked: **1,570 api tests** across 88 files, 43 shared, **302 integration + 1 todo** across 25
+  files, `depcruise` clean (400 modules, 1,393 dependencies), `typecheck` 5/5, `lint` and
+  `format:check` clean, and the contracts regenerated and **unchanged** — this task adds no HTTP at
+  all, so the frontend is untouched. `TP-51` is the route that reads an invoice.
+- **Nothing has ever been submitted to a real authority**, exactly as nothing has ever been charged
+  through real Paymob credentials (`TP-100`). `D11` cannot be answered until `D27`, and the adapter
+  that will speak to the ETA is not written. That is on the issue.
+
+**`TP-371` found four things, and one of them would have broken five other suites**
+
+- **Confirming a payment now writes an invoice, so five integration suites were creating rows they
+  did not clean up** — and `invoices` does **not** cascade from the booking, because a numbered
+  document outlives what it was for. Left alone, `booking.deleteMany` in each `afterAll` would have
+  failed on a foreign key. All five now delete invoices first, with the reason on the line. Fourth
+  time this repository has learnt which end cascades the hard way, and the same lesson as `TP-53`'s
+  leftover outbox rows: **a suite cleans up what it creates.**
+- **A partial unique index is invisible to Prisma, and `prisma migrate dev` would offer to drop
+  it.** The schema language cannot express `WHERE kind = 'invoice'`, so the index lives in the
+  migration's SQL and nothing in the schema knows about it. An integration test reads `pg_indexes`
+  and fails if it is gone, which turns a silently lost guarantee into a red test — the same device
+  as `photos.spec.mts` reading `tour-photos.js` as text.
+- **The plan's `listeners.ts` was `PaymentSucceeded → invoice`, and building it that way would have
+  been wrong.** pg-boss delivers at least once, so a handler that writes a numbered document can be
+  handed the same event twice and nothing in `invoices` would tell the second apart from a genuine
+  re-issue. `D53` made exactly this reading for the confirmation email a day earlier; the file is
+  left planned with the argument written on its line. A refund's credit note may yet be an event,
+  because nothing guards *that* — which is `TP-51`'s question.
+- **Adding a nullable field to a template's payload made it *required* of every caller**, and
+  `pnpm typecheck` is what said so. `z.infer` gives the **output** type, where `.default(null)` has
+  already been applied, so `BookingConfirmedPayload` now demands `invoiceNumber` — and
+  `email-outbox.int-spec.ts`, which builds that payload by hand, stopped compiling. Left required
+  rather than switched to `z.input`: `notify.command.ts`'s own comment says the discriminated union
+  exists so that the mistake is caught "at the call site, where the mistake is actually made", and
+  a new caller that forgets this field sends a confirmation with no invoice on it. The fixture says
+  `invoiceNumber: null`, which is also the one case the template has to handle.
+
 **Not built**
-- `docs/structure/BUILT.md` has the count: **1,030 files in the repository of a planned 1,975**, regenerated 2026-12-24 after `TP-49`. It had said 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+
+- `docs/structure/BUILT.md` has the count: **1,044 files in the repository of a planned 1,981**, regenerated 2026-12-24 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -3011,16 +3114,26 @@ is among them any more.
 and `TP-53` on 2026-12-23** — the first of those finished `TP-4`, `TP-47` finished `TP-6` and
 `TP-53` finished **`TP-9`**, which was one story wide. **`TP-425` and `TP-49` were both done on 2026-12-24** — the
 first closes `D44`'s last follow-up, and the second makes the confirmation's own button lead
-somewhere for the first time. The next thing is **`TP-51`** (`UC-B11`, pay the balance), which is
-the button the trip page is missing: it shows what is owed and the day it falls due, and has no way
-to pay it. Read `D55` before it — the three remaining `/trips/:ref` routes (`TP-51` the balance,
-`TP-50` the invoice, `TP-52` the cancellation) inherit its rulings rather than deciding them
-again.
+somewhere for the first time. **`TP-371` was done on 2026-12-24** — the invoice, which two closed
+issues had been waiting on.
+
+**Two corrections to the paragraph that stood here, both written by the session that wrote it.**
+It said *"the next thing is `TP-51` (`UC-B11`, pay the balance)"* and **`TP-51` is `UC-B12`,
+download an invoice**; paying the balance is `TP-50` (`UC-B11`). And `TP-51` could not be started
+at all: its first acceptance criterion is *"given a succeeded payment, an invoice with a yearly
+sequence number exists for it"*, which **is `TP-371`** — a task in `TP-12` that was ranked
+**after** it. Same inversion as `TP-46`/`TP-41` and `TP-103`/`TP-53`, same fix: `TP-371` first.
+
+The next thing is **`TP-51`** (`UC-B12`, download an invoice), which now has invoices to download.
+Read `D55` before it — the three remaining `/trips/:ref` routes (`TP-51` the invoice, `TP-50` the
+balance, `TP-52` the cancellation) inherit its rulings rather than deciding them again — and `D56`
+for what an invoice already is, including the one thing `TP-51` still has to decide: whether a
+credit note shares the `TPI` series or takes its own.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → `TP-51` → `TP-50` → `TP-52` → `TP-78` → `TP-80` → `TP-54` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → `TP-51` → `TP-50` → `TP-52` → `TP-78` → `TP-80` → `TP-54` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

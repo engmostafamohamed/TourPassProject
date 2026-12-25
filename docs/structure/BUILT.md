@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 882 |
-| Files in the repository | 1030 |
-| Files in the plan | 1,975 |
+| Files shown below | 896 |
+| Files in the repository | 1044 |
+| Files in the plan | 1,981 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -73,6 +73,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ 20261223140000_outbox_recipient_index/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261224120000_password_reset_code/
+│  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261224180000_invoice_counter/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
@@ -201,6 +203,24 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ expire-sign-in-attempts.job.ts
 │  │     │  │  │  ├─ customers.module.ts
 │  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ invoicing/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ issue-invoice.command.ts
+│  │     │  │  │  │  │  └─ submit-invoices.command.ts
+│  │     │  │  │  │  └─ ports.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ invoice-figures.spec.ts
+│  │     │  │  │  │  ├─ invoice-figures.ts
+│  │     │  │  │  │  ├─ invoice-number.spec.ts
+│  │     │  │  │  │  └─ invoice-number.ts
+│  │     │  │  │  ├─ infrastructure/
+│  │     │  │  │  │  ├─ noop.submission.spec.ts
+│  │     │  │  │  │  └─ noop.submission.ts
+│  │     │  │  │  ├─ jobs/
+│  │     │  │  │  │  └─ submit-invoices.job.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ invoicing.module.ts
 │  │     │  │  ├─ notifications/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  └─ commands/
@@ -573,6 +593,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ events-and-jobs.int-spec.ts
 │  │     │  │  ├─ expire-holds.int-spec.ts
 │  │     │  │  ├─ field-problems.int-spec.ts
+│  │     │  │  ├─ issue-an-invoice.int-spec.ts
 │  │     │  │  ├─ join-the-waitlist.int-spec.ts
 │  │     │  │  ├─ open-my-trip.int-spec.ts
 │  │     │  │  ├─ pay-the-deposit.int-spec.ts

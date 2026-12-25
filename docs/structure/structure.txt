@@ -701,22 +701,27 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
             invoicing.module.ts
             index.ts
             permissions.ts # invoices.view, invoices.issue
-            listeners.ts # PaymentSucceeded -> invoice, PaymentRefunded -> credit note
+            listeners.ts # Planned as PaymentSucceeded -> invoice. Not built and deliberately not: pg-boss delivers at least once, so a handler that writes a numbered document can be handed the same event twice. The invoice is issued by a call inside the confirming transaction instead, which payment_events.provider_event_id already guards (D31 §3, TP-371, same reading as TP-53's email). A refund's credit note is TP-51's and may yet be an event, because nothing guards it
             domain/
-              invoice.ts +spec
-              invoice-number.ts +spec # Yearly sequence
-              vat.ts +spec
+              invoice-figures.ts +spec # Planned as invoice.ts. What a booking's invoice says, from the booking's own typed columns and never from priceSnapshot: the trip line is the remainder, so the lines always add up to what was charged (TP-371)
+              invoice-number.ts +spec # Yearly sequence: the prototype's TPI-<year>-<seq> scheme, and deliberately not its Math.max(...used) + 1 arithmetic (TP-371)
+              vat.ts +spec # Not built. invoices.vat_minor is 0 and D11 — whether Egypt's e-invoicing and its tax treatment reach a tour package — is open; a rate written here would be a tax ruling made in a domain file
               credit-note.ts +spec
             application/
+              ports.ts # The only thing an invoicing authority is ever spoken to through, carrying none of its vocabulary. D31 §3's seam, so adding the ETA (D11) is an adapter and a line in the module, not a rewrite (TP-371)
               commands/
-                issue-invoice.command.ts
+                issue-invoice.command.ts # Takes the caller's transaction: the invoice commits with the sale that made it or not at all, and the counter row it numbers itself from is locked until that commit (D31 §3, TP-371)
+                submit-invoices.command.ts # Hands every unsubmitted invoice to the port, one transaction each. Separate from issuing so an authority's portal can never be on the end of a transaction confirming somebody's booking — D36's argument, one table over (TP-371)
                 issue-credit-note.command.ts
                 regenerate-pdf.command.ts
               queries/
                 my-invoices.query.ts
                 get-invoice.query.ts
                 admin-list-invoices.query.ts
+            jobs/
+              submit-invoices.job.ts # Every five minutes. Load-bearing, so it is in SCHEDULED_QUEUES: nothing compensates for it (TP-371)
             infrastructure/
+              noop.submission.ts +spec # Submits nothing, successfully — D31 §3's adapter at launch. Production until D11 closes, not a test stub, which is why it has a spec of its own
               prisma-invoice.repository.ts
               pdf/
                 invoice-pdf.renderer.ts
@@ -1224,6 +1229,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
           reset-a-password.int-spec.ts # UC-B16: only the hash is stored, every outcome answers the same, and a right code that is too late is told why while a wrong one is told nothing (TP-425)
           confirmations-and-reminders.int-spec.ts # UC-B14: a deposit confirms and writes one email, a later payment writes a receipt, the reminder goes once per kind, and a signed bounce is recorded (TP-53)
           open-my-trip.int-spec.ts # UC-B10: the trip opens from the link in its own confirmation email, and another customer's reference is refused exactly as one that does not exist (TP-49, TP-273)
+          issue-an-invoice.int-spec.ts # D31 §3: one numbered invoice per booking whatever the payments, no two the same number however many are issued at once, no hole in the sequence when one rolls back, and every one handed to the port exactly once (TP-371)
           catalog-publish.int-spec.ts
           seat-locking.int-spec.ts # Planned as seat-lock.int-spec.ts. Two bookings for the last seat at the same moment, run twelve times: two racers passed a command with no lock in it (TP-99)
           book-a-trip.int-spec.ts # Planned as booking-flow.int-spec.ts; named for its story (UC-B01, TP-41)

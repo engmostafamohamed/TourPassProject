@@ -64,6 +64,11 @@ import { LoggerModule } from './platform/logger/index.js';
     // `BookingModule` itself brings the **third scheduled job**, `send-balance-reminders`
     // (`UC-B14`, `TP-53`): the one thing here that writes to a customer unprompted rather than
     // because something happened to their booking.
+    //
+    // `InvoicingModule` arrives through `PaymentsModule` and brings the **fifth scheduled job**,
+    // `submit-invoices` (`D31 §3`, `TP-371`): the one that hands each issued invoice to the
+    // submission port, so an authority's portal can never be on the end of a transaction that is
+    // confirming somebody's booking.
   ],
 })
 export class WorkerModule {}

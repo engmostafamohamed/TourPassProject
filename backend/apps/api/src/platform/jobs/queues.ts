@@ -90,6 +90,7 @@ export const SCHEDULED_QUEUES = [
   'roll-departure-horizon',
   'dispatch-outbox',
   'send-balance-reminders',
+  'submit-invoices',
 ] as const;
 
 export type ScheduledQueue = (typeof SCHEDULED_QUEUES)[number];
