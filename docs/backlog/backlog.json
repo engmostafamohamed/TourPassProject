@@ -69,9 +69,9 @@
     "epicsMvp": 14,
     "epicsLater": 18,
     "stories": 105,
-    "tasks": 39,
+    "tasks": 40,
     "subtasks": 281,
-    "issues": 457,
+    "issues": 458,
     "storiesByVersion": {
       "v1.0.0": 53,
       "v1.1.0": 15,
@@ -4646,6 +4646,22 @@
         "website"
       ],
       "description": "**Done when**\nPUBLIC_API_URL defaults to http://localhost:4000 and PUBLIC_WEBSITE_URL to http://localhost:3000, neither is named in backend/.env.example, in compose.prod.yml or in either deployment example, and the first is what Paymob is handed as its notification_url (TP-45). So \"unset\" is the deployed state, the API starts anyway, Paymob is told to call the machine it is running on, the webhook never arrives and a held booking is confirmed only by a payment event (D31 §2) — while the customer who has just paid is redirected to a dead page on their own computer. The schema's own rule about the bucket, thirty lines above, is the one not applied: \"a default would be a guess at somebody else's bucket\". Refuse a localhost address in production, by value and not by presence, so the deploy that copied an example is caught too, and put both variables in every environment file. Writing them out also showed that neither the API nor the worker could have started in a deployed environment at all: PAYMENT_GATEWAY is in no compose file and falls to its fake default, which production already refuses, and the worker's environment block had drifted four variables behind the API's. The website's own apiBase() falls back to localhost the same way, and the boot log names localhost in every environment.\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T40",
+      "type": "Task",
+      "epic": "E1",
+      "version": "v1.0.0",
+      "summary": "Turbo strips most of the configuration before the application reads it",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "infra",
+        "platform"
+      ],
+      "description": "**Done when**\nTurbo hands a task only the variables its env list names and strips every other one, and backend/turbo.json listed nine while env.schema.ts knows thirty. Measured on the running dev container: the API process had DATABASE_URL and ALLOWED_ORIGINS and none of STORAGE_*, MAIL_*, SMTP_URL, PUBLIC_*, PAYMENT_GATEWAY, PAYMOB_* or RESEND_*; dev:worker was six names and worse. So a Docker stack served no photographs (/health reported storage \"skipped\", the same word it uses for a bucket nobody configured), sent no email at all (the API wrote outbox rows and the dispatcher claimed none of them, so the table filled and Mailpit stayed empty), and fell back to development defaults for every public address. None of it errors anywhere. TP-457 is not this: it fixed what compose declares, and its own criterion 3 — docker compose config renders the variables — passes while they still never reach the process. The list was written for TP-85 and never added to, so TP-93, TP-100, TP-45, TP-452, TP-103 and TP-53 each added a variable nobody put in it. This is the same mistake test:int made in CI (TP-319), written down at the time and not carried across to the task that runs the product, which is why the fix has to be a test and not a longer list. The same rule is broken on the frontend by a different mechanism: the three dashboard ports are hard-coded in packages/config/vite/dashboards.ts, so CLIENT_PORT moves a dashboard under Docker and cannot move it on the host, while the website reads PORT and moves either way.\n\n**Definition of Done:** docs/SDLC.md"
     }
   ]
 }

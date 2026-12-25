@@ -271,7 +271,8 @@
     "T36": "TP-454",
     "T37": "TP-455",
     "T38": "TP-456",
-    "T39": "TP-457"
+    "T39": "TP-457",
+    "T40": "TP-458"
   },
   "subtasks": {
     "UC-W01 · Module command or query": "TP-110",
@@ -740,6 +741,13 @@
     "why": "TP-457, created while answering the founder's rule that every URL must come from the environment and none may be hard-coded. A finding big enough to matter goes on the board at once rather than staying a paragraph in CLAUDE.md. It is a production defect, not staging setup: PUBLIC_API_URL defaulted to localhost, was in no environment file, and is what Paymob is handed as its callback.",
     "keys": [
       "TP-457"
+    ],
+    "notRankedYet": true
+  },
+  "newIssues2026-12-25": {
+    "why": "TP-458, found while answering \"how do I run the project\". backend/turbo.json's env list named nine variables and env.schema.ts knows thirty, so turbo stripped the rest before the application read them: the Docker API had neither STORAGE_* nor MAIL_* and therefore served no photographs and sent no email, with every symptom looking exactly like \"switched off on purpose\". TP-457 is a different defect: it fixed what compose declares, which is upstream of where these are lost. The frontend half is the three dashboard ports hard-coded in packages/config/vite/dashboards.ts.",
+    "keys": [
+      "TP-458"
     ],
     "notRankedYet": true
   }
