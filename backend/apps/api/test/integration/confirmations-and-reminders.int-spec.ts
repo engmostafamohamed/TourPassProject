@@ -173,6 +173,10 @@ beforeAll(async () => {
 
 afterEach(async () => {
   await api.prisma.outboxMessage.deleteMany({ where: { toEmail: { endsWith: `${run}@example.invalid` } } });
+  // Confirming a payment now issues an invoice (`TP-371`), so this suite creates rows it did not
+  // used to. `invoices` does not cascade from the booking — a numbered document outlives what it
+  // was for — so it goes first, or `booking.deleteMany` fails on its foreign key.
+  await api.prisma.invoice.deleteMany({ where: { booking: { programmeId } } });
   await api.prisma.paymentEvent.deleteMany({ where: { payment: { booking: { programmeId } } } });
   await api.prisma.payment.deleteMany({ where: { booking: { programmeId } } });
   // `balance_reminders` and `booking_travellers` cascade from the booking; the outbox does not,
@@ -186,6 +190,7 @@ afterEach(async () => {
 
 afterAll(async () => {
   if (programmeId) {
+    await api.prisma.invoice.deleteMany({ where: { booking: { programmeId } } });
     await api.prisma.paymentEvent.deleteMany({ where: { payment: { booking: { programmeId } } } });
     await api.prisma.payment.deleteMany({ where: { booking: { programmeId } } });
     await api.prisma.booking.deleteMany({ where: { programmeId } });
