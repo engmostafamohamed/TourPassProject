@@ -22,20 +22,35 @@
       "dependsOn": ["^build", "db:generate"],
       "cache": false,
       "persistent": true,
-      // Turbo passes a task only the variables it is told about. Without this list
-      // `docker compose up` starts an API that refuses to boot — "DATABASE_URL: expected
-      // string, received undefined" — although compose.dev.yml sets both. `test:int` learned
-      // this in CI and the lesson was not carried across to the task that runs the product.
+      // Turbo passes a task only the variables it is told about, so anything missing here is
+      // silently stripped before the application starts, however carefully compose.dev.yml
+      // sets it. This list was nine names written for `TP-85` and was never added to again:
+      // by 2026-12-25 the schema knew thirty, so a Docker stack quietly had no storage
+      // (photographs skipped), no mail transport (the outbox filled and nothing was ever
+      // sent) and no public URLs. None of it errors - `/health` reports "skipped", which is
+      // the same word it uses for a choice.
+      //
+      // Prefix wildcards rather than thirty names, so the next variable in an existing family
+      // arrives on its own. `env-list.spec.ts` fails when env.schema.ts knows a name this
+      // list cannot match, which is the only thing that stops a third occurrence.
       "env": [
+        "NODE_ENV",
+        "PORT",
+        "LOG_LEVEL",
         "DATABASE_URL",
         "SESSION_SECRET",
-        "NODE_ENV",
-        "LOG_LEVEL",
-        "SENTRY_DSN",
-        "PORT",
+        "JOBS_SCHEMA",
         "ALLOWED_ORIGINS",
         "TRUST_PROXY_HOPS",
-        "JOBS_SCHEMA"
+        "SENTRY_DSN",
+        "PUBLIC_*",
+        "STORAGE_*",
+        "MAIL_*",
+        "SMTP_URL",
+        "RESEND_*",
+        "PAYMENT_GATEWAY",
+        "PAYMOB_*",
+        "RATE_LIMIT_*"
       ]
     },
     "lint": {
@@ -68,11 +83,44 @@
       "cache": false,
       "env": ["DATABASE_URL", "SESSION_SECRET", "NODE_ENV", "LOG_LEVEL", "SENTRY_DSN", "PORT", "JOBS_SCHEMA"]
     },
+    // The same list as `dev`, because the worker builds the same module graph and reads the
+    // same schema. It needs more of it than the API does, not less: it is the half that sends
+    // the mail (MAIL_*, SMTP_URL, RESEND_*), writes the links inside it (PUBLIC_APP_URL) and
+    // asks Paymob about a hold before cancelling it (PAYMOB_*, TP-76).
     "dev:worker": {
       "dependsOn": ["^build", "db:generate"],
-      "env": ["DATABASE_URL", "SESSION_SECRET", "NODE_ENV", "LOG_LEVEL", "SENTRY_DSN", "JOBS_SCHEMA"],
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      // Turbo passes a task only the variables it is told about, so anything missing here is
+      // silently stripped before the application starts, however carefully compose.dev.yml
+      // sets it. This list was nine names written for `TP-85` and was never added to again:
+      // by 2026-12-25 the schema knew thirty, so a Docker stack quietly had no storage
+      // (photographs skipped), no mail transport (the outbox filled and nothing was ever
+      // sent) and no public URLs. None of it errors - `/health` reports "skipped", which is
+      // the same word it uses for a choice.
+      //
+      // Prefix wildcards rather than thirty names, so the next variable in an existing family
+      // arrives on its own. `env-list.spec.ts` fails when env.schema.ts knows a name this
+      // list cannot match, which is the only thing that stops a third occurrence.
+      "env": [
+        "NODE_ENV",
+        "PORT",
+        "LOG_LEVEL",
+        "DATABASE_URL",
+        "SESSION_SECRET",
+        "JOBS_SCHEMA",
+        "ALLOWED_ORIGINS",
+        "TRUST_PROXY_HOPS",
+        "SENTRY_DSN",
+        "PUBLIC_*",
+        "STORAGE_*",
+        "MAIL_*",
+        "SMTP_URL",
+        "RESEND_*",
+        "PAYMENT_GATEWAY",
+        "PAYMOB_*",
+        "RATE_LIMIT_*"
+      ]
     }
   }
 }
