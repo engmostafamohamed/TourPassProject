@@ -9,18 +9,19 @@ edge case is read from it, and none of its code ships.
 ```bash
 cp .env.example .env                   # once. The bare `up` below reads COMPOSE_PROFILES from it
 cp backend/.env.example backend/.env   # once. The Prisma CLI reads this one from the host
-docker compose up -d --build           # nine containers, plus a one-shot migration
+docker compose up -d --build           # nine services, plus two that run once and exit
 pnpm -C backend db:seed                # the prototype's data
 ```
 
 Nine containers: PostgreSQL, MinIO, Mailpit, the API, the worker, the website and three
 dashboards. The first build takes a few minutes; afterwards `docker compose up -d` is seconds.
 
-A tenth service, `migrate`, runs `pnpm db:deploy` and exits before the API starts — the
-migrations and the queues pg-boss keeps its jobs in (`TP-92`). The API and the worker will not
-start without both, so this is a step rather than a service, and it runs on every `up` because
-it is idempotent. If you run the API from the host with `pnpm dev` instead, run
-`pnpm -C backend db:deploy` yourself.
+Two more services run once and exit. `migrate` runs `pnpm db:deploy` before the API starts —
+the migrations and the queues pg-boss keeps its jobs in (`TP-92`); the API and the worker refuse
+to start without both, which is how you find out a deploy skipped the step (`D46`). It runs on
+every `up` because it is idempotent. `createbucket` makes the storage bucket and opens it for
+anonymous reads (`TP-452`) — the API's own credentials deliberately may not create a bucket. If
+you run the API from the host with `pnpm dev` instead, run `pnpm -C backend db:deploy` yourself.
 
 Two things that will happen to you:
 
@@ -35,27 +36,32 @@ Two things that will happen to you:
 |                                       | Default                                | What you should see today                             |
 | ------------------------------------- | -------------------------------------- | ----------------------------------------------------- |
 | **Website**                           | http://localhost:3000                  | The home page, and a working booking flow — see below |
-| **Client dashboard**                  | http://localhost:5173                  | A heading and the API URL                             |
+| **Client dashboard**                  | http://localhost:5173                  | Sign in, and a customer’s own trip — see below        |
 | **Agent dashboard**                   | http://localhost:5174                  | A heading and the API URL                             |
 | **Admin dashboard**                   | http://localhost:5175                  | A heading and the API URL                             |
-| API                                   | http://localhost:4000/api/v1           | `{"name":"tourpass-api","version":"0.0.0"}`           |
+| API                                   | http://localhost:4000/api/v1           | `{"name":"tourpass-api","version":"1.2.0"}`           |
 | **API documentation**                 | http://localhost:4000/api/docs/website | Swagger UI, one page per portal                       |
 | Mailpit — every email the stack sends | http://localhost:8025                  | An empty inbox                                        |
 | MinIO — file storage                  | http://localhost:9001                  | Sign in with `tourpass` / `tourpass123`               |
 
-**The website works end to end.** Five routes, and the last of them books a real trip:
+**The website works end to end.** Six routes, and they book and pay for a real trip:
 
-| Route              |                                                                                   |
-| ------------------ | --------------------------------------------------------------------------------- |
-| `/`                | The home page: deals, cities, places, featured trips                              |
-| `/destinations`    | Ten cities, each with how many trips visit it                                     |
-| `/programs`        | Browse and filter the catalogue                                                   |
-| `/programs/<slug>` | One trip: itinerary, price, terms, guide, reviews, dates                          |
-| `/book/<slug>`     | **The four steps** — date and travellers, add-ons, who is coming, your seats held |
+| Route                  |                                                                             |
+| ---------------------- | --------------------------------------------------------------------------- |
+| `/`                    | The home page: deals, cities, places, featured trips                        |
+| `/destinations`        | Ten cities, each with how many trips visit it                               |
+| `/programs`            | Browse and filter the catalogue                                             |
+| `/programs/<slug>`     | One trip: itinerary, price, terms, guide, reviews, dates                    |
+| `/book/<slug>`         | **The four steps** — date and travellers, add-ons, who is coming, then pay  |
+| `/book/payment-return` | Where the payment provider sends the browser back; it polls for the webhook |
 
-Two dashboards are still a heading and a URL: `v1.0.0`'s scope is the website, the customer
-dashboard and the admin dashboard, and there is **no agent portal** in it at all. The customer
-dashboard's sign-in is `TP-272`.
+Every one of them also answers in Arabic, right to left, under `/ar` (`TP-39`): the routes above
+are really `/[locale]/…`, and `/` is the English one.
+
+**The client dashboard has screens now** — `/sign-in`, `/forgot-password`, `/reset-password` and
+`/trips/:ref`, the address every confirmation email links to. The agent and admin dashboards are
+still a heading and a URL: `v1.0.0`'s scope is the website, the customer dashboard and the admin
+dashboard, and there is **no agent portal** in it at all.
 
 > To see the whole product as it is meant to look, including the parts not built yet, run the
 > prototype: `npx serve design`. [`docs/structure/BUILT.md`](docs/structure/BUILT.md) has the
@@ -85,9 +91,14 @@ pnpm -C backend db:deploy              # the migrations and the queues — compo
 pnpm -C backend db:seed                # load the prototype's data
 ```
 
-You should end with **25 tables holding 1,373 rows** — 12 programmes, 73 bookings, 25 customers
-and 116 add-ons, the prototype's own counts, plus each add-on's cities and event nights (`TP-43`),
-the 487 stored departures, and the permissions and role grants `TP-104` added.
+The seed checks itself: it prints the four headline counts and ends with `Seeded. Every count
+matches the prototype.` You should end with **26 tables holding 1,383 rows** — 12 programmes, 73
+bookings, 25 customers and 116 add-ons, the prototype's own counts, plus each add-on's cities and
+event nights (`TP-43`), the 487 stored departures, the 15 photographs (`TP-452`), the five
+portable vouchers (`TP-46`), and the permissions and role grants `TP-104` added. Four tables are
+not in that figure because the seed does not own them: Prisma's own `_prisma_migrations`, the two
+the sweeps empty (`idempotency_keys`, `sign_in_attempts`), and `invoice_counters`, which must
+never go backwards (`D56`).
 `pnpm -C backend db:studio` opens them in a browser.
 
 Run it again any time: the seed clears what it owns and rewrites it, so it is also how you put the
