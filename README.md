@@ -16,6 +16,12 @@ pnpm -C backend db:seed                # the prototype's data
 Nine containers: PostgreSQL, MinIO, Mailpit, the API, the worker, the website and three
 dashboards. The first build takes a few minutes; afterwards `docker compose up -d` is seconds.
 
+**Two of them are the only `.env` files you have to make.** There are four `.env.example` files
+in the repository and the other two are for the frontend, which does not need them here:
+`compose.dev.yml` passes the API's address to the website and the three dashboards itself. You
+make `frontend/.env` or `frontend/apps/website/.env` only when you run a frontend app **outside**
+Docker and point it at an API that is not on `localhost:4000` — see _Without Docker_ below.
+
 Two more services run once and exit. `migrate` runs `pnpm db:deploy` before the API starts —
 the migrations and the queues pg-boss keeps its jobs in (`TP-92`); the API and the worker refuse
 to start without both, which is how you find out a deploy skipped the step (`D46`). It runs on
@@ -169,11 +175,30 @@ Two independent workspaces, each with its own `package.json` and lockfile. Node 
 
 ```bash
 cp backend/.env.example backend/.env    # once, if you have not already
-docker compose --profile backend up postgres minio mailpit
+docker compose up -d postgres minio mailpit
 
 pnpm -C backend install && pnpm -C backend dev
 pnpm -C frontend install && pnpm -C frontend dev
 ```
+
+The API then listens on `backend/.env`'s `PORT`, 4000 by default, and both frontends fall back to
+exactly that — so there is nothing else to configure. **If your API is anywhere else**, say
+because you left it in Docker on a moved `API_PORT`, that fallback is wrong and these are the two
+files that fix it:
+
+```bash
+cp frontend/.env.example frontend/.env                            # the three dashboards
+cp frontend/apps/website/.env.example frontend/apps/website/.env  # the website
+```
+
+```bash
+VITE_API_ORIGIN=http://localhost:4100                    # frontend/.env
+NEXT_PUBLIC_API_URL=http://localhost:4100/api/v1/website # apps/website/.env
+```
+
+The dashboards take an **origin** and append their own portal prefix; the website takes the
+**whole base URL**, because its prefix never varies. Neither file holds a secret: `VITE_*` and
+`NEXT_PUBLIC_*` are readable in the browser by design.
 
 | Command                                                                                       | In               |
 | --------------------------------------------------------------------------------------------- | ---------------- |
