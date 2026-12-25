@@ -18,6 +18,15 @@ export interface PaymentApplied {
    * rather than read off the row: by the time this runs, the booking says `confirmed` either way.
    */
   confirmedNow: boolean;
+  /**
+   * The number of the invoice this payment's booking was invoiced under, or null.
+   *
+   * Passed in rather than read: `TP-371` issues the invoice in the same transaction and this
+   * command runs inside it, so a query for it here would be a read of a row nobody has committed.
+   * Null for a receipt, because the invoice went out with the confirmation (`TP-45`'s second
+   * criterion).
+   */
+  invoiceNumber: string | null;
 }
 
 /**
@@ -89,6 +98,7 @@ export class SendPaymentEmailCommand {
             balanceMinor,
             balanceDueOn,
             tripUrl,
+            invoiceNumber: payment.invoiceNumber,
           },
         },
       );

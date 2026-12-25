@@ -21,6 +21,7 @@ const PAYLOADS: Record<OutboxTemplateKey, unknown> = {
     balanceMinor: 110_400,
     balanceDueOn: '2026-12-12',
     tripUrl: 'https://app.tourpass.test/trips/TP-LUXA-5231',
+    invoiceNumber: 'TPI-2026-0001',
   },
   payment_receipt: {
     reference: 'TP-LUXA-5231',
@@ -189,6 +190,30 @@ describe('balance_due', () => {
     // step — but they have to read differently, or the `kind` is decoration.
     expect(soon.subject).toContain('soon');
     expect(due.subject).toContain('today');
+  });
+});
+
+describe('booking_confirmed', () => {
+  it('shows the invoice it was issued under, in both languages', async () => {
+    // `TP-45`'s second criterion and `TP-371`'s own. The label is the only new word in this
+    // template, so it is the one thing that could be in English on an Arabic email.
+    const english = await renderEmail(template('booking_confirmed'), PAYLOADS.booking_confirmed, 'en');
+    const arabic = await renderEmail(template('booking_confirmed'), PAYLOADS.booking_confirmed, 'ar');
+
+    expect(english.text).toContain('TPI-2026-0001');
+    expect(english.text).toContain('Invoice');
+    expect(arabic.text).toContain('TPI-2026-0001');
+    expect(arabic.text).toContain('رقم الفاتورة');
+  });
+
+  it('says nothing about an invoice when there is none', async () => {
+    // Every message written into the outbox before `TP-371` landed has no such field, and a
+    // confirmation reading "Invoice —" invites a question nobody can answer.
+    const { invoiceNumber: _dropped, ...without } = PAYLOADS.booking_confirmed as { invoiceNumber: string };
+    const rendered = await renderEmail(template('booking_confirmed'), without, 'en');
+
+    expect(rendered.text).not.toContain('Invoice');
+    expect(rendered.text).toContain('TP-LUXA-5231');
   });
 });
 

@@ -3,6 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import type { PrismaTransaction } from '../../../../platform/database/index.js';
 import { assertBookingMove, SendPaymentEmailCommand, type BookingStatus } from '../../../booking/index.js';
+import { IssueInvoiceCommand } from '../../../invoicing/index.js';
 import { assertPaymentMove } from '../../domain/payment.js';
 import type { GatewayEvent } from '../ports.js';
 
@@ -60,6 +61,7 @@ export class ApplyPaymentEventCommand {
   constructor(
     private readonly prisma: PrismaService,
     private readonly email: SendPaymentEmailCommand,
+    private readonly invoices: IssueInvoiceCommand,
   ) {}
 
   async run(payment: PaymentRow, event: GatewayEvent, source: EventSource): Promise<AppliedEvent> {
@@ -135,7 +137,9 @@ export class ApplyPaymentEventCommand {
     // Found by `TP-53`: nothing had ever sent the second callback, so the deposit path was green
     // and the balance path answered **409**. The provider had taken the money, `paid_minor` was
     // never credited, and Paymob would have retried that callback for ever.
-    if (booking.status !== 'confirmed') {
+    const confirmedNow = booking.status !== 'confirmed';
+
+    if (confirmedNow) {
       assertBookingMove(booking.status as BookingStatus, 'confirmed');
     }
 
@@ -152,13 +156,25 @@ export class ApplyPaymentEventCommand {
       },
     });
 
+    // **The sale is invoiced once, when it becomes a sale** (`D31 §3`, `TP-371`). A booking is
+    // invoiced for the whole trip, not for each payment — the prototype says so in
+    // `invoice-kit.js`'s own header ("one per booking"), and `invoices_one_per_booking_idx` makes
+    // it true — so the deposit issues the invoice and the balance issues nothing. The later
+    // payment gets a receipt, which is the email below.
+    //
+    // Inside this transaction, and for a stronger reason than the email: an invoice is a numbered
+    // legal document, and one issued for a booking that then rolled back would be a hole in a
+    // sequence that may not have holes.
+    const invoice = confirmedNow ? await this.invoices.run(tx, payment.bookingId) : null;
+
     // Last, and inside this transaction (`D36`, `TP-53`). The row either commits with the
     // confirmation or disappears with it, so a customer is never told about a booking that was
     // rolled back and never left untold about one that was not.
     await this.email.run(tx, {
       bookingId: payment.bookingId,
       amountMinor: payment.amountMinor,
-      confirmedNow: booking.status !== 'confirmed',
+      confirmedNow,
+      invoiceNumber: invoice?.number ?? null,
     });
   }
 }
