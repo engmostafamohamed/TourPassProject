@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.3.0](https://github.com/engmostafamohamed/TourPassProject/compare/v1.2.0...v1.3.0) (2026-12-26)
+
+
+### Features
+
+* **client-dashboard:** list, read and download an invoice (TP-51) ([25520d2](https://github.com/engmostafamohamed/TourPassProject/commit/25520d2cfabd7591334351b8c6a4ac6d28972524))
+* **dashboards:** the invoices list and the invoice page (TP-51) ([ce52683](https://github.com/engmostafamohamed/TourPassProject/commit/ce526833cfc3431b8df45e09088698cfda730aca))
+* download an invoice (TP-51) ([a7f0823](https://github.com/engmostafamohamed/TourPassProject/commit/a7f08237c7d0fe09f9d9e805d6d5fa481ea109cb))
+* **invoicing:** a credit note takes its own TPC series (TP-51) ([f954828](https://github.com/engmostafamohamed/TourPassProject/commit/f954828fceeb152d59f5b892981c1d1ba5d40a23))
+* **invoicing:** issue a numbered invoice through a submission port (TP-371) ([6267b16](https://github.com/engmostafamohamed/TourPassProject/commit/6267b168db5c13d6a664783da0060caf101fa104))
+* **invoicing:** render an invoice as a PDF in English or Arabic (TP-51) ([0728c0f](https://github.com/engmostafamohamed/TourPassProject/commit/0728c0f8fd73d940733bea2f53e1d56e262e5b9e))
+
+
+### Fixes
+
+* **api:** give the Docker stack every setting it reads (TP-458) ([81f9ec0](https://github.com/engmostafamohamed/TourPassProject/commit/81f9ec0f3fefb52aea51fd665ed8960e82e27c28))
+* **api:** the seed could not reset a database that holds an invoice (TP-51) ([c6402af](https://github.com/engmostafamohamed/TourPassProject/commit/c6402af2e6e798e410b4953fa667fd14f4c7e822))
+* **dashboards:** take the dev server's port from the environment (TP-458) ([b111e36](https://github.com/engmostafamohamed/TourPassProject/commit/b111e369980ff1187b44b534fb913938bea9af87))
+* **notifications:** ask which way a language runs, not whether it is Arabic (TP-51) ([8f94b5f](https://github.com/engmostafamohamed/TourPassProject/commit/8f94b5f2e263d2d3f15722833e4f3de687cfa5d5))
+* **test:** a voucher test asked UTC what day it was (TP-51) ([bb78a4e](https://github.com/engmostafamohamed/TourPassProject/commit/bb78a4e1b425b0c300b7b8e6e484016ce24d0a1f))
+* the application reads the configuration it is given (TP-458) ([48a4ddf](https://github.com/engmostafamohamed/TourPassProject/commit/48a4ddf1607265cfae96172cbb02aac42780ec25))
+
 ## [1.2.0](https://github.com/engmostafamohamed/TourPassProject/compare/v1.1.0...v1.2.0) (2026-12-24)
 
 
