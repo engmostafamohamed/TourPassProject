@@ -30,3 +30,16 @@ const DIGITS = 4;
 export function invoiceNumber(series: string, year: number, sequence: number): string {
   return `${series}-${String(year)}-${String(sequence).padStart(DIGITS, '0')}`;
 }
+
+/**
+ * What a document number looks like, for a route that is handed one.
+ *
+ * It is here, beside the function that mints one, for the reason `BOOKING_REF` is in the booking
+ * module: a controller with its own idea of the shape is a controller that can refuse numbers
+ * invoicing happily issues. Both series match, because `GET /invoices/:number` answers for an
+ * invoice and for a credit note alike.
+ *
+ * The sequence is `{4,}` and not `{4}`: `DIGITS` is padding and not a ceiling, so the
+ * ten-thousandth document of a year is `TPI-2026-10000` and this must still accept it.
+ */
+export const INVOICE_NUMBER = /^TP[IC]-\d{4}-\d{4,}$/;

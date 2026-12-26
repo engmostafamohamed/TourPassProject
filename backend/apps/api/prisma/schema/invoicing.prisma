@@ -60,8 +60,9 @@ model Invoice {
 /// The row is locked inside the issuing transaction, so a rolled-back invoice un-numbers itself
 /// and leaves no gap, and two invoices can never be handed the same number.
 ///
-/// `series` is a column rather than this being a single row because a credit note may be required
-/// to draw on a sequence of its own (`TP-51`, `D11`): today exactly one series is in use.
+/// `series` is a column rather than this being a single row because a credit note draws on a
+/// sequence of its own (`D57`): `TPI` numbers the sales and `TPC` the refunds, so an auditor
+/// counting sales out of the sequence does not count refunds among them.
 model InvoiceCounter {
   series     String   @db.VarChar(8)
   year       Int
