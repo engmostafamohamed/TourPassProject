@@ -146,6 +146,130 @@ export const AuthControllerWhoAmIResponse = zod.object({
 
 
 /**
+ * Every invoice issued to the signed-in account, newest first, each with the credit notes against it.
+ *
+ * **A credit note is nested under its invoice, not listed beside it.** It is a document that corrects another one, so it only means anything next to the invoice it credits — and nesting is the only arrangement a later sort or filter cannot separate.
+ * @summary My invoices
+ */
+export const invoicesControllerListResponseCurrencyMin = 3;
+export const invoicesControllerListResponseCurrencyMax = 3;
+
+export const invoicesControllerListResponseTotalMinorMin = -9007199254740991;
+export const invoicesControllerListResponseTotalMinorMax = 9007199254740991;
+
+export const invoicesControllerListResponseCreditNotesItemTotalMinorMin = -9007199254740991;
+export const invoicesControllerListResponseCreditNotesItemTotalMinorMax = 9007199254740991;
+
+
+
+export const InvoicesControllerListResponseItem = zod.object({
+  "number": zod.string().describe('The invoice number.'),
+  "issuedOn": zod.string().describe('The day it was issued, `YYYY-MM-DD` in Cairo.'),
+  "currency": zod.string().min(invoicesControllerListResponseCurrencyMin).max(invoicesControllerListResponseCurrencyMax).describe('ISO 4217, e.g. `USD`.'),
+  "totalMinor": zod.int().min(invoicesControllerListResponseTotalMinorMin).max(invoicesControllerListResponseTotalMinorMax).describe('What the invoice came to, in minor units.'),
+  "bookingRef": zod.string().describe('The booking it is for, so the list can link to the trip.'),
+  "programmeTitle": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What the trip is called.'),
+  "creditNotes": zod.array(zod.object({
+  "number": zod.string().describe('The credit note number. A separate series from the invoices: `TPC`, not `TPI`.'),
+  "issuedOn": zod.string().describe('The day it was issued, `YYYY-MM-DD` in Cairo.'),
+  "totalMinor": zod.int().min(invoicesControllerListResponseCreditNotesItemTotalMinorMin).max(invoicesControllerListResponseCreditNotesItemTotalMinorMax).describe('What it takes back, as a **negative** figure in minor units of the invoice currency.')
+})).describe('Credit notes against this invoice, oldest first.')
+})
+export const InvoicesControllerListResponse = zod.array(InvoicesControllerListResponseItem)
+
+
+/**
+ * One invoice or credit note of the signed-in account, with every line on it.
+ *
+ * **It carries nothing that changes.** What has been paid and what is still owed are on `GET /trips/:ref`; an invoice that reported today’s balance would read differently every time it was opened, and a tax document has to reprint identically.
+ * @summary Open an invoice
+ */
+export const invoicesControllerOpenPathNumberRegExp = new RegExp('^TP[IC]-\\d{4}-\\d{4,}$');
+
+
+export const InvoicesControllerOpenParams = zod.object({
+  "number": zod.string().regex(invoicesControllerOpenPathNumberRegExp).describe('The document number, as it appears on the invoice.')
+})
+
+export const invoicesControllerOpenResponseCurrencyMin = 3;
+export const invoicesControllerOpenResponseCurrencyMax = 3;
+
+export const invoicesControllerOpenResponseSubtotalMinorMin = -9007199254740991;
+export const invoicesControllerOpenResponseSubtotalMinorMax = 9007199254740991;
+
+export const invoicesControllerOpenResponseVatMinorMin = -9007199254740991;
+export const invoicesControllerOpenResponseVatMinorMax = 9007199254740991;
+
+export const invoicesControllerOpenResponseTotalMinorMin = -9007199254740991;
+export const invoicesControllerOpenResponseTotalMinorMax = 9007199254740991;
+
+export const invoicesControllerOpenResponseLinesItemQtyMin = -9007199254740991;
+export const invoicesControllerOpenResponseLinesItemQtyMax = 9007199254740991;
+
+export const invoicesControllerOpenResponseLinesItemUnitMinorMin = -9007199254740991;
+export const invoicesControllerOpenResponseLinesItemUnitMinorMax = 9007199254740991;
+
+export const invoicesControllerOpenResponseLinesItemTotalMinorMin = -9007199254740991;
+export const invoicesControllerOpenResponseLinesItemTotalMinorMax = 9007199254740991;
+
+
+
+export const InvoicesControllerOpenResponse = zod.object({
+  "number": zod.string().describe('The document number.'),
+  "kind": zod.enum(['invoice', 'credit_note']).describe('Which kind of document this is, as `invoice_kind` spells it.'),
+  "creditForNumber": zod.string().nullable().describe('The invoice this credit note corrects, or null on an invoice.'),
+  "issuedOn": zod.string().describe('The day it was issued, `YYYY-MM-DD` in Cairo.'),
+  "currency": zod.string().min(invoicesControllerOpenResponseCurrencyMin).max(invoicesControllerOpenResponseCurrencyMax).describe('ISO 4217, e.g. `USD`.'),
+  "subtotalMinor": zod.int().min(invoicesControllerOpenResponseSubtotalMinorMin).max(invoicesControllerOpenResponseSubtotalMinorMax).describe('Before tax, in minor units.'),
+  "vatMinor": zod.int().min(invoicesControllerOpenResponseVatMinorMin).max(invoicesControllerOpenResponseVatMinorMax).describe('Tax charged, in minor units. **Always 0 today**: TourPass is not registered for tax and `D11` — whether Egypt e-invoicing reaches a tour package — is open.'),
+  "totalMinor": zod.int().min(invoicesControllerOpenResponseTotalMinorMin).max(invoicesControllerOpenResponseTotalMinorMax).describe('What the document comes to. Negative on a credit note.'),
+  "lines": zod.array(zod.object({
+  "description": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What the line is for.'),
+  "qty": zod.int().min(invoicesControllerOpenResponseLinesItemQtyMin).max(invoicesControllerOpenResponseLinesItemQtyMax).describe('How many.'),
+  "unitMinor": zod.int().min(invoicesControllerOpenResponseLinesItemUnitMinorMin).max(invoicesControllerOpenResponseLinesItemUnitMinorMax).describe('The price of one, in minor units. Negative on a credit note.'),
+  "totalMinor": zod.int().min(invoicesControllerOpenResponseLinesItemTotalMinorMin).max(invoicesControllerOpenResponseLinesItemTotalMinorMax).describe('What the line came to. Negative on a credit note.')
+})).describe('The lines, in the order they were written.'),
+  "bookingRef": zod.string().describe('The booking it is for.'),
+  "programmeTitle": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What the trip is called.'),
+  "startDate": zod.string().describe('The first day of the trip, `YYYY-MM-DD`.'),
+  "endDate": zod.string().describe('The last day of the trip, `YYYY-MM-DD`.'),
+  "customerName": zod.string().describe('Who the document is addressed to: the account holder.'),
+  "customerEmail": zod.string().describe('The account\'s email address.')
+})
+
+
+/**
+ * The same document as a PDF, drawn in the language asked for.
+ *
+ * **Rendered when it is asked for and stored nowhere.** Every figure is frozen in `invoice_lines`, so a render reproduces exactly what was charged however long afterwards — which is why `invoices.pdf_id` is null and no bucket is involved.
+ * @summary Download an invoice
+ */
+export const invoicesControllerDownloadPathNumberRegExp = new RegExp('^TP[IC]-\\d{4}-\\d{4,}$');
+
+
+export const InvoicesControllerDownloadParams = zod.object({
+  "number": zod.string().regex(invoicesControllerDownloadPathNumberRegExp).describe('The document number, as it appears on the invoice.')
+})
+
+export const invoicesControllerDownloadQueryLangDefault = `en`;
+
+export const InvoicesControllerDownloadQueryParams = zod.object({
+  "lang": zod.enum(['en', 'ar']).default(invoicesControllerDownloadQueryLangDefault).describe('Which language to draw the document in. The dashboard sends the one it is showing.')
+})
+
+export const InvoicesControllerDownloadResponse = zod.unknown()
+
+
+/**
  * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
  * @summary List my sessions
  */

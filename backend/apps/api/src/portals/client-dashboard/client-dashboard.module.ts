@@ -2,8 +2,10 @@ import { Module } from '@nestjs/common';
 
 import { BookingModule } from '../../modules/booking/index.js';
 import { CustomersModule } from '../../modules/customers/index.js';
+import { InvoicingModule } from '../../modules/invoicing/index.js';
 import { RateLimitModule } from '../../platform/http/index.js';
 import { AuthController } from './auth/auth.controller.js';
+import { InvoicesController } from './invoices/invoices.controller.js';
 import { SessionsController } from './profile/sessions.controller.js';
 import { TripsController } from './trips/trips.controller.js';
 
@@ -19,7 +21,7 @@ import { TripsController } from './trips/trips.controller.js';
  * each feature's own issue decides. The per-address half is a table inside `CustomersModule`.
  */
 @Module({
-  imports: [BookingModule, CustomersModule, RateLimitModule],
-  controllers: [AuthController, SessionsController, TripsController],
+  imports: [BookingModule, CustomersModule, InvoicingModule, RateLimitModule],
+  controllers: [AuthController, InvoicesController, SessionsController, TripsController],
 })
 export class ClientDashboardModule {}

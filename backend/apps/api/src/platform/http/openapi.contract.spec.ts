@@ -89,11 +89,20 @@ describe('the published contracts', () => {
 
     // 204 is "nothing came back", so there is nothing to describe the shape of. Every other
     // success carries a body, and a body with no schema gives a client a URL and a guess.
+    //
+    // **Whatever media type it declares, not `application/json` specifically.** Asking only
+    // about JSON was the same mistake as asking only about status 200: narrower than the
+    // contract, and it would have failed the first operation that answers with a file
+    // (`GET /invoices/:number/pdf`, `TP-51`) for being correct.
     if (status !== '204') {
-      expect(
-        success?.content?.['application/json']?.schema,
-        'a success needs a schema — without one a client gets a URL and a guess',
-      ).toBeDefined();
+      const bodies = Object.values(success?.content ?? {});
+      expect(bodies.length, 'a success with a status that promises a body and no content').toBeGreaterThan(0);
+      for (const [type, body] of Object.entries(success?.content ?? {})) {
+        expect(
+          body.schema,
+          `the ${type} body has no schema — without one a client gets a URL and a guess`,
+        ).toBeDefined();
+      }
     }
   });
 

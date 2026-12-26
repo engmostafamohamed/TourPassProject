@@ -26,6 +26,9 @@ import type {
 
 import type {
   Customer,
+  Invoice,
+  InvoiceSummary,
+  InvoicesControllerDownloadParams,
   ProblemDetails,
   Register,
   RequestPasswordReset,
@@ -558,6 +561,393 @@ export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authCo
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getAuthControllerWhoAmIQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getInvoicesControllerListUrl = () => {
+
+
+
+
+  return `/invoices`
+}
+
+/**
+ * Every invoice issued to the signed-in account, newest first, each with the credit notes against it.
+ *
+ * **A credit note is nested under its invoice, not listed beside it.** It is a document that corrects another one, so it only means anything next to the invoice it credits — and nesting is the only arrangement a later sort or filter cannot separate.
+ * @summary My invoices
+ */
+export const invoicesControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<InvoiceSummary[]> => {
+
+  return apiFetch<InvoiceSummary[]>(getInvoicesControllerListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInvoicesControllerListQueryKey = () => {
+    return [
+    `/invoices`
+    ] as const;
+    }
+
+
+export const getInvoicesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof invoicesControllerList>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInvoicesControllerListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof invoicesControllerList>>> = ({ signal }) => invoicesControllerList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InvoicesControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof invoicesControllerList>>>
+export type InvoicesControllerListQueryError = ProblemDetails
+
+
+/**
+ * Every invoice issued to the signed-in account, newest first, each with the credit notes against it.
+ *
+ * **A credit note is nested under its invoice, not listed beside it.** It is a document that corrects another one, so it only means anything next to the invoice it credits — and nesting is the only arrangement a later sort or filter cannot separate.
+ * @summary My invoices
+ */
+export function useInvoicesControllerList<TData = Awaited<ReturnType<typeof invoicesControllerList>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof invoicesControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof invoicesControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every invoice issued to the signed-in account, newest first, each with the credit notes against it.
+ *
+ * **A credit note is nested under its invoice, not listed beside it.** It is a document that corrects another one, so it only means anything next to the invoice it credits — and nesting is the only arrangement a later sort or filter cannot separate.
+ * @summary My invoices
+ */
+export function useInvoicesControllerList<TData = Awaited<ReturnType<typeof invoicesControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof invoicesControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof invoicesControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every invoice issued to the signed-in account, newest first, each with the credit notes against it.
+ *
+ * **A credit note is nested under its invoice, not listed beside it.** It is a document that corrects another one, so it only means anything next to the invoice it credits — and nesting is the only arrangement a later sort or filter cannot separate.
+ * @summary My invoices
+ */
+export function useInvoicesControllerList<TData = Awaited<ReturnType<typeof invoicesControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every invoice issued to the signed-in account, newest first, each with the credit notes against it.
+ *
+ * **A credit note is nested under its invoice, not listed beside it.** It is a document that corrects another one, so it only means anything next to the invoice it credits — and nesting is the only arrangement a later sort or filter cannot separate.
+ * @summary My invoices
+ */
+export function useInvoicesControllerList<TData = Awaited<ReturnType<typeof invoicesControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInvoicesControllerListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getInvoicesControllerOpenUrl = (number: string,) => {
+
+
+
+
+  return `/invoices/${number}`
+}
+
+/**
+ * One invoice or credit note of the signed-in account, with every line on it.
+ *
+ * **It carries nothing that changes.** What has been paid and what is still owed are on `GET /trips/:ref`; an invoice that reported today’s balance would read differently every time it was opened, and a tax document has to reprint identically.
+ * @summary Open an invoice
+ */
+export const invoicesControllerOpen = async (number: string, options?: Parameters<typeof apiFetch>[1]): Promise<Invoice> => {
+
+  return apiFetch<Invoice>(getInvoicesControllerOpenUrl(number),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInvoicesControllerOpenQueryKey = (number: string,) => {
+    return [
+    `/invoices/${number}`
+    ] as const;
+    }
+
+
+export const getInvoicesControllerOpenQueryOptions = <TData = Awaited<ReturnType<typeof invoicesControllerOpen>>, TError = ProblemDetails>(number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerOpen>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInvoicesControllerOpenQueryKey(number);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof invoicesControllerOpen>>> = ({ signal }) => invoicesControllerOpen(number, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: number !== null && number !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerOpen>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InvoicesControllerOpenQueryResult = NonNullable<Awaited<ReturnType<typeof invoicesControllerOpen>>>
+export type InvoicesControllerOpenQueryError = ProblemDetails
+
+
+/**
+ * One invoice or credit note of the signed-in account, with every line on it.
+ *
+ * **It carries nothing that changes.** What has been paid and what is still owed are on `GET /trips/:ref`; an invoice that reported today’s balance would read differently every time it was opened, and a tax document has to reprint identically.
+ * @summary Open an invoice
+ */
+export function useInvoicesControllerOpen<TData = Awaited<ReturnType<typeof invoicesControllerOpen>>, TError = ProblemDetails>(
+ number: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerOpen>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof invoicesControllerOpen>>,
+          TError,
+          Awaited<ReturnType<typeof invoicesControllerOpen>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * One invoice or credit note of the signed-in account, with every line on it.
+ *
+ * **It carries nothing that changes.** What has been paid and what is still owed are on `GET /trips/:ref`; an invoice that reported today’s balance would read differently every time it was opened, and a tax document has to reprint identically.
+ * @summary Open an invoice
+ */
+export function useInvoicesControllerOpen<TData = Awaited<ReturnType<typeof invoicesControllerOpen>>, TError = ProblemDetails>(
+ number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerOpen>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof invoicesControllerOpen>>,
+          TError,
+          Awaited<ReturnType<typeof invoicesControllerOpen>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * One invoice or credit note of the signed-in account, with every line on it.
+ *
+ * **It carries nothing that changes.** What has been paid and what is still owed are on `GET /trips/:ref`; an invoice that reported today’s balance would read differently every time it was opened, and a tax document has to reprint identically.
+ * @summary Open an invoice
+ */
+export function useInvoicesControllerOpen<TData = Awaited<ReturnType<typeof invoicesControllerOpen>>, TError = ProblemDetails>(
+ number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerOpen>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * One invoice or credit note of the signed-in account, with every line on it.
+ *
+ * **It carries nothing that changes.** What has been paid and what is still owed are on `GET /trips/:ref`; an invoice that reported today’s balance would read differently every time it was opened, and a tax document has to reprint identically.
+ * @summary Open an invoice
+ */
+export function useInvoicesControllerOpen<TData = Awaited<ReturnType<typeof invoicesControllerOpen>>, TError = ProblemDetails>(
+ number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerOpen>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInvoicesControllerOpenQueryOptions(number,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getInvoicesControllerDownloadUrl = (number: string,
+    params?: InvoicesControllerDownloadParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/invoices/${number}/pdf?${stringifiedParams}` : `/invoices/${number}/pdf`
+}
+
+/**
+ * The same document as a PDF, drawn in the language asked for.
+ *
+ * **Rendered when it is asked for and stored nowhere.** Every figure is frozen in `invoice_lines`, so a render reproduces exactly what was charged however long afterwards — which is why `invoices.pdf_id` is null and no bucket is involved.
+ * @summary Download an invoice
+ */
+export const invoicesControllerDownload = async (number: string,
+    params?: InvoicesControllerDownloadParams, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
+
+  return apiFetch<Blob>(getInvoicesControllerDownloadUrl(number,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInvoicesControllerDownloadQueryKey = (number: string,
+    params?: InvoicesControllerDownloadParams,) => {
+    return [
+    `/invoices/${number}/pdf`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getInvoicesControllerDownloadQueryOptions = <TData = Awaited<ReturnType<typeof invoicesControllerDownload>>, TError = ProblemDetails>(number: string,
+    params?: InvoicesControllerDownloadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerDownload>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInvoicesControllerDownloadQueryKey(number,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof invoicesControllerDownload>>> = ({ signal }) => invoicesControllerDownload(number,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: number !== null && number !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerDownload>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InvoicesControllerDownloadQueryResult = NonNullable<Awaited<ReturnType<typeof invoicesControllerDownload>>>
+export type InvoicesControllerDownloadQueryError = ProblemDetails
+
+
+/**
+ * The same document as a PDF, drawn in the language asked for.
+ *
+ * **Rendered when it is asked for and stored nowhere.** Every figure is frozen in `invoice_lines`, so a render reproduces exactly what was charged however long afterwards — which is why `invoices.pdf_id` is null and no bucket is involved.
+ * @summary Download an invoice
+ */
+export function useInvoicesControllerDownload<TData = Awaited<ReturnType<typeof invoicesControllerDownload>>, TError = ProblemDetails>(
+ number: string,
+    params: undefined |  InvoicesControllerDownloadParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerDownload>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof invoicesControllerDownload>>,
+          TError,
+          Awaited<ReturnType<typeof invoicesControllerDownload>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The same document as a PDF, drawn in the language asked for.
+ *
+ * **Rendered when it is asked for and stored nowhere.** Every figure is frozen in `invoice_lines`, so a render reproduces exactly what was charged however long afterwards — which is why `invoices.pdf_id` is null and no bucket is involved.
+ * @summary Download an invoice
+ */
+export function useInvoicesControllerDownload<TData = Awaited<ReturnType<typeof invoicesControllerDownload>>, TError = ProblemDetails>(
+ number: string,
+    params?: InvoicesControllerDownloadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerDownload>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof invoicesControllerDownload>>,
+          TError,
+          Awaited<ReturnType<typeof invoicesControllerDownload>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The same document as a PDF, drawn in the language asked for.
+ *
+ * **Rendered when it is asked for and stored nowhere.** Every figure is frozen in `invoice_lines`, so a render reproduces exactly what was charged however long afterwards — which is why `invoices.pdf_id` is null and no bucket is involved.
+ * @summary Download an invoice
+ */
+export function useInvoicesControllerDownload<TData = Awaited<ReturnType<typeof invoicesControllerDownload>>, TError = ProblemDetails>(
+ number: string,
+    params?: InvoicesControllerDownloadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerDownload>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The same document as a PDF, drawn in the language asked for.
+ *
+ * **Rendered when it is asked for and stored nowhere.** Every figure is frozen in `invoice_lines`, so a render reproduces exactly what was charged however long afterwards — which is why `invoices.pdf_id` is null and no bucket is involved.
+ * @summary Download an invoice
+ */
+export function useInvoicesControllerDownload<TData = Awaited<ReturnType<typeof invoicesControllerDownload>>, TError = ProblemDetails>(
+ number: string,
+    params?: InvoicesControllerDownloadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof invoicesControllerDownload>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInvoicesControllerDownloadQueryOptions(number,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
