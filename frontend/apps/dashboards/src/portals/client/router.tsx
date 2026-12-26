@@ -11,6 +11,14 @@ import {
   SignInPage,
 } from './features/auth';
 import { HomePage } from './features/home';
+import {
+  INVOICE_PATH,
+  INVOICES_PATH,
+  InvoicePage,
+  InvoicesPage,
+  loadInvoice,
+  loadInvoices,
+} from './features/invoices';
 import { NotFoundPage } from './features/not-found';
 import { TRIP_PATH, TripPage, loadTrip } from './features/trips';
 
@@ -44,6 +52,10 @@ export const router = createBrowserRouter([
       // lands back on this address. Its own loader fetches the trip, for the same reason the
       // guard is one: the page never renders before it knows.
       { path: TRIP_PATH, Component: TripPage, loader: loadTrip },
+      // Both inside the guard: an invoice number is a sequence, so whether one exists is not
+      // something to answer to anybody who is not the account it was issued to (`TP-51`).
+      { path: INVOICES_PATH, Component: InvoicesPage, loader: loadInvoices },
+      { path: INVOICE_PATH, Component: InvoicePage, loader: loadInvoice },
       { path: '*', Component: NotFoundPage },
     ],
   },

@@ -92,15 +92,32 @@ const SOURCES = sourceFiles(APP_SRC).map((file) => ({
   text: readFileSync(file, 'utf8'),
 }));
 
+/**
+ * The names in `{ from: …, to: … }`, and only those.
+ *
+ * **Splitting on commas is wrong and said so on its first nested call** (`TP-51`): a value like
+ * `formatDay(invoice.startDate, language, 'full')` has commas of its own, so `language` came out
+ * as a placeholder the message was then blamed for not filling. A name here is a `word:` that is
+ * not inside brackets of any kind.
+ */
+function placeholderNames(values: string): string[] {
+  let depth = 0;
+  const names: string[] = [];
+
+  for (const [, name, bracket] of values.matchAll(/(\w+)\s*:|([([{\])}])/g)) {
+    if (bracket !== undefined) depth += '([{'.includes(bracket) ? 1 : -1;
+    else if (depth === 0 && name !== undefined) names.push(name);
+  }
+
+  return names;
+}
+
 /** `t('trip.total')` — a literal key, with the names it fills in. */
 const ASKS = SOURCES.flatMap(({ file, text }) =>
   [...text.matchAll(/\bt\('([\w.]+)'(?:,\s*\{([^}]*)\})?\s*\)/g)].map((match) => ({
     file,
     key: match[1] as string,
-    values: (match[2] ?? '')
-      .split(',')
-      .map((part) => /^\s*(\w+)/.exec(part)?.[1])
-      .filter((name): name is string => name !== undefined),
+    values: placeholderNames(match[2] ?? ''),
   })),
 );
 

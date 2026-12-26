@@ -378,6 +378,227 @@
         ]
       }
     },
+    "/invoices": {
+      "get": {
+        "description": "Every invoice issued to the signed-in account, newest first, each with the credit notes against it.\n\n**A credit note is nested under its invoice, not listed beside it.** It is a document that corrects another one, so it only means anything next to the invoice it credits — and nesting is the only arrangement a later sort or filter cannot separate.",
+        "operationId": "InvoicesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The invoices, newest first. An account with none gets an empty list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvoiceSummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "My invoices",
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
+    "/invoices/{number}": {
+      "get": {
+        "description": "One invoice or credit note of the signed-in account, with every line on it.\n\n**It carries nothing that changes.** What has been paid and what is still owed are on `GET /trips/:ref`; an invoice that reported today’s balance would read differently every time it was opened, and a tax document has to reprint identically.",
+        "operationId": "InvoicesController_open",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "description": "The document number, as it appears on the invoice.",
+            "schema": {
+              "type": "string",
+              "pattern": "^TP[IC]-\\d{4}-\\d{4,}$",
+              "example": "TPI-2026-0007"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This account has no document with that number.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Open an invoice",
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
+    "/invoices/{number}/pdf": {
+      "get": {
+        "description": "The same document as a PDF, drawn in the language asked for.\n\n**Rendered when it is asked for and stored nowhere.** Every figure is frozen in `invoice_lines`, so a render reproduces exactly what was charged however long afterwards — which is why `invoices.pdf_id` is null and no bucket is involved.",
+        "operationId": "InvoicesController_download",
+        "parameters": [
+          {
+            "name": "number",
+            "required": true,
+            "in": "path",
+            "description": "The document number, as it appears on the invoice.",
+            "schema": {
+              "type": "string",
+              "pattern": "^TP[IC]-\\d{4}-\\d{4,}$",
+              "example": "TPI-2026-0007"
+            }
+          },
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "description": "Which language to draw the document in. The dashboard sends the one it is showing.",
+            "schema": {
+              "default": "en",
+              "type": "string",
+              "enum": [
+                "en",
+                "ar"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The document, one A4 page.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This account has no document with that number.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Download an invoice",
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
     "/sessions": {
       "get": {
         "description": "Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — \"this session ended at 14:02\" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.",
@@ -825,6 +1046,223 @@
           "code",
           "password"
         ]
+      },
+      "InvoiceSummary": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "The invoice number.",
+            "example": "TPI-2026-0007"
+          },
+          "issuedOn": {
+            "type": "string",
+            "description": "The day it was issued, `YYYY-MM-DD` in Cairo."
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3,
+            "description": "ISO 4217, e.g. `USD`.",
+            "example": "USD"
+          },
+          "totalMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the invoice came to, in minor units.",
+            "example": 150000
+          },
+          "bookingRef": {
+            "type": "string",
+            "description": "The booking it is for, so the list can link to the trip.",
+            "example": "TP-LUXA-9073"
+          },
+          "programmeTitle": {
+            "description": "What the trip is called.",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "creditNotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditNote"
+            },
+            "description": "Credit notes against this invoice, oldest first."
+          }
+        },
+        "required": [
+          "number",
+          "issuedOn",
+          "currency",
+          "totalMinor",
+          "bookingRef",
+          "programmeTitle",
+          "creditNotes"
+        ],
+        "additionalProperties": false
+      },
+      "CreditNote": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "The credit note number. A separate series from the invoices: `TPC`, not `TPI`.",
+            "example": "TPC-2026-0001"
+          },
+          "issuedOn": {
+            "type": "string",
+            "description": "The day it was issued, `YYYY-MM-DD` in Cairo."
+          },
+          "totalMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What it takes back, as a **negative** figure in minor units of the invoice currency.",
+            "example": -30000
+          }
+        },
+        "required": [
+          "number",
+          "issuedOn",
+          "totalMinor"
+        ],
+        "additionalProperties": false
+      },
+      "Invoice": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "The document number.",
+            "example": "TPI-2026-0007"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "invoice",
+              "credit_note"
+            ],
+            "description": "Which kind of document this is, as `invoice_kind` spells it."
+          },
+          "creditForNumber": {
+            "description": "The invoice this credit note corrects, or null on an invoice.",
+            "nullable": true,
+            "type": "string"
+          },
+          "issuedOn": {
+            "type": "string",
+            "description": "The day it was issued, `YYYY-MM-DD` in Cairo."
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3,
+            "description": "ISO 4217, e.g. `USD`.",
+            "example": "USD"
+          },
+          "subtotalMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Before tax, in minor units."
+          },
+          "vatMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Tax charged, in minor units. **Always 0 today**: TourPass is not registered for tax and `D11` — whether Egypt e-invoicing reaches a tour package — is open."
+          },
+          "totalMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the document comes to. Negative on a credit note."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLine"
+            },
+            "description": "The lines, in the order they were written."
+          },
+          "bookingRef": {
+            "type": "string",
+            "description": "The booking it is for.",
+            "example": "TP-LUXA-9073"
+          },
+          "programmeTitle": {
+            "description": "What the trip is called.",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "The first day of the trip, `YYYY-MM-DD`."
+          },
+          "endDate": {
+            "type": "string",
+            "description": "The last day of the trip, `YYYY-MM-DD`."
+          },
+          "customerName": {
+            "type": "string",
+            "description": "Who the document is addressed to: the account holder."
+          },
+          "customerEmail": {
+            "type": "string",
+            "description": "The account's email address."
+          }
+        },
+        "required": [
+          "number",
+          "kind",
+          "creditForNumber",
+          "issuedOn",
+          "currency",
+          "subtotalMinor",
+          "vatMinor",
+          "totalMinor",
+          "lines",
+          "bookingRef",
+          "programmeTitle",
+          "startDate",
+          "endDate",
+          "customerName",
+          "customerEmail"
+        ],
+        "additionalProperties": false
+      },
+      "InvoiceLine": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "description": "What the line is for.",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "qty": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many."
+          },
+          "unitMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The price of one, in minor units. Negative on a credit note."
+          },
+          "totalMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the line came to. Negative on a credit note."
+          }
+        },
+        "required": [
+          "description",
+          "qty",
+          "unitMinor",
+          "totalMinor"
+        ],
+        "additionalProperties": false
       },
       "Session": {
         "type": "object",

@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 896 |
-| Files in the repository | 1044 |
-| Files in the plan | 1,981 |
+| Files shown below | 930 |
+| Files in the repository | 1078 |
+| Files in the plan | 1,996 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -206,15 +206,32 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ invoicing/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ issue-credit-note.command.ts
 │  │     │  │  │  │  │  ├─ issue-invoice.command.ts
 │  │     │  │  │  │  │  └─ submit-invoices.command.ts
+│  │     │  │  │  │  ├─ queries/
+│  │     │  │  │  │  │  ├─ get-invoice.query.ts
+│  │     │  │  │  │  │  └─ my-invoices.query.ts
+│  │     │  │  │  │  ├─ invoice-counter.ts
 │  │     │  │  │  │  └─ ports.ts
 │  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ credit-note.spec.ts
+│  │     │  │  │  │  ├─ credit-note.ts
 │  │     │  │  │  │  ├─ invoice-figures.spec.ts
 │  │     │  │  │  │  ├─ invoice-figures.ts
 │  │     │  │  │  │  ├─ invoice-number.spec.ts
 │  │     │  │  │  │  └─ invoice-number.ts
 │  │     │  │  │  ├─ infrastructure/
+│  │     │  │  │  │  ├─ pdf/
+│  │     │  │  │  │  │  ├─ fonts/
+│  │     │  │  │  │  │  │  ├─ Cairo-Bold.ttf
+│  │     │  │  │  │  │  │  ├─ Cairo-Regular.ttf
+│  │     │  │  │  │  │  │  ├─ OFL.txt
+│  │     │  │  │  │  │  │  └─ README.md
+│  │     │  │  │  │  │  ├─ fonts.ts
+│  │     │  │  │  │  │  ├─ invoice-pdf.renderer.spec.ts
+│  │     │  │  │  │  │  ├─ invoice-pdf.renderer.tsx
+│  │     │  │  │  │  │  └─ invoice.template.tsx
 │  │     │  │  │  │  ├─ noop.submission.spec.ts
 │  │     │  │  │  │  └─ noop.submission.ts
 │  │     │  │  │  ├─ jobs/
@@ -480,6 +497,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ reset-password.body.dto.ts
 │  │     │  │  │  │  │  └─ sign-in.body.dto.ts
 │  │     │  │  │  │  └─ auth.controller.ts
+│  │     │  │  │  ├─ invoices/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  └─ invoice.response.dto.ts
+│  │     │  │  │  │  └─ invoices.controller.ts
 │  │     │  │  │  ├─ profile/
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  └─ session.response.dto.ts
@@ -589,6 +610,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ customer-sign-in.int-spec.ts
 │  │     │  │  ├─ departure-generation.int-spec.ts
 │  │     │  │  ├─ departures-group-size.int-spec.ts
+│  │     │  │  ├─ download-an-invoice.int-spec.ts
 │  │     │  │  ├─ email-outbox.int-spec.ts
 │  │     │  │  ├─ events-and-jobs.int-spec.ts
 │  │     │  │  ├─ expire-holds.int-spec.ts
@@ -751,6 +773,18 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │        │  │  │  ├─ home-page.module.css
 │  │  │  │        │  │  │  └─ home-page.tsx
 │  │  │  │        │  │  └─ index.ts
+│  │  │  │        │  ├─ invoices/
+│  │  │  │        │  │  ├─ pages/
+│  │  │  │        │  │  │  ├─ invoice-page.module.css
+│  │  │  │        │  │  │  ├─ invoice-page.spec.tsx
+│  │  │  │        │  │  │  ├─ invoice-page.tsx
+│  │  │  │        │  │  │  ├─ invoices-page.module.css
+│  │  │  │        │  │  │  ├─ invoices-page.spec.tsx
+│  │  │  │        │  │  │  └─ invoices-page.tsx
+│  │  │  │        │  │  ├─ api.spec.ts
+│  │  │  │        │  │  ├─ api.ts
+│  │  │  │        │  │  ├─ index.ts
+│  │  │  │        │  │  └─ paths.ts
 │  │  │  │        │  ├─ not-found/
 │  │  │  │        │  │  ├─ pages/
 │  │  │  │        │  │  │  └─ not-found-page.tsx
@@ -965,9 +999,16 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  ├─ client/
 │  │  │  │  │  │  ├─ models/
+│  │  │  │  │  │  │  ├─ creditNote.ts
 │  │  │  │  │  │  │  ├─ customer.ts
 │  │  │  │  │  │  │  ├─ fieldProblem.ts
 │  │  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  │  ├─ invoice.ts
+│  │  │  │  │  │  │  ├─ invoiceKind.ts
+│  │  │  │  │  │  │  ├─ invoiceLine.ts
+│  │  │  │  │  │  │  ├─ invoicesControllerDownloadLang.ts
+│  │  │  │  │  │  │  ├─ invoicesControllerDownloadParams.ts
+│  │  │  │  │  │  │  ├─ invoiceSummary.ts
 │  │  │  │  │  │  │  ├─ problemDetails.ts
 │  │  │  │  │  │  │  ├─ problemDetailsCode.ts
 │  │  │  │  │  │  │  ├─ problemDetailsDetails.ts

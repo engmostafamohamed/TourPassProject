@@ -307,7 +307,9 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   which also **closes `D44`'s last open follow-up**, the forgotten-password link) and **`D55` the
   same day** (`TP-49`: a trip is reached by reference **and** customer, and a refusal says nothing
   more — which `TP-50`, `TP-51` and `TP-52` inherit) and **`D56` on 2026-12-24** (`TP-371`: one
-  invoice per booking, numbered from a counter row, and submitted outside its own transaction),
+  invoice per booking, numbered from a counter row, and submitted outside its own transaction) and
+  **`D57` on 2026-12-26** (`TP-51`: a credit note is its own `TPC` series, the PDF is rendered on
+  demand and stored nowhere, and `@react-pdf/renderer`'s own `direction` does nothing — measured),
   plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
@@ -3052,9 +3054,138 @@ integration tests.** The seven rulings are `D56`.
   a new caller that forgets this field sends a confirmation with no invoice on it. The fixture says
   `invoiceNumber: null`, which is also the one case the template has to handle.
 
+**`TP-51` download an invoice (2026-12-26) — the document a customer can read, and the first thing
+this product renders as a file**
+
+`UC-B12`. `GET /invoices`, `GET /invoices/:number` and `GET /invoices/:number/pdf?lang=`, the two
+screens behind them, and a credit note that sits under the invoice it corrects. `TP-371` issued the
+first invoice two days ago and nothing could open one. **1,606 api tests, 45 shared, 317
+integration, 468 frontend.** The six rulings are `D57`.
+
+- **A credit note is its own series, `TPC-<year>-<nnnn>`, and the founder decided it.** The
+  arithmetic is the argument: `TPI-2026-0145` is the hundred and forty-fifth **sale**, and a shared
+  series makes it the hundred and forty-fifth **document**, so an auditor counting sales out of the
+  sequence counts refunds among them. `invoice_counters` is keyed by series precisely so this is a
+  row and not a migration (`D56`), and `INVOICE_NUMBER` is one pattern — `^TP[IC]-\d{4}-\d{4,}$` —
+  over two sequences. **Checked against the prototype before deciding**: `invoice-kit.js` numbers
+  its own credit notes `CN-<tx>`, a separate prefix, and gives them a negative total and a single
+  line, which is all three of this task's shape decisions confirmed rather than guessed.
+- **`IssueCreditNoteCommand` has no caller, and that is on the issue.** `UC-S15`, the refund, is
+  unbuilt and in no sprint — the same position `TP-370`'s state machines, `TP-99`'s lock and
+  `TP-100`'s gateway were all in. It is built because the *criterion* is this story's: a page that
+  shows credit notes against data nothing can create would be verified by a row inserted by hand.
+- **`invoice-counter.ts` is extracted, because the second caller is where a counter goes wrong.**
+  `IssueInvoiceCommand` held the allocator as a private method; a copy in the credit-note command
+  would have been two counters, and two counters on one series is one duplicate number. **Sixth
+  time** for this fault in other forms (`seatsFor`, `DEFAULT_CHILD_PCT`, the photo maps,
+  `travellers-text`, `scheduleFrom`).
+- **The PDF is rendered when it is asked for and stored nowhere.** `invoices.pdf_id` stays null and
+  `regenerate-pdf.command.ts` stays unbuilt: every figure is frozen in `invoice_lines`, so a render
+  twenty years later reproduces exactly what was charged, while a stored file is a thing to back up,
+  a key to keep, a regeneration command for the day the template changes, and a **second answer to
+  what this invoice says**.
+- **The document is drawn on screen as well as offered as a file.** *"View and download it as a
+  PDF"* is two things: a PDF on a phone is a pinch-and-scroll of something designed for A4, and a
+  screen reader gets a table of figures out of HTML and a picture of one out of a PDF. One `<a>`
+  opens the API's own route — `inline`, not `attachment`, because every browser's viewer has a save
+  button, so one link is both halves while `attachment` is only the second. The address comes from
+  `apiUrlFor` (`TP-85`) and is **asserted whole**, origin included, in both languages.
+- **Arabic needed an embedded font, and the library's own `direction` does nothing.** Both measured
+  by rendering and looking. `@react-pdf/renderer` draws Arabic as boxes with no font, so **Cairo
+  ships in the repository** under its OFL licence (`D29` had named both the library and this
+  failure since 2026-11-27, so no new row); with it, shaping, line order and Arabic-Indic digits are
+  all correct. But `direction: 'rtl'` is **declared in the library's own style types and changes no
+  layout at all** — not on the page, not on a row — so the Arabic page is mirrored by hand: one
+  stylesheet per direction, `row-reverse`, and `start`/`end` in place of `left`/`right`. A declared
+  property that is not implemented is worse than a missing one, because it reads as handled.
+- **No Latin inside an Arabic line**, also measured: a mixed run comes out in the wrong order, so
+  every label and every figure is its own element in a flex row — which a table wants anyway, and
+  which makes the fault unreachable rather than carefully avoided. `credit-note.ts` keeps the one
+  sentence it generates free of Latin for the same reason, and the invoice number it leaves out is
+  already on the document twice.
+- **A document that is not yours answers 404, inherited from `D55` and asserted both ways.** It
+  matters more here than on a trip: an invoice number is a **sequence**, so confirming one exists
+  hands back a count of every sale TourPass has made. A stranger asking for the owner's number and
+  the owner asking for a number nobody has are compared **against each other**, which is the only
+  way to claim two refusals are indistinguishable.
+- **Watched failing, six times.** Dropping the customer from the lookup → 2 integration tests red;
+  listing credit notes top-level instead of nested → 1 red; `CREDIT_NOTE_SERIES = 'TPI'` → 1
+  integration and 1 unit test red; forgetting earlier credit notes when computing the ceiling → 1
+  red; trusting `direction: 'rtl'` again → 1 unit test red; and a message with its placeholder
+  removed → 1 red. All six restored, all green.
+- Checked: **1,606 api tests across 90 files (+36)**, **45 shared (+2)**, **317 integration
+  (+15)** across 26 files, **468 frontend (+36)** — 50 shared, 32 ui, 212 website, **174
+  dashboards (was 138)** — `depcruise` clean (413 modules, 1,453 dependencies), `typecheck` 5/5 both
+  sides, `lint` and `format:check` clean, `next build` and all three `vite build`s passing, and both
+  contract halves regenerated: `client.json` went from 8 paths to **11** and from 12 schemas to
+  **16**, with `Invoice`, `InvoiceSummary`, `CreditNote`, `InvoiceLine` and `InvoiceKind` in it.
+- **`D34` holds, measured on the built bundles.** The client bundle is 552 KB and carries both
+  screens; the agent and admin bundles are 224 KB each and mention `invoices` **nowhere**.
+
+**`TP-51` found seven things, and one of them is red for two hours out of every twenty-four**
+
+- **A voucher test asked UTC what day it was, and this is the first session that ran the suite in
+  the two hours where that matters.** `apply-a-voucher.int-spec.ts`'s *"still works all through the
+  day printed on it"* built the date with `new Date().toISOString().slice(0, 10)` while the rule it
+  tests compares against `cairoDay()` (`D12`) — so between 22:00 UTC and midnight, which is the
+  **first two hours of a Cairo day**, it created a voucher that expired *yesterday* and asserted it
+  still worked. Green for twenty-two hours a day since 2026-12-23, and the full run at 00:29 Cairo
+  caught it. Exactly the fault `TP-36` recorded for `balanceDueOn` — *"`toISOString()` gives the UTC
+  day and Cairo is `+02:00`"* — in a test rather than in the code, and verified both ways inside the
+  window: red before the fix, green after, with `cairoDay()` now the one way anything here asks what
+  today is. **The other ten `toISOString()` calls in `test/` are future departure dates** and were
+  checked rather than assumed: none of them is compared to today.
+- **The catalogue guard split its placeholder list on commas, so the first nested call was blamed on
+  the message.** `messages.spec.ts` read `t('invoice.dates', { from: formatDay(a, language, 'full'),
+  … })` and reported `language` as a placeholder English and Arabic had failed to fill. It is a
+  false *failure* rather than a miss, which is the better direction — but it would have been
+  "fixed" by writing the page around the guard. `placeholderNames` now counts brackets, and was
+  watched catching a genuinely unfilled `{{day}}` afterwards.
+- **`@ApiProduces` publishes a lie about every refusal.** It applies to the *operation*, so
+  `GET /invoices/:number/pdf` declared `application/pdf` on its 401, 404, 422 **and 500** — a
+  generated client would have tried to hand somebody a Blob instead of "we have no such invoice".
+  Caught by `openapi.contract.spec.ts`, which asks every failure for a `ProblemDetails`, and it is
+  the second thing that spec has caught that nothing else could. **One sentence of the first fix
+  was wrong and was corrected by reading rather than reasoning**: the comment claimed
+  `@Header('Content-Type', …)` would have *sent* a refusal under that type because Express's
+  `res.json` only sets the header when nothing has. `ProblemDetailsFilter` calls `res.type()`
+  itself, so what was sent was right all along, and the fault was in the published document and
+  nowhere else. The decorator still went, as duplication of what `StreamableFile` already says.
+- **Every email this product sends decided its own direction with `language === 'ar'`.**
+  `layout.tsx` has written it that way since `TP-103`, which is the comparison this file warns about
+  — four of the prototype's 27 languages run right to left (`D50`). `directionOf` is in
+  `@tourpass/shared` now with a spec, and the layout and the invoice template both read it. A
+  comment of mine had claimed the templates already did; they did not, and the claim is corrected
+  rather than quietly made true.
+- **The two workspaces have two names for one formatter**, found by `tsc` refusing `formatCount` in
+  a frontend page: the backend's shared package calls it that (added by `TP-103` after an Arabic
+  email mixed `٢٦ ديسمبر` with a Latin `4`), and the frontend's has called the same thing
+  `formatNumber` since `TP-36`. Not a defect — the two packages share no code by design, which is
+  why `formatMoney` and `formatDay` are also twins — but it is worth knowing before reaching for
+  the wrong one, and the frontend's own name is what the pages use.
+- **`pnpm db:seed` has been unable to reset a development database since `TP-371`, and nothing
+  said so.** The reset deletes bookings, and an invoice deliberately does **not** cascade from its
+  booking — a numbered document outlives what it was for (`D56`) — so the whole transaction fails
+  on `invoices_booking_id_fkey` the moment a database has ever confirmed a payment, which since
+  2026-12-24 is every one of them. `CLAUDE.md`'s own advice is *"clean up a demo booking with
+  `pnpm db:seed` rather than by hand"*, and that advice stopped working two days ago. Found by
+  following it after this task's walk-through. `invoice_lines` and `invoices` are deleted ahead of
+  the bookings now, and **`invoice_counters` is deliberately left alone**: a number that has been
+  on a document is never reissued, so the series goes on where it stopped — `TPI` at 391 and
+  `TPC` at 22 after this session, with no invoice rows behind either. `invoicing.prisma`'s comment
+  on that table said *"today exactly one series is in use"*, which `D57` has just made false, and
+  it is corrected in the same change.
+- **An Arabic PDF cannot be copied out of, and that is a property of the format rather than a
+  defect to fix.** `@react-pdf/renderer` writes the *shaped* glyphs with no `ToUnicode` map, so
+  pdf.js extracts the Luxor line's الأقصر as الأقرص — the letters in visual order, joined forms and
+  all — while the English document extracts perfectly. What a customer *reads* is right, which is
+  what the criterion asks; what a script scraping the file reads is not. The API's own JSON
+  carries the correct text, so anything automated reads that and never the PDF. Measured by
+  extracting both documents, not assumed.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,044 files in the repository of a planned 1,981**, regenerated 2026-12-24 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,078 files in the repository of a planned 1,996**, regenerated 2026-12-26 after `TP-51`. It had said 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -3124,16 +3255,21 @@ at all: its first acceptance criterion is *"given a succeeded payment, an invoic
 sequence number exists for it"*, which **is `TP-371`** — a task in `TP-12` that was ranked
 **after** it. Same inversion as `TP-46`/`TP-41` and `TP-103`/`TP-53`, same fix: `TP-371` first.
 
-The next thing is **`TP-51`** (`UC-B12`, download an invoice), which now has invoices to download.
-Read `D55` before it — the three remaining `/trips/:ref` routes (`TP-51` the invoice, `TP-50` the
-balance, `TP-52` the cancellation) inherit its rulings rather than deciding them again — and `D56`
-for what an invoice already is, including the one thing `TP-51` still has to decide: whether a
-credit note shares the `TPI` series or takes its own.
+**`TP-51` was done on 2026-12-26** — the invoice list, the document on screen and the PDF, with a
+credit note under the invoice it corrects. The question it was left to decide is answered in `D57`:
+**a credit note takes its own `TPC` series**, because `TPI-2026-0145` is the hundred and
+forty-fifth *sale* and a shared series would make it the hundred and forty-fifth *document*.
+
+The next thing is **`TP-50`** (`UC-B11`, pay the balance). Read `D55` before it — the two remaining
+`/trips/:ref` routes (`TP-50` the balance, `TP-52` the cancellation) inherit its rulings rather
+than deciding them again — `D56` and `D57` for what an invoice is and what a credit note is, and
+**`D45` before any payment screen**, because the artifact holds two payment flows where `design/`
+holds one.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → `TP-51` → `TP-50` → `TP-52` → `TP-78` → `TP-80` → `TP-54` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → `TP-50` → `TP-52` → `TP-78` → `TP-80` → `TP-54` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the
@@ -3283,9 +3419,10 @@ neither is in scope. `TP-1`, `TP-2`, `TP-3` and `TP-14` carry tasks, not stories
 
 **`TP-7` has four stories, not three.** This file said three (sign in, see the booking, see the
 invoice) until 2026-12-15. The fourth is `UC-B16` reset a forgotten password, which `D38` added on
-2026-12-11 and this file was never corrected for. **Three of the four are done**: `TP-48` sign in,
-`TP-425` the reset and `TP-49` the trip itself. Only `TP-50`, the invoice, is left — and it waits
-on `TP-371`, because there is nothing to show until an invoice is issued (`D31 §3`).
+2026-12-11 and this file was never corrected for. **`TP-7` is finished**: `TP-48` sign in,
+`TP-425` the reset, `TP-49` the trip itself and `TP-51` the invoice, which closed it on
+2026-12-26. (This file said the fourth was "`TP-50`, the invoice" and it is `TP-51`; `TP-50` is
+paying the balance, in `TP-8`.)
 
 **Nothing is left on the "find out, not decide" list.** `index.html` was the last entry and was
 answered on 2026-12-15 (see "How to read the prototype"): it is the entry shell that runs the

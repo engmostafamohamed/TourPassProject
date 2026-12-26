@@ -2,9 +2,13 @@ import { Module } from '@nestjs/common';
 
 import { DatabaseModule } from '../../platform/database/database.module.js';
 import { LoggerModule } from '../../platform/logger/logger.module.js';
+import { IssueCreditNoteCommand } from './application/commands/issue-credit-note.command.js';
 import { IssueInvoiceCommand } from './application/commands/issue-invoice.command.js';
 import { SubmitInvoicesCommand } from './application/commands/submit-invoices.command.js';
 import { INVOICE_SUBMISSION, type InvoiceSubmission } from './application/ports.js';
+import { GetInvoiceQuery } from './application/queries/get-invoice.query.js';
+import { MyInvoicesQuery } from './application/queries/my-invoices.query.js';
+import { InvoicePdfRenderer } from './infrastructure/pdf/invoice-pdf.renderer.js';
 import { NoopInvoiceSubmission } from './infrastructure/noop.submission.js';
 import { SubmitInvoicesJob } from './jobs/submit-invoices.job.js';
 
@@ -22,7 +26,11 @@ import { SubmitInvoicesJob } from './jobs/submit-invoices.job.js';
   imports: [DatabaseModule, LoggerModule],
   providers: [
     IssueInvoiceCommand,
+    IssueCreditNoteCommand,
     SubmitInvoicesCommand,
+    MyInvoicesQuery,
+    GetInvoiceQuery,
+    InvoicePdfRenderer,
     SubmitInvoicesJob,
     NoopInvoiceSubmission,
     {
@@ -31,6 +39,14 @@ import { SubmitInvoicesJob } from './jobs/submit-invoices.job.js';
       useFactory: (noop: NoopInvoiceSubmission): InvoiceSubmission => noop,
     },
   ],
-  exports: [IssueInvoiceCommand, SubmitInvoicesCommand, INVOICE_SUBMISSION],
+  exports: [
+    IssueInvoiceCommand,
+    IssueCreditNoteCommand,
+    SubmitInvoicesCommand,
+    MyInvoicesQuery,
+    GetInvoiceQuery,
+    InvoicePdfRenderer,
+    INVOICE_SUBMISSION,
+  ],
 })
 export class InvoicingModule {}

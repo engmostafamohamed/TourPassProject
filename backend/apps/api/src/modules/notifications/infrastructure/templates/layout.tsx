@@ -1,5 +1,5 @@
 import { Body, Container, Head, Hr, Html, Preview, Section, Text } from '@react-email/components';
-import { type Language } from '@tourpass/shared';
+import { directionOf, type Language } from '@tourpass/shared';
 import type { ReactNode } from 'react';
 
 /**
@@ -30,10 +30,12 @@ export function Layout({
   preview: string;
   children: ReactNode;
 }) {
-  const rtl = language === 'ar';
+  // `directionOf`, not `language === 'ar'`. Four of the prototype's 27 languages run right to
+  // left (`D50`), so the comparison written at each site is the version that breaks on the fifth.
+  const direction = directionOf(language);
 
   return (
-    <Html lang={language} dir={rtl ? 'rtl' : 'ltr'}>
+    <Html lang={language} dir={direction}>
       <Head />
       <Preview>{preview}</Preview>
       <Body style={{ margin: 0, backgroundColor: '#f2f4f6', fontFamily: 'Arial, Helvetica, sans-serif' }}>
@@ -47,7 +49,7 @@ export function Layout({
         >
           <Text style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#1c2436' }}>TourPass</Text>
           <Hr style={{ margin: '20px 0', borderColor: '#e6e8ec' }} />
-          <Section style={{ textAlign: rtl ? 'right' : 'left' }}>{children}</Section>
+          <Section style={{ textAlign: direction === 'rtl' ? 'right' : 'left' }}>{children}</Section>
           <Hr style={{ margin: '24px 0 16px', borderColor: '#e6e8ec' }} />
           <Text style={{ margin: 0, fontSize: '12px', lineHeight: '18px', color: '#8a9099' }}>
             {FOOTER[language]}

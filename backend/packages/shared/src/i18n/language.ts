@@ -27,6 +27,23 @@ export type Language = (typeof LANGUAGES)[number];
  */
 export const DEFAULT_LANGUAGE: Language = 'en';
 
+/** The ones written right to left. Three more of the prototype's 27 are (`he`, `fa`, `ur`). */
+const RTL: ReadonlySet<string> = new Set(['ar']);
+
+/**
+ * `rtl` or `ltr`, for anything the server lays out itself.
+ *
+ * The invoice PDF needs it, and `layout.tsx` — every email this product sends — had been
+ * writing `language === 'ar'` since `TP-103`, which is the comparison that breaks on the fifth
+ * language. Four of the prototype's 27 run right to left (`D50`), so it reads this now too. The website has its own copy of this function for `<html dir>`, which is the
+ * same arrangement as `formatMoney` and `formatDay` and for the same reason — the two workspaces
+ * share no code, so each side's spec pins the answer and a drift is visible rather than found by
+ * a reader of a backwards page.
+ */
+export function directionOf(language: Language): 'ltr' | 'rtl' {
+  return RTL.has(language) ? 'rtl' : 'ltr';
+}
+
 export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value);
 }

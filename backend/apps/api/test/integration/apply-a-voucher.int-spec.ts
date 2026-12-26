@@ -1,3 +1,4 @@
+import { cairoDay } from '@tourpass/shared';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { CreateBookingCommand } from '../../src/modules/booking/index.js';
@@ -387,9 +388,14 @@ describe('TP-46 criterion 2: a code that cannot be used says why', () => {
   });
 
   it('TP-46 still works all through the day printed on it', async () => {
+    // `cairoDay()`, not `toISOString()`. The rule compares against today **in Cairo** (`D12`),
+    // and `toISOString()` gives the UTC day — so between 22:00 and midnight UTC, which is the
+    // first two hours of a Cairo day, this created a voucher that expired *yesterday* and
+    // asserted it still worked. Red for two hours out of every twenty-four and green for the
+    // other twenty-two; found by running the suite at 00:29 Cairo. Exactly the fault `TP-36`
+    // recorded for `balanceDueOn`, in a test rather than in the code.
     const asked = code('today');
-    const today = new Date().toISOString().slice(0, 10);
-    await voucher({ code: asked, kind: 'percent', value: 10, expiresOn: today });
+    await voucher({ code: asked, kind: 'percent', value: 10, expiresOn: cairoDay() });
 
     const quoted = await askQuote(api.browser(), `date=${departureDate}&adults=2&voucher=${asked}`);
 

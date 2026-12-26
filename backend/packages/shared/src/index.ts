@@ -47,6 +47,7 @@ export { DomainError, isDomainError } from './errors/domain-error.js';
 export { formatCount, formatDay, formatMoney } from './i18n/format.js';
 export {
   DEFAULT_LANGUAGE,
+  directionOf,
   isLanguage,
   LANGUAGES,
   translatedOf,

@@ -35,6 +35,7 @@
     "@prisma/client": "7.10.1",
     "@react-email/components": "^1.0.12",
     "@react-email/render": "^2.3.2",
+    "@react-pdf/renderer": "^4.9.2",
     "@sentry/node": "^11.26.0",
     "@tourpass/shared": "workspace:*",
     "nodemailer": "^11.1.0",

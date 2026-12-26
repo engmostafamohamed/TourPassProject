@@ -6,8 +6,15 @@
  * OpenAPI spec version: v1
  */
 
+export * from './creditNote';
 export * from './customer';
 export * from './fieldProblem';
+export * from './invoice';
+export * from './invoiceKind';
+export * from './invoiceLine';
+export * from './invoicesControllerDownloadLang';
+export * from './invoicesControllerDownloadParams';
+export * from './invoiceSummary';
 export * from './problemDetails';
 export * from './problemDetailsCode';
 export * from './problemDetailsDetails';
