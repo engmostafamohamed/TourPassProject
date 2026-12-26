@@ -81,6 +81,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 
 | Path | What it is | How to use it |
 |---|---|---|
+| `README.md` | How to run the product: the four ways (Docker, backend only, frontend only, on the host), the two `.env` files you must make, the ports, and what to do when something does not start. | Written 2026-12-26 (PR #80, no issue — it is documentation, not a change to the product). Start here before running anything. |
 | `design/` | The prototype: every page, component and behaviour as plain HTML + JS on a small runtime (`support.js`). | **Reference only.** Read it for layouts, copy, flows, rules and edge cases. Never ship it or copy its runtime. Run it with `npx serve design` and open `index.html`. |
 | `seed/seed-db.json`, `seed/seed-catalog.json` | Prototype database and catalogue (demo data). | Seed script input. Passports, phones and passwords in it are fake demo values. |
 | `docs/INFRASTRUCTURE.md` | Stack, infrastructure, quality attributes, database properties, versioning, structure template, **naming conventions**, and the full TourPass file tree (appendix). | The architecture reference. Read §6 before creating any folder or file. |
@@ -229,7 +230,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   Every use case is a story in its version from the start; sub-tasks are written when that version is refined (D32).
 
   **A sub-task carries a summary and no description, and that is on purpose (confirmed 2026-12-11).** All 271 have an empty description, while every epic, story and task has a full one. The six layers are defined in `docs/SDLC.md` and the acceptance criteria live on the parent story; the detail of a sub-task is written when its version is refined, as `D32` says. Do not raise this as a gap again.
-- **Status as of 2026-12-21: every version is in Jira.** All 456 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **105 stories** (one per use case: 53 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), **38 tasks** (`TP-33`–`TP-109`, `TP-369`–`TP-371`, `TP-426`, `TP-439`, `TP-452` and `TP-453`–`TP-456`) and 281 sub-tasks (`TP-110`–`TP-368`, `TP-427`–`TP-438` and `TP-442`–`TP-451`, MVP only).
+- **Status as of 2026-12-26: every version is in Jira.** All 458 issues of `docs/backlog/backlog.json` exist — 6 versions, 32 epics (`TP-1`–`TP-32`), **105 stories** (one per use case: 53 MVP, plus `TP-372`–`TP-423` for the five later versions, D32), **40 tasks** (`TP-33`–`TP-109`, `TP-369`–`TP-371`, `TP-426`, `TP-439`, `TP-452` and `TP-453`–`TP-458`) and 281 sub-tasks (`TP-110`–`TP-368`, `TP-427`–`TP-438` and `TP-442`–`TP-451`, MVP only).
   **`TP-453`–`TP-456` were created on 2026-12-21**, on the standing instruction that a finding big
   enough to matter goes on the board at once rather than staying a paragraph in this file. All four were
   already written here and had no issue: **`TP-453`** availability and booking disagree about a family's
@@ -321,7 +322,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   nothing here runs its message extractor. `TP-455`'s row is a
   correction as much as a choice: the package had been in `apps/dashboards` since `TP-272` and in
   no decision, which is the one thing that rule exists to stop.
-- **Jira:** 456 issues, Sprint 1 (`id 6`, closed 2026-12-21) and Sprint 2 (`id 7`, active since 2026-12-21).
+- **Jira:** 458 issues, Sprint 1 (`id 6`, closed 2026-12-21) and Sprint 2 (`id 7`, active since 2026-12-21).
 
 **Built — merged into `main`**
 - `TP-82` workspaces · `TP-83` CI · `TP-84` Docker with profiles and a Postman smoke test · `TP-86` module boundaries.
@@ -3183,6 +3184,59 @@ integration, 468 frontend.** The six rulings are `D57`.
   carries the correct text, so anything automated reads that and never the PDF. Measured by
   extracting both documents, not assumed.
 
+**`TP-51` is on `main` (PR #82, merged 2026-12-26) and the issue is Done**, with a verification
+comment naming each criterion and each finding. Its four build sub-tasks are Done; `TP-322`, QA on
+staging, stays To Do, because there is no staging server. `TP-7` — client sign-in and trips — is
+**finished** with it.
+
+**`TP-458` the application reads the configuration it is given (2026-12-26, PR #81)**
+
+Not a feature: one rule — *a setting must change the moment its environment variable changes* —
+broken by two mechanisms, found while answering *"how do I run the project"*. **Nothing it fixed
+had ever errored anywhere.**
+
+- **Turbo hands a task only the variables its `env` list names, and `backend/turbo.json` listed
+  nine while `env.schema.ts` knows thirty.** Measured by reading `/proc/<pid>/environ` of the real
+  API process inside the dev container: it held `DATABASE_URL` and `ALLOWED_ORIGINS` and **none**
+  of `STORAGE_*`, `MAIL_*`, `SMTP_URL`, `PUBLIC_*`, `PAYMENT_GATEWAY`, `PAYMOB_*` or `RESEND_*`.
+  So a Docker stack served **no photographs** (`/health` said `storage: "skipped"`), sent **no
+  email at all** (the API wrote outbox rows and the dispatcher claimed none of them) and fell back
+  to **development defaults for every public address**. Every one of those symptoms is
+  indistinguishable from *"that feature is switched off on purpose"*, which is precisely how all
+  three are designed to behave when nothing is configured.
+- **The fix is `env-list.spec.ts`, not the longer list.** It reads `env.schema.ts` and `turbo.json`
+  as text and fails when the schema knows a name no entry can match — the same device as
+  `photos.spec.mts` and `schedule-defaults.spec.ts`. The list was written for `TP-85` and never
+  added to, so `TP-93`, `TP-100`, `TP-45`, `TP-452`, `TP-103` and `TP-53` each added a variable
+  nobody put in it; prefix wildcards now, so the next variable in an existing family arrives on its
+  own. **This is the same mistake `test:int` made in CI (`TP-319`)**, written down in this file at
+  the time and not carried across to the task that runs the product.
+- **`TP-457` was not this, and the distinction is worth keeping.** It fixed what *compose declares*,
+  and its own criterion — `docker compose config` renders the variables — passed throughout while
+  they still never reached the process. Compose hands them to `pnpm dev`; turbo drops them between
+  `pnpm dev` and `node`.
+- **The frontend half was three hard-coded ports.** `packages/config/vite/dashboards.ts` held
+  `{ client: 5173, agent: 5174, admin: 5175 }` and read `server.port` straight from it, so
+  `CLIENT_PORT` moved a dashboard under Docker and **could not move it on the host** — while the
+  website, which reads `PORT`, moved either way. One app of four obeyed the rule. `loadEnv` with an
+  empty prefix is how they read it now, so nothing new enters the browser bundle: `import.meta.env`
+  still exposes `VITE_*` alone. A value that is not a port is refused at startup rather than
+  ignored, because silently staying on 5173 is a developer reloading an address that answers with
+  the wrong app.
+- **The worker also gained `PUBLIC_APP_URL` in compose.** `send-balance-reminders` runs there and
+  writes the trip link, so without it a moved `CLIENT_PORT` would have moved the API's links and
+  not the worker's — two addresses for one dashboard.
+- **Watched failing both ways.** `STORAGE_*` removed from the `dev` list → 1 red, naming all five.
+  `WHATSAPP_TOKEN` added to `env.schema.ts` → **2** red, one per runtime task.
+- **Seen running.** `/health` went from `storage: "skipped"` to **`storage: ok`** against the real
+  MinIO; a password-reset request wrote one outbox row, the worker's cron logged `Outbox: 1
+  claimed — sent 1, failed 0` and Mailpit held the message; `CLIENT_PORT=5273` made
+  `vite --mode client` print `Local: http://localhost:5273/`. All three cleaned up afterwards.
+
+**`README.md` is where "how do I run the project" is answered now** (PR #80, merged 2026-12-26).
+The repository had none at its root, so the four ways to run it lived in `infra/README.md`,
+`docs/INFRASTRUCTURE.md` and this file's Commands table and nowhere together.
+
 **Not built**
 
 - `docs/structure/BUILT.md` has the count: **1,078 files in the repository of a planned 1,996**, regenerated 2026-12-26 after `TP-51`. It had said 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
@@ -3210,6 +3264,23 @@ integration, 468 frontend.** The six rulings are `D57`.
   (`TP-351`, `TP-446`, `TP-451`) stay To Do: `TP-85` does not exist, so nobody can do them.
   `TP-440` and `TP-441` were closed **with an acceptance criterion open on purpose** — the
   photographs — which is now `TP-452`.
+- **Five epics have every story Done and all five still read `To Do`, found 2026-12-26 while
+  closing `TP-51`.** `TP-4`, `TP-5`, `TP-6`, `TP-7` and `TP-9` — the catalogue, pricing, booking,
+  client sign-in and email — have **no child in any state but Done**, verified by
+  `parent in (TP-4, TP-5, TP-6, TP-7, TP-9) AND statusCategory != Done` returning nothing. This
+  file has been calling four of them finished for days; the board does not say so, and the board
+  is the record. **No epic in this project has ever been transitioned**, so this is a habit that
+  was never started rather than one that lapsed.
+- **And 17 build-layer sub-tasks of the catalogue slice were never moved**, found the same way.
+  `TP-33`, `TP-34`, `TP-35` and `TP-37` merged on 2026-12-14 and every one of their *build*
+  sub-tasks — the module query, the portal endpoint, the frontend page and the automated test —
+  is still `To Do`: `TP-110`–`TP-112`, `TP-114`, `TP-159`–`TP-161`, `TP-163`,
+  `TP-208`–`TP-210`, `TP-212`, `TP-257`–`TP-259`, `TP-261` and `TP-307`. The 2026-12-15
+  reconciliation above moved 13 sub-tasks and they were `TP-36`'s and `TP-440`/`TP-441`'s; this
+  slice's were missed. Counted in full: **40** sub-tasks under a Done story are not Done, of which
+  **21 are QA on staging** and cannot close until a server exists, **2 are open on purpose**
+  (`TP-170`, because `TP-44` adds no endpoint by design, and `TP-430`) and these 17 are simply
+  behind. Not transitioned yet — a bulk change needs the founder's OK and a dry run first.
 - **The automated-test sub-tasks ask for a test "named with the issue key", and three now are.**
   `filters.spec.ts` (`TP-441`) and both integration specs (`TP-319`, `TP-431`) name theirs. The
   tests covering `TP-36` and `TP-440` exist (`list-cities.query.spec.ts`,
@@ -3259,6 +3330,10 @@ sequence number exists for it"*, which **is `TP-371`** — a task in `TP-12` tha
 credit note under the invoice it corrects. The question it was left to decide is answered in `D57`:
 **a credit note takes its own `TPC` series**, because `TPI-2026-0145` is the hundred and
 forty-fifth *sale* and a shared series would make it the hundred and forty-fifth *document*.
+It merged as **PR #82** and the issue moved to Done **in the same step**, which is the habit the
+two seven-issue reconciliations above exist to enforce. `TP-458` merged alongside it as **#81**;
+both were based on `main` rather than stacked, so neither could strand the other, and `main` was
+re-checked green with the two of them on it.
 
 The next thing is **`TP-50`** (`UC-B11`, pay the balance). Read `D55` before it — the two remaining
 `/trips/:ref` routes (`TP-50` the balance, `TP-52` the cancellation) inherit its rulings rather
