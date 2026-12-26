@@ -2268,10 +2268,16 @@ broken. **1,326 api tests, 203 integration.**
 - **Watched failing, four times.** The manifest claiming an untagged version → the script exits 1;
   a tag on a commit with no path to `HEAD` → exits 1; the constant edited by hand → 2 tests red;
   the annotation removed → 1 test red. All four restored, all green.
-- **What is not proven, and cannot be from a branch:** the `tagged` job has never run.
-  `release-please.yml` triggers on `push: branches: [main]` only, so it runs for the first time
-  when this merges. The script itself was run locally, green and red both ways; the job's wiring
-  was validated by parsing the YAML.
+- **What could not be proven from a branch was the job itself, and it is proven now.**
+  `release-please.yml` triggers on `push: branches: [main]` only, so the `tagged` job could not
+  run until this merged. The script itself was run locally, green and red both ways, and the job's
+  wiring was validated by parsing the YAML. **It first ran on 2026-12-26** and passed, reporting
+  `Released 1.2.0, tagged v1.2.0 at daa37bf` — and the three things it exists to keep in step all
+  agree: `.release-please-manifest.json` says `1.2.0`, `v1.2.0` is a real tag, and
+  `BACKEND_VERSION` is `'1.2.0'` with its `x-release-please-version` annotation intact. `v1.1.0`
+  and `v1.2.0` were both cut by the action with no manual step, which is the half-released state
+  of 2026-12-17 not happening again. The production `deploy` fired on the tag and **failed at its
+  first step naming the missing secrets**, which is the intended behaviour until a server exists.
 - Checked: **1,326 api tests (+2)**, 22 shared, 203 integration, `depcruise` clean (313 modules,
   1,045 dependencies), `typecheck` 5/5, `lint` and `format:check` clean. The frontend is untouched
   and the contracts are unchanged.
