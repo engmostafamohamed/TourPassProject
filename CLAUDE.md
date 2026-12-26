@@ -3359,6 +3359,14 @@ website's anonymous one. The six rulings are `D58`.
   anything but `201` in both suites now, and the real cause — a session that had been deleted by
   the suite's own cleanup — named itself immediately.
 
+**`TP-50` is on `main` (PR #83, merged 2026-12-26) and the issue is Done**, with a verification
+comment naming each criterion, the cancelled-booking defect and the cross-suite finding. All ten
+checks were green on the head — `backend-ci`, `frontend-ci`, **`contract-check`**, `commit-lint`
+and `docker-build`'s six images — which is the second half of the contract check that `#62` went
+red on and the thing `#23`, `#24` and `#25` ignored. Its four build sub-tasks are Done; `TP-358`,
+QA on staging, stays To Do, because there is no staging server. **`TP-8` is not finished**:
+`TP-52`, `TP-78` and `TP-80` are still open in it.
+
 **Not built**
 
 - `docs/structure/BUILT.md` has the count: **1,089 files in the repository of a planned 1,998**, regenerated 2026-12-26 after `TP-50`. It had said 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
@@ -3466,7 +3474,9 @@ of it** (the prototype's third amount, a percentage slider, lives in one of `D45
 files and `booking_payment_status` has no member for *partly paid*); **no second document**,
 because `D56`'s one invoice already carries the whole trip and *is* the final one; and the balance
 is paid **from the account that owes it**, so the anonymous website checkout now takes a first
-payment only.
+payment only. It merged as **PR #83** and the issue moved to Done **in the same step**, the second
+story running to do that after `TP-51`, which is the habit the two seven-issue reconciliations
+above exist to enforce.
 
 The next thing is **`TP-52`** (`UC-B13`, cancel a trip), the last route under `/trips/:ref`. Read
 `D55` before it — it and `TP-50` inherit its rulings rather than deciding them again — `D58`
