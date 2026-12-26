@@ -3,13 +3,31 @@ import { DomainError } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { assertBookingMove } from '../../../booking/index.js';
-import { amountFor, type PayableChoice } from '../../domain/payable.js';
+import {
+  acceptsPayment,
+  amountFor,
+  needsAccount,
+  type PayableChoice,
+  type PayableProblem,
+} from '../../domain/payable.js';
 import { PAYMENT_GATEWAY, type PaymentGateway } from '../ports.js';
 
 export interface StartPayment {
   /** The booking's human reference, `TP-EG11-3201`. */
   ref: string;
   choice: PayableChoice;
+  /**
+   * The signed-in customer, when one is asking.
+   *
+   * Given, it becomes **part of the lookup** rather than a check afterwards (`D55`), so somebody
+   * else's reference has nothing to return; and it is what allows a balance at all (`D58`).
+   * Absent, this is the website's anonymous checkout and only a first payment may be made.
+   *
+   * It is read from the session actor by the controller and never from the request body: a
+   * reference and a customer id both coming from the client is one request away from being
+   * somebody else's booking.
+   */
+  customerId?: string;
   /** Where the provider POSTs the result, and where the visitor's browser lands. */
   notificationUrl: string;
   returnUrl: string;
@@ -48,8 +66,14 @@ export class CreatePaymentIntentCommand {
   ) {}
 
   async run(request: StartPayment): Promise<StartedPayment> {
-    const booking = await this.prisma.booking.findUnique({
-      where: { ref: request.ref },
+    // `findFirst` with both, never a read followed by a comparison (`D55`): a `where` clause
+    // cannot be half-written, and a comparison can be forgotten. With no customer this is the
+    // anonymous checkout and the reference is the whole of the lookup.
+    const booking = await this.prisma.booking.findFirst({
+      where:
+        request.customerId === undefined
+          ? { ref: request.ref }
+          : { ref: request.ref, customerId: request.customerId },
       select: {
         id: true,
         status: true,
@@ -65,6 +89,18 @@ export class CreatePaymentIntentCommand {
 
     if (!booking) throw new DomainError('NOT_FOUND', 'No booking with that reference.', { ref: request.ref });
 
+    // **A cancelled booking takes no more money**, and until `TP-50` nothing checked: the status
+    // was read only to decide the `held → pending_payment` move below, so a booking `UC-J01` had
+    // already cancelled would have been handed a working checkout page and charged for seats it
+    // no longer holds.
+    if (!acceptsPayment(booking.status)) {
+      throw new DomainError('BOOKING_STATE_INVALID', messageFor('booking_not_payable'), {
+        ref: request.ref,
+        problem: 'booking_not_payable',
+        status: booking.status,
+      });
+    }
+
     // The deposit percentage as it was *agreed*, not as the programme reads today — the whole
     // point of `policySnapshot` (`TP-41`, criterion 3).
     const policy = booking.policySnapshot as { depositPct?: unknown };
@@ -79,6 +115,16 @@ export class CreatePaymentIntentCommand {
       throw new DomainError('BOOKING_STATE_INVALID', messageFor(payable.problem), {
         ref: request.ref,
         problem: payable.problem,
+      });
+    }
+
+    // **A balance is paid from the account that owes it** (`D58`). This reveals nothing a caller
+    // could not already learn: asking for a *deposit* on the same booking has answered
+    // `deposit_already_paid` since `TP-45`, which says the same thing in the same place.
+    if (needsAccount(payable.kind) && request.customerId === undefined) {
+      throw new DomainError('BOOKING_STATE_INVALID', messageFor('balance_needs_account'), {
+        ref: request.ref,
+        problem: 'balance_needs_account',
       });
     }
 
@@ -151,8 +197,12 @@ export class CreatePaymentIntentCommand {
   }
 }
 
-function messageFor(problem: 'nothing_left_to_pay' | 'deposit_already_paid'): string {
-  return problem === 'nothing_left_to_pay'
-    ? 'That booking is paid in full.'
-    : 'The deposit on that booking has already been paid — the rest is the balance.';
+function messageFor(problem: PayableProblem): string {
+  if (problem === 'nothing_left_to_pay') return 'That booking is paid in full.';
+  if (problem === 'balance_needs_account') {
+    return 'Sign in to your TourPass account to pay the balance on that booking.';
+  }
+  if (problem === 'booking_not_payable') return 'That booking is no longer taking payments.';
+
+  return 'The deposit on that booking has already been paid — the rest is the balance.';
 }

@@ -1,8 +1,9 @@
 import { formatDay, formatMoney, pickText } from '@tourpass/shared';
 import { useTranslation } from 'react-i18next';
-import { Link, useLoaderData } from 'react-router';
+import { Link, useLoaderData, useSearchParams } from 'react-router';
 
 import { HOME_PATH } from '@/platform/routing/return-to';
+import { PayBalanceButton } from '@/portals/client/features/payments';
 
 import type { Trip } from '../api';
 import styles from './trip-page.module.css';
@@ -20,6 +21,7 @@ import styles from './trip-page.module.css';
  */
 export function TripPage() {
   const trip = useLoaderData<Trip | null>();
+  const [params] = useSearchParams();
   const { t, i18n } = useTranslation();
   const language = i18n.language === 'ar' ? 'ar' : 'en';
   const day = (iso: string) => formatDay(iso, language, 'full');
@@ -124,6 +126,25 @@ export function TripPage() {
           <p className={styles.due}>{t('trip.dueOn', { day: day(trip.balanceDueOn) })}</p>
         )}
         {trip.outstandingMinor === 0 && <p className={styles.settled}>{t('trip.settled')}</p>}
+
+        {/* Back from the provider. `?paying=1` is a **hint to wait**, never a claim that anything
+            was paid: Paymob's own documentation says not to believe the browser redirect, and
+            anybody can open this address with anything on it. The figures above are what
+            `GET /trips/:ref` said, so if the webhook has already landed this notice sits over a
+            trip that correctly reads as settled — which is why it says *confirming*, not
+            *received*. It is drawn only while something is still owed. */}
+        {params.get('paying') !== null && trip.outstandingMinor > 0 && (
+          <div className={styles.confirming} role="status">
+            <p className={styles.confirmingTitle}>{t('pay.confirmingTitle')}</p>
+            <p className={styles.confirmingBody}>{t('pay.confirmingBody')}</p>
+          </div>
+        )}
+
+        <PayBalanceButton
+          amountMinor={trip.outstandingMinor}
+          bookingRef={trip.ref}
+          currency={trip.currency}
+        />
       </section>
 
       <Link className={styles.back} to={HOME_PATH}>

@@ -89,7 +89,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 105 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
 | `docs/structure/` | `structure.txt` (source of the planned file tree), `render.mjs`, `snapshot.mjs`, `BUILT.md` (what exists today, generated from git) and the searchable page. | Edit `structure.txt`, then run `render.mjs`, then `snapshot.mjs`. |
-| `docs/DECISIONS.md` | The decision register, `D1`–`D55`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
+| `docs/DECISIONS.md` | The decision register, `D1`–`D58`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
 | `docs/DATA-MODEL.md` | Every prototype collection with its fields. | Input; the ERDs in `docs/diagrams/` supersede it. |
 | `docs/SCREENS.md` | Every prototype screen and the file that holds it. | Map of the screens. |
 | `docs/PLAN.md` | The build plan: two tracks (legal and technical), 5 phases over ~13 sprints, mapped onto the Jira epics, with the launch gate. | Rewritten 2026-11-27 as vertical slices. Start here to know what to build next. |
@@ -297,7 +297,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D56**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D58**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
@@ -310,7 +310,9 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   more — which `TP-50`, `TP-51` and `TP-52` inherit) and **`D56` on 2026-12-24** (`TP-371`: one
   invoice per booking, numbered from a counter row, and submitted outside its own transaction) and
   **`D57` on 2026-12-26** (`TP-51`: a credit note is its own `TPC` series, the PDF is rendered on
-  demand and stored nowhere, and `@react-pdf/renderer`'s own `direction` does nothing — measured),
+  demand and stored nowhere, and `@react-pdf/renderer`'s own `direction` does nothing — measured)
+  and **`D58` the same day** (`TP-50`: a balance is paid **from the account that owes it** and
+  **all of it at once**, it issues no second document, and a cancelled booking takes no money),
   plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
@@ -3243,9 +3245,123 @@ had ever errored anywhere.**
 The repository had none at its root, so the four ways to run it lived in `infra/README.md`,
 `docs/INFRASTRUCTURE.md` and this file's Commands table and nowhere together.
 
+**`TP-50` pay the balance (2026-12-26) — the other end of a flow that shipped eight days ago**
+
+`UC-B11`. `POST /api/v1/client/trips/:ref/payments`, and the button on the trip page that reaches
+it. `amountFor` has answered `kind: 'balance'` since `TP-45` and `TP-53` has credited one since
+2026-12-23; **nothing could ask for it**, because the only checkout in the product was the
+website's anonymous one. The six rulings are `D58`.
+
+- **The route carries no body at all, and that is the strongest form of `D7` here.** The website's
+  checkout at least asks *deposit or full*; on a balance there is nothing to choose, so the
+  request names no amount, no currency and no choice. `choice: 'full'` is supplied by the
+  controller, and on a part-paid booking that *is* the balance — there is no third word for it.
+- **The whole balance, never a part of it**, which is the founder's call and the one place this
+  story departs from the prototype. `design/tourpass-app.html` offers three amounts, not two: the
+  deposit, **"Pay part now · choose any amount from the deposit up to the full price"** with a
+  percentage slider defaulting to 50, and the full price. Two reasons it is not built, and the
+  second is the one that would have bitten: `booking_payment_status` has **no member for *partly
+  paid***, so a part-payment would sit at `deposit_paid` for ever while `send-balance-reminders`
+  went on chasing somebody who had just paid most of what they owed. And the option lives in one
+  of the **nine files `D45` records as a version behind the artifact**, so porting a rule out of
+  it is the exact mistake that entry exists to prevent. Deferred with `D45`, not rejected.
+- **No second document.** `TP-50`'s criterion 2 asks for *"a receipt and final invoice"* and was
+  written a month before `D56` ruled one invoice per booking. The invoice the deposit issued
+  already carries **the whole trip price**, so it *is* the final invoice and `TP-51` can download
+  it; a second `TPI` number against one sale is precisely what `D56` and `D57` exist to stop. The
+  balance earns a **receipt**, which `ApplyPaymentEventCommand` has sent since `D53`. Read that
+  way on the issue rather than built literally.
+- **The anonymous checkout now takes a first payment only.** `POST /website/bookings/:ref/payments`
+  is anonymous because `D38` hands a visitor their password at the *end* of booking — there is
+  nobody to sign in as when the deposit falls due, and that is the whole of what anonymity buys. By
+  the time there is a balance there is an account, so `needsAccount(kind)` refuses a balance
+  without one. It discloses nothing new: asking for a *deposit* on the same booking has answered
+  `deposit_already_paid` in the same place since `TP-45`.
+- **The customer is part of the lookup, not a check after it** (`D55`), so a stranger's reference
+  has nothing to return and answers **404** — asserted **against** the answer for a reference
+  nobody has, which is the only way to claim two refusals are indistinguishable.
+- **Hiding the button is a courtesy, never the control.** Criterion 3 is enforced inside
+  `PayBalanceButton` rather than at each call site, because a condition written twice is a
+  condition the second writer forgets, and a settled trip renders **nothing** rather than a
+  disabled button that invites *why can I not pay?*. The route refuses it with `409` whatever the
+  page draws.
+- **The return page believes nothing.** `?paying=1` on `/trips/<ref>` is a **hint to wait** and
+  never a claim of success — Paymob's own documentation says not to update an order from the
+  browser callback, and anybody can open that address with anything on it. The notice says
+  *confirming*, not *received*, and is drawn **only while something is still owed**, so a webhook
+  that has already landed replaces it with the settled figures.
+- **`pay-balance-page.tsx` was planned and is deliberately not built**, and that is written on its
+  line in `structure.txt` — the same call `TP-272` made for `require-session.tsx`. A page holding
+  one button is a page; the button belongs where the money is shown. It gets built the day there
+  is something to choose on it, which is `D45`'s part-payment.
+- **Watched failing, five times.** The hide rule removed → **5 frontend tests** red, criterion 3 in
+  both languages from both the button's spec and the page's, plus the negative-balance case. The
+  notice's `outstandingMinor > 0` removed → **2** red. The status guard removed → **2 integration
+  tests** red (`expected 201 to be 409`). `needsAccount` removed → **2** red. The customer taken
+  out of the lookup → **1** red, the one that compares the two refusals. All five restored, all
+  green.
+- **Seen running**, the API built and started on the host against the Docker PostgreSQL.
+  `TP-LUXA-2817` (two adults, `luxaswan5`, 2 Jan 2027, $1,380) booked through the anonymous
+  website checkout and its **$276 deposit** confirmed by a callback → `confirmed`,
+  `deposit_paid`. Then `POST /api/v1/client/trips/TP-LUXA-2817/payments` **with no body at
+  all** → `{ checkoutUrl, amountMinor: 110400, currency: "USD" }`, and the callback → **`paid`,
+  $1,380 of $1,380**. The rows say the rest: two payments, `deposit` 27,600 and **`balance`
+  110,400**, both succeeded; **one invoice**, `TPI-2026-1035` for the whole 138,000; and two
+  outbox messages, `booking_confirmed` then **`payment_receipt`** — not a second confirmation.
+  Then the four refusals: paying again → `409 nothing_left_to_pay`; **somebody else's account
+  asking → `404`, the same code and the same sentence as a reference nobody has**; signed out →
+  `401`.
+- **And the page rendered from that live response**, in both languages. Owing $1,104:
+  *Pay the balance · $1,104* and «ادفع المتبقي · ‏١٬١٠٤ US$». With `?paying=1`: the notice **and**
+  the button. Settled: **nothing at all** — and settled **with `?paying=1` still on the address**:
+  still nothing, no notice either, which is ruling 6 shown rather than argued. Cleaned up
+  afterwards: 73 bookings, 25 customers, 0 invoices, 0 outbox rows, 0 stored quotes, and the
+  counters left where they stopped (`D56`).
+- Checked: **1,624 api tests (+18)**, 45 shared, **330 integration (329 + 1 todo, +12)** across
+  27 files, **495 frontend (+27)** — 50 shared, 32 ui, 212 website, **201 dashboards (was 174)** —
+  `depcruise` clean (416 modules, 1,471 dependencies), `typecheck` 5/5 both sides, `lint` and
+  `format:check` clean, `next build` and all three `vite build`s passing, and both contract halves
+  regenerated: `client.json` went from 11 paths to **12** and from 16 schemas to **17**, with
+  `BalancePayment` in it.
+- **`D34` holds, measured on the built bundles.** The client bundle is 552 KB and carries the
+  button and its route; the agent and admin bundles are 224 KB each and mention the balance
+  payment **nowhere**.
+
+**`TP-50` found a defect with money attached, and nothing anywhere had ever checked it**
+
+- **A cancelled booking could be paid.** `CreatePaymentIntentCommand` read the booking's status
+  only to decide the `held → pending_payment` move and **never asked whether it was payable at
+  all**, so a booking `UC-J01` had already cancelled — which it does to every unpaid hold, every
+  five minutes — would have been handed a working checkout page and charged for seats it no longer
+  holds. Found while writing the button, and **fixed in the command rather than hidden in the
+  page**: a frontend that decided which bookings may be charged would be the frontend deciding
+  money. `PAYABLE_STATUSES` is `held`, `pending_payment`, `confirmed`; `completed` is excluded for
+  the same reason `balance.ts` stops reminding at the start date, because money owed on a trip
+  somebody has already taken is a conversation with staff and not a self-service card payment.
+  `acceptsPayment`'s spec asserts the refused list *equals* what `BOOKING_STATUSES` has left over,
+  which is the guard `booking.spec.ts` and `pricing-rules` already carry.
+- **Five tests in three other suites were paying a balance through the anonymous route**, and
+  only the full run found the last two of them. `pay-the-deposit.int-spec.ts`'s two are one test
+  now — `TP-50 sends the rest of the money to the account that owes it`, asserting the 409 — with
+  a comment naming the file the removed assertions moved to, and the criterion-2 test in the new
+  file **carries the `TP-53` name** so the defect it was written for stays searchable. The other
+  two, in `confirmations-and-reminders` and `issue-an-invoice`, both go through the client route
+  now, which meant each suite needed **an account registered before anything books** — the first
+  booking creates the customer itself, so registering afterwards answers `EMAIL_TAKEN`. The two
+  do it in different places and the reason is written in each: `issue-an-invoice` registers in
+  `beforeAll`, and `confirmations-and-reminders` **cannot**, because its `afterEach` deletes its
+  customers and sessions cascade with them.
+- **A helper that swallowed the refusal is what hid it.** The first repair still failed, and the
+  message was `expected [ 'booking_confirmed' ] to deeply equal [ 'booking_confirmed', … ]` —
+  which says a receipt is missing and not *why*. `payBalance` had returned the reply and nobody
+  read its status, so a `401` passed through, the next callback landed on the **deposit's**
+  reference, which was already handled, and the receipt simply never appeared. It throws on
+  anything but `201` in both suites now, and the real cause — a session that had been deleted by
+  the suite's own cleanup — named itself immediately.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,078 files in the repository of a planned 1,996**, regenerated 2026-12-26 after `TP-51`. It had said 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,089 files in the repository of a planned 1,998**, regenerated 2026-12-26 after `TP-50`. It had said 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -3344,16 +3460,24 @@ two seven-issue reconciliations above exist to enforce. `TP-458` merged alongsid
 both were based on `main` rather than stacked, so neither could strand the other, and `main` was
 re-checked green with the two of them on it.
 
-The next thing is **`TP-50`** (`UC-B11`, pay the balance). Read `D55` before it — the two remaining
-`/trips/:ref` routes (`TP-50` the balance, `TP-52` the cancellation) inherit its rulings rather
-than deciding them again — `D56` and `D57` for what an invoice is and what a credit note is, and
-**`D45` before any payment screen**, because the artifact holds two payment flows where `design/`
-holds one.
+**`TP-50` was done on 2026-12-26** — paying the balance, which `amountFor` has been able to name
+since `TP-45` and nothing could reach. `D58` is what it decided: **the whole balance, never a part
+of it** (the prototype's third amount, a percentage slider, lives in one of `D45`'s nine stale
+files and `booking_payment_status` has no member for *partly paid*); **no second document**,
+because `D56`'s one invoice already carries the whole trip and *is* the final one; and the balance
+is paid **from the account that owes it**, so the anonymous website checkout now takes a first
+payment only.
+
+The next thing is **`TP-52`** (`UC-B13`, cancel a trip), the last route under `/trips/:ref`. Read
+`D55` before it — it and `TP-50` inherit its rulings rather than deciding them again — `D58`
+rulings 3 to 5 for who may reach such a route and which bookings still take money, `D56` and `D57`
+for what an invoice and a credit note are, and **`D45` before any payment screen**, because the
+artifact holds two payment flows where `design/` holds one.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → `TP-50` → `TP-52` → `TP-78` → `TP-80` → `TP-54` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → `TP-52` → `TP-78` → `TP-80` → `TP-54` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

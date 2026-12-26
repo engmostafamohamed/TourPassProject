@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 930 |
-| Files in the repository | 1078 |
-| Files in the plan | 1,996 |
+| Files shown below | 941 |
+| Files in the repository | 1089 |
+| Files in the plan | 1,998 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -400,6 +400,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ config/
 │  │     │  │  │  ├─ config.module.ts
 │  │     │  │  │  ├─ config.service.ts
+│  │     │  │  │  ├─ env-list.spec.ts
 │  │     │  │  │  ├─ env.schema.spec.ts
 │  │     │  │  │  ├─ env.schema.ts
 │  │     │  │  │  └─ index.ts
@@ -501,6 +502,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  └─ invoice.response.dto.ts
 │  │     │  │  │  │  └─ invoices.controller.ts
+│  │     │  │  │  ├─ payments/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  └─ pay-balance.dto.ts
+│  │     │  │  │  │  └─ payments.controller.ts
 │  │     │  │  │  ├─ profile/
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  └─ session.response.dto.ts
@@ -618,6 +623,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ issue-an-invoice.int-spec.ts
 │  │     │  │  ├─ join-the-waitlist.int-spec.ts
 │  │     │  │  ├─ open-my-trip.int-spec.ts
+│  │     │  │  ├─ pay-the-balance.int-spec.ts
 │  │     │  │  ├─ pay-the-deposit.int-spec.ts
 │  │     │  │  ├─ paymob-webhook.int-spec.ts
 │  │     │  │  ├─ photographs.int-spec.ts
@@ -788,6 +794,14 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │        │  ├─ not-found/
 │  │  │  │        │  │  ├─ pages/
 │  │  │  │        │  │  │  └─ not-found-page.tsx
+│  │  │  │        │  │  └─ index.ts
+│  │  │  │        │  ├─ payments/
+│  │  │  │        │  │  ├─ components/
+│  │  │  │        │  │  │  ├─ pay-button.module.css
+│  │  │  │        │  │  │  ├─ pay-button.spec.tsx
+│  │  │  │        │  │  │  └─ pay-button.tsx
+│  │  │  │        │  │  ├─ api.spec.ts
+│  │  │  │        │  │  ├─ api.ts
 │  │  │  │        │  │  └─ index.ts
 │  │  │  │        │  └─ trips/
 │  │  │  │        │     ├─ pages/
@@ -999,6 +1013,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  ├─ client/
 │  │  │  │  │  │  ├─ models/
+│  │  │  │  │  │  │  ├─ balancePayment.ts
 │  │  │  │  │  │  │  ├─ creditNote.ts
 │  │  │  │  │  │  │  ├─ customer.ts
 │  │  │  │  │  │  │  ├─ fieldProblem.ts

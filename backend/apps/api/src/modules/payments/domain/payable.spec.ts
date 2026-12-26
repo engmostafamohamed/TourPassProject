@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { PaymentKind } from '../../../generated/prisma/enums.js';
-import { amountFor, depositOf, outstandingOf, type BookingBalance } from './payable.js';
+import { BOOKING_STATUSES } from '../../booking/index.js';
+import {
+  acceptsPayment,
+  amountFor,
+  depositOf,
+  needsAccount,
+  outstandingOf,
+  PAYABLE_STATUSES,
+  type BookingBalance,
+} from './payable.js';
 
 const booking = (over: Partial<BookingBalance> = {}): BookingBalance => ({
   totalMinor: 20_000,
@@ -92,5 +101,60 @@ describe('amountFor', () => {
     ].flatMap((result) => ('kind' in result ? [result.kind] : []));
 
     expect(kinds.every((kind) => Object.values(PaymentKind).includes(kind))).toBe(true);
+  });
+});
+
+describe('needsAccount', () => {
+  it('TP-50 a balance is paid from the account that owes it', () => {
+    expect(needsAccount('balance')).toBe(true);
+  });
+
+  it('TP-50 a first payment is not, because there is no account yet', () => {
+    // `D38` gives a visitor their password at the *end* of booking, so there is nobody to sign
+    // in as when the deposit falls due. That is the whole of what the anonymous checkout buys,
+    // and it stops being needed the moment anything has been paid.
+    expect(needsAccount('deposit')).toBe(false);
+    expect(needsAccount('full')).toBe(false);
+  });
+
+  it('TP-50 agrees with the kind `amountFor` actually answers', () => {
+    // The rule asks about the kind rather than the booking, so it is only right while the kind
+    // really does mean "the first money on this booking". These two assertions are what keeps
+    // that true: nothing paid is not a balance, something paid is.
+    const first = amountFor(booking(), 'full');
+    const later = amountFor(booking({ paidMinor: 4_000 }), 'full');
+
+    expect('kind' in first && needsAccount(first.kind)).toBe(false);
+    expect('kind' in later && needsAccount(later.kind)).toBe(true);
+  });
+});
+
+describe('acceptsPayment', () => {
+  it('TP-50 refuses a cancelled booking', () => {
+    // The defect this rule was written for. Nothing checked the status until `TP-50`, and
+    // `UC-J01` cancels an unpaid hold every five minutes, so a cancelled booking with money
+    // outstanding is an ordinary row — one that would have been handed a working checkout page.
+    expect(acceptsPayment('cancelled')).toBe(false);
+  });
+
+  it('TP-50 takes money while a booking can still be travelled', () => {
+    expect(acceptsPayment('held')).toBe(true);
+    expect(acceptsPayment('pending_payment')).toBe(true);
+    expect(acceptsPayment('confirmed')).toBe(true);
+  });
+
+  it('TP-50 refuses a trip that has already happened', () => {
+    // The same line `balance.ts` draws at the start date: money still owed on a trip somebody
+    // has taken is a conversation with staff, not a self-service card payment.
+    expect(acceptsPayment('completed')).toBe(false);
+  });
+
+  it('TP-50 classifies every status the database has, and invents none', () => {
+    // The `TP-370` guard. A sixth status added to `booking.prisma` fails here rather than
+    // falling quietly into "not payable" — which is the safe side, but a silent one.
+    const refused = BOOKING_STATUSES.filter((status) => !acceptsPayment(status));
+
+    expect([...PAYABLE_STATUSES, ...refused].sort()).toEqual([...BOOKING_STATUSES].sort());
+    expect(refused.sort()).toEqual(['cancelled', 'completed']);
   });
 });

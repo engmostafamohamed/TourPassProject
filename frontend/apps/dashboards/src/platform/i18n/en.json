@@ -87,6 +87,13 @@
       "infant": "Infant"
     }
   },
+  "pay": {
+    "balance": "Pay the balance · {{amount}}",
+    "starting": "Taking you to the payment page…",
+    "failed": "We could not start that payment. Please try again.",
+    "confirmingTitle": "We are confirming your payment",
+    "confirmingBody": "This usually takes a few seconds. Reload this page in a moment, or wait for the receipt we email as soon as the payment clears."
+  },
   "invoices": {
     "title": "Invoices",
     "empty": "You have no invoices yet. One is issued the moment a payment goes through.",

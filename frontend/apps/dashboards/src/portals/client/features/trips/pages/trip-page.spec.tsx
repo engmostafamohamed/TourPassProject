@@ -1,5 +1,5 @@
 import type { Trip } from '@tourpass/api-client/client/models';
-import type { Language } from '@tourpass/shared';
+import { formatMoney, type Language } from '@tourpass/shared';
 import i18next from 'i18next';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { initReactI18next } from 'react-i18next';
@@ -64,19 +64,22 @@ const TRIP: Trip = {
   balanceDueOn: '2026-12-12',
 };
 
-function render(language: Language, trip: Trip | null = TRIP): string {
+function render(language: Language, trip: Trip | null = TRIP, search = ''): string {
   void i18next.changeLanguage(language);
 
   const router = createMemoryRouter(
     [{ id: 'trip', path: TRIP_PATH, Component: TripPage, loader: () => trip }],
     {
-      initialEntries: [tripPath(trip?.ref ?? 'TP-NONE-0000')],
+      initialEntries: [`${tripPath(trip?.ref ?? 'TP-NONE-0000')}${search}`],
       hydrationData: { loaderData: { trip } },
     },
   );
 
   return renderToStaticMarkup(<RouterProvider router={router} />);
 }
+
+/** The same trip with nothing left to pay. */
+const settled: Trip = { ...TRIP, paymentStatus: 'paid', paidMinor: TRIP.totalMinor, outstandingMinor: 0 };
 
 beforeAll(async () => {
   await i18next.use(initReactI18next).init({
@@ -156,9 +159,56 @@ describe('TP-49: the trip page', () => {
   });
 
   it('says nothing is owed instead of a due date once it is paid', () => {
-    const html = render('en', { ...TRIP, paidMinor: TRIP.totalMinor, outstandingMinor: 0 });
+    const html = render('en', settled);
 
     expect(html).toContain(en.trip.settled);
     expect(html).not.toContain(en.trip.dueOn.replace('{{day}}', ''));
+  });
+});
+
+describe('TP-50: paying the balance from the trip', () => {
+  describe.each(['en', 'ar'] as const)('in %s', (language) => {
+    const copy = language === 'en' ? en : ar;
+
+    it('TP-50 offers the balance while something is owed', () => {
+      const html = render(language);
+
+      expect(html).toContain('<button');
+      expect(html).toContain(formatMoney(TRIP.outstandingMinor, TRIP.currency, language));
+    });
+
+    it('TP-50 criterion 3: offers nothing once the trip is paid', () => {
+      const html = render(language, settled);
+
+      // The whole of criterion 3 on this side. Asserted on the page and not only on the
+      // component, because the page is what decides to draw it at all.
+      expect(html).not.toContain('<button');
+      expect(html).toContain(copy.trip.settled);
+    });
+
+    it('TP-50 says it is confirming when the provider sends the customer back', () => {
+      const html = render(language, TRIP, '?paying=1');
+
+      expect(html).toContain(copy.pay.confirmingTitle);
+      expect(html).toContain('role="status"');
+    });
+
+    it('TP-50 says nothing of the kind without that hint', () => {
+      expect(render(language)).not.toContain(copy.pay.confirmingTitle);
+    });
+
+    it('TP-50 drops the notice once the webhook has landed', () => {
+      // The redirect usually beats the callback, so `?paying=1` is the ordinary case — but not
+      // always. A trip that already reads as paid must not also say we are still confirming it:
+      // the figures are the truth and the hint is only a hint.
+      const html = render(language, settled, '?paying=1');
+
+      expect(html).not.toContain(copy.pay.confirmingTitle);
+      expect(html).toContain(copy.trip.settled);
+    });
+
+    it('TP-50 prints no translation key', () => {
+      expect(render(language, TRIP, '?paying=1')).not.toMatch(/pay\.[a-zA-Z]/);
+    });
   });
 });

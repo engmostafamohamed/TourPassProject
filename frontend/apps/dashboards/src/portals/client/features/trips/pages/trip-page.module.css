@@ -163,3 +163,24 @@
   align-self: flex-start;
   color: var(--tp-accent-strong);
 }
+
+.confirming {
+  margin-top: var(--tp-space-5);
+  padding: var(--tp-space-4);
+  border-radius: var(--tp-radius-md);
+  background: var(--tp-surface-sunken);
+}
+
+.confirmingTitle {
+  margin: 0;
+  font-size: var(--tp-text-base);
+  font-weight: 700;
+  color: var(--tp-text);
+}
+
+.confirmingBody {
+  margin: var(--tp-space-2) 0 0;
+  font-size: var(--tp-text-sm);
+  line-height: 1.6;
+  color: var(--tp-text-muted);
+}

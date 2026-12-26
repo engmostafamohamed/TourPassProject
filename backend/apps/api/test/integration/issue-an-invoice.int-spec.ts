@@ -37,6 +37,8 @@ let submit: SubmitInvoicesCommand;
 let programmeId: string;
 let addonId: string;
 let departureDate: string;
+/** Signed in as the customer every booking here is made for, so a balance can be paid (`TP-50`). */
+let account: Browser;
 
 const leadPhone = `010${String(Date.now()).slice(-8)}`;
 const email = `tp371.${run}@example.invalid`;
@@ -84,6 +86,33 @@ const pay = (browser: Browser, ref: string, choice: 'deposit' | 'full') =>
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ choice }),
   });
+
+/**
+ * The rest of the money, through the account that owes it (`D58`, `TP-50`).
+ *
+ * Not the website route: that one is anonymous because `D38` hands a visitor their password at
+ * the *end* of booking, so it takes a **first** payment only. By the time there is a balance there
+ * is an account, and this is the route that charges it.
+ */
+async function payBalance(browser: Browser, ref: string): Promise<void> {
+  const reply = await browser.call(`/api/v1/client/trips/${ref}/payments`, { method: 'POST' });
+
+  // Refusing quietly here is how a balance test goes on passing while nothing is paid: the next
+  // callback lands on the deposit's reference, which was already handled, and the receipt simply
+  // never appears.
+  if (reply.status !== 201) throw new Error(`balance failed: ${JSON.stringify(reply.body)}`);
+}
+
+/** The newest payment attempt on a booking, so the callback can be aimed at it. */
+async function latestReference(ref: string): Promise<string> {
+  const payment = await api.prisma.payment.findFirstOrThrow({
+    where: { booking: { ref } },
+    orderBy: { createdAt: 'desc' },
+    select: { idempotencyKey: true },
+  });
+
+  return payment.idempotencyKey ?? '';
+}
 
 const webhook = (browser: Browser, reference: string) =>
   browser.call('/api/v1/webhooks/paymob', {
@@ -161,6 +190,24 @@ beforeAll(async () => {
   });
 
   programmeId = programme.id;
+
+  // Registered **before** anything books, so every booking's lead address finds this account and
+  // the balance can be paid from it (`D58`). Registering afterwards would answer `EMAIL_TAKEN`:
+  // the first booking already creates the customer.
+  account = api.browser('vitest-account');
+  const registered = await account.call('/api/v1/client/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      email,
+      password: 'a-long-enough-password',
+      phone: leadPhone,
+      firstName: 'Sarah',
+      lastName: 'Whitfield',
+      whatsappConsent: false,
+    }),
+  });
+
+  if (registered.status !== 201) throw new Error(`register failed: ${JSON.stringify(registered.body)}`);
 });
 
 afterEach(async () => {
@@ -242,8 +289,9 @@ describe('TP-371 issuing', () => {
     // invoiced would double the company's reported revenue.
     const browser = api.browser();
     const booking = await confirmed(browser);
-    const balance = await pay(browser, booking.ref, 'full');
-    await webhook(browser, balance.body.reference);
+    // Through the client route, which is the only way a balance is paid now (`D58`, `TP-50`).
+    await payBalance(account, booking.ref);
+    await webhook(browser, await latestReference(booking.ref));
 
     const rows = await invoices();
     const messages = await api.prisma.outboxMessage.findMany({

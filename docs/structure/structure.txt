@@ -277,9 +277,9 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
                 change-request.dto.ts
                 cancel-trip.dto.ts
             payments/
-              payments.controller.ts # POST /trips/:ref/payments (balance), GET /cards, DELETE /cards/:id
+              payments.controller.ts # POST /trips/:ref/payments (balance), GET /cards, DELETE /cards/:id. The balance route carries no body at all: there is nothing to choose, so there is no figure for a browser to name (D58, TP-50)
               dto/
-                pay-balance.dto.ts
+                pay-balance.dto.ts # BalancePayment: the checkout address and the amount, and deliberately not the website's kind and reference (TP-50)
                 saved-card.response.dto.ts
             invoices/
               invoices.controller.ts # GET /invoices, GET /invoices/:number, GET /invoices/:number/pdf. No @ApiProduces: it applies to the operation, so it published a contract saying a 404 here is a PDF (TP-51)
@@ -1697,11 +1697,11 @@ frontend/ # Standalone project: a workspace with its own package.json and lockfi
                   cancel-preview.tsx
               payments/
                 index.ts
-                api.ts
+                api.ts +spec # Starts the payment and answers with the address to send the browser to (TP-50)
                 pages/
-                  pay-balance-page.tsx
+                  pay-balance-page.tsx # NOT BUILT, and not needed: a page holding one button is a page, and the button lives on the trip. Built the day there is something to choose on it (TP-50)
                 components/
-                  pay-button.tsx
+                  pay-button.tsx +spec # The hide rule is here and nowhere else: nothing owed renders nothing, never a disabled button (D58 ruling 7, TP-50)
                   payment-methods.tsx
                   saved-cards.tsx
                   points-and-wallet.tsx
