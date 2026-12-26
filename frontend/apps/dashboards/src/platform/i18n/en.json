@@ -51,7 +51,8 @@
     "intro": "Your trips, documents and payments will appear here as each one is built.",
     "signedInAs": "Signed in as {{email}}",
     "signOut": "Sign out",
-    "signingOut": "Signing out…"
+    "signingOut": "Signing out…",
+    "invoices": "My invoices"
   },
   "notFound": {
     "title": "There is nothing at this address",
@@ -85,6 +86,34 @@
       "child": "Child",
       "infant": "Infant"
     }
+  },
+  "invoices": {
+    "title": "Invoices",
+    "empty": "You have no invoices yet. One is issued the moment a payment goes through.",
+    "creditNote": "Credit note",
+    "back": "Back to my dashboard"
+  },
+  "invoice": {
+    "invoice": "Invoice",
+    "creditNote": "Credit note",
+    "issuedOn": "Issued {{day}}",
+    "creditFor": "Credits invoice",
+    "download": "Download PDF",
+    "partiesHeading": "Who and what for",
+    "billedTo": "Billed to",
+    "booking": "Booking",
+    "dates": "{{from}} to {{to}}",
+    "linesHeading": "What was charged",
+    "description": "Description",
+    "qty": "Qty",
+    "unit": "Unit",
+    "amount": "Amount",
+    "subtotal": "Subtotal",
+    "vat": "VAT",
+    "total": "Total",
+    "missingTitle": "We have no document with that number",
+    "missingBody": "Check the number against your invoice list. If it is right, the document may belong to another account — sign in with the address you booked with.",
+    "back": "Back to my invoices"
   },
   "errors": {
     "SIGN_IN_INVALID": "That email address and password do not match an account.",

@@ -1,12 +1,14 @@
 import { Button } from '@tourpass/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import { signOut } from '@/platform/auth/sign-out';
 import { useSession } from '@/platform/auth/use-session';
 import { LanguageSwitch } from '@/platform/i18n/language-switch';
 import { SIGN_IN_PATH } from '@/platform/routing/return-to';
+
+import { INVOICES_PATH } from '@/portals/client/features/invoices';
 
 import styles from './home-page.module.css';
 
@@ -46,6 +48,14 @@ export function HomePage() {
       <p className={styles.intro}>{t('home.intro')}</p>
 
       <p className={styles.who}>{t('home.signedInAs', { email: session.email })}</p>
+
+      {/* One link, not a tab bar: `D44`'s line is that navigation leads somewhere, and the
+          invoice list is the first page here that is not reached from an email. */}
+      <p className={styles.links}>
+        <Link className={styles.link} to={INVOICES_PATH}>
+          {t('home.invoices')}
+        </Link>
+      </p>
 
       <Button
         type="button"

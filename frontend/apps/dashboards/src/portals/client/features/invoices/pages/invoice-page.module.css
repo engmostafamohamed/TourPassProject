@@ -1,0 +1,173 @@
+/* One invoice, on screen. The frame the trip page uses, with a table of figures in it. */
+
+.page {
+  margin-inline: auto;
+  max-inline-size: 42rem;
+  padding: var(--tp-space-6) var(--tp-space-4) var(--tp-space-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-6);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+  align-items: flex-start;
+}
+
+.kind {
+  margin: 0;
+  font-size: var(--tp-text-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tp-text-subtle);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--tp-text-xl);
+  font-weight: 700;
+  color: var(--tp-text);
+  letter-spacing: 0.04em;
+}
+
+.issued,
+.creditFor {
+  margin: 0;
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-muted);
+}
+
+.creditForLink,
+.bookingLink {
+  color: var(--tp-accent-strong);
+}
+
+/* The one thing somebody came here to press. */
+.download {
+  margin-block-start: var(--tp-space-2);
+  padding: var(--tp-space-2) var(--tp-space-4);
+  border-radius: var(--tp-radius-md);
+  background: var(--tp-accent-strong);
+  color: var(--tp-text-inverse);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-3);
+  padding: var(--tp-space-5);
+  border: 1px solid var(--tp-border-subtle);
+  border-radius: var(--tp-radius-lg);
+  background: var(--tp-surface);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--tp-text-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tp-text-subtle);
+}
+
+.parties {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-5);
+}
+
+.party {
+  min-inline-size: 12rem;
+}
+
+.partyLabel {
+  margin: 0 0 var(--tp-space-1);
+  font-size: var(--tp-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tp-text-subtle);
+}
+
+.partyValue {
+  margin: 0;
+  color: var(--tp-text);
+}
+
+.lines {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--tp-text-sm);
+}
+
+.lines th,
+.lines td {
+  padding: var(--tp-space-2) 0;
+  border-block-end: 1px solid var(--tp-border-subtle);
+}
+
+.lines th {
+  font-size: var(--tp-text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tp-text-subtle);
+}
+
+.columnDescription {
+  text-align: start;
+  color: var(--tp-text);
+}
+
+/* Every figure at the far edge of its column, which is a different edge in Arabic. */
+.columnFigure {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--tp-text);
+}
+
+.totals {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+  align-items: flex-end;
+}
+
+.totalRow {
+  display: flex;
+  gap: var(--tp-space-4);
+}
+
+.totalLabel {
+  margin: 0;
+  color: var(--tp-text-muted);
+}
+
+.totalValue,
+.grand {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--tp-text);
+}
+
+.grand {
+  font-size: var(--tp-text-lg);
+  font-weight: 700;
+}
+
+.missing {
+  margin: 0;
+  color: var(--tp-text-muted);
+}
+
+.back {
+  align-self: flex-start;
+  color: var(--tp-accent-strong);
+}

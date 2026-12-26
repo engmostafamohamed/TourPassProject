@@ -29,3 +29,11 @@
   font-size: var(--tp-text-sm);
   color: var(--tp-text-subtle);
 }
+
+.links {
+  margin: 0 0 var(--tp-space-5);
+}
+
+.link {
+  color: var(--tp-accent-strong);
+}
