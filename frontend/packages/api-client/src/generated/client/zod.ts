@@ -270,6 +270,31 @@ export const InvoicesControllerDownloadResponse = zod.unknown()
 
 
 /**
+ * Starts a payment for **everything still owed** on one of my trips and answers with the provider page to go to. The amount is the booking's own `outstandingMinor`; the request carries no amount at all.
+ *
+ * The booking stays `confirmed` — it was confirmed by the deposit — and **only the signed webhook credits anything** (`TP-101`). Nothing is invoiced again: a booking is invoiced once, for the whole trip, when it becomes a sale (`D56`), so what this payment earns is a receipt. 404 when this account has no such trip, 409 when nothing is owed.
+ * @summary Pay the balance
+ */
+export const paymentsControllerPayBalancePathRefRegExp = new RegExp('^TP-[A-Z0-9]{1,4}-\\d{4}$');
+
+
+export const PaymentsControllerPayBalanceParams = zod.object({
+  "ref": zod.string().regex(paymentsControllerPayBalancePathRefRegExp).describe('The booking reference, as it appears on the trip and in the confirmation email.')
+})
+
+export const paymentsControllerPayBalanceResponseAmountMinorMin = -9007199254740991;
+export const paymentsControllerPayBalanceResponseAmountMinorMax = 9007199254740991;
+
+
+
+export const PaymentsControllerPayBalanceResponse = zod.object({
+  "checkoutUrl": zod.url().describe('The provider\'s own page. Send the customer there; do not try to render it.'),
+  "amountMinor": zod.int().min(paymentsControllerPayBalanceResponseAmountMinorMin).max(paymentsControllerPayBalanceResponseAmountMinorMax).describe('The whole balance, read from the booking and never from the request (`D7`).'),
+  "currency": zod.string()
+})
+
+
+/**
  * Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — "this session ended at 14:02" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.
  * @summary List my sessions
  */

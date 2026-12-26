@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,996 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,998 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -787,9 +787,9 @@ tourpass/
 │  │     │  │  │  │     ├─ change-request.dto.ts
 │  │     │  │  │  │     └─ cancel-trip.dto.ts
 │  │     │  │  │  ├─ payments/
-│  │     │  │  │  │  ├─ payments.controller.ts                 # POST /trips/:ref/payments (balance), GET /cards, DELETE /cards/:id
+│  │     │  │  │  │  ├─ payments.controller.ts                 # POST /trips/:ref/payments (balance), GET /cards, DELETE /cards/:id. The balance route carries no body at all: there is nothing to choose, so there is no figure for a browser to name (D58, TP-50)
 │  │     │  │  │  │  └─ dto/
-│  │     │  │  │  │     ├─ pay-balance.dto.ts
+│  │     │  │  │  │     ├─ pay-balance.dto.ts                  # BalancePayment: the checkout address and the amount, and deliberately not the website's kind and reference (TP-50)
 │  │     │  │  │  │     └─ saved-card.response.dto.ts
 │  │     │  │  │  ├─ invoices/
 │  │     │  │  │  │  ├─ invoices.controller.ts                 # GET /invoices, GET /invoices/:number, GET /invoices/:number/pdf. No @ApiProduces: it applies to the operation, so it published a contract saying a 404 here is a PDF (TP-51)
@@ -2207,11 +2207,11 @@ tourpass/
 │  │     │     │     │     └─ cancel-preview.tsx
 │  │     │     │     ├─ payments/
 │  │     │     │     │  ├─ index.ts
-│  │     │     │     │  ├─ api.ts
+│  │     │     │     │  ├─ api.ts +spec                        # Starts the payment and answers with the address to send the browser to (TP-50)
 │  │     │     │     │  ├─ pages/
-│  │     │     │     │  │  └─ pay-balance-page.tsx
+│  │     │     │     │  │  └─ pay-balance-page.tsx             # NOT BUILT, and not needed: a page holding one button is a page, and the button lives on the trip. Built the day there is something to choose on it (TP-50)
 │  │     │     │     │  └─ components/
-│  │     │     │     │     ├─ pay-button.tsx
+│  │     │     │     │     ├─ pay-button.tsx +spec             # The hide rule is here and nowhere else: nothing owed renders nothing, never a disabled button (D58 ruling 7, TP-50)
 │  │     │     │     │     ├─ payment-methods.tsx
 │  │     │     │     │     ├─ saved-cards.tsx
 │  │     │     │     │     └─ points-and-wallet.tsx

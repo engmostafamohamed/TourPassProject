@@ -321,34 +321,26 @@ describe('TP-45 what it refuses', () => {
     expect(again.body.code).toBe('BOOKING_STATE_INVALID');
   });
 
-  it('TP-45 calls the rest a balance after a deposit', async () => {
+  it('TP-50 sends the rest of the money to the account that owes it', async () => {
+    // **This route used to take the balance and no longer does** (`D58`, `TP-50`). It is the
+    // anonymous checkout, and it is anonymous for one reason: `D38` gives a visitor their
+    // password at the *end* of booking, so there is nobody to sign in as when the deposit falls
+    // due. By the time there is a balance there is an account, and `D55` has already ruled that a
+    // booking is reached by reference **and** customer.
+    //
+    // What this test used to assert — that the rest is charged as a `balance` and that the
+    // webhook credits it and marks the booking paid — is `pay-the-balance.int-spec.ts` now,
+    // through `POST /api/v1/client/trips/:ref/payments`. It is asserted there against the same
+    // figures, so nothing was dropped; only the front door moved.
     const browser = api.browser();
     const booking = await book(browser);
     const started = await pay(browser, booking.ref, 'deposit');
     await webhook(browser, started.body.reference);
 
-    expect((await pay(browser, booking.ref, 'full')).body).toMatchObject({
-      amountMinor: 16_000,
-      kind: 'balance',
-    });
-  });
+    const asBalance = await pay(browser, booking.ref, 'full');
 
-  it('TP-53 credits a balance payment and marks the booking paid', async () => {
-    const browser = api.browser();
-    const booking = await book(browser);
-    const deposit = await pay(browser, booking.ref, 'deposit');
-    await webhook(browser, deposit.body.reference);
-
-    const balance = await pay(browser, booking.ref, 'full');
-    const reply = await webhook(browser, balance.body.reference);
-
-    expect(reply.status).toBe(200);
-    expect((await statusOf(browser, booking.ref)).body).toMatchObject({
-      status: 'confirmed',
-      paymentStatus: 'paid',
-      paidMinor: BASE_MINOR,
-      outstandingMinor: 0,
-    });
+    expect(asBalance.status).toBe(409);
+    expect(asBalance.body.code).toBe('BOOKING_STATE_INVALID');
   });
 
   it('TP-45 refuses a booking that is paid in full', async () => {

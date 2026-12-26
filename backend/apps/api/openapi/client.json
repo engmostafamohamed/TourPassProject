@@ -599,6 +599,91 @@
         ]
       }
     },
+    "/trips/{ref}/payments": {
+      "post": {
+        "description": "Starts a payment for **everything still owed** on one of my trips and answers with the provider page to go to. The amount is the booking's own `outstandingMinor`; the request carries no amount at all.\n\nThe booking stays `confirmed` — it was confirmed by the deposit — and **only the signed webhook credits anything** (`TP-101`). Nothing is invoiced again: a booking is invoiced once, for the whole trip, when it becomes a sale (`D56`), so what this payment earns is a receipt. 404 when this account has no such trip, 409 when nothing is owed.",
+        "operationId": "PaymentsController_payBalance",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "description": "The booking reference, as it appears on the trip and in the confirmation email.",
+            "schema": {
+              "type": "string",
+              "pattern": "^TP-[A-Z0-9]{1,4}-\\d{4}$",
+              "example": "TP-EG11-3201"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Where to pay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalancePayment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This account has no trip with that reference.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That trip is paid in full.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pay the balance",
+        "tags": [
+          "trips"
+        ]
+      }
+    },
     "/sessions": {
       "get": {
         "description": "Every session of this account that can still be used, newest first, with the one this request came from marked `current`. Revoked and expired rows are kept in the table — \"this session ended at 14:02\" is worth having during a support call — and are not listed here, because a list of devices is a list of the ones that still work.",
@@ -1261,6 +1346,34 @@
           "qty",
           "unitMinor",
           "totalMinor"
+        ],
+        "additionalProperties": false
+      },
+      "BalancePayment": {
+        "type": "object",
+        "properties": {
+          "checkoutUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "The provider's own page. Send the customer there; do not try to render it.",
+            "example": "https://accept.paymob.com/unifiedcheckout/?publicKey=pk_live_x&clientSecret=csk_x"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The whole balance, read from the booking and never from the request (`D7`).",
+            "example": 120000
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          }
+        },
+        "required": [
+          "checkoutUrl",
+          "amountMinor",
+          "currency"
         ],
         "additionalProperties": false
       },

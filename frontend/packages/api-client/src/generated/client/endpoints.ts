@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BalancePayment,
   Customer,
   Invoice,
   InvoiceSummary,
@@ -959,6 +960,86 @@ export function useInvoicesControllerDownload<TData = Awaited<ReturnType<typeof 
 
 
 
+
+export const getPaymentsControllerPayBalanceUrl = (ref: string,) => {
+
+
+
+
+  return `/trips/${ref}/payments`
+}
+
+/**
+ * Starts a payment for **everything still owed** on one of my trips and answers with the provider page to go to. The amount is the booking's own `outstandingMinor`; the request carries no amount at all.
+ *
+ * The booking stays `confirmed` — it was confirmed by the deposit — and **only the signed webhook credits anything** (`TP-101`). Nothing is invoiced again: a booking is invoiced once, for the whole trip, when it becomes a sale (`D56`), so what this payment earns is a receipt. 404 when this account has no such trip, 409 when nothing is owed.
+ * @summary Pay the balance
+ */
+export const paymentsControllerPayBalance = async (ref: string, options?: Parameters<typeof apiFetch>[1]): Promise<BalancePayment> => {
+
+  return apiFetch<BalancePayment>(getPaymentsControllerPayBalanceUrl(ref),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPaymentsControllerPayBalanceMutationKey = () => ['paymentsControllerPayBalance'] as const;
+
+export const getPaymentsControllerPayBalanceMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paymentsControllerPayBalance>>, TError,PaymentsControllerPayBalanceMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof paymentsControllerPayBalance>>, TError,PaymentsControllerPayBalanceMutationVariables, TContext> => {
+
+const mutationKey = getPaymentsControllerPayBalanceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof paymentsControllerPayBalance>>, PaymentsControllerPayBalanceMutationVariables> = (props) => {
+          const {ref} = props ?? {};
+
+          return  paymentsControllerPayBalance(ref,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PaymentsControllerPayBalanceMutationResult = NonNullable<Awaited<ReturnType<typeof paymentsControllerPayBalance>>>
+
+    export type PaymentsControllerPayBalanceMutationError = ProblemDetails
+    export type PaymentsControllerPayBalanceMutationVariables = {ref: string}
+
+    /**
+ * Starts a payment for **everything still owed** on one of my trips and answers with the provider page to go to. The amount is the booking's own `outstandingMinor`; the request carries no amount at all.
+ *
+ * The booking stays `confirmed` — it was confirmed by the deposit — and **only the signed webhook credits anything** (`TP-101`). Nothing is invoiced again: a booking is invoiced once, for the whole trip, when it becomes a sale (`D56`), so what this payment earns is a receipt. 404 when this account has no such trip, 409 when nothing is owed.
+ * @summary Pay the balance
+ */
+export const usePaymentsControllerPayBalance = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paymentsControllerPayBalance>>, TError,PaymentsControllerPayBalanceMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof paymentsControllerPayBalance>>,
+        TError,
+        PaymentsControllerPayBalanceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPaymentsControllerPayBalanceMutationOptions(options), queryClient);
+    }
 
 export const getSessionsControllerListUrl = () => {
 

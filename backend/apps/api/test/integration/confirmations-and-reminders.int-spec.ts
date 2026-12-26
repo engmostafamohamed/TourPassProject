@@ -87,6 +87,60 @@ const pay = (browser: Browser, ref: string, choice: 'deposit' | 'full') =>
     body: JSON.stringify({ choice }),
   });
 
+/**
+ * The rest of the money, through the account that owes it (`D58`, `TP-50`).
+ *
+ * Not the website route: that one is anonymous because `D38` hands a visitor their password at
+ * the *end* of booking, so it takes a **first** payment only. By the time there is a balance there
+ * is an account, and this is the route that charges it.
+ */
+/**
+ * An account for one of this suite's customers, signed in, in its own browser.
+ *
+ * Registered **inside** the test rather than in `beforeAll`, and the order matters twice. This
+ * suite's `afterEach` deletes its customers — sessions cascade with them — so an account made
+ * once would have no session after the first test. And it has to come **before** anything books:
+ * the first booking creates the customer itself, and registering afterwards answers `EMAIL_TAKEN`.
+ */
+async function signedInAs(who: string): Promise<Browser> {
+  const browser = api.browser(`vitest-${who}`);
+  const reply = await browser.call('/api/v1/client/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      email: email(who),
+      password: 'a-long-enough-password',
+      phone: leadPhone,
+      firstName: 'Sarah',
+      lastName: 'Whitfield',
+      whatsappConsent: false,
+    }),
+  });
+
+  if (reply.status !== 201) throw new Error(`register failed: ${JSON.stringify(reply.body)}`);
+
+  return browser;
+}
+
+async function payBalance(browser: Browser, ref: string): Promise<void> {
+  const reply = await browser.call(`/api/v1/client/trips/${ref}/payments`, { method: 'POST' });
+
+  // Refusing quietly here is how a balance test goes on passing while nothing is paid: the next
+  // callback lands on the deposit's reference, which was already handled, and the receipt simply
+  // never appears.
+  if (reply.status !== 201) throw new Error(`balance failed: ${JSON.stringify(reply.body)}`);
+}
+
+/** The newest payment attempt on a booking, so the callback can be aimed at it. */
+async function latestReference(ref: string): Promise<string> {
+  const payment = await api.prisma.payment.findFirstOrThrow({
+    where: { booking: { ref } },
+    orderBy: { createdAt: 'desc' },
+    select: { idempotencyKey: true },
+  });
+
+  return payment.idempotencyKey ?? '';
+}
+
 const webhook = (browser: Browser, reference: string, outcome: 'succeeded' | 'failed' = 'succeeded') =>
   browser.call('/api/v1/webhooks/paymob', {
     method: 'POST',
@@ -265,10 +319,13 @@ describe('TP-53 the confirmation', () => {
 
   it('TP-53 sends a receipt for a balance payment, not a second confirmation', async () => {
     const browser = api.browser();
+    // Before the booking, so the booking's lead address finds this account (see `signedInAs`).
+    const account = await signedInAs('sarah');
     const booking = await confirmed(browser);
 
-    const balance = await pay(browser, booking.ref, 'full');
-    await webhook(browser, balance.body.reference);
+    // Through the client route, which is the only way a balance is paid now (`D58`, `TP-50`).
+    await payBalance(account, booking.ref);
+    await webhook(browser, await latestReference(booking.ref));
 
     const messages = await outbox();
 

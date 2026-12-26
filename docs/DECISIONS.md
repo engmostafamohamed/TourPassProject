@@ -75,6 +75,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D55 | A trip is reached by reference **and** customer, and a refusal says nothing more | Decided |
 | D56 | One invoice per booking, numbered from a counter row, and submitted outside its own transaction | Decided |
 | D57 | A credit note is its own series, and an invoice is read on screen as well as downloaded | Decided |
+| D58 | A balance is paid from the account that owes it, and all of it at once | Decided |
 
 ---
 
@@ -2639,9 +2640,106 @@ only visible once something has to be drawn.
   needed — `D50` keeps 25 more languages as an overlay the schema already fits — it is another
   file here and a line in `fonts.ts`, not a redesign.
 
+## D58 — A balance is paid from the account that owes it, and all of it at once
+
+**Status:** Decided — 2026-12-26, while building `TP-50`.
+**Decision owner:** the founder for rulings 1, 2 and 3; engineering for the rest, inside `D55`.
+**Related:** `D7` (the browser never sends a total), `D38` (a password at the end of booking),
+`D45` (`geoPay`, deferred), `D55` (a trip is reached by reference **and** customer), `D56` (one
+invoice per booking), `UC-B05`/`TP-45`, `UC-B11`/`TP-50`
+
+**Found by:** `TP-50` being the last unbuilt half of a payment flow whose other half shipped on
+2026-12-18. `TP-45` built *deposit or full*; `amountFor` has answered `kind: 'balance'` ever since,
+and `TP-53` already credits one. What nothing had decided is **who may pay it, how much of it, and
+what it earns**.
+
+**Context**
+
+The prototype's client app offers **three** amounts, not two: `payAmountOpts` in
+`design/tourpass-app.html` is *Pay the deposit*, **"Pay part now — choose any amount from the
+deposit up to the full price"** (a percentage slider, defaulting to 50), and *Pay in full*. We
+built two, and nobody had recorded the third as a choice rather than an omission.
+
+Two further things were unsettled and only visible once a second route had to exist.
+`TP-50`'s own criterion 2 asks that *"a receipt and final invoice are sent"* — written 2026-11-27,
+a month before `D56` ruled one invoice per booking. And the only checkout in the product is the
+website's, which is **anonymous on purpose** and had no idea a balance was a different thing from
+a first payment.
+
+**Decision**
+
+1. **The whole balance, never a part of it.** The criterion's own words are *"I pay exactly that
+   amount"*. Three reasons behind the founder's call, and the second is the one that would have
+   bitten: `booking_payment_status` has no member for *partly paid*, so a part-payment would sit
+   at `deposit_paid` for ever and `send-balance-reminders` would go on chasing a customer who had
+   just paid most of what they owed. The third is that the `part` option lives in
+   `tourpass-app.html`, **one of the nine files `D45` records as a version behind the artifact** —
+   so porting a rule out of it is the exact mistake that entry exists to prevent. The prototype's
+   slider is not rejected on its merits; it is deferred with `D45`, and `PayableChoice` stays two
+   words wide.
+
+2. **The balance issues no document. The invoice the deposit issued *is* the final invoice.**
+   `D56` ruling 1 settled that a booking is invoiced once, for the whole trip, when it becomes a
+   sale — and that invoice already carries the full price, not the deposit, so a customer who has
+   paid their balance can download the finished article from `TP-51`. A second `TPI` number
+   against one sale is precisely what `D56` and `D57` were written to stop. The balance earns a
+   **receipt**, which `ApplyPaymentEventCommand` has sent since `D53`. Criterion 2's wording is
+   read that way rather than built literally, and that reading is on the issue.
+
+3. **The anonymous checkout takes a first payment only; a balance goes through the client
+   dashboard.** `POST /api/v1/website/bookings/:ref/payments` is anonymous because `D38` gives a
+   visitor their password at the *end* of booking — there is nobody to sign in as when the deposit
+   falls due, and that is the whole of what anonymity buys. By the time there is a balance there
+   is an account. So `needsAccount(kind)` refuses a `balance` without one, and
+   `POST /api/v1/client/trips/:ref/payments` is where it is paid, with the customer **part of the
+   lookup** and a stranger's reference answering `404` (`D55`).
+   It reveals nothing new: asking for a *deposit* on the same booking has answered
+   `deposit_already_paid` in the same place since `TP-45`.
+
+4. **The route carries no body at all** — not an amount, not a currency, not a choice. This is the
+   strongest form of `D7` in the product: the website's checkout at least asks *deposit or full*,
+   and here there is nothing to choose, so there is no figure for a browser to name and none for
+   anybody to tamper with. It also means the request cannot drift from the rule: the amount is
+   `outstandingMinor` or it is nothing.
+
+5. **A cancelled or completed booking takes no money.** Found while building this story and fixed
+   in it, not filed: nothing anywhere checked the status. `CreatePaymentIntentCommand` read it
+   only to decide the `held → pending_payment` move, so a booking `UC-J01` had already cancelled —
+   which it does every five minutes to any unpaid hold — would have been handed a working checkout
+   page and charged for seats it no longer holds. `PAYABLE_STATUSES` is `held`,
+   `pending_payment`, `confirmed`; `completed` is out for the same reason `balance.ts` stops
+   reminding at the start date, because money owed on a trip somebody has already taken is a
+   conversation with staff and not a self-service card payment.
+
+6. **The page believes nothing the provider's redirect carries.** The return address is
+   `${PUBLIC_APP_URL}/trips/<ref>?paying=1`, and `?paying=1` is a **hint to wait**, never a claim
+   that anything was paid — Paymob's own documentation says not to use the browser callback to
+   update an order, and anybody can open that URL with anything on it. The figures on the page are
+   whatever `GET /trips/:ref` answered, so the notice is drawn only while something is still owed
+   and says *confirming*, not *received*. The redirect usually beats the callback, which is why
+   the notice exists at all.
+
+7. **Hiding the button is a courtesy, never the control.** Criterion 3 — *"given nothing is owed,
+   then the pay button is hidden"* — is enforced in the component rather than at each call site,
+   because a condition written twice is a condition the second writer forgets. A settled trip
+   renders **nothing**, not a disabled button, which would invite *why can I not pay?* on a trip
+   that is already paid. The route refuses it with `409` whatever the page draws.
+
+**Follow-ups**
+
+- `D45`, when `D26`'s open item 1 is answered: the prototype's part-payment and its percentage
+  slider are revisited with `geoPay`, not before. If it is adopted, `booking_payment_status` needs
+  a member for *partly paid* and `send-balance-reminders` needs to know what to chase.
+- `TP-52` (`UC-B13`, cancel a trip) is the last route under `/trips/:ref` and inherits rulings 3
+  to 5 as `TP-50` inherited `D55`.
+- `UC-S15`, the refund, is what makes `acceptsPayment` matter in the other direction: a refunded
+  booking is `confirmed` with `booking_payment_status: refunded`, and whether that may be paid
+  again is a question nothing asks yet.
+
 ## Changelog
 
 | Date | Change |
+| 2026-12-26 | D58 decided while building `TP-50`: a balance is paid **from the account that owes it** and **all of it at once**. The prototype's third amount — *"Pay part now, choose any amount from the deposit up to the full price"* — is not built: `booking_payment_status` has no member for *partly paid*, so a part-payment would sit at `deposit_paid` for ever with `send-balance-reminders` still chasing it, and the option lives in one of the nine files `D45` records as a version behind the artifact. The balance issues **no second document** — `D56`'s one invoice already carries the whole trip, so it is the final invoice and the balance earns a receipt. The anonymous website checkout now takes a **first payment only** (`D38` buys anonymity for the deposit and nothing else) and the new `POST /api/v1/client/trips/:ref/payments` carries **no body at all**. Two things were found and fixed inside the story: nothing anywhere checked the booking's status, so a **cancelled booking would have been handed a working checkout page**; and the return notice believes nothing the provider's redirect says. |
 |---|---|
 | 2026-12-26 | D57 decided while building `TP-51`, inside `D56`: **a credit note is its own `TPC` series**, because `TPI-2026-0145` is the hundred and forty-fifth *sale* and a shared series makes it the hundred and forty-fifth *document* — an auditor counting sales from the sequence would count refunds among them. `invoice_counters` is keyed by series precisely so this is a row and not a migration. The issuing command is **built with no caller**, like `TP-370`, `TP-99` and `TP-100` before it, because the criterion is this story's and `UC-S15` is unbuilt. The PDF is **rendered on demand and stored nowhere** — every figure is frozen in `invoice_lines`, so `invoices.pdf_id` stays null and `regenerate-pdf.command.ts` stays unbuilt. The document is drawn as HTML **as well as** offered as a PDF, with one `inline` link the browser's own viewer both shows and saves. And two things that were measured rather than assumed: `@react-pdf/renderer` draws Arabic as boxes with no embedded font, so **Cairo ships here under its OFL licence**; and `direction: 'rtl'`, which the library declares in its own style types, **changes no layout at all** — the Arabic page is mirrored with `row-reverse` and `start`/`end`, asserted in a spec because nothing about a rendered page would catch it coming back. |
 | 2026-12-24 | D56 decided while building `TP-371`, inside `D31 §3`: **one invoice per booking, numbered from a counter row, and submitted outside its own transaction**. The `invoices` tables have existed since `TP-88` with nothing ever writing a row, which is why `TP-45`'s second criterion and `TP-53`'s first were both open. A booking is invoiced once, when it becomes a sale — the deposit issues it and the balance gets a receipt — enforced by a **partial** unique index, partial because a credit note carries the same `booking_id`. The number is the prototype's `TPI-<year>-<seq>` scheme and deliberately **not** its `Math.max(...used) + 1`: reinstating that and issuing six at once fails every run with two documents on one number. It is not a PostgreSQL `SEQUENCE` either, because a sequence keeps its value through a rollback and every abandoned booking would burn a number — a counter row un-increments, so the series has neither gaps nor duplicates. VAT stays **0** and `vat.ts` is not built, because `D11` owns that ruling. The figures come from typed columns and never from `priceSnapshot`, with the trip line taken as the remainder so the lines add up by construction. Issuing is a call inside the confirming transaction (`D53`'s reading, not an event — pg-boss delivers at least once); **submitting is a five-minute job outside it**, so a government portal can never hold a booking confirmation open. `submission_id` and `submitted_at` exist now with nothing to put in them, which is what makes `D31 §3`'s "an adapter, not a rewrite" true. |

@@ -6,7 +6,14 @@ export {
   type StartPayment,
 } from './application/commands/create-payment-intent.command.js';
 export { PaymentStatusQuery, type BookingPaymentStatus } from './application/queries/payment-status.query.js';
-export { amountFor, depositOf, outstandingOf, type PayableChoice } from './domain/payable.js';
+export {
+  amountFor,
+  depositOf,
+  needsAccount,
+  outstandingOf,
+  type PayableChoice,
+  type PayableProblem,
+} from './domain/payable.js';
 export { HandleWebhookCommand, type WebhookOutcome } from './application/commands/handle-webhook.command.js';
 export {
   ReconcilePaymentCommand,

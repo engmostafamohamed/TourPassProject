@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 
+export * from './balancePayment';
 export * from './creditNote';
 export * from './customer';
 export * from './fieldProblem';
