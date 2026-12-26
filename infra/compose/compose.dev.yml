@@ -205,6 +205,11 @@ services:
       MAIL_TRANSPORT: smtp
       MAIL_FROM: TourPass <no-reply@tourpass.test>
       SMTP_URL: smtp://mailpit:1025
+      # `send-balance-reminders` runs here and writes the trip link into the message it
+      # composes, so this process builds addresses as well as sending them. Without the line
+      # the schema's own development default applies and a moved CLIENT_PORT would move the
+      # API's links and not the worker's: two addresses for one dashboard.
+      PUBLIC_APP_URL: http://localhost:${CLIENT_PORT:-5173}
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
