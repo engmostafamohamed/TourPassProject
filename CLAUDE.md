@@ -3264,23 +3264,26 @@ The repository had none at its root, so the four ways to run it lived in `infra/
   (`TP-351`, `TP-446`, `TP-451`) stay To Do: `TP-85` does not exist, so nobody can do them.
   `TP-440` and `TP-441` were closed **with an acceptance criterion open on purpose** — the
   photographs — which is now `TP-452`.
-- **Five epics have every story Done and all five still read `To Do`, found 2026-12-26 while
-  closing `TP-51`.** `TP-4`, `TP-5`, `TP-6`, `TP-7` and `TP-9` — the catalogue, pricing, booking,
-  client sign-in and email — have **no child in any state but Done**, verified by
-  `parent in (TP-4, TP-5, TP-6, TP-7, TP-9) AND statusCategory != Done` returning nothing. This
-  file has been calling four of them finished for days; the board does not say so, and the board
-  is the record. **No epic in this project has ever been transitioned**, so this is a habit that
-  was never started rather than one that lapsed.
-- **And 17 build-layer sub-tasks of the catalogue slice were never moved**, found the same way.
-  `TP-33`, `TP-34`, `TP-35` and `TP-37` merged on 2026-12-14 and every one of their *build*
-  sub-tasks — the module query, the portal endpoint, the frontend page and the automated test —
-  is still `To Do`: `TP-110`–`TP-112`, `TP-114`, `TP-159`–`TP-161`, `TP-163`,
-  `TP-208`–`TP-210`, `TP-212`, `TP-257`–`TP-259`, `TP-261` and `TP-307`. The 2026-12-15
+- **Five epics had every story Done and all five still read `To Do`, found 2026-12-26 while
+  closing `TP-51` — and all five are Done now.** `TP-4`, `TP-5`, `TP-6`, `TP-7` and `TP-9` — the
+  catalogue, pricing, booking, client sign-in and email — had **no child in any state but Done**,
+  verified by `parent in (TP-4, TP-5, TP-6, TP-7, TP-9) AND statusCategory != Done` returning
+  nothing. This file had been calling four of them finished for days; the board did not say so,
+  and the board is the record. **No epic in this project had ever been transitioned**, so this was
+  a habit that was never started rather than one that lapsed. Each now carries a closing comment
+  naming its children, the criteria inside it that belong to another issue, and what stood in for
+  QA while staging does not exist.
+- **And 17 build-layer sub-tasks of the catalogue slice had never been moved**, found the same
+  way and moved in the same step. `TP-33`, `TP-34`, `TP-35` and `TP-37` merged on 2026-12-14 and
+  every one of their *build* sub-tasks — the module query, the portal endpoint, the frontend page
+  and the automated test — was still `To Do`: `TP-110`–`TP-112`, `TP-114`, `TP-159`–`TP-161`,
+  `TP-163`, `TP-208`–`TP-210`, `TP-212`, `TP-257`–`TP-259`, `TP-261` and `TP-307`. The 2026-12-15
   reconciliation above moved 13 sub-tasks and they were `TP-36`'s and `TP-440`/`TP-441`'s; this
-  slice's were missed. Counted in full: **40** sub-tasks under a Done story are not Done, of which
-  **21 are QA on staging** and cannot close until a server exists, **2 are open on purpose**
-  (`TP-170`, because `TP-44` adds no endpoint by design, and `TP-430`) and these 17 are simply
-  behind. Not transitioned yet — a bulk change needs the founder's OK and a dry run first.
+  slice's were missed. Counted in full before the move: **40** sub-tasks under a Done story were
+  not Done, of which **21 are QA on staging** and cannot close until a server exists, **2 are open
+  on purpose** (`TP-170`, because `TP-44` adds no endpoint by design, and `TP-430`) and these 17
+  were simply behind. **23 are left** — 40 minus 17, and exactly those two groups and nothing
+  else, measured after the move rather than inferred from it.
 - **The automated-test sub-tasks ask for a test "named with the issue key", and three now are.**
   `filters.spec.ts` (`TP-441`) and both integration specs (`TP-319`, `TP-431`) name theirs. The
   tests covering `TP-36` and `TP-440` exist (`list-cities.query.spec.ts`,
@@ -3405,7 +3408,8 @@ was built ahead of the backlog on 2026-12-15 at the founder's request (`TP-48`, 
    open on purpose, the same way `TP-440` and `TP-441` were; `TP-431` landed with PR #37, so only
    `TP-430` is left — and the screen it waited on now exists, with the three components it reuses.
 3. **`TP-6` the booking flow**, which is the next slice and the reason the rest exists. It is
-   **eleven issues, not seven**: six stories (`TP-42` date and travellers, `TP-43` add-ons,
+   **eleven issues, not seven** (twelve today — `TP-424` and `TP-453` joined it later): six
+   stories (`TP-42` date and travellers, `TP-43` add-ons,
    `TP-44` traveller details, `TP-41` create the booking, `TP-45` pay, `TP-47` the waitlist) and
    four tasks (`TP-370` state machines — **done 2026-12-17**, `TP-99` seat locking — **done
    2026-12-18**, `TP-100`
