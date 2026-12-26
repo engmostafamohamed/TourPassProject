@@ -92,6 +92,15 @@ async function clear(): Promise<void> {
     prisma.payment.deleteMany(),
     prisma.bookingAddon.deleteMany(),
     prisma.bookingTraveller.deleteMany(),
+    // Before the bookings they are for. An invoice deliberately does *not* cascade from its
+    // booking — a numbered document outlives what it was for (`D56`) — so without these two the
+    // whole reset fails on `invoices_booking_id_fkey` the moment a dev database has ever
+    // confirmed a payment, which since `TP-371` is every one of them. Credit notes go in the
+    // same statement as the invoices they correct, which PostgreSQL checks at the end of it.
+    // `invoice_counters` is left alone on purpose: a number that has been on a document is
+    // never reissued, so the series goes on where it stopped.
+    prisma.invoiceLine.deleteMany(),
+    prisma.invoice.deleteMany(),
     prisma.booking.deleteMany(),
     prisma.waitlistEntry.deleteMany(),
     prisma.departure.deleteMany(),
