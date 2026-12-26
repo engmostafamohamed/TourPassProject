@@ -74,6 +74,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D54 | A forgotten password is a six-digit code, and what a refusal may say | Decided |
 | D55 | A trip is reached by reference **and** customer, and a refusal says nothing more | Decided |
 | D56 | One invoice per booking, numbered from a counter row, and submitted outside its own transaction | Decided |
+| D57 | A credit note is its own series, and an invoice is read on screen as well as downloaded | Decided |
 
 ---
 
@@ -2548,10 +2549,101 @@ so every ruling here has to be one that an answer to `D11` does not invalidate.
 - Nothing has ever been submitted to a real authority, exactly as nothing has ever been charged
   through real Paymob credentials (`TP-100`). The adapter that will be is not written.
 
+## D57 — A credit note is its own series, and an invoice is read on screen as well as downloaded
+
+**Status:** Decided — 2026-12-26, while building `TP-51`.
+**Decision owner:** the founder for ruling 1, engineering for the rest, inside `D56`.
+**Found by:** `TP-51`'s third acceptance criterion — *"given a refund, then a credit note appears
+next to the original invoice"* — against a schema that has `invoice_kind: invoice | credit_note`
+and `invoices.credit_for_id`, and a `D56` that had left what a credit note *is* entirely open.
+
+**Context**
+
+`D56` built the invoice and named `TP-51` in its own follow-ups: *"the invoice a customer can read
+and download, and the credit note"*. Four things in it were undecided, and three of the four are
+only visible once something has to be drawn.
+
+**Decision**
+
+1. **A credit note is drawn from its own series: `TPC-<year>-<nnnn>`, never the invoice series.**
+   The founder's call. `invoice_counters` is keyed by series precisely so that this is a row and
+   not a migration (`D56`), and `invoiceNumber()` already took the series as an argument. The
+   reason is arithmetic rather than taste: `TPI-2026-0145` is the hundred and forty-fifth **sale**
+   TourPass has made, and a shared series makes that number the hundred and forty-fifth *document*,
+   so an auditor counting sales from the sequence counts refunds among them. `INVOICE_NUMBER` is
+   `^TP[IC]-\d{4}-\d{4,}$` — one pattern for the route to validate, two series behind it.
+
+2. **The issuing command is built now, although nothing refunds yet.** `UC-S15`, the refund, is
+   unbuilt and in no sprint, so `IssueCreditNoteCommand` has no caller — the same position
+   `TP-370`'s state machines, `TP-99`'s seat lock and `TP-100`'s gateway were all in, and said on
+   the issue the same way. It is built because the *criterion* is this story's and the thing a
+   criterion needs cannot be a later story's; the alternative is a page that shows credit notes
+   against data nothing can create, verified by a row inserted by hand.
+
+3. **The PDF is rendered when it is asked for and stored nowhere.** `invoices.pdf_id` stays null
+   and no bucket is involved. Every figure is frozen in `invoice_lines`, so a render twenty years
+   later reproduces exactly what was charged; storing one instead would add a file to back up, a
+   key to keep, a regeneration command for the day the template changes, and a second answer to
+   "what does this invoice say". `regenerate-pdf.command.ts` stays planned and unbuilt for that
+   reason.
+
+4. **The document is read on screen as well as downloaded, and the link is the API's own address.**
+   *"View and download it as a PDF"* is two things: the page draws the document as HTML — a PDF on
+   a phone is a pinch-and-scroll of something designed for A4, and a screen reader gets a table of
+   figures out of HTML and a picture of one out of a PDF — and one `<a href>` opens
+   `GET /invoices/:number/pdf`, which the session cookie already travels with. `inline`, not
+   `attachment`: every browser's PDF viewer has a save button, so one link is both halves, while
+   `attachment` is only the second and makes checking a figure a download and a file manager.
+   The address is built from `apiUrlFor` (`TP-85`), never written down.
+
+5. **Arabic needs an embedded font, and the library's own `direction` does not work.** Measured,
+   not assumed. `@react-pdf/renderer` draws Arabic as boxes with no embedded font, so **Cairo**
+   ships in the repository under its OFL licence; with it, the library shapes Arabic correctly —
+   joined letters, right-to-left lines, Arabic-Indic digits. But `direction: 'rtl'` is **declared
+   in its style types and changes no layout at all**, on the page or on a row, so the Arabic page
+   is mirrored by hand: one stylesheet per direction, `flexDirection: 'row-reverse'`, and
+   `start`/`end` in place of `left`/`right`. A declared property that is not implemented is worse
+   than a missing one, because it reads as handled — `invoice-pdf.renderer.spec.ts` therefore
+   asserts the mirroring, since no assertion about a *rendered* page would catch it coming back.
+   And **no Latin inside an Arabic line**: a mixed run comes out in the wrong order, so every label
+   and every figure is its own element, which a table wants anyway, and `credit-note.ts` keeps the
+   one sentence it generates free of Latin.
+
+6. **A document that is not yours answers 404**, inherited from `D55` and not decided again. It
+   matters more here than on a trip: an invoice number is a **sequence**, so confirming one exists
+   hands back a count of every sale TourPass has made. The refusals are asserted against each
+   other, in both directions.
+
+**Consequences**
+
+- `vouchers`-style nesting on the list: a credit note is returned **under** the invoice it
+  corrects, not beside it, because a refund only means anything next to the sale it takes back and
+  a flat list sorted by date eventually separates the two.
+- `invoice-counter.ts` is extracted from `IssueInvoiceCommand`, so both issuing commands number
+  from one allocator. Two copies of a counter is one counter and one duplicate number — the fault
+  this repository has recorded six times in other forms.
+- `prisma-invoice.repository.ts` stays planned and unbuilt: every query here reads Prisma directly,
+  as every other module does, and a repository class in front of one table is indirection with no
+  second implementation behind it.
+- `POST /codes/validate`'s shape of mistake is avoided again: there is no "does this invoice
+  exist" endpoint. The list and the document are the only two questions, and both are answered
+  only to the account they belong to.
+
+**Follow-ups**
+
+- `UC-S15`, the refund: the caller `IssueCreditNoteCommand` is waiting for. Until it exists, a
+  credit note can only be created by a test or by hand, and that is on `TP-51`.
+- `D11`, when it closes: a credit note is a tax document too, so whatever `vat.ts` decides applies
+  to both, and the ETA adapter submits both.
+- The font is the only binary this repository ships for rendering. If a second script is ever
+  needed — `D50` keeps 25 more languages as an overlay the schema already fits — it is another
+  file here and a line in `fonts.ts`, not a redesign.
+
 ## Changelog
 
 | Date | Change |
 |---|---|
+| 2026-12-26 | D57 decided while building `TP-51`, inside `D56`: **a credit note is its own `TPC` series**, because `TPI-2026-0145` is the hundred and forty-fifth *sale* and a shared series makes it the hundred and forty-fifth *document* — an auditor counting sales from the sequence would count refunds among them. `invoice_counters` is keyed by series precisely so this is a row and not a migration. The issuing command is **built with no caller**, like `TP-370`, `TP-99` and `TP-100` before it, because the criterion is this story's and `UC-S15` is unbuilt. The PDF is **rendered on demand and stored nowhere** — every figure is frozen in `invoice_lines`, so `invoices.pdf_id` stays null and `regenerate-pdf.command.ts` stays unbuilt. The document is drawn as HTML **as well as** offered as a PDF, with one `inline` link the browser's own viewer both shows and saves. And two things that were measured rather than assumed: `@react-pdf/renderer` draws Arabic as boxes with no embedded font, so **Cairo ships here under its OFL licence**; and `direction: 'rtl'`, which the library declares in its own style types, **changes no layout at all** — the Arabic page is mirrored with `row-reverse` and `start`/`end`, asserted in a spec because nothing about a rendered page would catch it coming back. |
 | 2026-12-24 | D56 decided while building `TP-371`, inside `D31 §3`: **one invoice per booking, numbered from a counter row, and submitted outside its own transaction**. The `invoices` tables have existed since `TP-88` with nothing ever writing a row, which is why `TP-45`'s second criterion and `TP-53`'s first were both open. A booking is invoiced once, when it becomes a sale — the deposit issues it and the balance gets a receipt — enforced by a **partial** unique index, partial because a credit note carries the same `booking_id`. The number is the prototype's `TPI-<year>-<seq>` scheme and deliberately **not** its `Math.max(...used) + 1`: reinstating that and issuing six at once fails every run with two documents on one number. It is not a PostgreSQL `SEQUENCE` either, because a sequence keeps its value through a rollback and every abandoned booking would burn a number — a counter row un-increments, so the series has neither gaps nor duplicates. VAT stays **0** and `vat.ts` is not built, because `D11` owns that ruling. The figures come from typed columns and never from `priceSnapshot`, with the trip line taken as the remainder so the lines add up by construction. Issuing is a call inside the confirming transaction (`D53`'s reading, not an event — pg-boss delivers at least once); **submitting is a five-minute job outside it**, so a government portal can never hold a booking confirmation open. `submission_id` and `submitted_at` exist now with nothing to put in them, which is what makes `D31 §3`'s "an adapter, not a rewrite" true. |
 | 2026-12-24 | D55 decided while building `TP-49`: **a trip is reached by reference and customer, and a refusal says nothing more**. The signed-in customer is part of the `findFirst`, not a comparison after it, and a reference that belongs to somebody else answers **404, never 403** — a 403 would say *that reference exists and is not yours*, which is the guessing game `TP-41`'s random reference exists to close, so the two refusals are asserted against each other. The page folds 404 and 422 into one sentence for the same reason. `cost_minor` is **absent from the shape** rather than stripped, after the `#45` review found the public quote publishing it; the money is three server-side figures, with `outstandingMinor` from the one rule that decides it. And a correction **inside `D51`**: `ZodValidationPipe` ignored the `ArgumentMetadata` in its own signature, so seven operations answered a malformed `slug` or `ref` with `path: ''` — nothing had ever asserted a parameter's path. `TP-50`, `TP-51` and `TP-52` inherit all of it. |
 | 2026-12-24 | D54 decided while building `TP-425`: **a forgotten password is a six-digit code**, hashed with argon2 and counted down by an `attempts` column, never a link that resets. Asking answers **204 whatever happens** and the three-per-quarter-hour cap is silent, so the form cannot be asked which addresses have booked a trip to Egypt; the screen says *if* that address has an account, and a test asserts the hedge. The code is **verified before its state is read**, which is what makes `expired`, `already_used` and `too_many_attempts` safe to say at all — only somebody who typed the right digits hears them. `RESET_CODE_INVALID` is corrected from 400 to **401**. A reset revokes every session and starts none. And a **defect every test passed**: the lookup window was as short as the code's own life, so an expired code fell out of the search at the instant it expired and could never be *told* it had expired — both specs had back-dated `expiresAt` alone, a state the real path never produces. Found by typing a real code into the running API an hour late. |

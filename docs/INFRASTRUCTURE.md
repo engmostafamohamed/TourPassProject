@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,981 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,996 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -792,7 +792,9 @@ tourpass/
 │  │     │  │  │  │     ├─ pay-balance.dto.ts
 │  │     │  │  │  │     └─ saved-card.response.dto.ts
 │  │     │  │  │  ├─ invoices/
-│  │     │  │  │  │  └─ invoices.controller.ts                 # GET /invoices, GET /invoices/:number/pdf
+│  │     │  │  │  │  ├─ invoices.controller.ts                 # GET /invoices, GET /invoices/:number, GET /invoices/:number/pdf. No @ApiProduces: it applies to the operation, so it published a contract saying a 404 here is a PDF (TP-51)
+│  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     └─ invoice.response.dto.ts             # InvoiceSummary with its credit notes nested, and Invoice with its lines (TP-51)
 │  │     │  │  │  ├─ trip-builder/
 │  │     │  │  │  │  ├─ trip-builder.controller.ts             # POST /trip-builder/quote, POST /trip-builder/drafts
 │  │     │  │  │  │  └─ dto/
@@ -1216,26 +1218,34 @@ tourpass/
 │  │     │     │  │  ├─ invoice-figures.ts +spec               # Planned as invoice.ts. What a booking's invoice says, from the booking's own typed columns and never from priceSnapshot: the trip line is the remainder, so the lines always add up to what was charged (TP-371)
 │  │     │     │  │  ├─ invoice-number.ts +spec                # Yearly sequence: the prototype's TPI-<year>-<seq> scheme, and deliberately not its Math.max(...used) + 1 arithmetic (TP-371)
 │  │     │     │  │  ├─ vat.ts +spec                           # Not built. invoices.vat_minor is 0 and D11 — whether Egypt's e-invoicing and its tax treatment reach a tour package — is open; a rate written here would be a tax ruling made in a domain file
-│  │     │     │  │  └─ credit-note.ts +spec
+│  │     │     │  │  └─ credit-note.ts +spec                   # One negative line against an invoice, capped at what that invoice has left to credit. Its own TPC series, so a credit note is never counted as a sale in the TPI sequence (TP-51, D57)
 │  │     │     │  ├─ application/
+│  │     │     │  │  ├─ invoice-counter.ts                     # The one allocator both issuing commands number from. Extracted from issue-invoice.command.ts when the credit note needed it: two copies of a counter is one counter and one duplicate number (TP-51)
 │  │     │     │  │  ├─ ports.ts                               # The only thing an invoicing authority is ever spoken to through, carrying none of its vocabulary. D31 §3's seam, so adding the ETA (D11) is an adapter and a line in the module, not a rewrite (TP-371)
 │  │     │     │  │  ├─ commands/
 │  │     │     │  │  │  ├─ issue-invoice.command.ts            # Takes the caller's transaction: the invoice commits with the sale that made it or not at all, and the counter row it numbers itself from is locked until that commit (D31 §3, TP-371)
 │  │     │     │  │  │  ├─ submit-invoices.command.ts          # Hands every unsubmitted invoice to the port, one transaction each. Separate from issuing so an authority's portal can never be on the end of a transaction confirming somebody's booking — D36's argument, one table over (TP-371)
-│  │     │     │  │  │  ├─ issue-credit-note.command.ts
+│  │     │     │  │  │  ├─ issue-credit-note.command.ts        # Takes the caller's transaction, like issue-invoice: a credit note commits with the refund that caused it or not at all. Numbered from TPC (TP-51, D57)
 │  │     │     │  │  │  └─ regenerate-pdf.command.ts
 │  │     │     │  │  └─ queries/
-│  │     │     │  │     ├─ my-invoices.query.ts
-│  │     │     │  │     ├─ get-invoice.query.ts
+│  │     │     │  │     ├─ my-invoices.query.ts                # The customer's own invoices, newest first, each with its credit notes nested under it rather than listed beside it (TP-51)
+│  │     │     │  │     ├─ get-invoice.query.ts                # One document, with the customer in the lookup rather than checked after it — and a 404, never a 403, because an invoice number is a sequence (TP-51, D55)
 │  │     │     │  │     └─ admin-list-invoices.query.ts
 │  │     │     │  ├─ jobs/
 │  │     │     │  │  └─ submit-invoices.job.ts                 # Every five minutes. Load-bearing, so it is in SCHEDULED_QUEUES: nothing compensates for it (TP-371)
 │  │     │     │  └─ infrastructure/
 │  │     │     │     ├─ noop.submission.ts +spec               # Submits nothing, successfully — D31 §3's adapter at launch. Production until D11 closes, not a test stub, which is why it has a spec of its own
-│  │     │     │     ├─ prisma-invoice.repository.ts
+│  │     │     │     ├─ prisma-invoice.repository.ts           # Not built. Every query and command here reads Prisma directly, as every other module in this repository does; a repository class in front of one table is indirection with no second implementation behind it (TP-51)
 │  │     │     │     └─ pdf/
-│  │     │     │        ├─ invoice-pdf.renderer.ts
-│  │     │     │        └─ invoice.template.tsx                # EN and AR
+│  │     │     │        ├─ fonts.ts                            # Registers the embedded font once. With no embedded font @react-pdf/renderer draws Arabic as boxes (TP-51, D29)
+│  │     │     │        ├─ fonts/
+│  │     │     │        │  ├─ Cairo-Regular.ttf
+│  │     │     │        │  ├─ Cairo-Bold.ttf
+│  │     │     │        │  ├─ OFL.txt                          # The licence the font ships under, which is the condition of redistributing it
+│  │     │     │        │  └─ README.md                        # Why a font is committed here, why Cairo, and why the static cuts rather than the variable file
+│  │     │     │        ├─ invoice-pdf.renderer.tsx            # Planned as .ts; it is JSX, so it is .tsx. Its spec is .spec.ts — it reads font files and PDF bytes and has no JSX of its own
+│  │     │     │        ├─ invoice-pdf.renderer.spec.ts
+│  │     │     │        └─ invoice.template.tsx                # EN and AR. direction: 'rtl' is declared by the library and does nothing, so the Arabic page is mirrored with row-reverse and start/end (TP-51)
 │  │     │     ├─ customers/
 │  │     │     │  ├─ customers.module.ts
 │  │     │     │  ├─ index.ts
@@ -1739,6 +1749,7 @@ tourpass/
 │  │        │  ├─ reset-a-password.int-spec.ts                 # UC-B16: only the hash is stored, every outcome answers the same, and a right code that is too late is told why while a wrong one is told nothing (TP-425)
 │  │        │  ├─ confirmations-and-reminders.int-spec.ts      # UC-B14: a deposit confirms and writes one email, a later payment writes a receipt, the reminder goes once per kind, and a signed bounce is recorded (TP-53)
 │  │        │  ├─ open-my-trip.int-spec.ts                     # UC-B10: the trip opens from the link in its own confirmation email, and another customer's reference is refused exactly as one that does not exist (TP-49, TP-273)
+│  │        │  ├─ download-an-invoice.int-spec.ts              # UC-B12: the list, the document, the PDF in each language, a credit note under its invoice, and somebody else's number answered exactly as one that does not exist (TP-51)
 │  │        │  ├─ issue-an-invoice.int-spec.ts                 # D31 §3: one numbered invoice per booking whatever the payments, no two the same number however many are issued at once, no hole in the sequence when one rolls back, and every one handed to the port exactly once (TP-371)
 │  │        │  ├─ catalog-publish.int-spec.ts
 │  │        │  ├─ seat-locking.int-spec.ts                     # Planned as seat-lock.int-spec.ts. Two bookings for the last seat at the same moment, run twelve times: two racers passed a command with no lock in it (TP-99)
@@ -2206,10 +2217,13 @@ tourpass/
 │  │     │     │     │     └─ points-and-wallet.tsx
 │  │     │     │     ├─ invoices/
 │  │     │     │     │  ├─ index.ts
-│  │     │     │     │  ├─ api.ts
+│  │     │     │     │  ├─ paths.ts                            # /invoices and /invoices/:number
+│  │     │     │     │  ├─ api.ts +spec                        # Loaders, and the PDF's address — built from apiUrlFor and never written down, so one image serves every environment (TP-51, TP-85)
 │  │     │     │     │  └─ pages/
-│  │     │     │     │     ├─ invoices-page.tsx
-│  │     │     │     │     └─ invoice-page.tsx
+│  │     │     │     │     ├─ invoices-page.tsx +spec          # Every invoice newest first, each with its credit notes under it
+│  │     │     │     │     ├─ invoices-page.module.css
+│  │     │     │     │     ├─ invoice-page.tsx +spec           # The document on screen, with the PDF one link away in the language the page is showing
+│  │     │     │     │     └─ invoice-page.module.css
 │  │     │     │     ├─ trip-builder/
 │  │     │     │     │  ├─ index.ts
 │  │     │     │     │  ├─ api.ts
