@@ -272,7 +272,8 @@
     "T37": "TP-455",
     "T38": "TP-456",
     "T39": "TP-457",
-    "T40": "TP-458"
+    "T40": "TP-458",
+    "T41": "TP-459"
   },
   "subtasks": {
     "UC-W01 · Module command or query": "TP-110",
@@ -748,6 +749,13 @@
     "why": "TP-458, found while answering \"how do I run the project\". backend/turbo.json's env list named nine variables and env.schema.ts knows thirty, so turbo stripped the rest before the application read them: the Docker API had neither STORAGE_* nor MAIL_* and therefore served no photographs and sent no email, with every symptom looking exactly like \"switched off on purpose\". TP-457 is a different defect: it fixed what compose declares, which is upstream of where these are lost. The frontend half is the three dashboard ports hard-coded in packages/config/vite/dashboards.ts.",
     "keys": [
       "TP-458"
+    ],
+    "notRankedYet": true
+  },
+  "newIssues2026-12-27": {
+    "why": "TP-459, found while building TP-52. The hold_expired email has a template, a payload type and a test since TP-103, and nothing writes its row: TP-76 publishes BookingCancelled with reason \"hold_expired\" every five minutes and sends nothing, so UC-J01's criterion that the traveller is told is open on a Done issue. Put under E8 (TP-8), the epic that owns J01, rather than E9, whose template task is already built. TP-52 publishes the same event for a cancellation the customer made on screen and deliberately sends no email (D59), so the handler must read the reason.",
+    "keys": [
+      "TP-459"
     ],
     "notRankedYet": true
   }
