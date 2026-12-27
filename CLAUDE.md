@@ -3610,7 +3610,10 @@ out of the **newest succeeded payment first**, one `Payment` row per slice and o
 the whole of it; and the booking is **cancelled at once with the refund following**, so a provider
 that will not answer leaves money owed rather than seats held — `D47` the other way round, because
 the seats are the traveller's own to give back. The reason is shown and saved **always**, and the
-refund is capped at what was paid.
+refund is capped at what was paid. It merged as **PR #84** — all ten checks green, `contract-check`
+included — and the issue moved to Done **in the same step**, the third story running to do that
+after `TP-51` and `TP-50`. `TP-359`, QA on staging, stays To Do, because there is no staging
+server. **`TP-8` is not finished**: it still holds `TP-78`, `TP-80` and now `TP-459`.
 
 The next thing is **`TP-78`** (`UC-J03`, offer a freed seat to the waitlist), which closes
 `TP-47`'s second acceptance criterion — the one criterion left open in the finished `TP-6`. Read
