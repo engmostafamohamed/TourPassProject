@@ -378,3 +378,85 @@ describe('asking what became of a payment', () => {
     expect(asked?.event.providerEventId).toBe(told.providerEventId);
   });
 });
+
+describe('giving money back', () => {
+  /** What a refund answers with: a transaction of its own, with its own id. */
+  const refunded = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
+    id: 192_036_988,
+    success: true,
+    pending: false,
+    is_refund: true,
+    amount_cents: 50_000,
+    currency: 'USD',
+    order: { id: 2_346, merchant_order_id: 'TP-EG11-3201' },
+    data: { message: 'Approved' },
+    ...over,
+  });
+
+  const refund = {
+    reference: 'TP-EG11-3201-R1',
+    providerRef: '192036465',
+    amount: { amountMinor: 50_000, currency: 'USD' },
+  };
+
+  it('TP-52 asks by the provider transaction, because Paymob refunds a transaction and not an order', async () => {
+    const fetchSpy = stubFetch({ ok: true, status: 200, body: { obj: refunded() } });
+
+    await new PaymobGateway(config).refund(refund);
+
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://accept.paymob.com/api/acceptance/void_refund/refund');
+    expect(init.method).toBe('POST');
+    expect((init.headers as Record<string, string>)['authorization']).toBe('Token sk_test_secret');
+    expect(JSON.parse(init.body as string)).toEqual({
+      transaction_id: '192036465',
+      amount_cents: 50_000,
+    });
+  });
+
+  it('TP-52 answers under our own reference for the refund, not the payment it came out of', async () => {
+    stubFetch({ ok: true, status: 200, body: { obj: refunded() } });
+
+    const record = await new PaymobGateway(config).refund(refund);
+
+    // The event settles **the refund's** `Payment` row. Answering under `TP-EG11-3201` would send
+    // it to the row being given back, which is already succeeded.
+    expect(record.event.reference).toBe('TP-EG11-3201-R1');
+    expect(record.event.outcome).toBe('succeeded');
+    expect(record.event.providerEventId).toBe('192036988');
+    expect(record.event.providerRef).toBe('192036988');
+  });
+
+  it('TP-52 keeps the provider answer, because no signature was checked', async () => {
+    stubFetch({ ok: true, status: 200, body: { obj: refunded() } });
+
+    const record = await new PaymobGateway(config).refund(refund);
+
+    expect(record.raw).toEqual({ obj: refunded() });
+  });
+
+  it('TP-52 reads a refund the provider would not make as a failure, not as a success', async () => {
+    stubFetch({
+      ok: true,
+      status: 200,
+      body: { obj: refunded({ success: false, data: { message: 'Refund window closed' } }) },
+    });
+
+    const record = await new PaymobGateway(config).refund(refund);
+
+    expect(record.event.outcome).toBe('failed');
+    expect(record.event.failureReason).toBe('Refund window closed');
+  });
+
+  it('TP-52 refuses to call a refund done when the provider would not answer', async () => {
+    stubFetch({ ok: false, status: 502, body: { detail: 'Bad gateway' } });
+
+    await expect(new PaymobGateway(config).refund(refund)).rejects.toThrow(/would not refund that payment/);
+  });
+
+  it('TP-52 refuses an answer with no transaction in it rather than reporting a refund', async () => {
+    stubFetch({ ok: true, status: 200, body: { detail: 'accepted' } });
+
+    await expect(new PaymobGateway(config).refund(refund)).rejects.toThrow(/no transaction/);
+  });
+});

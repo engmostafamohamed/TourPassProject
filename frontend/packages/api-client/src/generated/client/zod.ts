@@ -146,6 +146,101 @@ export const AuthControllerWhoAmIResponse = zod.object({
 
 
 /**
+ * Answers with the refund the booking‘s **saved** policy gives back if the trip were cancelled now, why it comes to that, and whether it can be cancelled at all.
+ *
+ * A trip that has already started, or one already cancelled, answers `200` with `problem` set rather than an error: this is a page somebody opened to read, and the reason beside the dates is more use to them than a refusal. 404 when this account has no such trip.
+ * @summary What cancelling this trip would do
+ */
+export const cancellationControllerCancellationPreviewPathRefRegExp = new RegExp('^TP-[A-Z0-9]{1,4}-\\d{4}$');
+
+
+export const CancellationControllerCancellationPreviewParams = zod.object({
+  "ref": zod.string().regex(cancellationControllerCancellationPreviewPathRefRegExp).describe('The booking reference, as it appears on the trip and in the confirmation email.')
+})
+
+export const cancellationControllerCancellationPreviewResponseTotalMinorMin = -9007199254740991;
+export const cancellationControllerCancellationPreviewResponseTotalMinorMax = 9007199254740991;
+
+export const cancellationControllerCancellationPreviewResponsePaidMinorMin = -9007199254740991;
+export const cancellationControllerCancellationPreviewResponsePaidMinorMax = 9007199254740991;
+
+export const cancellationControllerCancellationPreviewResponseRefundMinorMin = -9007199254740991;
+export const cancellationControllerCancellationPreviewResponseRefundMinorMax = 9007199254740991;
+
+export const cancellationControllerCancellationPreviewResponsePctBackMin = -9007199254740991;
+export const cancellationControllerCancellationPreviewResponsePctBackMax = 9007199254740991;
+
+export const cancellationControllerCancellationPreviewResponseTierDaysMin = -9007199254740991;
+export const cancellationControllerCancellationPreviewResponseTierDaysMax = 9007199254740991;
+
+export const cancellationControllerCancellationPreviewResponseTierPctMin = -9007199254740991;
+export const cancellationControllerCancellationPreviewResponseTierPctMax = 9007199254740991;
+
+export const cancellationControllerCancellationPreviewResponseFreeCancellationHoursMin = -9007199254740991;
+export const cancellationControllerCancellationPreviewResponseFreeCancellationHoursMax = 9007199254740991;
+
+
+
+export const CancellationControllerCancellationPreviewResponse = zod.object({
+  "ref": zod.string(),
+  "status": zod.enum(['held', 'pending_payment', 'confirmed', 'completed', 'cancelled']).describe('The booking as it stands. Cancellable from: held, pending_payment, confirmed.'),
+  "programmeTitle": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What the programme is called.'),
+  "startDate": zod.string().describe('The day the trip leaves, as a Cairo calendar day.'),
+  "currency": zod.string(),
+  "totalMinor": zod.int().min(cancellationControllerCancellationPreviewResponseTotalMinorMin).max(cancellationControllerCancellationPreviewResponseTotalMinorMax).describe('The whole trip price.'),
+  "paidMinor": zod.int().min(cancellationControllerCancellationPreviewResponsePaidMinorMin).max(cancellationControllerCancellationPreviewResponsePaidMinorMax).describe('What has been paid so far.'),
+  "refundMinor": zod.int().min(cancellationControllerCancellationPreviewResponseRefundMinorMin).max(cancellationControllerCancellationPreviewResponseRefundMinorMax).describe('What the policy gives back if the trip is cancelled now. 0 is a real answer.'),
+  "pctBack": zod.int().min(cancellationControllerCancellationPreviewResponsePctBackMin).max(cancellationControllerCancellationPreviewResponsePctBackMax).describe('The percentage of the trip price that refund is, 0-100.'),
+  "reason": zod.enum(['free_window', 'tier', 'nothing_paid', 'window_closed']).describe('Why the refund came to what it did. `free_window` is inside the free-cancellation window, `tier` is a `{ days, pct }` step of the policy, `nothing_paid` is a booking that has paid nothing yet, and `window_closed` is too late for either.'),
+  "tier": zod.object({
+  "days": zod.int().min(cancellationControllerCancellationPreviewResponseTierDaysMin).max(cancellationControllerCancellationPreviewResponseTierDaysMax).describe('Days before departure this step applies from.'),
+  "pct": zod.int().min(cancellationControllerCancellationPreviewResponseTierPctMin).max(cancellationControllerCancellationPreviewResponseTierPctMax).describe('Percentage of the trip price it gives back.')
+}).nullable().describe('The step that decided it, so the page can name the threshold. Null when none did.'),
+  "problem": zod.union([zod.literal('already_cancelled'),zod.literal('trip_started'),zod.literal('not_cancellable'),zod.literal(null)]).nullable().describe('Null when the trip can be cancelled. Otherwise why it cannot — a trip that has already started is not cancellable here, and one already cancelled needs nothing.'),
+  "freeCancellationHours": zod.int().min(cancellationControllerCancellationPreviewResponseFreeCancellationHoursMin).max(cancellationControllerCancellationPreviewResponseFreeCancellationHoursMax).describe('The free-cancellation window this booking agreed to, in hours. 0 means none.')
+})
+
+
+/**
+ * Cancels the booking, gives its seats back to the departure, and sends the refund the saved policy decided. **The cancellation is committed before any money moves** (`D59`): a provider that will not answer leaves the trip cancelled and the refund owed, never the other way round.
+ *
+ * A credit note is issued for the whole refund, in its own `TPC` series (`D57`) — one per cancellation, however many transactions the money comes out of. When the policy gives nothing back, `refundMinor` is `0` and `refundReason` says why.
+ *
+ * 404 when this account has no such trip. 409 when it has already started or is already cancelled.
+ * @summary Cancel this trip
+ */
+export const cancellationControllerCancelPathRefRegExp = new RegExp('^TP-[A-Z0-9]{1,4}-\\d{4}$');
+
+
+export const CancellationControllerCancelParams = zod.object({
+  "ref": zod.string().regex(cancellationControllerCancelPathRefRegExp).describe('The booking reference, as it appears on the trip and in the confirmation email.')
+})
+
+export const cancellationControllerCancelResponseSeatsReleasedMin = -9007199254740991;
+export const cancellationControllerCancelResponseSeatsReleasedMax = 9007199254740991;
+
+export const cancellationControllerCancelResponseRefundMinorMin = -9007199254740991;
+export const cancellationControllerCancelResponseRefundMinorMax = 9007199254740991;
+
+export const cancellationControllerCancelResponseRefundSentMinorMin = -9007199254740991;
+export const cancellationControllerCancelResponseRefundSentMinorMax = 9007199254740991;
+
+
+
+export const CancellationControllerCancelResponse = zod.object({
+  "ref": zod.string(),
+  "seatsReleased": zod.int().min(cancellationControllerCancelResponseSeatsReleasedMin).max(cancellationControllerCancelResponseSeatsReleasedMax).describe('The seats given back to the departure, which is every seat the party held.'),
+  "refundMinor": zod.int().min(cancellationControllerCancelResponseRefundMinorMin).max(cancellationControllerCancelResponseRefundMinorMax).describe('What the policy gave back. **0 is a real answer**, with the reason beside it.'),
+  "refundReason": zod.enum(['free_window', 'tier', 'nothing_paid', 'window_closed']).describe('Why it came to that. The same list the preview answers with.'),
+  "refundSentMinor": zod.int().min(cancellationControllerCancelResponseRefundSentMinorMin).max(cancellationControllerCancelResponseRefundSentMinorMax).describe('What is actually on its way back through the provider. Less than `refundMinor` only when a payment cannot be refunded automatically — cash, or a transaction the provider refused — in which case the credit note stands and staff return the difference.'),
+  "creditNoteNumber": zod.string().nullable().describe('The credit note issued against the booking\'s invoice, in its own `TPC` series (`D57`). Null when nothing was refunded, or when the booking never had an invoice because nothing was ever paid for it.')
+})
+
+
+/**
  * Every invoice issued to the signed-in account, newest first, each with the credit notes against it.
  *
  * **A credit note is nested under its invoice, not listed beside it.** It is a document that corrects another one, so it only means anything next to the invoice it credits — and nesting is the only arrangement a later sort or filter cannot separate.
@@ -403,5 +498,6 @@ export const TripsControllerOpenResponse = zod.object({
   "totalMinor": zod.int().min(tripsControllerOpenResponseTotalMinorMin).max(tripsControllerOpenResponseTotalMinorMax).describe('The agreed price of the whole trip, in minor units.'),
   "paidMinor": zod.int().min(tripsControllerOpenResponsePaidMinorMin).max(tripsControllerOpenResponsePaidMinorMax).describe('What has been received so far, in minor units.'),
   "outstandingMinor": zod.int().min(tripsControllerOpenResponseOutstandingMinorMin).max(tripsControllerOpenResponseOutstandingMinorMax).describe('What is still owed, in minor units. Never below zero.'),
-  "balanceDueOn": zod.string().nullable().describe('The day the rest falls due, `YYYY-MM-DD`, or null for a booking that owes nothing by a date.')
+  "balanceDueOn": zod.string().nullable().describe('The day the rest falls due, `YYYY-MM-DD`, or null for a booking that owes nothing by a date.'),
+  "canCancel": zod.boolean().describe('Whether self-service cancellation is offered for this trip. False once it has started, and for one already cancelled or completed. The server decides, so a page never compares dates itself — and `POST /trips/{ref}/cancel` refuses it again regardless.')
 })

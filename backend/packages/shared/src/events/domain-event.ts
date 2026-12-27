@@ -77,9 +77,10 @@ export interface DomainEventPayloads {
 /**
  * Why a booking ended.
  *
- * `hold_expired` is the only one anything publishes today (`TP-76`); the other two are named
- * because the event is read by handlers that must behave differently for them, and a consumer
- * written against a one-member union would have to change when the second arrives.
+ * `hold_expired` comes from the job that releases an unpaid hold (`TP-76`) and `traveller` from
+ * a customer cancelling their own trip (`TP-52`). `admin` is named and not yet published, because
+ * the event is read by handlers that must behave differently for each, and a consumer written
+ * against a narrower union would have to change when the third arrives.
  */
 export type BookingCancelReason = 'hold_expired' | 'traveller' | 'admin';
 

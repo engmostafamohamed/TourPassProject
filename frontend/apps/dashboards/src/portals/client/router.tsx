@@ -20,7 +20,14 @@ import {
   loadInvoices,
 } from './features/invoices';
 import { NotFoundPage } from './features/not-found';
-import { TRIP_PATH, TripPage, loadTrip } from './features/trips';
+import {
+  TRIP_CANCEL_PATH,
+  TRIP_PATH,
+  TripCancelPage,
+  TripPage,
+  loadCancellation,
+  loadTrip,
+} from './features/trips';
 
 /**
  * Every route of the client dashboard (`D44`'s minimum shell).
@@ -52,6 +59,9 @@ export const router = createBrowserRouter([
       // lands back on this address. Its own loader fetches the trip, for the same reason the
       // guard is one: the page never renders before it knows.
       { path: TRIP_PATH, Component: TripPage, loader: loadTrip },
+      // Its own address rather than a dialog, because the refund has to be read before it is
+      // confirmed and an address can be reloaded, bookmarked and linked to (UC-B13).
+      { path: TRIP_CANCEL_PATH, Component: TripCancelPage, loader: loadCancellation },
       // Both inside the guard: an invoice number is a sequence, so whether one exists is not
       // something to answer to anybody who is not the account it was issued to (`TP-51`).
       { path: INVOICES_PATH, Component: InvoicesPage, loader: loadInvoices },

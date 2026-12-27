@@ -76,6 +76,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D56 | One invoice per booking, numbered from a counter row, and submitted outside its own transaction | Decided |
 | D57 | A credit note is its own series, and an invoice is read on screen as well as downloaded | Decided |
 | D58 | A balance is paid from the account that owes it, and all of it at once | Decided |
+| D59 | A refund is the window or a tier, taken out of the newest payment first | Decided |
 
 ---
 
@@ -2736,6 +2737,126 @@ a first payment.
   booking is `confirmed` with `booking_payment_status: refunded`, and whether that may be paid
   again is a question nothing asks yet.
 
+## D59 — A refund is the window or a tier, taken out of the newest payment first
+
+**Status:** Decided — 2026-12-27, while building `TP-52`.
+**Decision owner:** the founder for rulings 1, 2 and 3; engineering for the rest, inside `D55`
+and `D58`.
+**Related:** `D7` (the browser never sends a total), `D45` (`geoPay`, deferred), `D47` (an
+expired hold is cancelled only on a definite answer), `D55` (a trip is reached by reference
+**and** customer), `D56` (one invoice per booking), `D57` (a credit note is its own `TPC`
+series), `D58` (a balance is paid from the account that owes it), `UC-B13`/`TP-52`,
+`UC-J01`/`TP-76`, `UC-S15`
+
+**Found by:** `TP-52` being the last route under `/trips/:ref`, and the first thing in the
+product that gives money **back**. `TP-76` has cancelled an unpaid hold since 2026-12-21, which
+needs no refund and no policy; a traveller cancelling a confirmed trip needs both, and the
+prototype publishes two rules for it that cannot both be true.
+
+**Context**
+
+The prototype says, on the site, in the policy block, in the FAQ and in the checkbox a visitor
+ticks before booking: **"Free cancellation up to 24 hours before departure."** It also renders, on
+the same programme, a table of **"{d}+ days before: {p}% back"**. If both applied, the table would
+be dead copy: anything 14 or 30 days out is also more than 24 hours out, so the free window would
+answer every row of it. Read against `design/tp-store.js:4051` — `policy: (p, db) => ({ freeH:
+pxNum(po.freeH, 24), rules: (po.rules || []).sort(...) })` — and the admin's own validation at
+`tourpass-admin.html:17010`, they are **two settings on one programme**, and `freeH: 0` is how a
+programme that sells by tiers switches the window off. They are alternatives, not layers.
+
+The prototype's client app then contradicts the published promise outright.
+`design/tourpass-app.html:5069` gates cancelling on `hrsAgo < 24` — twenty-four hours **from the
+moment of booking**, not from departure — and `:5072` refunds `min(netPrice × pax, paidUsd)` into
+a wallet, ignoring the policy it displays. Both are demo shortcuts of the kind `CLAUDE.md` lists,
+and neither is ported.
+
+Nothing in the seed configures a policy at all: `seed-db.json` has no `programs` collection and
+`meta` carries no `policy` block, so all twelve programmes take `freeH: 24` and no tiers. The
+same thing `TP-90` found for pricing and `TP-97` for schedules — **the defaults are the behaviour
+of the whole catalogue**, not a corner case.
+
+**Decision**
+
+1. **The window, then the tiers, then nothing.** Inside the free window — the trip leaves in more
+   than `freeCancellationHours` — everything paid comes back. Outside it, the **highest tier whose
+   day threshold is still met** decides the percentage: 34 days out with tiers at 30 % and 14 %
+   takes the 30-day one. No tier met, or none configured, and nothing comes back. The terms are
+   the ones **snapshotted on the booking** (`D7`), so a programme whose window was shortened last
+   week does not shorten it on a trip booked under the old one.
+
+2. **Newest payment first.** A refund is taken out of the most recent succeeded payment, then the
+   one before it, each as its own `Payment` row of kind `refund` carrying `refundForId`, and the
+   whole refund earns **one** credit note (`D57`). The provider refunds a transaction, not a
+   booking, so the allocation has to exist somewhere; newest first is the one a customer can
+   follow — the money goes back where it most recently came from — and it keeps the common case
+   to a single row, because the newest payment is usually the largest.
+
+3. **Cancelled at once; the refund follows.** One transaction cancels the booking, releases the
+   seats, saves the decision and writes the credit note. Sending the money to the provider happens
+   **after** it commits, and a provider that will not answer **never blocks the cancellation**:
+   the row says what is owed, `refundSentMinor` says what actually went, and the difference is a
+   job for a person. This is `D47` the other way round — there, an unanswerable provider blocks a
+   *cancellation* because a paid booking must not lose its seats; here the seats are the
+   traveller's own to give back, and holding them hostage to an API call would be the worse
+   failure.
+
+4. **The reason is always shown and always saved**, not only when the refund is nothing.
+   `cancellation_refund_reason` is `free_window | tier | nothing_paid | window_closed`, stored on
+   the booking beside `cancelled_at` and `refund_minor`. Criterion 3 asks for the reason when no
+   refund is due; somebody getting **everything** back is owed the same sentence, because it is
+   what tells them the window exists and that they were inside it. `refund_minor` is nullable
+   because a booking that was never cancelled has no answer — **0 is a real answer, not an
+   absence**.
+
+5. **The refund is capped at what was actually paid.** 50 % of a trip whose deposit alone has been
+   paid is more than the deposit, and a provider cannot give back money it never took. So the
+   figure is `min(round(total × pct), paid)`, and the preview shows that figure rather than the
+   percentage's arithmetic.
+
+6. **Self-service cancelling is offered on `held`, `pending_payment` and `confirmed`, and on
+   nothing else.** A trip whose start date has passed answers `trip_started`, one already
+   cancelled answers `already_cancelled`, and anything else answers `not_cancellable`. **The
+   server decides**: `GET /trips/:ref` carries `canCancel`, and the page never compares its own
+   dates — the same rule as `TP-50`'s hidden button, enforced in the command whatever the page
+   draws. A started trip is a `409`, not a hidden link.
+
+7. **No cancellation email.** The person is looking at the figure and the reason on the screen
+   that did it, and the **credit note is the durable record** — `TP-51` already lists it under the
+   invoice it corrects, which is what `D57` designed it for. An eighth `outbox_template` member
+   and a migration for it buy a second copy of what the customer has just read. `UC-J03`'s
+   waitlist offer still reads `BookingCancelled`, which this publishes as `TP-76` does.
+
+**Consequences**
+
+- `booking.prisma` gains `cancelled_at`, `refund_reason` and `refund_minor`; `payments.prisma`
+  gains `refund_for_id` with a self-relation, so an original payment can be marked
+  `succeeded → refunded` through the state machine (`TP-370`) and two partial refunds against one
+  payment mark it once.
+- `PaymentGateway` gains `refund(request)`, which answers with its outcome rather than waiting for
+  a callback: a refund callback from Paymob carries the **original** order's reference, so a
+  webhook cannot tell this adapter which refund it is about.
+- `CancelTripCommand` lives in `modules/payments`, not `booking`, for `TP-76`'s reason: it is the
+  only module allowed to see both halves without a cycle.
+- The free window is read in **Cairo days and hours** (`D12`), which is why
+  `@tourpass/shared` gains `cairoDayStart` and `cairoDaysBetween`.
+
+**Follow-ups**
+
+- **`UC-S15`, a staff refund, is still unbuilt** and is in no sprint.
+  `IssueCreditNoteCommand` has no caller outside this flow, and
+  `payments/application/commands/refund-payment.command.ts` stays planned rather than written: a
+  refund a staff member chooses the amount of is a different decision from one a policy computes.
+- **Nothing has ever been refunded through real Paymob credentials.** The endpoint and its
+  `transaction_id` / `amount_cents` body come from Paymob's own Postman collection, like the rest
+  of that adapter (`TP-100`); `D27` has produced no merchant account, so it has been run against
+  `FakeGateway` only. A **void** is still not built, because nothing knows whether a payment has
+  settled yet.
+- **A refund that the provider refused leaves money owed and nothing chasing it.** The row says
+  so — `refundSentMinor` below `refundMinor`, with the failure logged — but no screen shows it and
+  no job retries it. `TP-11`'s admin is where that belongs.
+- `D45`, when `D26`'s open item 1 is answered: `geoPay`'s pay-on-arrival booking has nothing to
+  refund and a *contacted* flag instead, so this policy is revisited with it.
+
 ## Changelog
 
 | Date | Change |
@@ -2780,3 +2901,4 @@ a first payment.
 | 2026-12-21 | D49 decided while building `TP-369`: a stored quote is honoured for 30 minutes, four checks in a fixed order decide whether a booking may use it, every refusal hands back a fresh quote, and the sweep deletes by age so an expired quote can still be refused usefully rather than answering 404. |
 | 2026-12-20 | D46 decided while building `TP-92`: pg-boss gets its own PostgreSQL schema, the deploy step installs it as the schema owner (`D16`), and the API and the worker **refuse to start without it** rather than installing it themselves — so `compose.dev.yml` gained a one-shot `migrate` service and `pnpm db:deploy` became both halves of bringing the database up to date. Every queue is declared in one list and a handler for anything else refuses to start; five attempts with capped exponential backoff then one dead-letter queue, watched and logged at `error` level so `D41` reports it. Only the worker consumes, by one module import. A claim in the entry's own first draft is corrected inside it: creating a queue is an `INSERT`, not DDL, unless the queue is partitioned. `D13`'s session sweep and `D19`'s and `TP-93`'s sweeps are closed. |
 | 2026-12-22 | D50 decided while building `TP-39`: the enabled currencies are a **`settings` row**, so adding one is a row and not a deploy — `modules/pricing/domain/currency.ts` and the hard-coded `ENABLED_CURRENCIES` in it are deleted as part of the decision. The **rate and the rounding step never leave the server**: `GET /settings` carries a code and a name and nothing a browser could multiply by. **Browsing in a currency is not paying in it** — the four booking steps are shown in the charge currency with one sentence naming it, because `D26`'s open item 1 cannot be asked until `D27`, and carrying the browsing currency into the checkout is `D26`'s own documented failure case. A converted deposit is converted from its own figure, never taken as a percentage of a converted total. And `v1.0.0` **ships English and Arabic only**: the prototype's other 25 languages are an overlay the schema already fits, and the seed switches three of them on with no translations behind them. |
+| 2026-12-27 | D59 decided while building `TP-52`: a refund is **the free window or a tier, never both**, because the prototype publishes two cancellation rules that cannot both apply — *"free cancellation up to 24 hours before departure"* would answer every row of its own *"{d}+ days before: {p}% back"* table — and `tp-store.js` and the admin's validation both show them as two settings on one programme, with `freeH: 0` switching the window off. It is taken out of the **newest succeeded payment first**, one `Payment` row of kind `refund` per slice and one credit note for the whole of it (`D57`); the booking is **cancelled at once and the refund follows**, so a provider that will not answer leaves money owed rather than seats held — `D47` the other way round, because the seats are the traveller's own to give back. The reason is shown and saved **always**, not only when nothing comes back, and the refund is capped at what was actually paid. Two things in the prototype are recorded as demo shortcuts rather than ported: its client app gates cancelling on twenty-four hours **from booking** and refunds to a wallet, ignoring the policy it displays. **No cancellation email** — the credit note under the invoice it corrects is the durable record. |

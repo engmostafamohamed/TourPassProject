@@ -49,9 +49,20 @@ export class ReconcilePaymentCommand {
    */
   async run(bookingId: string): Promise<Reconciliation> {
     const pending = await this.prisma.payment.findMany({
-      where: { bookingId, status: 'pending', idempotencyKey: { not: null } },
+      // **Never a refund** (`TP-52`). `findPayment` asks Paymob by `merchant_order_id`, which a
+      // refund has none of — it is a transaction against an order, not an order — so asking
+      // about one would either answer nothing or answer about the payment being given back.
+      where: { bookingId, status: 'pending', kind: { not: 'refund' }, idempotencyKey: { not: null } },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, status: true, amountMinor: true, bookingId: true, idempotencyKey: true },
+      select: {
+        id: true,
+        status: true,
+        amountMinor: true,
+        bookingId: true,
+        kind: true,
+        refundForId: true,
+        idempotencyKey: true,
+      },
     });
 
     // Nothing was ever asked of the provider, so there is nothing it could know. A booking that

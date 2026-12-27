@@ -48,7 +48,7 @@ export class HandleWebhookCommand {
 
     const payment = await this.prisma.payment.findFirst({
       where: { idempotencyKey: event.reference },
-      select: { id: true, status: true, amountMinor: true, bookingId: true },
+      select: { id: true, status: true, amountMinor: true, bookingId: true, kind: true, refundForId: true },
     });
 
     if (!payment) {

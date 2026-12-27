@@ -1,0 +1,87 @@
+/* Cancelling a trip: the frame the trip page uses, with the refund and one decision on it. */
+
+.page {
+  margin-inline: auto;
+  max-inline-size: 36rem;
+  padding: var(--tp-space-6) var(--tp-space-4) var(--tp-space-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-5);
+}
+
+.ref {
+  margin: 0;
+  font-size: var(--tp-text-sm);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--tp-text-subtle);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--tp-text-xl);
+  font-weight: 700;
+  color: var(--tp-text);
+}
+
+.trip {
+  margin: 0;
+  font-size: var(--tp-text-base);
+  color: var(--tp-text-muted);
+}
+
+.warning {
+  margin: 0;
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-muted);
+  line-height: 1.6;
+}
+
+.problem {
+  margin: 0;
+  padding: var(--tp-space-4);
+  border: 1px solid var(--tp-border-subtle);
+  border-radius: var(--tp-radius-lg);
+  background: var(--tp-surface-sunken);
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text);
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-3);
+}
+
+.done {
+  margin: 0;
+  padding: var(--tp-space-4);
+  border: 1px solid var(--tp-border-subtle);
+  border-radius: var(--tp-radius-lg);
+  background: var(--tp-surface-sunken);
+  font-size: var(--tp-text-base);
+  color: var(--tp-text);
+  line-height: 1.6;
+}
+
+.doneDetail {
+  margin: var(--tp-space-2) 0 0;
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-muted);
+  line-height: 1.6;
+}
+
+.missing {
+  margin: 0;
+  font-size: var(--tp-text-base);
+  color: var(--tp-text-muted);
+  line-height: 1.6;
+}
+
+.back {
+  align-self: flex-start;
+  font-size: var(--tp-text-sm);
+  font-weight: 600;
+  color: var(--tp-accent-deep);
+}

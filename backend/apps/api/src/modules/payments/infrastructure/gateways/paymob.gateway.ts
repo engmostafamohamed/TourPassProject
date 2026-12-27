@@ -8,6 +8,7 @@ import type {
   PaymentGateway,
   PaymentIntent,
   PaymentIntentRequest,
+  RefundRequest,
 } from '../../application/ports.js';
 import { missingFields, verifyPaymobHmac } from './paymob-hmac.js';
 
@@ -34,14 +35,13 @@ import { missingFields, verifyPaymobHmac } from './paymob-hmac.js';
  *     The first real sandbox callback settles that, and until then the rule is to refuse
  *     anything that does not verify.
  *
- * Refunds and voids are **not here**. Paymob's own collection has them
- * (`Refund & Void & Capture APIs`, `POST /api/acceptance/void_refund/refund` with
- * `Authorization: Token <secret key>`), so they could be written — but nothing in the product
- * asks for one yet (`UC-S15` is unbuilt), and a refund endpoint written speculatively would look
- * finished while being the one call nobody dares test first.
- *
- * `findPayment` **is** here as of `TP-76`, because `UC-J01` cannot be built without it. Where it
- * comes from is below.
+ * `findPayment` arrived with `TP-76` (`UC-J01` cannot be built without it) and `refund` with
+ * `TP-52` (`UC-B13` cancels a trip and gives the money back). Both come from the same Postman
+ * repository and neither has been run either. **A void is still not here**: it cancels a payment
+ * the same day, before the provider settles it, and nothing in the product knows whether a
+ * payment has settled — so it would be a second way to give money back, chosen on a fact we do
+ * not hold. Paymob refunds a settled transaction, which is the only case a traveller cancelling
+ * a trip can be in.
  */
 @Injectable()
 export class PaymobGateway implements PaymentGateway {
@@ -205,6 +205,70 @@ export class PaymobGateway implements PaymentGateway {
     }
 
     return { event: this.eventFrom(transaction, reference), raw: payload };
+  }
+
+  /**
+   * Gives money back against one transaction — `UC-B13` (`TP-52`).
+   *
+   * **Written from Paymob's own Postman collection, and never run against Paymob.** `TP-100` said
+   * the refund endpoint was unreachable; `TP-76` found that it is in the very repository this
+   * adapter was already written from — `PaymobAccept/API-Postman-Collections`, `Refund API`,
+   * `POST /api/acceptance/void_refund/refund` with `{ transaction_id, amount_cents }` and
+   * `Authorization: Token <secret key>`. That is where every field below comes from. `D27` has
+   * produced no company, so no sandbox credentials exist and nothing here has been exercised,
+   * exactly as nothing in `createIntent` has.
+   *
+   * **The transaction id, not the order.** Paymob refunds a transaction, so `providerRef` is what
+   * it is given — which is why a booking's refund is allocated across the payments that made it
+   * up (`D59`) rather than sent as one amount.
+   *
+   * **The answer is read here rather than waited for.** A refund's own callback is fired against
+   * the original transaction and carries that order's reference, which would send
+   * `HandleWebhookCommand` to the payment being refunded; so the outcome is taken from this
+   * response, and the event row honestly records that no signature was checked (`D59`).
+   */
+  async refund(request: RefundRequest): Promise<GatewayPaymentRecord> {
+    const response = await fetch(`${this.baseUrl}/api/acceptance/void_refund/refund`, {
+      method: 'POST',
+      headers: {
+        authorization: `Token ${this.config.paymobSecretKey}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        transaction_id: request.providerRef,
+        amount_cents: request.amount.amountMinor,
+      }),
+    });
+
+    // **No `null` branch, unlike `findPayment`.** A 404 here is not "nothing was refunded", it is
+    // "we asked Paymob to do something and it did not say whether it did" — which a caller must
+    // never read as a completed refund, so every non-OK answer throws.
+    if (!response.ok) {
+      throw new DomainError('UPSTREAM_FAILED', 'Paymob would not refund that payment.', {
+        provider: this.name,
+        status: response.status,
+        detail: await response.text().catch(() => ''),
+        reference: request.reference,
+      });
+    }
+
+    const payload: unknown = await response.json();
+    // `transactionsIn` rather than a reader of its own: a refund answers with a **transaction**,
+    // and Paymob wraps one under `obj` as often as it sends it bare.
+    const [transaction] = transactionsIn(payload);
+
+    if (transaction === undefined) {
+      throw new DomainError('UPSTREAM_FAILED', 'Paymob answered the refund with no transaction.', {
+        provider: this.name,
+        reference: request.reference,
+      });
+    }
+
+    // `eventFrom` is reused, so a refund's event is shaped exactly like a payment's and
+    // `ApplyPaymentEventCommand` needs no second code path to read it. The reference it is given
+    // is **ours for the refund**, because that is the `Payment` row this settles — Paymob's own
+    // `merchant_order_id` on a refund names the order being given back.
+    return { event: this.eventFrom(transaction, request.reference), raw: payload };
   }
 
   /**

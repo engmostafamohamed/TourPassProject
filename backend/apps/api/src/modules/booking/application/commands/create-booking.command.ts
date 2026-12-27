@@ -9,7 +9,7 @@ import {
   groupLimitsOf,
   groupSizeProblem,
 } from '../../../availability/index.js';
-import { bookingTermsOf, visibleToVisitorsWhere } from '../../../catalog/index.js';
+import { bookingTermsOf, visibleToVisitorsWhere, type BookingTerms } from '../../../catalog/index.js';
 import { FindCustomerByContactQuery, normalizePhone } from '../../../customers/index.js';
 import { AgreedQuoteQuery, type ProgrammeQuote } from '../../../pricing/index.js';
 import { RedeemVoucherCommand } from '../../../promotions/index.js';
@@ -283,7 +283,7 @@ export class CreateBookingCommand {
       programmeId: string;
       departureId: string | null;
       days: number;
-      terms: { depositPct: number; balanceDueDays: number; freeCancellationHours: number };
+      terms: BookingTerms;
       heldUntil: Date;
     },
   ): Promise<{ id: string; ref: string }> {

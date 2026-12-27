@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 
-import { DomainError, translatedOf, type Translated } from '@tourpass/shared';
+import { cairoDay, DomainError, translatedOf, type Translated } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { outstandingMinor } from '../../domain/balance.js';
+import { cancellationProblem } from '../../domain/cancellation-policy.js';
 import type { BookingStatus } from '../../domain/booking.js';
 import type { AgeGroup } from '../../domain/travellers.js';
 
@@ -54,6 +55,16 @@ export interface MyTrip {
   outstandingMinor: number;
   /** The day the rest falls due, or null for a booking that owes nothing by a date. */
   balanceDueOn: string | null;
+  /**
+   * Whether this trip may be cancelled here — `UC-B13`, criterion 4 (`TP-52`).
+   *
+   * **The server answers it so the page does not have to work it out.** A trip page that
+   * compared its own start date to today would be a second copy of a rule `cancellation-policy`
+   * owns, and the two workspaces share no code by design — which is how a rule ends up in two
+   * places and one of them wrong. One field instead, and the cancellation route refuses it
+   * again anyway: hiding the link is the courtesy, never the control.
+   */
+  canCancel: boolean;
 }
 
 /**
@@ -116,6 +127,8 @@ export class GetMyTripQuery {
 
     if (!booking) throw new DomainError('NOT_FOUND', 'No such trip.', { ref });
 
+    const startDate = booking.startDate.toISOString().slice(0, 10);
+
     return {
       ref: booking.ref,
       status: booking.status,
@@ -126,7 +139,7 @@ export class GetMyTripQuery {
       // and no timezone enters into it. Going through a local `Date` is what dated a balance a
       // day early for part of every Cairo evening (`TP-36`); this is the idiom every other query
       // in the repository reads a `date` with.
-      startDate: booking.startDate.toISOString().slice(0, 10),
+      startDate,
       endDate: booking.endDate.toISOString().slice(0, 10),
       adults: booking.adults,
       children: booking.children,
@@ -148,6 +161,9 @@ export class GetMyTripQuery {
       // paid for six times.
       outstandingMinor: outstandingMinor(booking),
       balanceDueOn: booking.balanceDueOn?.toISOString().slice(0, 10) ?? null,
+      // Asked of the rule that owns it, so the page draws the link on the server's ruling rather
+      // than on a date comparison of its own (`UC-B13`, criterion 4).
+      canCancel: cancellationProblem({ status: booking.status, startDate }, cairoDay()) === null,
     };
   }
 }

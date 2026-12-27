@@ -13,6 +13,21 @@ export interface PaymentRow {
   status: string;
   amountMinor: number;
   bookingId: string;
+  /**
+   * What kind of movement this is, and the one thing that decides which way the money goes.
+   *
+   * Added by `TP-52`: a refund arrives here exactly like a payment — a provider answer about one
+   * row — and without this the booking would be **credited** for money it had just given back.
+   */
+  kind: string;
+  /**
+   * The payment a refund gives back, so the original can be marked. Null on every other kind.
+   *
+   * Required rather than optional, although it is null for most rows: a caller that forgot to
+   * select it would leave a real refund looking like a first payment, and the booking would be
+   * credited for money it had just given back. Required, the compiler asks for it.
+   */
+  refundForId: string | null;
 }
 
 /** Where the news came from, and therefore how much of it can be vouched for. */
@@ -110,6 +125,16 @@ export class ApplyPaymentEventCommand {
 
     await tx.payment.update({ where: { id: payment.id }, data: { status: next } });
 
+    // **A refund is money going the other way, and nothing below applies to it** (`TP-52`). It
+    // does not confirm a booking — the booking is already cancelled — it does not invoice one,
+    // and the booking's `paidMinor` goes *down*. Branching here rather than threading a sign
+    // through the arithmetic below: the two paths share only the event row and the status move,
+    // and a single function that did both would be read wrongly by whoever edits it next.
+    if (payment.kind === 'refund') {
+      await this.refundApplied(tx, payment, next);
+      return;
+    }
+
     if (next === 'failed') {
       // `D31 §2`, read out of the data: all four bookings with a failed payment sit in
       // `pending_payment` with their hold already lapsed. A failed card does not un-ask for the
@@ -176,6 +201,78 @@ export class ApplyPaymentEventCommand {
       confirmedNow,
       invoiceNumber: invoice?.number ?? null,
     });
+  }
+
+  /**
+   * Records that money went back — `UC-B13` (`TP-52`).
+   *
+   * Three things, and no fourth:
+   *
+   *   - The booking's running total comes **down** by what was returned, and its payment status
+   *     becomes `refunded`.
+   *   - The payment the refund came out of is marked `refunded`, which is what stops the same
+   *     money being sent back twice (`payment.ts` says so in its own transition table).
+   *   - Nothing else. **The booking's status is not touched**: it was cancelled before this
+   *     refund was ever sent (`D59`), and a refund that arrived at a booking somebody had since
+   *     rebooked must not cancel it a second time.
+   *
+   * **No invoice and no credit note here.** The credit note is issued with the cancellation, for
+   * the whole refund the policy decided, so one cancellation leaves one note however many
+   * transactions the money comes out of (`D57`, `D59`). Issuing one per settled refund would
+   * number two documents for one correction.
+   *
+   * **No email either**, and that is a decision rather than an omission: the customer was told
+   * the figure and the reason when they cancelled, and the credit note in their invoice list is
+   * the durable record (`TP-51`). A second message naming the same number is noise.
+   */
+  private async refundApplied(
+    tx: PrismaTransaction,
+    payment: PaymentRow,
+    next: 'succeeded' | 'failed',
+  ): Promise<void> {
+    if (next === 'failed') {
+      // Nobody is watching a row. The money is still owed — the credit note says so — and
+      // returning it another way is a staff action (`UC-S15`), so this has to be loud.
+      this.logger.error(
+        `Refund ${payment.id} of ${payment.amountMinor} was refused by the provider. ` +
+          'The credit note stands and the money is still owed.',
+        undefined,
+        'payments',
+      );
+
+      return;
+    }
+
+    const booking = await tx.booking.findUniqueOrThrow({
+      where: { id: payment.bookingId },
+      select: { paidMinor: true },
+    });
+
+    await tx.booking.update({
+      where: { id: payment.bookingId },
+      data: {
+        // Floored, because a total that reads below zero is a report nobody can explain. It
+        // cannot happen — `allocateRefund` never plans more than the payments hold — and a
+        // guarantee worth having is one the column cannot break.
+        paidMinor: Math.max(booking.paidMinor - payment.amountMinor, 0),
+        paymentStatus: 'refunded',
+      },
+    });
+
+    if (payment.refundForId !== null) {
+      // `succeeded → refunded`, through the state machine like every other move. Two partial
+      // refunds against one payment mark it once: the marker says "money has gone back against
+      // this", not "all of it has" (`payment.ts`).
+      const original = await tx.payment.findUniqueOrThrow({
+        where: { id: payment.refundForId },
+        select: { status: true },
+      });
+
+      if (original.status === 'succeeded') {
+        assertPaymentMove('succeeded', 'refunded');
+        await tx.payment.update({ where: { id: payment.refundForId }, data: { status: 'refunded' } });
+      }
+    }
   }
 }
 

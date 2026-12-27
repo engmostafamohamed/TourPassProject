@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **1,998 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,008 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -785,7 +785,8 @@ tourpass/
 │  │     │  │  │  │  └─ dto/
 │  │     │  │  │  │     ├─ trip.response.dto.ts
 │  │     │  │  │  │     ├─ change-request.dto.ts
-│  │     │  │  │  │     └─ cancel-trip.dto.ts
+│  │     │  │  │  │     ├─ cancellation-preview.response.dto.ts  # CancellationPreview: the refund, the reason, and why cancelling is not offered when it is not (TP-52)
+│  │     │  │  │  │     └─ cancel-trip.dto.ts                  # CancelledTrip: what the cancellation did — seats released, refund decided, refund actually sent, and the credit note's number (TP-52)
 │  │     │  │  │  ├─ payments/
 │  │     │  │  │  │  ├─ payments.controller.ts                 # POST /trips/:ref/payments (balance), GET /cards, DELETE /cards/:id. The balance route carries no body at all: there is nothing to choose, so there is no figure for a browser to name (D58, TP-50)
 │  │     │  │  │  │  └─ dto/
@@ -1138,7 +1139,7 @@ tourpass/
 │  │     │     │  │  ├─ booking-ref.ts +spec                   # TP-EG11-3201
 │  │     │     │  │  ├─ hold.ts +spec                          # Which statuses a hold lapses in, when, and how many seats go back
 │  │     │     │  │  ├─ travellers.ts +spec                    # Adults, children, infants and single rooms
-│  │     │     │  │  ├─ cancellation-policy.ts +spec           # Refund amount by time left before the trip
+│  │     │     │  │  ├─ cancellation-policy.ts +spec           # UC-B13: the free window or the highest tier still met, never both, capped at what was paid, with the reason that decided it (D59, TP-52)
 │  │     │     │  │  ├─ balance.ts +spec                       # Amount owed, and which of the two reminders is due (ported from pxRemind)
 │  │     │     │  │  ├─ trip-link.ts +spec                     # The address a customer's own trip lives at, built from PUBLIC_APP_URL (TP-53)
 │  │     │     │  │  ├─ price-snapshot.ts +spec                # Price and policy snapshot at booking time
@@ -1169,7 +1170,7 @@ tourpass/
 │  │     │     │  │     ├─ admin-list-bookings.query.ts
 │  │     │     │  │     ├─ booking-timeline.query.ts
 │  │     │     │  │     ├─ balances-due.query.ts
-│  │     │     │  │     └─ cancellation-preview.query.ts       # Refund amount before confirming
+│  │     │     │  │     └─ cancellation-preview.query.ts       # Refund amount before confirming. Decides nothing: it reads the terms off the booking's own snapshot (D7) and answers the same figure the cancel route will act on (TP-52)
 │  │     │     │  ├─ infrastructure/
 │  │     │     │  │  ├─ prisma-booking.repository.ts
 │  │     │     │  │  └─ bookings-export.csv.ts
@@ -1182,7 +1183,8 @@ tourpass/
 │  │     │     │  ├─ permissions.ts                            # payments.view, payments.record, payments.refund
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ payment.ts +spec
-│  │     │     │  │  └─ webhook-event.ts +spec                 # Stops a repeated event from running twice
+│  │     │     │  │  ├─ webhook-event.ts +spec                 # Stops a repeated event from running twice
+│  │     │     │  │  └─ refund-allocation.ts +spec             # Which payments a refund comes out of, newest first, each its own refund row (D59, TP-52)
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ ports.ts                               # PaymentGateway
 │  │     │     │  │  ├─ commands/
@@ -1190,7 +1192,8 @@ tourpass/
 │  │     │     │  │  │  ├─ create-payment-intent.command.ts
 │  │     │     │  │  │  ├─ handle-webhook.command.ts
 │  │     │     │  │  │  ├─ reconcile-payment.command.ts        # Asks the provider about a booking's pending payments
-│  │     │     │  │  │  ├─ refund-payment.command.ts
+│  │     │     │  │  │  ├─ cancel-trip.command.ts              # UC-B13: cancels, releases the seats and plans the refund in one transaction, then sends it. In payments and not booking for TP-76's reason: the only module allowed to see both halves without a cycle (D59, TP-52)
+│  │     │     │  │  │  ├─ refund-payment.command.ts           # Still planned, not built: a refund a staff member chooses the amount of is a different decision from one a policy computes (UC-S15). TP-52's refunds go through cancel-trip.command.ts
 │  │     │     │  │  │  ├─ record-manual-payment.command.ts    # Cash or transfer recorded by finance
 │  │     │     │  │  │  ├─ expire-pending-payments.command.ts
 │  │     │     │  │  │  ├─ save-card.command.ts
@@ -2189,22 +2192,26 @@ tourpass/
 │  │     │     │     │     └─ not-found-page.tsx
 │  │     │     │     ├─ trips/
 │  │     │     │     │  ├─ index.ts
-│  │     │     │     │  ├─ paths.ts                            # /trips/:ref, which the backend's trip-link.ts also builds. Two workspaces share no code, so each side pins the string (TP-49)
+│  │     │     │     │  ├─ paths.ts                            # /trips/:ref, which the backend's trip-link.ts also builds, and /trips/:ref/cancel. Two workspaces share no code, so each side pins the string (TP-49, TP-52)
 │  │     │     │     │  ├─ api.ts +spec                        # A loader, like requireSession. 404 and 422 are one answer: telling them apart would make the page a way of checking whether a reference exists
+│  │     │     │     │  ├─ cancellation-api.spec.ts            # The cancellation half of api.ts: a trip that cannot be cancelled is a 200 with a problem, not a missing trip (TP-52)
+│  │     │     │     │  ├─ refund-message.ts +spec             # Which sentence each refund reason and each refusal earns. A map, not a switch, so the catalogue guard can read every key out of it (TP-52)
 │  │     │     │     │  ├─ pages/
 │  │     │     │     │  │  ├─ trips-page.tsx
 │  │     │     │     │  │  ├─ trip-page.tsx +spec              # Dates, travellers, extras, paid, owed and the due date. Progress, route map, day by day and the guide arrive with v1.1.0
 │  │     │     │     │  │  ├─ trip-page.module.css
 │  │     │     │     │  │  ├─ trip-documents-page.tsx
 │  │     │     │     │  │  ├─ trip-change-page.tsx
-│  │     │     │     │  │  └─ trip-cancel-page.tsx             # Shows the refund amount before confirming
+│  │     │     │     │  │  ├─ trip-cancel-page.tsx +spec       # UC-B13: the refund and its reason before anything is confirmed, and the refusal with no button when cancelling is not offered (TP-52)
+│  │     │     │     │  │  └─ trip-cancel-page.module.css
 │  │     │     │     │  └─ components/
 │  │     │     │     │     ├─ trip-card.tsx
 │  │     │     │     │     ├─ trip-progress.tsx
 │  │     │     │     │     ├─ route-map.tsx
 │  │     │     │     │     ├─ day-list.tsx
 │  │     │     │     │     ├─ documents-list.tsx
-│  │     │     │     │     └─ cancel-preview.tsx
+│  │     │     │     │     ├─ cancel-preview.tsx               # Every figure the server's. Nothing here subtracts, multiplies or takes a percentage of anything (TP-52)
+│  │     │     │     │     └─ cancel-preview.module.css
 │  │     │     │     ├─ payments/
 │  │     │     │     │  ├─ index.ts
 │  │     │     │     │  ├─ api.ts +spec                        # Starts the payment and answers with the address to send the browser to (TP-50)

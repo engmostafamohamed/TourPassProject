@@ -85,7 +85,8 @@
       "adult": "Adult",
       "child": "Child",
       "infant": "Infant"
-    }
+    },
+    "cancel": "Cancel this trip"
   },
   "pay": {
     "balance": "Pay the balance · {{amount}}",
@@ -136,5 +137,33 @@
     "resetCodeTooManyAttempts": "That code was entered wrongly too many times. Ask for a new one.",
     "codeInvalid": "Type the six digits from the email.",
     "passwordTooShort": "Use at least {{min}} characters."
+  },
+  "cancel": {
+    "title": "Cancel this trip",
+    "trip": "{{programme}}, leaving {{day}}.",
+    "refundLabel": "Coming back to you",
+    "tripTotal": "Trip total",
+    "paidSoFar": "Paid so far",
+    "warning": "Cancelling releases your seats to other travellers and cannot be undone. If you only want to change the date, write to us instead.",
+    "confirm": "Yes, cancel this trip",
+    "confirming": "Cancelling your trip…",
+    "keepTrip": "No, keep my trip",
+    "backToTrip": "Back to my trip",
+    "doneTitle": "Your trip is cancelled",
+    "doneRefund": "{{amount}} is on its way back to the card you paid with. Your bank usually takes a few working days to show it.",
+    "doneNoRefund": "Your seats have been released. Nothing is coming back under the terms you booked on — the reason is on your trip.",
+    "doneCreditNote": "Credit note {{number}} is in your invoices.",
+    "doneByHand": "We could not send {{amount}} back automatically, so our team will return it to you directly and will be in touch.",
+    "reason": {
+      "freeWindow": "You are inside the free-cancellation window of {{hours}} hours before departure, so everything you have paid comes back.",
+      "tier": "You are cancelling {{days}} days or more before departure, so the policy you booked on gives {{pct}}% of the trip price back.",
+      "nothingPaid": "Nothing has been paid on this trip yet, so there is nothing to give back.",
+      "windowClosed": "The free-cancellation window has closed and no refund step applies this close to departure, so the amount paid is not returned."
+    },
+    "problem": {
+      "alreadyCancelled": "This trip has already been cancelled. There is nothing more to do.",
+      "tripStarted": "This trip has already started, so it cannot be cancelled here. Write to us and we will see what can be done.",
+      "notCancellable": "This trip cannot be cancelled here. Write to us and we will help."
+    }
   }
 }

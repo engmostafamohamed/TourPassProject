@@ -5,11 +5,22 @@ export {
   type CreatedBooking,
   type NewBooking,
 } from './application/commands/create-booking.command.js';
+export {
+  CancelBookingCommand,
+  type CancelBooking,
+  type CancelledBooking,
+  type CancelledBy,
+} from './application/commands/cancel-booking.command.js';
 export { ExpireHoldCommand, type HoldOutcome } from './application/commands/expire-hold.command.js';
 export {
   SendPaymentEmailCommand,
   type PaymentApplied,
 } from './application/commands/send-payment-email.command.js';
+export {
+  CancellationPreviewQuery,
+  cancellationTermsOf,
+  type CancellationPreview,
+} from './application/queries/cancellation-preview.query.js';
 export { FindLapsedHoldsQuery, type LapsedHold } from './application/queries/find-lapsed-holds.query.js';
 export {
   GetMyTripQuery,
@@ -41,6 +52,17 @@ export {
   type BookingStatus,
 } from './domain/booking.js';
 export { BOOKING_REF, bookingRefFor, refPrefixFor } from './domain/booking-ref.js';
+export {
+  CANCELLABLE_STATUSES,
+  REFUND_REASONS,
+  cancellationProblem,
+  refundOnCancellation,
+  type CancellableBooking,
+  type CancellationProblem,
+  type CancellationTerms,
+  type RefundDecision,
+  type RefundReason,
+} from './domain/cancellation-policy.js';
 export {
   AGE_GROUPS,
   countByAgeGroup,

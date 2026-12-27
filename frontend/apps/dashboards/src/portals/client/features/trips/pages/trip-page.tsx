@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLoaderData, useSearchParams } from 'react-router';
 
 import { HOME_PATH } from '@/platform/routing/return-to';
+import { tripCancelPath } from '../paths';
 import { PayBalanceButton } from '@/portals/client/features/payments';
 
 import type { Trip } from '../api';
@@ -146,6 +147,15 @@ export function TripPage() {
           currency={trip.currency}
         />
       </section>
+
+      {/* The server decides whether cancelling is offered, so this page never compares its own
+          dates (UC-B13, criterion 4). A trip that has started, or one already cancelled, shows
+          no link at all — and the route refuses it anyway, whatever is drawn here. */}
+      {trip.canCancel && (
+        <Link className={styles.cancel} to={tripCancelPath(trip.ref)}>
+          {t('trip.cancel')}
+        </Link>
+      )}
 
       <Link className={styles.back} to={HOME_PATH}>
         {t('trip.back')}

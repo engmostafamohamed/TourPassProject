@@ -24,6 +24,21 @@ enum BookingPaymentStatus {
   @@map("booking_payment_status")
 }
 
+/// Why a cancellation gave back what it did — shown to the traveller and kept as the record of
+/// the decision, including when the answer was "nothing" (`UC-B13`, criterion 3).
+enum CancellationRefundReason {
+  /// Inside the programme's free-cancellation window, so everything paid comes back.
+  free_window
+  /// A step of the published policy applied: "{d}+ days before: {p}% back".
+  tier
+  /// Nothing had been paid, so there was nothing to give back.
+  nothing_paid
+  /// Outside the free window and past every tier.
+  window_closed
+
+  @@map("cancellation_refund_reason")
+}
+
 enum BookingChannel {
   website
   app
@@ -65,39 +80,49 @@ enum BalanceReminderChannel {
 }
 
 model Booking {
-  id             String               @id @default(uuid(7)) @db.Uuid
+  id             String                    @id @default(uuid(7)) @db.Uuid
   /// Human reference, e.g. TP-EG11-3201.
-  ref            String               @unique
-  customerId     String               @map("customer_id") @db.Uuid
-  programmeId    String               @map("programme_id") @db.Uuid
-  departureId    String?              @map("departure_id") @db.Uuid
+  ref            String                    @unique
+  customerId     String                    @map("customer_id") @db.Uuid
+  programmeId    String                    @map("programme_id") @db.Uuid
+  departureId    String?                   @map("departure_id") @db.Uuid
   /// The agent who referred it. Plain column until the agents module exists.
-  agentId        String?              @map("agent_id") @db.Uuid
-  startDate      DateTime             @map("start_date") @db.Date
-  endDate        DateTime             @map("end_date") @db.Date
-  adults         Int                  @default(1)
-  children       Int                  @default(0)
-  infants        Int                  @default(0)
-  singleRooms    Int                  @default(0) @map("single_rooms")
-  status         BookingStatus        @default(held)
-  paymentStatus  BookingPaymentStatus @default(awaiting) @map("payment_status")
-  totalMinor     Int                  @map("total_minor")
-  paidMinor      Int                  @default(0) @map("paid_minor")
-  currency       String               @db.Char(3)
-  balanceDueOn   DateTime?            @map("balance_due_on") @db.Date
+  agentId        String?                   @map("agent_id") @db.Uuid
+  startDate      DateTime                  @map("start_date") @db.Date
+  endDate        DateTime                  @map("end_date") @db.Date
+  adults         Int                       @default(1)
+  children       Int                       @default(0)
+  infants        Int                       @default(0)
+  singleRooms    Int                       @default(0) @map("single_rooms")
+  status         BookingStatus             @default(held)
+  paymentStatus  BookingPaymentStatus      @default(awaiting) @map("payment_status")
+  totalMinor     Int                       @map("total_minor")
+  paidMinor      Int                       @default(0) @map("paid_minor")
+  currency       String                    @db.Char(3)
+  balanceDueOn   DateTime?                 @map("balance_due_on") @db.Date
   /// list, deal, voucher, points, wallet — the quote as it was agreed.
-  priceSnapshot  Json                 @map("price_snapshot")
+  priceSnapshot  Json                      @map("price_snapshot")
   /// The cancellation terms at booking time.
-  policySnapshot Json                 @map("policy_snapshot")
+  policySnapshot Json                      @map("policy_snapshot")
   /// Changes the traveller made in the trip builder.
-  customRoute    Json?                @map("custom_route")
-  channel        BookingChannel       @default(website)
+  customRoute    Json?                     @map("custom_route")
+  channel        BookingChannel            @default(website)
   utm            Json?
   /// When an unpaid hold expires and the seats go back.
-  heldUntil      DateTime?            @map("held_until") @db.Timestamptz(3)
-  version        Int                  @default(1)
-  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  heldUntil      DateTime?                 @map("held_until") @db.Timestamptz(3)
+  /// When it was cancelled. Null until it is, and the column `expire-hold.command.ts` said
+  /// `UC-B13` would want: a job writing it for nobody to read would have been a column with no
+  /// reader, and here it is the answer to "when did this happen" on a refund somebody queries.
+  cancelledAt    DateTime?                 @map("cancelled_at") @db.Timestamptz(3)
+  /// Why the policy gave back what it did. Null until cancelled; set on every cancellation,
+  /// including one that gave nothing back — the refusal is the thing criterion 3 asks be saved.
+  refundReason   CancellationRefundReason? @map("refund_reason")
+  /// What the policy worked out, in minor units. **0 is a real answer, not an absence**, which is
+  /// why it is nullable rather than defaulted: null means nobody has cancelled this booking.
+  refundMinor    Int?                      @map("refund_minor")
+  version        Int                       @default(1)
+  createdAt      DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   customer    Customer            @relation(fields: [customerId], references: [id])
   programme   Programme           @relation(fields: [programmeId], references: [id])

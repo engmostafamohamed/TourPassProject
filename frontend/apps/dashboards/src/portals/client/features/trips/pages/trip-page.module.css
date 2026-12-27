@@ -184,3 +184,11 @@
   line-height: 1.6;
   color: var(--tp-text-muted);
 }
+
+/* "Cancel this trip" — a link, not a button, because it goes to a page that asks before it acts.
+   Quieter than the way back: ending a trip should not be the loudest thing on the page. */
+.cancel {
+  align-self: flex-start;
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-subtle);
+}
