@@ -62,6 +62,7 @@ const TRIP: Trip = {
   paidMinor: 37_900,
   outstandingMinor: 151_600,
   balanceDueOn: '2026-12-12',
+  canCancel: true,
 };
 
 function render(language: Language, trip: Trip | null = TRIP, search = ''): string {
@@ -210,5 +211,27 @@ describe('TP-50: paying the balance from the trip', () => {
     it('TP-50 prints no translation key', () => {
       expect(render(language, TRIP, '?paying=1')).not.toMatch(/pay\.[a-zA-Z]/);
     });
+  });
+});
+
+describe('the way to cancel it', () => {
+  it('TP-52 offers cancelling when the server says it may be cancelled', () => {
+    const html = render('en');
+
+    expect(html).toContain('Cancel this trip');
+    expect(html).toContain(`href="/trips/${TRIP.ref}/cancel"`);
+  });
+
+  it('TP-52 offers nothing at all when the server says it may not', () => {
+    // Criterion 4. **The server decides** — a trip that has started, or one already cancelled,
+    // comes back with `canCancel: false`, and this page never compares its own dates.
+    const html = render('en', { ...TRIP, canCancel: false });
+
+    expect(html).not.toContain('Cancel this trip');
+    expect(html).not.toContain('/cancel"');
+  });
+
+  it('TP-52 offers it in Arabic too', () => {
+    expect(render('ar')).toContain('إلغاء هذه الرحلة');
   });
 });

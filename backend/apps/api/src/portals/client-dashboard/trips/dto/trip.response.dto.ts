@@ -83,6 +83,13 @@ export const tripResponseSchema = z
       .describe(
         'The day the rest falls due, `YYYY-MM-DD`, or null for a booking that owes nothing by a date.',
       ),
+    canCancel: z
+      .boolean()
+      .describe(
+        'Whether self-service cancellation is offered for this trip. False once it has started, ' +
+          'and for one already cancelled or completed. The server decides, so a page never ' +
+          'compares dates itself — and `POST /trips/{ref}/cancel` refuses it again regardless.',
+      ),
   })
   .meta({ id: 'Trip' });
 

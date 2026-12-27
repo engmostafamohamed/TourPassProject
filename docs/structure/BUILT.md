@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 941 |
-| Files in the repository | 1089 |
-| Files in the plan | 1,998 |
+| Files shown below | 968 |
+| Files in the repository | 1116 |
+| Files in the plan | 2,008 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -76,6 +76,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261224180000_invoice_counter/
 │  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261227000000_booking_cancellation/
+│  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
 │  │     │     ├─ _base.prisma
@@ -130,11 +132,13 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ booking/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ cancel-booking.command.ts
 │  │     │  │  │  │  │  ├─ create-booking.command.ts
 │  │     │  │  │  │  │  ├─ expire-hold.command.ts
 │  │     │  │  │  │  │  ├─ send-balance-reminders.command.ts
 │  │     │  │  │  │  │  └─ send-payment-email.command.ts
 │  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     ├─ cancellation-preview.query.ts
 │  │     │  │  │  │     ├─ find-lapsed-holds.query.ts
 │  │     │  │  │  │     └─ get-my-trip.query.ts
 │  │     │  │  │  ├─ domain/
@@ -144,6 +148,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ booking-ref.ts
 │  │     │  │  │  │  ├─ booking.spec.ts
 │  │     │  │  │  │  ├─ booking.ts
+│  │     │  │  │  │  ├─ cancellation-policy.spec.ts
+│  │     │  │  │  │  ├─ cancellation-policy.ts
 │  │     │  │  │  │  ├─ hold.spec.ts
 │  │     │  │  │  │  ├─ hold.ts
 │  │     │  │  │  │  ├─ travellers.spec.ts
@@ -272,6 +278,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
 │  │     │  │  │  │  │  ├─ apply-payment-event.command.ts
+│  │     │  │  │  │  │  ├─ cancel-trip.command.ts
 │  │     │  │  │  │  │  ├─ create-payment-intent.command.ts
 │  │     │  │  │  │  │  ├─ handle-webhook.command.ts
 │  │     │  │  │  │  │  └─ reconcile-payment.command.ts
@@ -282,7 +289,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ payable.spec.ts
 │  │     │  │  │  │  ├─ payable.ts
 │  │     │  │  │  │  ├─ payment.spec.ts
-│  │     │  │  │  │  └─ payment.ts
+│  │     │  │  │  │  ├─ payment.ts
+│  │     │  │  │  │  ├─ refund-allocation.spec.ts
+│  │     │  │  │  │  └─ refund-allocation.ts
 │  │     │  │  │  ├─ infrastructure/
 │  │     │  │  │  │  └─ gateways/
 │  │     │  │  │  │     ├─ fake.gateway.spec.ts
@@ -512,7 +521,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ sessions.controller.ts
 │  │     │  │  │  ├─ trips/
 │  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ cancel-trip.dto.ts
+│  │     │  │  │  │  │  ├─ cancellation-preview.response.dto.ts
 │  │     │  │  │  │  │  └─ trip.response.dto.ts
+│  │     │  │  │  │  ├─ cancellation.controller.ts
 │  │     │  │  │  │  └─ trips.controller.ts
 │  │     │  │  │  ├─ client-dashboard.module.ts
 │  │     │  │  │  └─ index.ts
@@ -607,6 +619,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ integration/
 │  │     │  │  ├─ apply-a-voucher.int-spec.ts
 │  │     │  │  ├─ book-a-trip.int-spec.ts
+│  │     │  │  ├─ cancellation-refund.int-spec.ts
 │  │     │  │  ├─ child-takes-a-seat.int-spec.ts
 │  │     │  │  ├─ confirmations-and-reminders.int-spec.ts
 │  │     │  │  ├─ currency-switch.int-spec.ts
@@ -804,14 +817,23 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │        │  │  ├─ api.ts
 │  │  │  │        │  │  └─ index.ts
 │  │  │  │        │  └─ trips/
+│  │  │  │        │     ├─ components/
+│  │  │  │        │     │  ├─ cancel-preview.module.css
+│  │  │  │        │     │  └─ cancel-preview.tsx
 │  │  │  │        │     ├─ pages/
+│  │  │  │        │     │  ├─ trip-cancel-page.module.css
+│  │  │  │        │     │  ├─ trip-cancel-page.spec.tsx
+│  │  │  │        │     │  ├─ trip-cancel-page.tsx
 │  │  │  │        │     │  ├─ trip-page.module.css
 │  │  │  │        │     │  ├─ trip-page.spec.tsx
 │  │  │  │        │     │  └─ trip-page.tsx
 │  │  │  │        │     ├─ api.spec.ts
 │  │  │  │        │     ├─ api.ts
+│  │  │  │        │     ├─ cancellation-api.spec.ts
 │  │  │  │        │     ├─ index.ts
-│  │  │  │        │     └─ paths.ts
+│  │  │  │        │     ├─ paths.ts
+│  │  │  │        │     ├─ refund-message.spec.ts
+│  │  │  │        │     └─ refund-message.ts
 │  │  │  │        ├─ main.tsx
 │  │  │  │        └─ router.tsx
 │  │  │  ├─ index.html
@@ -1014,6 +1036,13 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  ├─ client/
 │  │  │  │  │  │  ├─ models/
 │  │  │  │  │  │  │  ├─ balancePayment.ts
+│  │  │  │  │  │  │  ├─ cancellationPreview.ts
+│  │  │  │  │  │  │  ├─ cancellationPreviewProblem.ts
+│  │  │  │  │  │  │  ├─ cancellationPreviewReason.ts
+│  │  │  │  │  │  │  ├─ cancellationPreviewStatus.ts
+│  │  │  │  │  │  │  ├─ cancellationPreviewTier.ts
+│  │  │  │  │  │  │  ├─ cancelledTrip.ts
+│  │  │  │  │  │  │  ├─ cancelledTripRefundReason.ts
 │  │  │  │  │  │  │  ├─ creditNote.ts
 │  │  │  │  │  │  │  ├─ customer.ts
 │  │  │  │  │  │  │  ├─ fieldProblem.ts

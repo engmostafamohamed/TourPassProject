@@ -67,6 +67,22 @@ export interface GatewayEvent {
   failureReason: string | null;
 }
 
+/** Giving money back. `UC-B13` is the first thing that asks for it (`TP-52`). */
+export interface RefundRequest {
+  /** Our reference for this refund, unique and ours, stored on the refund's own `Payment` row. */
+  reference: string;
+  /**
+   * The provider's id for the payment being given back.
+   *
+   * A provider refunds **a transaction**, not an order, so this is the one field a refund cannot
+   * do without — and it is why a booking's refund is allocated across the payments that made it
+   * up rather than asked for as one lump (`D59`).
+   */
+  providerRef: string;
+  /** How much of that transaction to give back. Never more than it was. */
+  amount: Money;
+}
+
 /** What the provider says about one of our references when it is **asked**, not when it tells. */
 export interface GatewayPaymentRecord {
   /**
@@ -118,6 +134,26 @@ export interface PaymentGateway {
    * loses their seat.
    */
   findPayment(reference: string): Promise<GatewayPaymentRecord | null>;
+
+  /**
+   * Gives money back against a payment the provider already took (`UC-B13`, `TP-52`).
+   *
+   * **It answers with the outcome rather than waiting for a callback**, and that is the one
+   * design decision in this method (`D59`). A provider's refund callback is fired against the
+   * *original* transaction, so it carries the reference of the payment being given back and not
+   * one of ours — which would send `HandleWebhookCommand` to the original payment row and ask it
+   * to move from `succeeded` to `succeeded`, a refusal by name, and then be retried for ever. So
+   * a refund is settled the way an inquiry is: we asked, we were answered, and the event row
+   * records `signature_valid = false` because there was no signature to check. If a callback does
+   * turn up afterwards carrying the refund's own transaction id, `payment_events.provider_event_id`
+   * recognises it as the same event and nothing happens twice.
+   *
+   * **Two answers, not three.** A record, meaning the provider acted on it — `outcome` says
+   * whether it succeeded — or a throw, meaning we could not find out. There is no `null`: unlike
+   * `findPayment`, which asks about something that may never have existed, this asks the provider
+   * to do something, and "no answer" is never "nothing was refunded".
+   */
+  refund(request: RefundRequest): Promise<GatewayPaymentRecord>;
 }
 
 /** The injection token. Nest has no interfaces at run time, so the port needs a name. */

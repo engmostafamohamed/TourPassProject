@@ -6,6 +6,7 @@ import { InvoicingModule } from '../../modules/invoicing/index.js';
 import { PaymentsModule } from '../../modules/payments/index.js';
 import { RateLimitModule } from '../../platform/http/index.js';
 import { AuthController } from './auth/auth.controller.js';
+import { CancellationController } from './trips/cancellation.controller.js';
 import { InvoicesController } from './invoices/invoices.controller.js';
 import { PaymentsController } from './payments/payments.controller.js';
 import { SessionsController } from './profile/sessions.controller.js';
@@ -24,6 +25,13 @@ import { TripsController } from './trips/trips.controller.js';
  */
 @Module({
   imports: [BookingModule, CustomersModule, InvoicingModule, PaymentsModule, RateLimitModule],
-  controllers: [AuthController, InvoicesController, PaymentsController, SessionsController, TripsController],
+  controllers: [
+    AuthController,
+    CancellationController,
+    InvoicesController,
+    PaymentsController,
+    SessionsController,
+    TripsController,
+  ],
 })
 export class ClientDashboardModule {}

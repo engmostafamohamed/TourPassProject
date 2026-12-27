@@ -1,0 +1,72 @@
+/* What cancelling would do: the figures, and the sentence that explains them. */
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-4);
+  padding: var(--tp-space-5);
+  border: 1px solid var(--tp-border-subtle);
+  border-radius: var(--tp-radius-lg);
+  background: var(--tp-surface-sunken);
+}
+
+.refund {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-1);
+}
+
+.refundLabel {
+  margin: 0;
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-subtle);
+}
+
+.refundAmount {
+  margin: 0;
+  font-size: var(--tp-text-xl);
+  font-weight: 700;
+  color: var(--tp-text);
+}
+
+/* Nothing coming back is not an error, so it is not drawn in the error colour — it is a fact
+   about the policy, and the sentence under it is what the person actually needs to read. */
+.refundNothing {
+  margin: 0;
+  font-size: var(--tp-text-xl);
+  font-weight: 700;
+  color: var(--tp-text-muted);
+}
+
+.reason {
+  margin: 0;
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-muted);
+  line-height: 1.6;
+}
+
+.figures {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--tp-space-4);
+}
+
+.label {
+  margin: 0;
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-subtle);
+}
+
+.value {
+  margin: 0;
+  font-size: var(--tp-text-sm);
+  font-weight: 600;
+  color: var(--tp-text);
+}

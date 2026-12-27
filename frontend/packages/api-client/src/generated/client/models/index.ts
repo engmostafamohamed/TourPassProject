@@ -7,6 +7,13 @@
  */
 
 export * from './balancePayment';
+export * from './cancellationPreview';
+export * from './cancellationPreviewProblem';
+export * from './cancellationPreviewReason';
+export * from './cancellationPreviewStatus';
+export * from './cancellationPreviewTier';
+export * from './cancelledTrip';
+export * from './cancelledTripRefundReason';
 export * from './creditNote';
 export * from './customer';
 export * from './fieldProblem';

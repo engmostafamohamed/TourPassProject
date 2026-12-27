@@ -47,6 +47,12 @@ model Payment {
   provider       String        @default("paymob")
   providerRef    String?       @unique @map("provider_ref")
   idempotencyKey String?       @unique @map("idempotency_key")
+  /// The payment this one gives back, set only on a refund (UC-B13, TP-52).
+  ///
+  /// A refund is its own row, so without this the chain is unreadable: nothing would say which
+  /// transaction a credit note corrects, and nothing could work out how much of a payment has
+  /// already gone back — which is what stops the same money being refunded twice.
+  refundForId    String?       @map("refund_for_id") @db.Uuid
   /// Set only for a payment a staff member recorded by hand.
   recordedBy     String?       @map("recorded_by") @db.Uuid
   /// When a kiosk code stops being payable.
@@ -57,12 +63,15 @@ model Payment {
   booking         Booking        @relation(fields: [bookingId], references: [id])
   customer        Customer       @relation(fields: [customerId], references: [id])
   recordedByStaff Staff?         @relation(fields: [recordedBy], references: [id])
+  refundFor       Payment?       @relation("PaymentRefunds", fields: [refundForId], references: [id])
+  refunds         Payment[]      @relation("PaymentRefunds")
   events          PaymentEvent[]
 
   @@index([bookingId])
   @@index([customerId])
   @@index([status, createdAt])
   @@index([recordedBy])
+  @@index([refundForId])
   @@map("payments")
 }
 

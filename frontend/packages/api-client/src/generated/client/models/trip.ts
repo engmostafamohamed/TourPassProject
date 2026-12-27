@@ -83,4 +83,6 @@ export interface Trip {
      * @nullable
      */
   balanceDueOn: string | null;
+  /** Whether self-service cancellation is offered for this trip. False once it has started, and for one already cancelled or completed. The server decides, so a page never compares dates itself — and `POST /trips/{ref}/cancel` refuses it again regardless. */
+  canCancel: boolean;
 }

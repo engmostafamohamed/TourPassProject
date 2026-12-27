@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '../../platform/config/index.js';
 import { BookingModule } from '../booking/index.js';
 import { InvoicingModule } from '../invoicing/index.js';
 import { ApplyPaymentEventCommand } from './application/commands/apply-payment-event.command.js';
+import { CancelTripCommand } from './application/commands/cancel-trip.command.js';
 import { CreatePaymentIntentCommand } from './application/commands/create-payment-intent.command.js';
 import { HandleWebhookCommand } from './application/commands/handle-webhook.command.js';
 import { ReconcilePaymentCommand } from './application/commands/reconcile-payment.command.js';
@@ -29,6 +30,9 @@ import { PaymobGateway } from './infrastructure/gateways/paymob.gateway.js';
     HandleWebhookCommand,
     ApplyPaymentEventCommand,
     CreatePaymentIntentCommand,
+    // `UC-B13`, here for the same reason `ExpireHoldsJob` is: cancelling a trip has to release
+    // seats *and* refund transactions, and this is the only module allowed to see both halves.
+    CancelTripCommand,
     ReconcilePaymentCommand,
     PaymentStatusQuery,
     // `UC-J01`. It is a provider of this module because this is the only module allowed to see
@@ -49,6 +53,7 @@ import { PaymobGateway } from './infrastructure/gateways/paymob.gateway.js';
     HandleWebhookCommand,
     ApplyPaymentEventCommand,
     CreatePaymentIntentCommand,
+    CancelTripCommand,
     ReconcilePaymentCommand,
     PaymentStatusQuery,
   ],

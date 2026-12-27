@@ -20,7 +20,7 @@
 export const BACKEND_VERSION = '1.3.0'; // x-release-please-version
 
 export { MODULE_OF, PERMISSION_CATALOG, requirePermission } from './access/catalog.js';
-export { cairoDay, CAIRO_TIME_ZONE } from './time/cairo-time.js';
+export { cairoDay, cairoDaysBetween, cairoDayStart, CAIRO_TIME_ZONE } from './time/cairo-time.js';
 export {
   allows,
   isSection,

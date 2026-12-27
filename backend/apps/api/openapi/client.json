@@ -378,6 +378,166 @@
         ]
       }
     },
+    "/trips/{ref}/cancellation-preview": {
+      "get": {
+        "description": "Answers with the refund the booking‘s **saved** policy gives back if the trip were cancelled now, why it comes to that, and whether it can be cancelled at all.\n\nA trip that has already started, or one already cancelled, answers `200` with `problem` set rather than an error: this is a page somebody opened to read, and the reason beside the dates is more use to them than a refusal. 404 when this account has no such trip.",
+        "operationId": "CancellationController_cancellationPreview",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "description": "The booking reference, as it appears on the trip and in the confirmation email.",
+            "schema": {
+              "type": "string",
+              "pattern": "^TP-[A-Z0-9]{1,4}-\\d{4}$",
+              "example": "TP-EG11-3201"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The refund, and whether it may be cancelled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This account has no trip with that reference.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What cancelling this trip would do",
+        "tags": [
+          "trips"
+        ]
+      }
+    },
+    "/trips/{ref}/cancel": {
+      "post": {
+        "description": "Cancels the booking, gives its seats back to the departure, and sends the refund the saved policy decided. **The cancellation is committed before any money moves** (`D59`): a provider that will not answer leaves the trip cancelled and the refund owed, never the other way round.\n\nA credit note is issued for the whole refund, in its own `TPC` series (`D57`) — one per cancellation, however many transactions the money comes out of. When the policy gives nothing back, `refundMinor` is `0` and `refundReason` says why.\n\n404 when this account has no such trip. 409 when it has already started or is already cancelled.",
+        "operationId": "CancellationController_cancel",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "description": "The booking reference, as it appears on the trip and in the confirmation email.",
+            "schema": {
+              "type": "string",
+              "pattern": "^TP-[A-Z0-9]{1,4}-\\d{4}$",
+              "example": "TP-EG11-3201"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the cancellation did.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelledTrip"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This account has no trip with that reference.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That trip has already started, or has already been cancelled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cancel this trip",
+        "tags": [
+          "trips"
+        ]
+      }
+    },
     "/invoices": {
       "get": {
         "description": "Every invoice issued to the signed-in account, newest first, each with the credit notes against it.\n\n**A credit note is nested under its invoice, not listed beside it.** It is a document that corrects another one, so it only means anything next to the invoice it credits — and nesting is the only arrangement a later sort or filter cannot separate.",
@@ -1132,6 +1292,194 @@
           "password"
         ]
       },
+      "CancellationPreview": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "example": "TP-EG11-3201"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "held",
+              "pending_payment",
+              "confirmed",
+              "completed",
+              "cancelled"
+            ],
+            "description": "The booking as it stands. Cancellable from: held, pending_payment, confirmed.",
+            "example": "confirmed"
+          },
+          "programmeTitle": {
+            "description": "What the programme is called.",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "The day the trip leaves, as a Cairo calendar day.",
+            "example": "2027-01-02"
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "totalMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The whole trip price.",
+            "example": 138000
+          },
+          "paidMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What has been paid so far.",
+            "example": 27600
+          },
+          "refundMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the policy gives back if the trip is cancelled now. 0 is a real answer.",
+            "example": 27600
+          },
+          "pctBack": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The percentage of the trip price that refund is, 0-100.",
+            "example": 100
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "free_window",
+              "tier",
+              "nothing_paid",
+              "window_closed"
+            ],
+            "description": "Why the refund came to what it did. `free_window` is inside the free-cancellation window, `tier` is a `{ days, pct }` step of the policy, `nothing_paid` is a booking that has paid nothing yet, and `window_closed` is too late for either.",
+            "example": "free_window"
+          },
+          "tier": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "days": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Days before departure this step applies from.",
+                "example": 30
+              },
+              "pct": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Percentage of the trip price it gives back.",
+                "example": 50
+              }
+            },
+            "required": [
+              "days",
+              "pct"
+            ],
+            "additionalProperties": false,
+            "description": "The step that decided it, so the page can name the threshold. Null when none did."
+          },
+          "problem": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "already_cancelled",
+              "trip_started",
+              "not_cancellable"
+            ],
+            "description": "Null when the trip can be cancelled. Otherwise why it cannot — a trip that has already started is not cancellable here, and one already cancelled needs nothing."
+          },
+          "freeCancellationHours": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The free-cancellation window this booking agreed to, in hours. 0 means none.",
+            "example": 24
+          }
+        },
+        "required": [
+          "ref",
+          "status",
+          "programmeTitle",
+          "startDate",
+          "currency",
+          "totalMinor",
+          "paidMinor",
+          "refundMinor",
+          "pctBack",
+          "reason",
+          "tier",
+          "problem",
+          "freeCancellationHours"
+        ],
+        "additionalProperties": false
+      },
+      "CancelledTrip": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "example": "TP-EG11-3201"
+          },
+          "seatsReleased": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The seats given back to the departure, which is every seat the party held.",
+            "example": 2
+          },
+          "refundMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the policy gave back. **0 is a real answer**, with the reason beside it.",
+            "example": 27600
+          },
+          "refundReason": {
+            "type": "string",
+            "enum": [
+              "free_window",
+              "tier",
+              "nothing_paid",
+              "window_closed"
+            ],
+            "description": "Why it came to that. The same list the preview answers with.",
+            "example": "free_window"
+          },
+          "refundSentMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What is actually on its way back through the provider. Less than `refundMinor` only when a payment cannot be refunded automatically — cash, or a transaction the provider refused — in which case the credit note stands and staff return the difference.",
+            "example": 27600
+          },
+          "creditNoteNumber": {
+            "description": "The credit note issued against the booking's invoice, in its own `TPC` series (`D57`). Null when nothing was refunded, or when the booking never had an invoice because nothing was ever paid for it.",
+            "example": "TPC-2026-0007",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "seatsReleased",
+          "refundMinor",
+          "refundReason",
+          "refundSentMinor",
+          "creditNoteNumber"
+        ],
+        "additionalProperties": false
+      },
       "InvoiceSummary": {
         "type": "object",
         "properties": {
@@ -1546,6 +1894,10 @@
             "description": "The day the rest falls due, `YYYY-MM-DD`, or null for a booking that owes nothing by a date.",
             "nullable": true,
             "type": "string"
+          },
+          "canCancel": {
+            "type": "boolean",
+            "description": "Whether self-service cancellation is offered for this trip. False once it has started, and for one already cancelled or completed. The server decides, so a page never compares dates itself — and `POST /trips/{ref}/cancel` refuses it again regardless."
           }
         },
         "required": [
@@ -1566,7 +1918,8 @@
           "totalMinor",
           "paidMinor",
           "outstandingMinor",
-          "balanceDueOn"
+          "balanceDueOn",
+          "canCancel"
         ],
         "additionalProperties": false
       },

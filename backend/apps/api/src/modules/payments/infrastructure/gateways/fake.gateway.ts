@@ -7,6 +7,7 @@ import type {
   PaymentGateway,
   PaymentIntent,
   PaymentIntentRequest,
+  RefundRequest,
 } from '../../application/ports.js';
 
 /**
@@ -84,6 +85,59 @@ export class FakeGateway implements PaymentGateway {
   cannotBeAsked(reference: string): this {
     this.unreachable.add(reference);
     return this;
+  }
+
+  /** What the next refund does. Its own switch: giving money back can fail where taking it did not. */
+  private refundBehaviour: 'succeed' | 'fail' | 'timeout' = 'succeed';
+
+  /** Every refund it was asked for, newest last, so a test can read what was actually sent. */
+  readonly refunds: RefundRequest[] = [];
+
+  refundWillFail(): this {
+    this.refundBehaviour = 'fail';
+    return this;
+  }
+
+  refundWillTimeOut(): this {
+    this.refundBehaviour = 'timeout';
+    return this;
+  }
+
+  refundWillSucceed(): this {
+    this.refundBehaviour = 'succeed';
+    return this;
+  }
+
+  /**
+   * Gives money back, and answers with the outcome rather than a callback (`D59`).
+   *
+   * The `providerEventId` is built from **our refund reference**, so two refunds on one booking
+   * are two events and a repeat of either is recognised as the same one.
+   */
+  async refund(request: RefundRequest): Promise<GatewayPaymentRecord> {
+    await Promise.resolve();
+
+    if (this.refundBehaviour === 'timeout') {
+      throw new DomainError('UPSTREAM_FAILED', 'The payment provider did not answer.', {
+        provider: this.name,
+        reference: request.reference,
+      });
+    }
+
+    this.refunds.push(request);
+    const succeeded = this.refundBehaviour === 'succeed';
+
+    return {
+      event: {
+        providerEventId: `fake_refund_${request.reference}`,
+        reference: request.reference,
+        providerRef: `fake_refund_${request.reference}`,
+        outcome: succeeded ? 'succeeded' : 'failed',
+        amount: request.amount,
+        failureReason: succeeded ? null : 'The provider refused the refund',
+      },
+      raw: { source: 'fake-refund', reference: request.reference, of: request.providerRef },
+    };
   }
 
   /**

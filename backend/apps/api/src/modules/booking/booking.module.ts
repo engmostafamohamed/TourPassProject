@@ -7,10 +7,12 @@ import { CustomersModule } from '../customers/index.js';
 import { NotificationsModule } from '../notifications/index.js';
 import { PricingModule } from '../pricing/index.js';
 import { PromotionsModule } from '../promotions/index.js';
+import { CancelBookingCommand } from './application/commands/cancel-booking.command.js';
 import { CreateBookingCommand } from './application/commands/create-booking.command.js';
 import { ExpireHoldCommand } from './application/commands/expire-hold.command.js';
 import { SendBalanceRemindersCommand } from './application/commands/send-balance-reminders.command.js';
 import { SendPaymentEmailCommand } from './application/commands/send-payment-email.command.js';
+import { CancellationPreviewQuery } from './application/queries/cancellation-preview.query.js';
 import { FindLapsedHoldsQuery } from './application/queries/find-lapsed-holds.query.js';
 import { GetMyTripQuery } from './application/queries/get-my-trip.query.js';
 import { SendBalanceRemindersJob } from './jobs/send-balance-reminders.job.js';
@@ -43,6 +45,8 @@ import { SendBalanceRemindersJob } from './jobs/send-balance-reminders.job.js';
     PromotionsModule,
   ],
   providers: [
+    CancelBookingCommand,
+    CancellationPreviewQuery,
     CreateBookingCommand,
     ExpireHoldCommand,
     FindLapsedHoldsQuery,
@@ -52,6 +56,8 @@ import { SendBalanceRemindersJob } from './jobs/send-balance-reminders.job.js';
     SendPaymentEmailCommand,
   ],
   exports: [
+    CancelBookingCommand,
+    CancellationPreviewQuery,
     CreateBookingCommand,
     ExpireHoldCommand,
     FindLapsedHoldsQuery,

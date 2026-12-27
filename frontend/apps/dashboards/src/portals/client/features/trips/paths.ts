@@ -15,3 +15,19 @@ export const TRIP_PATH = '/trips/:ref';
 export function tripPath(ref: string): string {
   return `/trips/${encodeURIComponent(ref)}`;
 }
+
+/**
+ * Where cancelling that trip lives.
+ *
+ * A route of its own rather than a dialog, because criterion 1 asks that the refund be **read
+ * before it is confirmed** — and an address somebody can be sent, bookmark or reload is what that
+ * means in a browser. The opposite call from `pay-balance-page.tsx`, which `TP-50` deliberately
+ * did not build: paying the balance offers no choice, so a page holding one button would have
+ * been a page for nothing.
+ */
+export const TRIP_CANCEL_PATH = '/trips/:ref/cancel';
+
+/** The address of one trip's cancellation. */
+export function tripCancelPath(ref: string): string {
+  return `/trips/${encodeURIComponent(ref)}/cancel`;
+}

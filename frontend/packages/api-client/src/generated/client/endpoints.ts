@@ -26,6 +26,8 @@ import type {
 
 import type {
   BalancePayment,
+  CancellationPreview,
+  CancelledTrip,
   Customer,
   Invoice,
   InvoiceSummary,
@@ -573,6 +575,214 @@ export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authCo
 
 
 
+
+export const getCancellationControllerCancellationPreviewUrl = (ref: string,) => {
+
+
+
+
+  return `/trips/${ref}/cancellation-preview`
+}
+
+/**
+ * Answers with the refund the booking‘s **saved** policy gives back if the trip were cancelled now, why it comes to that, and whether it can be cancelled at all.
+ *
+ * A trip that has already started, or one already cancelled, answers `200` with `problem` set rather than an error: this is a page somebody opened to read, and the reason beside the dates is more use to them than a refusal. 404 when this account has no such trip.
+ * @summary What cancelling this trip would do
+ */
+export const cancellationControllerCancellationPreview = async (ref: string, options?: Parameters<typeof apiFetch>[1]): Promise<CancellationPreview> => {
+
+  return apiFetch<CancellationPreview>(getCancellationControllerCancellationPreviewUrl(ref),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancellationControllerCancellationPreviewQueryKey = (ref: string,) => {
+    return [
+    `/trips/${ref}/cancellation-preview`
+    ] as const;
+    }
+
+
+export const getCancellationControllerCancellationPreviewQueryOptions = <TData = Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>, TError = ProblemDetails>(ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCancellationControllerCancellationPreviewQueryKey(ref);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>> = ({ signal }) => cancellationControllerCancellationPreview(ref, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: ref !== null && ref !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CancellationControllerCancellationPreviewQueryResult = NonNullable<Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>>
+export type CancellationControllerCancellationPreviewQueryError = ProblemDetails
+
+
+/**
+ * Answers with the refund the booking‘s **saved** policy gives back if the trip were cancelled now, why it comes to that, and whether it can be cancelled at all.
+ *
+ * A trip that has already started, or one already cancelled, answers `200` with `problem` set rather than an error: this is a page somebody opened to read, and the reason beside the dates is more use to them than a refusal. 404 when this account has no such trip.
+ * @summary What cancelling this trip would do
+ */
+export function useCancellationControllerCancellationPreview<TData = Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>, TError = ProblemDetails>(
+ ref: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>,
+          TError,
+          Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Answers with the refund the booking‘s **saved** policy gives back if the trip were cancelled now, why it comes to that, and whether it can be cancelled at all.
+ *
+ * A trip that has already started, or one already cancelled, answers `200` with `problem` set rather than an error: this is a page somebody opened to read, and the reason beside the dates is more use to them than a refusal. 404 when this account has no such trip.
+ * @summary What cancelling this trip would do
+ */
+export function useCancellationControllerCancellationPreview<TData = Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>, TError = ProblemDetails>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>,
+          TError,
+          Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Answers with the refund the booking‘s **saved** policy gives back if the trip were cancelled now, why it comes to that, and whether it can be cancelled at all.
+ *
+ * A trip that has already started, or one already cancelled, answers `200` with `problem` set rather than an error: this is a page somebody opened to read, and the reason beside the dates is more use to them than a refusal. 404 when this account has no such trip.
+ * @summary What cancelling this trip would do
+ */
+export function useCancellationControllerCancellationPreview<TData = Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>, TError = ProblemDetails>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Answers with the refund the booking‘s **saved** policy gives back if the trip were cancelled now, why it comes to that, and whether it can be cancelled at all.
+ *
+ * A trip that has already started, or one already cancelled, answers `200` with `problem` set rather than an error: this is a page somebody opened to read, and the reason beside the dates is more use to them than a refusal. 404 when this account has no such trip.
+ * @summary What cancelling this trip would do
+ */
+export function useCancellationControllerCancellationPreview<TData = Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>, TError = ProblemDetails>(
+ ref: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cancellationControllerCancellationPreview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCancellationControllerCancellationPreviewQueryOptions(ref,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCancellationControllerCancelUrl = (ref: string,) => {
+
+
+
+
+  return `/trips/${ref}/cancel`
+}
+
+/**
+ * Cancels the booking, gives its seats back to the departure, and sends the refund the saved policy decided. **The cancellation is committed before any money moves** (`D59`): a provider that will not answer leaves the trip cancelled and the refund owed, never the other way round.
+ *
+ * A credit note is issued for the whole refund, in its own `TPC` series (`D57`) — one per cancellation, however many transactions the money comes out of. When the policy gives nothing back, `refundMinor` is `0` and `refundReason` says why.
+ *
+ * 404 when this account has no such trip. 409 when it has already started or is already cancelled.
+ * @summary Cancel this trip
+ */
+export const cancellationControllerCancel = async (ref: string, options?: Parameters<typeof apiFetch>[1]): Promise<CancelledTrip> => {
+
+  return apiFetch<CancelledTrip>(getCancellationControllerCancelUrl(ref),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancellationControllerCancelMutationKey = () => ['cancellationControllerCancel'] as const;
+
+export const getCancellationControllerCancelMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancellationControllerCancel>>, TError,CancellationControllerCancelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancellationControllerCancel>>, TError,CancellationControllerCancelMutationVariables, TContext> => {
+
+const mutationKey = getCancellationControllerCancelMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancellationControllerCancel>>, CancellationControllerCancelMutationVariables> = (props) => {
+          const {ref} = props ?? {};
+
+          return  cancellationControllerCancel(ref,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancellationControllerCancelMutationResult = NonNullable<Awaited<ReturnType<typeof cancellationControllerCancel>>>
+
+    export type CancellationControllerCancelMutationError = ProblemDetails
+    export type CancellationControllerCancelMutationVariables = {ref: string}
+
+    /**
+ * Cancels the booking, gives its seats back to the departure, and sends the refund the saved policy decided. **The cancellation is committed before any money moves** (`D59`): a provider that will not answer leaves the trip cancelled and the refund owed, never the other way round.
+ *
+ * A credit note is issued for the whole refund, in its own `TPC` series (`D57`) — one per cancellation, however many transactions the money comes out of. When the policy gives nothing back, `refundMinor` is `0` and `refundReason` says why.
+ *
+ * 404 when this account has no such trip. 409 when it has already started or is already cancelled.
+ * @summary Cancel this trip
+ */
+export const useCancellationControllerCancel = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancellationControllerCancel>>, TError,CancellationControllerCancelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancellationControllerCancel>>,
+        TError,
+        CancellationControllerCancelMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancellationControllerCancelMutationOptions(options), queryClient);
+    }
 
 export const getInvoicesControllerListUrl = () => {
 

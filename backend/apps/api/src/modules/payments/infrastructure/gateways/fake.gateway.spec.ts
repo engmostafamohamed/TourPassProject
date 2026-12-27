@@ -172,3 +172,68 @@ describe('being asked what became of a payment', () => {
     expect((await gateway.findPayment('TP-EG11-3201'))?.event.outcome).toBe('succeeded');
   });
 });
+
+describe('being asked to give money back', () => {
+  const refund = {
+    reference: 'TP-EG11-3201-R1',
+    providerRef: 'fake_TP-EG11-3201',
+    amount: { amountMinor: 50_000, currency: 'USD' },
+  };
+
+  it('TP-52 gives the money back and says so, with no callback to wait for', async () => {
+    const record = await gateway.refund(refund);
+
+    expect(record.event.outcome).toBe('succeeded');
+    expect(record.event.reference).toBe('TP-EG11-3201-R1');
+    expect(record.event.amount).toEqual({ amountMinor: 50_000, currency: 'USD' });
+  });
+
+  it('TP-52 remembers what it was asked for, so a test can read the allocation', async () => {
+    await gateway.refund(refund);
+    await gateway.refund({
+      ...refund,
+      reference: 'TP-EG11-3201-R2',
+      amount: { amountMinor: 20_000, currency: 'USD' },
+    });
+
+    expect(gateway.refunds.map((asked) => asked.amount.amountMinor)).toEqual([50_000, 20_000]);
+  });
+
+  it('TP-52 gives two refunds on one booking two event ids', async () => {
+    const first = await gateway.refund(refund);
+    const second = await gateway.refund({ ...refund, reference: 'TP-EG11-3201-R2' });
+
+    expect(first.event.providerEventId).not.toBe(second.event.providerEventId);
+  });
+
+  it('TP-52 can be told the provider refused, which is not the same as not answering', async () => {
+    const record = await gateway.refundWillFail().refund(refund);
+
+    expect(record.event.outcome).toBe('failed');
+    expect(record.event.failureReason).toBe('The provider refused the refund');
+    // It was still asked, which is what makes a refusal different from a timeout.
+    expect(gateway.refunds).toHaveLength(1);
+  });
+
+  it('TP-52 can be told it did not answer at all, and then nothing was asked', async () => {
+    await expect(gateway.refundWillTimeOut().refund(refund)).rejects.toThrow(/did not answer/);
+
+    expect(gateway.refunds).toHaveLength(0);
+  });
+
+  it('TP-52 goes back to refunding when told to', async () => {
+    gateway.refundWillFail();
+
+    const record = await gateway.refundWillSucceed().refund(refund);
+
+    expect(record.event.outcome).toBe('succeeded');
+  });
+
+  it('TP-52 taking money and giving it back are two switches, not one', async () => {
+    gateway.willFail();
+
+    const record = await gateway.refund(refund);
+
+    expect(record.event.outcome).toBe('succeeded');
+  });
+});

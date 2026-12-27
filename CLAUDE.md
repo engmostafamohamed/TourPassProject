@@ -3367,9 +3367,123 @@ red on and the thing `#23`, `#24` and `#25` ignored. Its four build sub-tasks ar
 QA on staging, stays To Do, because there is no staging server. **`TP-8` is not finished**:
 `TP-52`, `TP-78` and `TP-80` are still open in it.
 
+**`TP-52` cancel a trip (2026-12-27) — the first thing in this product that gives money back**
+
+`UC-B13`, the last route under `/trips/:ref`. A confirmed booking is cancelled from the dashboard:
+the refund is shown before anything is confirmed, the seats go back, a refund goes to the provider
+and a credit note is issued. **1,688 api tests, 348 integration, 540 frontend.** The seven rulings
+are `D59`.
+
+- **The prototype publishes two cancellation rules that cannot both apply, and reading that is
+  what this task was.** The site, the policy block, the FAQ and the checkbox a visitor ticks all
+  say *"Free cancellation up to 24 hours before departure"*; the same programme also renders
+  *"{d}+ days before: {p}% back"*. Anything 14 or 30 days out is also more than 24 hours out, so
+  the window would answer every row of its own table. `design/tp-store.js:4051` and the admin's
+  validation at `tourpass-admin.html:17010` settle it: they are **two settings on one programme**
+  and `freeH: 0` is how a programme that sells by tiers switches the window off. **Alternatives,
+  not layers** — and the founder's ruling 1 is that order: the window, then the highest tier still
+  met, then nothing.
+- **The prototype's own client app contradicts its published promise, and is not ported.**
+  `design/tourpass-app.html:5069` gates cancelling on `hrsAgo < 24` — twenty-four hours **from the
+  moment of booking**, not from departure — and `:5072` refunds `min(netPrice × pax, paidUsd)` into
+  a wallet, ignoring the policy it displays. Both are demo shortcuts of the kind `CLAUDE.md` lists.
+  Recorded in `cancellation-policy.ts`'s own header, because the next person reading that file
+  will read the prototype too.
+- **Newest payment first** (ruling 2), because a provider refunds a **transaction** and not a
+  booking. `allocateRefund` plans the slices, each becomes its own `Payment` row of kind `refund`
+  carrying `refundForId`, and the whole refund earns **one** credit note (`D57`). Seen running:
+  a trip paid by deposit **and** balance refunded 50 % — the 39,000 came out of the balance alone
+  and the deposit was left `succeeded`, untouched.
+- **Cancelled at once; the refund follows** (ruling 3). One transaction cancels, releases the
+  seats, saves the decision and writes the credit note; `sendRefund` runs after it commits and
+  **never throws**. This is `D47` the other way round: there an unanswerable provider *blocks* a
+  cancellation, because a paid booking must not lose its seats; here the seats are the traveller's
+  own to give back, and holding them hostage to an API call would be the worse failure.
+  `refundSentMinor` is what actually went, so the gap between it and `refundMinor` is a row
+  somebody can find.
+- **The refund is capped at what was paid.** 50 % of a trip whose deposit alone has been paid is
+  more than the deposit, and a provider cannot give back money it never took. Watched in the
+  walk-through from both sides: with the deposit alone the cap binds ($156 of a $390 entitlement),
+  and with the trip paid in full the percentage binds ($390 of $780).
+- **The reason is always shown and always saved**, not only when nothing comes back (ruling 4).
+  Somebody getting **everything** back is owed the same sentence: it is what tells them the window
+  exists and that they were inside it. Three new columns on `bookings` — `cancelled_at`,
+  `refund_reason`, `refund_minor`, the last documented as *"0 is a real answer, not an absence"*.
+- **The server decides whether cancelling is offered.** `GET /trips/:ref` carries `canCancel`, and
+  the page never compares its own dates — the same rule as `TP-50`'s hidden button, enforced in the
+  command whatever the page draws. A started trip answers **409**, and criterion 4 was shown three
+  ways at once: the preview says `trip_started`, `canCancel` is false, and the POST refuses.
+- **No cancellation email, and that is reasoned rather than omitted.** The person is looking at the
+  figure and the reason on the screen that did it, and the **credit note is the durable record** —
+  `TP-51` already lists it under the invoice it corrects, which is what `D57` designed it for. An
+  eighth `outbox_template` member and a migration for it would buy a second copy of what the
+  customer has just read. `UC-J03`'s waitlist offer still reads `BookingCancelled`, which this
+  publishes as `TP-76` does.
+- **Watched failing, nine times.** The refund branch removed from `applyTo` → **3** integration
+  tests red; the customer dropped from the lookup → **1**; the `cancellationProblem` re-check
+  neutered inside the transaction → **2**; oldest-payment-first → **2** unit and **1** integration;
+  a provider failure thrown instead of recorded → **1**; the refund decision not saved when it is 0
+  → **1**. Then the three frontend guards: the `canCancel` condition removed → **1** red; a class the
+  stylesheet does not declare → **1** red; an Arabic key deleted → **3** red, from `messages.spec.ts`,
+  `refund-message.spec.ts` and the page's own spec. All nine restored, all green.
+- **Seen running**, the API built and started on the host against the Docker stack, with six
+  bookings made through the real website checkout. `TP-LUXA-7335` inside the free window: preview
+  **$276 of $276 back, 100 %, `free_window`, 24 hours** → cancelled, **seats 2 → 0**, the deposit
+  marked `refunded`, a `refund` row `succeeded` for $276 against it, and credit note
+  **`TPC-2026-0158`** for −27,600 beside invoice `TPI-2026-1555` for the whole trip. A programme
+  given tiers at 30 % / 14 %: **34 days out → the 30-day tier at 50 %**, **20 days → the 14-day tier
+  at 25 %**, **6 days → `window_closed`, nothing**. A held booking → `nothing_paid`, nothing back,
+  seats released, **no credit note**. A started trip → `trip_started`, `canCancel: false`, 409.
+  And the refusals compared against each other: somebody else's reference and a reference nobody
+  has both answered **`404 NOT_FOUND — No trip with that reference.`**, the identical code and the
+  identical sentence (`D55`), while signed out answered 401. Reseeded afterwards: 73 bookings, 25
+  customers, 0 invoices, 487 departures, 0 outbox rows, Mailpit empty, `cairo4`'s policy back to
+  `{}`, and the invoice counters left where they stopped (`D56`).
+- Checked: **1,688 api tests (+64)** across 93 files, **53 shared (+8)**, **348 integration + 1
+  todo (+18)** across 28 files, **540 frontend (+45)** — 50 shared, 32 ui, 212 website, **246
+  dashboards (was 201)** — `depcruise` clean (426 modules, 1,526 dependencies), `typecheck` 5/5
+  both sides, `lint` and `format:check` clean, `next build` and all three `vite build`s passing,
+  and both contract halves regenerated: `client.json` went from 12 paths to **14** and from 17
+  schemas to **19**, with `CancellationPreview` and `CancelledTrip` in it.
+- **`D34` holds, measured on the built bundles.** The client bundle is 568 KB and carries both
+  routes; the agent and admin bundles are 224 KB each and mention cancelling **nowhere**.
+- **`UC-S15`, a staff refund, is still unbuilt and is on no sprint**, so
+  `IssueCreditNoteCommand` has no caller outside this flow and
+  `payments/application/commands/refund-payment.command.ts` stays **planned** — a refund a staff
+  member chooses the amount of is a different decision from one a policy computes. And **nothing
+  has ever been refunded through real Paymob credentials**: the endpoint and its body come from
+  their own Postman collection like the rest of that adapter (`TP-100`), and `D27` has produced no
+  merchant account. Both are on the issue.
+
+**`TP-52` found three things, and one of them had been printing Latin digits inside Arabic prose**
+
+- **Every number inside a translated sentence was interpolated raw.** `i18next` interpolates with
+  `String(value)`, so the free window read «خلال 24 ساعة» and a tier «قبل 30 يومًا» — two digit
+  systems in one line, which is exactly the defect `TP-103` found in an Arabic email. Found by the
+  page's own spec on its first run, in Arabic, before anybody saw it: `formatNumber` is the fix and
+  the specs pin both languages. `formatMoney` had been doing this for the figures all along; the
+  prose had nobody doing it.
+- **`PaymentRow.refundForId` was optional, and a caller that forgot it would credit a booking for
+  money it had just given back.** Both callers select it, so it is never absent — it is **required
+  and nullable** now, and the compiler asks for it. The `eqeqeq` rule is what surfaced it: `!= null`
+  was covering an `undefined` that cannot happen.
+- **Two new feature folders had been created that the plan does not have, on both sides.**
+  `structure.txt` puts `cancellation.controller.ts` inside the portal's `trips/` folder and
+  `trip-cancel-page.tsx` and `cancel-preview.tsx` inside the frontend's `trips/` feature; I had
+  made a `cancellation/` folder in each. The plan's placement is the considered one and mine was
+  only where I started typing, so both were folded in — one `api.ts`, one `paths.ts` and one
+  barrel per feature, as `INFRASTRUCTURE.md` §6 has it, and **feature folder names identical on
+  both sides** as `CLAUDE.md` requires. The plan gained the four files it had no line for
+  (`refund-allocation.ts`, `cancel-trip.command.ts`, `refund-message.ts`, the two stylesheets) and
+  `refund-payment.command.ts` now says on its own line why it is still planned.
+- And one about the walk-through rather than the code: **three `refund` payment rows survive
+  `pnpm db:seed` and are not leftovers** — they belong to seeded bookings, so the prototype's own
+  data has refunds in it. The five outbox rows beside them *were* mine and were deleted. Worth
+  knowing before reading a refund count as evidence of anything.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,089 files in the repository of a planned 1,998**, regenerated 2026-12-26 after `TP-50`. It had said 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,116 files in the repository of a planned 2,008**, regenerated 2026-12-27 after `TP-52`. It had said 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -3478,16 +3592,27 @@ payment only. It merged as **PR #83** and the issue moved to Done **in the same 
 story running to do that after `TP-51`, which is the habit the two seven-issue reconciliations
 above exist to enforce.
 
-The next thing is **`TP-52`** (`UC-B13`, cancel a trip), the last route under `/trips/:ref`. Read
-`D55` before it — it and `TP-50` inherit its rulings rather than deciding them again — `D58`
-rulings 3 to 5 for who may reach such a route and which bookings still take money, `D56` and `D57`
-for what an invoice and a credit note are, and **`D45` before any payment screen**, because the
-artifact holds two payment flows where `design/` holds one.
+**`TP-52` was done on 2026-12-27** — cancelling a trip, the last route under `/trips/:ref` and the
+first thing in this product that gives money **back**. `D59` is what it decided: a refund is **the
+free window or a tier, never both** (the prototype publishes two rules that cannot both apply, and
+`tp-store.js` and the admin's own validation show them as two settings on one programme); it comes
+out of the **newest succeeded payment first**, one `Payment` row per slice and one credit note for
+the whole of it; and the booking is **cancelled at once with the refund following**, so a provider
+that will not answer leaves money owed rather than seats held — `D47` the other way round, because
+the seats are the traveller's own to give back. The reason is shown and saved **always**, and the
+refund is capped at what was paid.
+
+The next thing is **`TP-78`** (`UC-J03`, offer a freed seat to the waitlist), which closes
+`TP-47`'s second acceptance criterion — the one criterion left open in the finished `TP-6`. Read
+`D15` before it (Resend in production, Mailpit in staging) and `TP-103`'s outbox, because the offer
+is an email with a deadline on it, and `TP-47`'s own note that **no queue position is published**:
+a freed seat goes to whoever still *fits*, so a party of six is not third in line behind two
+couples — it is not in that line at all.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → `TP-52` → `TP-78` → `TP-80` → `TP-54` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → `TP-78` → `TP-80` → `TP-54` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the
