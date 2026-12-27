@@ -503,6 +503,7 @@ describe('TP-46 the last use of a limited code', () => {
           singleRooms: 0,
           addons: [],
           voucher: asked,
+          offerToken: null,
           lead: body['lead'] as never,
           travellers: body['travellers'] as never,
         }),

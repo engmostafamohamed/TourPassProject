@@ -86,6 +86,14 @@ export class JoinWaitlistCommand {
       throw new DomainError('NOT_FOUND', 'No departure on that date.', { date: request.date });
     }
 
+    // Seats a live waitlist offer is holding are not available to this party either (`TP-78`),
+    // so a date whose last seats are promised to somebody else is one they may rightly wait
+    // for. If that offer lapses unused they are exactly who it passes to.
+    const seatsOffered = await this.prisma.waitlistEntry.aggregate({
+      where: { departureId: departure.id, status: 'offered', offerExpiresAt: { gt: now } },
+      _sum: { pax: true },
+    });
+
     // The ceiling is the programme's own, not the prototype's flat 20 (`pxWaitAdd`). A party
     // above `maxPax` cannot book any date ever, so an entry for one could never be offered
     // anything — `UC-J03` skips a party that does not fit.
@@ -101,7 +109,7 @@ export class JoinWaitlistCommand {
     const problem = waitlistJoinProblem({
       bookable: isBookable(schedule, programme.blackouts, departure.startDate, now),
       status: departure.status,
-      seatsLeft: seatsLeft(departure),
+      seatsLeft: seatsLeft({ ...departure, seatsOffered: seatsOffered._sum.pax ?? 0 }),
       limits,
       pax: request.travellers,
     });

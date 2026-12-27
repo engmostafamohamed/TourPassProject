@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DomainError } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
-import { startOfUtcDay } from '../../../availability/index.js';
+import { seatsLeft, startOfUtcDay } from '../../../availability/index.js';
 import { bookingTermsOf, visibleToVisitorsWhere } from '../../../catalog/index.js';
 import { ActiveDealQuery, ValidateVoucherQuery, type VoucherRefusal } from '../../../promotions/index.js';
 import { addonQuote, type AddonPick, type AddonUnit } from '../../domain/addon-quote.js';
@@ -351,6 +351,12 @@ export class GetQuoteQuery {
    *
    * A date with no open departure is refused rather than quoted at the standard price: the
    * prototype falls back silently, which shows a visitor a price for a day they cannot travel.
+   *
+   * **It asks `seatsLeft` rather than doing the arithmetic.** It had its own
+   * `Math.max(seats - seatsSold, 0)` until `TP-78`, which is the fault this repository keeps
+   * writing down: the day a third thing came to count against a seat — a live waitlist offer —
+   * the one definition learned about it and this copy did not, and nothing would have failed.
+   * The compiler could not help, because a copy of a rule is not typed against it.
    */
   private async departureOn(programmeId: string, date: string, now: Date) {
     const row = await this.prisma.departure.findFirst({
@@ -359,16 +365,28 @@ export class GetQuoteQuery {
         startDate: new Date(`${date}T00:00:00.000Z`),
         status: { not: 'closed' },
       },
-      select: { seats: true, seatsSold: true, status: true, priceOverrideMinor: true, startDate: true },
+      select: {
+        id: true,
+        seats: true,
+        seatsSold: true,
+        status: true,
+        priceOverrideMinor: true,
+        startDate: true,
+      },
     });
 
     if (!row || row.startDate < startOfUtcDay(now)) {
       throw new DomainError('NOT_FOUND', 'There is no departure on that date.', { date });
     }
 
+    const held = await this.prisma.waitlistEntry.aggregate({
+      where: { departureId: row.id, status: 'offered', offerExpiresAt: { gt: now } },
+      _sum: { pax: true },
+    });
+
     return {
       priceOverrideMinor: row.priceOverrideMinor,
-      seatsLeft: Math.max(row.seats - row.seatsSold, 0),
+      seatsLeft: seatsLeft({ ...row, seatsOffered: held._sum.pax ?? 0 }),
       guaranteed: row.status === 'guaranteed',
     };
   }

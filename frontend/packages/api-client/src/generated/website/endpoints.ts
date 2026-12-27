@@ -51,7 +51,8 @@ import type {
   StartedPayment,
   StoredQuote,
   WaitlistControllerJoinBody,
-  WaitlistEntry
+  WaitlistEntry,
+  WaitlistOffer
 } from './models';
 
 import { apiFetch } from '../../http';
@@ -814,6 +815,130 @@ export const useWaitlistControllerJoin = <TError = ProblemDetails,
       > => {
       return useMutation(getWaitlistControllerJoinMutationOptions(options), queryClient);
     }
+
+export const getWaitlistControllerOfferUrl = (token: string,) => {
+
+
+
+
+  return `/waitlist/offers/${token}`
+}
+
+/**
+ * What the link in a "a seat is free on your date" email points at: the programme, the date, how many seats are held and when the hold lapses. The booking flow opens on that date and sends the same token back as `offerToken`, which is what spends the hold (`UC-J03`).
+ *
+ * **A token nobody ever had and one already spent get the same `404`**, so neither reveals the other. An offer whose day has passed is `OFFER_EXPIRED` instead, which is a different fact worth telling: those seats really were theirs, and the page can say so and offer the waitlist again rather than implying the email was never real.
+ * @summary Read the waitlist offer a booking link carries
+ */
+export const waitlistControllerOffer = async (token: string, options?: Parameters<typeof apiFetch>[1]): Promise<WaitlistOffer> => {
+
+  return apiFetch<WaitlistOffer>(getWaitlistControllerOfferUrl(token),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getWaitlistControllerOfferQueryKey = (token: string,) => {
+    return [
+    `/waitlist/offers/${token}`
+    ] as const;
+    }
+
+
+export const getWaitlistControllerOfferQueryOptions = <TData = Awaited<ReturnType<typeof waitlistControllerOffer>>, TError = ProblemDetails>(token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof waitlistControllerOffer>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWaitlistControllerOfferQueryKey(token);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof waitlistControllerOffer>>> = ({ signal }) => waitlistControllerOffer(token, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: token !== null && token !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof waitlistControllerOffer>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WaitlistControllerOfferQueryResult = NonNullable<Awaited<ReturnType<typeof waitlistControllerOffer>>>
+export type WaitlistControllerOfferQueryError = ProblemDetails
+
+
+/**
+ * What the link in a "a seat is free on your date" email points at: the programme, the date, how many seats are held and when the hold lapses. The booking flow opens on that date and sends the same token back as `offerToken`, which is what spends the hold (`UC-J03`).
+ *
+ * **A token nobody ever had and one already spent get the same `404`**, so neither reveals the other. An offer whose day has passed is `OFFER_EXPIRED` instead, which is a different fact worth telling: those seats really were theirs, and the page can say so and offer the waitlist again rather than implying the email was never real.
+ * @summary Read the waitlist offer a booking link carries
+ */
+export function useWaitlistControllerOffer<TData = Awaited<ReturnType<typeof waitlistControllerOffer>>, TError = ProblemDetails>(
+ token: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof waitlistControllerOffer>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof waitlistControllerOffer>>,
+          TError,
+          Awaited<ReturnType<typeof waitlistControllerOffer>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * What the link in a "a seat is free on your date" email points at: the programme, the date, how many seats are held and when the hold lapses. The booking flow opens on that date and sends the same token back as `offerToken`, which is what spends the hold (`UC-J03`).
+ *
+ * **A token nobody ever had and one already spent get the same `404`**, so neither reveals the other. An offer whose day has passed is `OFFER_EXPIRED` instead, which is a different fact worth telling: those seats really were theirs, and the page can say so and offer the waitlist again rather than implying the email was never real.
+ * @summary Read the waitlist offer a booking link carries
+ */
+export function useWaitlistControllerOffer<TData = Awaited<ReturnType<typeof waitlistControllerOffer>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof waitlistControllerOffer>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof waitlistControllerOffer>>,
+          TError,
+          Awaited<ReturnType<typeof waitlistControllerOffer>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * What the link in a "a seat is free on your date" email points at: the programme, the date, how many seats are held and when the hold lapses. The booking flow opens on that date and sends the same token back as `offerToken`, which is what spends the hold (`UC-J03`).
+ *
+ * **A token nobody ever had and one already spent get the same `404`**, so neither reveals the other. An offer whose day has passed is `OFFER_EXPIRED` instead, which is a different fact worth telling: those seats really were theirs, and the page can say so and offer the waitlist again rather than implying the email was never real.
+ * @summary Read the waitlist offer a booking link carries
+ */
+export function useWaitlistControllerOffer<TData = Awaited<ReturnType<typeof waitlistControllerOffer>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof waitlistControllerOffer>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * What the link in a "a seat is free on your date" email points at: the programme, the date, how many seats are held and when the hold lapses. The booking flow opens on that date and sends the same token back as `offerToken`, which is what spends the hold (`UC-J03`).
+ *
+ * **A token nobody ever had and one already spent get the same `404`**, so neither reveals the other. An offer whose day has passed is `OFFER_EXPIRED` instead, which is a different fact worth telling: those seats really were theirs, and the page can say so and offer the waitlist again rather than implying the email was never real.
+ * @summary Read the waitlist offer a booking link carries
+ */
+export function useWaitlistControllerOffer<TData = Awaited<ReturnType<typeof waitlistControllerOffer>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof waitlistControllerOffer>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWaitlistControllerOfferQueryOptions(token,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getCheckoutControllerStartUrl = (ref: string,) => {
 

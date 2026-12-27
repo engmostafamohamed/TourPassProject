@@ -37,6 +37,17 @@ export function renderIn(locale: Language, element: ReactElement): string {
 }
 
 /**
+ * The words out of some markup, with every tag taken away.
+ *
+ * For the assertions that are about what a visitor **reads**: a CSS-module class name carries a
+ * hash, so "no Latin digits anywhere in this Arabic sentence" is false of the markup and true of
+ * the sentence. Shared, because the first two specs that wanted it both wrote the same line.
+ */
+export function textOf(markup: string): string {
+  return markup.replace(/<[^>]*>/gu, '');
+}
+
+/**
  * Sets the language for a server component that is awaited rather than rendered.
  *
  * `await CityCard({ … })` runs the component's own `getLocale()` **before** `renderIn` is

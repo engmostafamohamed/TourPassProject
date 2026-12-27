@@ -69,6 +69,7 @@ export class BookingsController {
       singleRooms: body.singleRooms,
       addons: body.addons,
       voucher: body.voucher,
+      offerToken: body.offerToken,
       lead: body.lead,
       travellers: body.travellers,
     });

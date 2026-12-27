@@ -46,3 +46,13 @@ export {
   type WaitlistProblem,
   type WaitlistStatus,
 } from './domain/waitlist.js';
+export { ClaimWaitlistOfferCommand } from './application/commands/claim-waitlist-offer.command.js';
+export { FindWaitlistOfferQuery, type WaitlistOffer } from './application/queries/waitlist-offer.query.js';
+export {
+  OFFER_HOURS,
+  offerExpiresAt,
+  planOffers,
+  type OfferPlan,
+  type PlannedOffer,
+  type WaitingEntry,
+} from './domain/waitlist-offer.js';

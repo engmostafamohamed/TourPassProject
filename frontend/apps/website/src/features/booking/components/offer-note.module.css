@@ -1,0 +1,23 @@
+/*
+ * The line that tells a visitor from a waitlist email that these seats are theirs.
+ *
+ * Drawn as a notice rather than as muted small print: it is the only thing on the page that
+ * explains why a full date is bookable, and it carries a deadline, which small print is the
+ * wrong weight for.
+ */
+.held {
+  margin: 0 0 var(--tp-space-4);
+  padding: var(--tp-space-3) var(--tp-space-4);
+  border-radius: var(--tp-radius-md);
+  background: var(--tp-surface-sunken);
+  color: var(--tp-text);
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-medium);
+}
+
+/* A link whose offer has lapsed, or one that opened nothing. They can still book. */
+.gone {
+  margin: 0 0 var(--tp-space-4);
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-sm);
+}

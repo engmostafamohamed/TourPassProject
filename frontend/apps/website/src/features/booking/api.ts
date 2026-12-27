@@ -129,6 +129,14 @@ export async function createBooking(
     travellers: Traveller[];
     /** The quote from `agreeQuote`. The server prices again and compares against it (`TP-369`). */
     quoteId: string;
+    /**
+     * The waitlist offer being spent, or null (`UC-J03`).
+     *
+     * The seats on an offered date are held, so for the party holding the offer this is what
+     * lets them have them: the server marks the entry booked and takes the seats in the same
+     * transaction. For everybody else it is null, which is the ordinary case.
+     */
+    offerToken: string | null;
   },
   idempotencyKey: string,
 ): Promise<CreatedBooking | BookingProblem> {
@@ -142,6 +150,7 @@ export async function createBooking(
     body: JSON.stringify({
       ...pricedRequest(slug, input),
       quoteId: input.quoteId,
+      offerToken: input.offerToken,
       lead: input.lead,
       travellers: input.travellers.map((traveller) => ({
         fullName: traveller.fullName.trim(),

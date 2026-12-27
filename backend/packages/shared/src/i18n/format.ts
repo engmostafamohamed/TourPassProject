@@ -1,3 +1,4 @@
+import { CAIRO_TIME_ZONE } from '../time/cairo-time.js';
 import { DEFAULT_LANGUAGE, type Language } from './language.js';
 
 /**
@@ -80,4 +81,38 @@ export function formatDay(isoDay: string, language: Language = DEFAULT_LANGUAGE)
  */
 export function formatCount(value: number, language: Language): string {
   return new Intl.NumberFormat(NUMBER_LOCALE[language] ?? NUMBER_LOCALE[DEFAULT_LANGUAGE]).format(value);
+}
+
+/**
+ * A deadline as a person reads it: `28 December 2026 at 23:00` in Cairo.
+ *
+ * Unlike `formatDay`, which reads a `date` column as a calendar day, this takes a **moment** and
+ * shows the time with it. A waitlist offer lapses 24 hours after it was made (`TP-78`), so one
+ * made at 23:00 dies at 23:00 the next evening — printing only the day would tell that reader
+ * "28 December" and let them believe they had until midnight.
+ *
+ * Cairo, because that is the only clock this business keeps (`D12`). **The clock itself is left
+ * to the locale**: British English reads 24-hour and Egyptian Arabic reads 12-hour with ص/م, and
+ * each is what its reader expects.
+ *
+ * Named to match `formatCairoMoment` in the frontend's own shared package, which was written
+ * first, for a held booking. The two workspaces share no code by design, so the twin is a copy —
+ * but a copy under another name is how `formatCount` and `formatNumber` ended up being the same
+ * function with two spellings.
+ *
+ * **The two agree on the instant and not on the wording**, and that is deliberate rather than
+ * drift: the website reads `Mon, 28 Dec 2026, 23:00` because its own `formatDay` is short-form
+ * throughout, and an email reads `28 December 2026 at 23:00` because this package's `formatDay`
+ * is long-form throughout. A deadline that matched the other workspace's house style would be
+ * the one date in its own document that did not match the rest of it.
+ */
+export function formatCairoMoment(at: Date, language: Language = DEFAULT_LANGUAGE): string {
+  return new Intl.DateTimeFormat(PROSE_LOCALE[language], {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: CAIRO_TIME_ZONE,
+  }).format(at);
 }

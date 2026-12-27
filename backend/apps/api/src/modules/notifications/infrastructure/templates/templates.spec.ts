@@ -58,7 +58,7 @@ const PAYLOADS: Record<OutboxTemplateKey, unknown> = {
     programme: { en: 'Luxor and Aswan', ar: 'الأقصر وأسوان' },
     startDate: '2026-12-26',
     seats: 4,
-    offerExpiresOn: '2026-12-24',
+    offerExpiresAt: '2026-12-24T19:00:00.000Z',
     bookUrl: 'https://tourpass.test/book/luxaswan5',
   },
   hold_expired: {

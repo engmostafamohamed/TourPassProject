@@ -12,6 +12,7 @@ import {
 } from '../../programmes';
 import { agreeQuote, bookingMessage, createBooking, type CreatedBooking } from '../api';
 import { lockedAndDefault, seatsFor, type Group } from '../group';
+import { offerTokenFor, withOfferedDate, type WaitlistOffer } from '../offer';
 import { BOOKING_STEPS } from '../steps';
 import { keepNames, openingParty, partyIsReady, type Lead, type Traveller } from '../travellers';
 import { BookingSummary } from './booking-summary';
@@ -38,6 +39,7 @@ export function BookingFlow({
   initialDepartures,
   initialAddons,
   initialQuote,
+  offer,
 }: {
   slug: string;
   initialGroup: Group;
@@ -45,11 +47,19 @@ export function BookingFlow({
   initialDepartures: Departures;
   initialAddons: ProgrammeAddon[];
   initialQuote: ProgrammeQuote;
+  /**
+   * The waitlist offer this visitor arrived with, or null (`UC-J03`).
+   *
+   * It opens the form on the date and the party the seats are being held for, because that date
+   * reads **full** to anybody without the token — so a form that opened on nothing would show
+   * the one person entitled to those seats that their own date has no room.
+   */
+  offer: WaitlistOffer | null;
 }) {
   const t = useTranslations('booking');
   const [step, setStep] = useState(1);
   const [group, setGroup] = useState<Group>(initialGroup);
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(offer?.date ?? '');
   const [picks, setPicks] = useState<string[]>(() => lockedAndDefault(initialAddons));
   /**
    * The voucher code last applied, or empty for none (`UC-B06`).
@@ -89,7 +99,12 @@ export function BookingFlow({
    * re-render between the agreement and the booking would be a re-render that loses the price.
    */
   const agreed = useRef<string | null>(null);
-  const [departures, setDepartures] = useState<Departures>(initialDepartures);
+  // Two lists, because there are two answers. `fetched` is what the public endpoint says, which
+  // is what a refetch replaces; `departures` is what this visitor may book, with an offer's own
+  // date given back the seats it is holding for them (`withOfferedDate`, `TP-78`). Derived rather
+  // than stored, so every refetch gets the same treatment as the first paint.
+  const [fetched, setDepartures] = useState<Departures>(initialDepartures);
+  const departures = withOfferedDate(fetched, offer);
   const [quote, setQuote] = useState<ProgrammeQuote>(initialQuote);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -224,7 +239,16 @@ export function BookingFlow({
 
       const made = await createBooking(
         slug,
-        { date, group, addons: picks, voucher, lead, travellers, quoteId: agreed.current },
+        {
+          date,
+          group,
+          addons: picks,
+          voucher,
+          lead,
+          travellers,
+          quoteId: agreed.current,
+          offerToken: offerTokenFor(offer, date),
+        },
         key,
       );
 

@@ -273,7 +273,8 @@
     "T38": "TP-456",
     "T39": "TP-457",
     "T40": "TP-458",
-    "T41": "TP-459"
+    "T41": "TP-459",
+    "T42": "TP-460"
   },
   "subtasks": {
     "UC-W01 · Module command or query": "TP-110",
@@ -726,6 +727,22 @@
         "date": "2026-12-23",
         "why": "TP-53 (UC-B14 Receive confirmations and reminders) cannot be built without TP-103's outbox: before it there was no notifications module, no outbox table, no mail client and no template, and D15's own follow-up 3 puts all four in TP-103. Ranked by epic order the story came first, so the story would have been built against a mechanism that does not exist - the same inversion TP-46/TP-41 had on 2026-12-17. A rerun must not put it back.",
         "verifiedInJira": "2026-12-23, by JQL ORDER BY Rank ASC over the undone stories and tasks: TP-103, TP-53, TP-425, TP-49, TP-51, TP-50, TP-52, TP-77 ..."
+      },
+      {
+        "issue": "TP-459",
+        "epic": "TP-8",
+        "rankedAfter": "TP-78",
+        "date": "2026-12-27",
+        "why": "Created on 2026-12-27 while closing TP-52, so it landed at the very bottom of the backlog, behind every later-version story. It is not in docs/PLAN.md's phase order, so it is ranked by what it costs if it waits: UC-J01's criterion that the traveller is told is open on a Done issue (TP-76), and a party whose unpaid hold lapses loses its seats in silence. Placed after TP-78 and before TP-80 because TP-78 and TP-459 are the only two consumers of BookingCancelled that send an email, so building them adjacently keeps that code fresh, while TP-80 (reconcile payments with Paymob) is a different subject. TP-78 goes first because the founder asked for it first. A rerun must not put this back at the bottom.",
+        "verifiedInJira": "2026-12-27, by JQL ORDER BY Rank ASC over the undone stories and tasks: TP-78, TP-459, TP-80, TP-54, TP-72 ..."
+      },
+      {
+        "issue": "TP-460",
+        "epic": "TP-4",
+        "rankedAfter": "TP-459",
+        "date": "2026-12-27",
+        "why": "Created on 2026-12-27 while closing TP-78, so it landed at the very bottom of the backlog, behind every later-version story. TP-4 is finished, so epic order has nothing left to put it next to, and it is not in docs/PLAN.md's phase order at all. Ranked by what it costs if it waits: it is a live defect on shipped pages - a visitor who switches language loses the waitlist offer the email sent them, and every filtered list has lost its filter since TP-39 - and the fix is a decision about how the whole site carries the search, so each page built on that header before it is decided is another page to revisit. Placed after TP-459 and before TP-80 for the same reason TP-455 was placed before TP-39: the longer a rendering fault waits, the more pages are built on top of it. A rerun must not put this back at the bottom.",
+        "verifiedInJira": "2026-12-27, by JQL ORDER BY Rank ASC over the undone stories and tasks: TP-78, TP-459, TP-460, TP-80, TP-54, TP-72 ..."
       }
     ]
   },
@@ -753,10 +770,10 @@
     "notRankedYet": true
   },
   "newIssues2026-12-27": {
-    "why": "TP-459, found while building TP-52. The hold_expired email has a template, a payload type and a test since TP-103, and nothing writes its row: TP-76 publishes BookingCancelled with reason \"hold_expired\" every five minutes and sends nothing, so UC-J01's criterion that the traveller is told is open on a Done issue. Put under E8 (TP-8), the epic that owns J01, rather than E9, whose template task is already built. TP-52 publishes the same event for a cancellation the customer made on screen and deliberately sends no email (D59), so the handler must read the reason.",
+    "why": "Two tasks for findings that had no issue. TP-459, found while building TP-52: the hold_expired email has a template, a payload type and a test since TP-103, and nothing writes its row - TP-76 publishes BookingCancelled with reason \"hold_expired\" every five minutes and sends nothing, so UC-J01's criterion that the traveller is told is open on a Done issue. Put under E8 (TP-8), the epic that owns J01, rather than E9, whose template task is already built. TP-52 publishes the same event for a cancellation the customer made on screen and deliberately sends no email (D59), so the handler must read the reason. TP-460, found while building TP-78 by reading a live page: the language switch is built on usePathname(), which gives a path and no search, so switching language on /book/<slug>?offer=<token> throws the offer away - and every filtered programme list has lost its filter the same way since TP-39. Put under E4 (TP-4), which owns W07, the story that built the switch.",
     "keys": [
-      "TP-459"
-    ],
-    "notRankedYet": true
+      "TP-459",
+      "TP-460"
+    ]
   }
 }

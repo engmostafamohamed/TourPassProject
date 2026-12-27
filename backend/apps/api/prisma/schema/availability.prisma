@@ -116,6 +116,12 @@ model WaitlistEntry {
   status         WaitlistStatus @default(waiting)
   offeredAt      DateTime?      @map("offered_at") @db.Timestamptz(3)
   offerExpiresAt DateTime?      @map("offer_expires_at") @db.Timestamptz(3)
+  /// What the booking link in the offer email carries, hashed — never the token itself, the same
+  /// rule `customer_sessions.token_hash` follows and for the same reason: this row grants the
+  /// seats it holds, so a leak of this table must not be a set of working links. 32 random bytes,
+  /// SHA-256 at rest (`TP-78`). Null until the seats are offered, and cleared when a re-join
+  /// revives the row, or the old link would work beside the new offer.
+  offerTokenHash String?        @unique @map("offer_token_hash")
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -129,6 +135,9 @@ model WaitlistEntry {
   /// entry they withdrew or whose offer lapsed is revived rather than duplicated (TP-47).
   @@unique([departureId, email])
   @@index([departureId, status, createdAt])
+  /// The sweep that lapses an offer reads every departure at once, so it cannot use the index
+  /// above, which leads with the departure.
+  @@index([status, offerExpiresAt])
   @@index([customerId])
   @@map("waitlist_entries")
 }

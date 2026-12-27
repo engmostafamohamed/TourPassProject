@@ -3,6 +3,15 @@ import { z } from 'zod';
 import { voucherCodeSchema } from './voucher-code.dto.js';
 
 /**
+ * A bound on the offer token, which is 43 characters of base64url from 32 random bytes.
+ *
+ * Generous rather than exact: an exact length in a request schema is a free oracle for anybody
+ * probing the format, and the lookup is a hash comparison that a wrong length cannot pass
+ * anyway. What it is really for is refusing a megabyte of text before it reaches the database.
+ */
+const OFFER_TOKEN_MAX = 200;
+
+/**
  * What `POST /bookings` accepts.
  *
  * **No price, no total, no discount and no deposit.** The browser sends who is travelling, when,
@@ -74,6 +83,17 @@ export const createBookingBodySchema = z.object({
       'The voucher code the quote was agreed with, or null. It has to be the same code: the ' +
         'stored quote is compared field by field, so sending a different one — or none — is ' +
         'refused rather than priced again (UC-B06, TP-369).',
+    ),
+  offerToken: z
+    .string()
+    .min(1)
+    .max(OFFER_TOKEN_MAX)
+    .nullable()
+    .default(null)
+    .describe(
+      'The waitlist offer this booking is claiming, out of the link in a "a seat is free on ' +
+        'your date" email, or null. Those seats are held, so without it the party holding the ' +
+        'offer is refused by its own hold; with it the hold is spent (UC-J03, TP-78).',
     ),
   lead: z
     .object({

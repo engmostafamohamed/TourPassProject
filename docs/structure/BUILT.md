@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 968 |
-| Files in the repository | 1116 |
-| Files in the plan | 2,008 |
+| Files shown below | 986 |
+| Files in the repository | 1134 |
+| Files in the plan | 2,020 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -78,6 +78,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261227000000_booking_cancellation/
 │  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261227120000_waitlist_offer_token/
+│  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
 │  │     │     ├─ _base.prisma
@@ -110,11 +112,16 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ availability/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ claim-waitlist-offer.command.ts
+│  │     │  │  │  │  │  ├─ expire-waitlist-offers.command.ts
 │  │     │  │  │  │  │  ├─ generate-departures.command.ts
 │  │     │  │  │  │  │  ├─ join-waitlist.command.ts
+│  │     │  │  │  │  │  ├─ offer-waitlist-seats.command.ts
 │  │     │  │  │  │  │  └─ take-seats.command.ts
 │  │     │  │  │  │  └─ queries/
-│  │     │  │  │  │     └─ list-departures.query.ts
+│  │     │  │  │  │     ├─ departures-with-waiting.query.ts
+│  │     │  │  │  │     ├─ list-departures.query.ts
+│  │     │  │  │  │     └─ waitlist-offer.query.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ group-size.spec.ts
 │  │     │  │  │  │  ├─ group-size.ts
@@ -123,9 +130,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ schedule.ts
 │  │     │  │  │  │  ├─ seat-capacity.spec.ts
 │  │     │  │  │  │  ├─ seat-capacity.ts
+│  │     │  │  │  │  ├─ waitlist-offer.spec.ts
+│  │     │  │  │  │  ├─ waitlist-offer.ts
 │  │     │  │  │  │  ├─ waitlist.spec.ts
 │  │     │  │  │  │  └─ waitlist.ts
 │  │     │  │  │  ├─ jobs/
+│  │     │  │  │  │  ├─ offer-waitlist-seats.job.ts
 │  │     │  │  │  │  └─ roll-departure-horizon.job.ts
 │  │     │  │  │  ├─ availability.module.ts
 │  │     │  │  │  └─ index.ts
@@ -544,7 +554,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ quote.body.dto.ts
 │  │     │  │  │  │  │  ├─ stored-quote.response.dto.ts
 │  │     │  │  │  │  │  ├─ voucher-code.dto.ts
-│  │     │  │  │  │  │  └─ waitlist-entry.response.dto.ts
+│  │     │  │  │  │  │  ├─ waitlist-entry.response.dto.ts
+│  │     │  │  │  │  │  └─ waitlist-offer.response.dto.ts
 │  │     │  │  │  │  ├─ bookings.controller.ts
 │  │     │  │  │  │  ├─ quotes.controller.ts
 │  │     │  │  │  │  └─ waitlist.controller.ts
@@ -635,6 +646,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ field-problems.int-spec.ts
 │  │     │  │  ├─ issue-an-invoice.int-spec.ts
 │  │     │  │  ├─ join-the-waitlist.int-spec.ts
+│  │     │  │  ├─ offer-freed-seats.int-spec.ts
 │  │     │  │  ├─ open-my-trip.int-spec.ts
 │  │     │  │  ├─ pay-the-balance.int-spec.ts
 │  │     │  │  ├─ pay-the-deposit.int-spec.ts
@@ -899,11 +911,15 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ booking-summary.module.css
 │  │  │  │  │  │  │  ├─ booking-summary.spec.tsx
 │  │  │  │  │  │  │  ├─ booking-summary.tsx
+│  │  │  │  │  │  │  ├─ offer-note.module.css
+│  │  │  │  │  │  │  ├─ offer-note.spec.tsx
+│  │  │  │  │  │  │  ├─ offer-note.tsx
 │  │  │  │  │  │  │  ├─ step-addons.module.css
 │  │  │  │  │  │  │  ├─ step-addons.tsx
 │  │  │  │  │  │  │  ├─ step-confirmed.module.css
 │  │  │  │  │  │  │  ├─ step-confirmed.tsx
 │  │  │  │  │  │  │  ├─ step-date-travellers.module.css
+│  │  │  │  │  │  │  ├─ step-date-travellers.spec.tsx
 │  │  │  │  │  │  │  ├─ step-date-travellers.tsx
 │  │  │  │  │  │  │  ├─ step-travellers.module.css
 │  │  │  │  │  │  │  ├─ step-travellers.spec.tsx
@@ -923,6 +939,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  ├─ group.spec.ts
 │  │  │  │  │  │  ├─ group.ts
 │  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  ├─ offer.spec.ts
+│  │  │  │  │  │  ├─ offer.ts
 │  │  │  │  │  │  ├─ steps.ts
 │  │  │  │  │  │  ├─ travellers.spec.ts
 │  │  │  │  │  │  ├─ travellers.ts
@@ -1138,7 +1156,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ translated.ts
 │  │  │  │  │     │  ├─ waitlistControllerJoinBody.ts
 │  │  │  │  │     │  ├─ waitlistControllerJoinBodyLocale.ts
-│  │  │  │  │     │  └─ waitlistEntry.ts
+│  │  │  │  │     │  ├─ waitlistEntry.ts
+│  │  │  │  │     │  └─ waitlistOffer.ts
 │  │  │  │  │     ├─ endpoints.ts
 │  │  │  │  │     └─ zod.ts
 │  │  │  │  ├─ errors.ts

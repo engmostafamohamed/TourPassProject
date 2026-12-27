@@ -3,7 +3,9 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import type { Departures, ProgrammeAddon, ProgrammeDetail, ProgrammeQuote } from '../../programmes';
 import { BookingFlow } from '../components/booking-flow';
+import { OfferNote } from '../components/offer-note';
 import type { Group } from '../group';
+import type { WaitlistOffer } from '../offer';
 import { Link } from '@/i18n/navigation';
 import styles from './booking-page.module.css';
 
@@ -20,6 +22,10 @@ import styles from './booking-page.module.css';
  * not tell — the same reason `TP-41`'s confirmation says "your seats are held" rather than
  * copying the prototype's "booking confirmed". When the two differ the visitor is told, in one
  * line, rather than left to notice on their statement.
+ *
+ * **A visitor who arrived from a waitlist email is told so, above everything.** That date reads
+ * full to everybody without their token, so without a line saying the seats are being held for
+ * them the form would look like any other and the deadline would be invisible (`UC-J03`).
  */
 export async function BookingPage({
   programme,
@@ -28,6 +34,8 @@ export async function BookingPage({
   addons,
   quote,
   shownCurrency,
+  offer,
+  offerRefused,
 }: {
   programme: ProgrammeDetail;
   /** The group the form opens on, already inside the trip's own limits. */
@@ -38,6 +46,10 @@ export async function BookingPage({
   quote: ProgrammeQuote;
   /** What the visitor was reading prices in while browsing, so the note knows whether to appear. */
   shownCurrency: string;
+  /** The waitlist offer this link carries, or null for an ordinary visitor (`UC-J03`). */
+  offer: WaitlistOffer | null;
+  /** The message key for a link that opened no offer, or null. */
+  offerRefused: string | null;
 }) {
   const locale = (await getLocale()) as Language;
   const t = await getTranslations('booking');
@@ -53,6 +65,7 @@ export async function BookingPage({
         {shownCurrency === quote.currency ? null : (
           <p className={styles.charged}>{t('chargedIn', { currency: quote.currency })}</p>
         )}
+        <OfferNote offer={offer} refused={offerRefused} />
       </header>
 
       <BookingFlow
@@ -61,6 +74,7 @@ export async function BookingPage({
         initialDepartures={departures}
         initialAddons={addons}
         initialQuote={quote}
+        offer={offer}
       />
     </div>
   );

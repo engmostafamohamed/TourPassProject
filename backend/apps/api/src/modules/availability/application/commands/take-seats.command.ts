@@ -21,6 +21,12 @@ import { seatsLeft } from '../../domain/seat-capacity.js';
  * It takes the transaction rather than opening one. Seats and the booking row have to move
  * together: a lock released before the booking is written is a seat sold to nobody, and
  * `TP-41` is what wraps both.
+ *
+ * **A live waitlist offer counts against the seats too** (`TP-78`). The offer email says
+ * *"Seats held for you"*, so they are held here, where every sale goes through. A party
+ * claiming their own offer is not blocked by it: `ClaimWaitlistOfferCommand` marks the entry
+ * `booked` earlier in the same transaction, which is what takes it out of the count that this
+ * command then reads.
  */
 @Injectable()
 export class TakeSeatsCommand {
@@ -56,9 +62,16 @@ export class TakeSeatsCommand {
       });
     }
 
+    // Read after the lock, never before it. A live waitlist offer holds the seats it names
+    // (`TP-78`), and the offering job takes this same row lock first — so with the row held,
+    // the figure cannot change under us. A count taken before the lock could be a count from
+    // before an offer was made, and the seat would be sold twice over.
+    const seatsOffered = await offeredSeatsOn(tx, departureId);
+
     const left = seatsLeft({
       seats: row.seats,
       seatsSold: row.seats_sold,
+      seatsOffered,
       // The status is checked above; `availabilityOf` would fold `closed` into "full" and lose
       // the difference, and a visitor told "full" about a cancelled departure will ask when the
       // next one is rather than that it is running at all.
@@ -103,4 +116,23 @@ export class TakeSeatsCommand {
       data: { seatsSold: Math.max(row.seats_sold - seats, 0), version: { increment: 1 } },
     });
   }
+}
+
+/**
+ * How many seats live waitlist offers are holding on this departure.
+ *
+ * `offered` alone is not enough: an entry keeps that status until the sweep lapses it, so an
+ * offer whose day has passed would go on blocking the seat for up to five minutes. The expiry is
+ * read here as well, which makes the seat available again the moment it is really free rather
+ * than when a job gets round to saying so.
+ */
+export async function offeredSeatsOn(tx: PrismaTransaction, departureId: string): Promise<number> {
+  const rows = await tx.$queryRaw<{ held: bigint }[]>`
+    SELECT COALESCE(SUM(pax), 0) AS held
+      FROM waitlist_entries
+     WHERE departure_id = ${departureId}::uuid
+       AND status = 'offered'
+       AND offer_expires_at > now()`;
+
+  return Number(rows[0]?.held ?? 0);
 }
