@@ -3455,7 +3455,7 @@ are `D59`.
   their own Postman collection like the rest of that adapter (`TP-100`), and `D27` has produced no
   merchant account. Both are on the issue.
 
-**`TP-52` found three things, and one of them had been printing Latin digits inside Arabic prose**
+**`TP-52` found four things, and one of them had been printing Latin digits inside Arabic prose**
 
 - **Every number inside a translated sentence was interpolated raw.** `i18next` interpolates with
   `String(value)`, so the free window read «خلال 24 ساعة» and a tier «قبل 30 يومًا» — two digit
@@ -3476,6 +3476,16 @@ are `D59`.
   both sides** as `CLAUDE.md` requires. The plan gained the four files it had no line for
   (`refund-allocation.ts`, `cancel-trip.command.ts`, `refund-message.ts`, the two stylesheets) and
   `refund-payment.command.ts` now says on its own line why it is still planned.
+- **The `hold_expired` email has a template and no caller, and it is `TP-459` now.** `TP-103`
+  built the template, its payload type and its test; nothing writes the row. `TP-76` releases an
+  unpaid hold every five minutes and publishes `BookingCancelled` with `reason: 'hold_expired'`,
+  and said on its own issue that the email was not built **because nothing in the product could
+  send one** — `TP-103` landed two days later and nobody joined the two ends. So `UC-J01`'s
+  criterion that the traveller is told is open on a Done issue, and a party whose hold lapses
+  loses its seats in silence. Raised rather than fixed here, because it is a job handler of its
+  own and not two lines: put under `TP-8`, the epic that owns `J01`, and **the handler has to read
+  the reason** — this task publishes the same event for a cancellation the customer made on
+  screen and deliberately sends no email (`D59`).
 - And one about the walk-through rather than the code: **three `refund` payment rows survive
   `pnpm db:seed` and are not leftovers** — they belong to seeded bookings, so the prototype's own
   data has refunds in it. The five outbox rows beside them *were* mine and were deleted. Worth
