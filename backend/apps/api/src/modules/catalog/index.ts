@@ -28,6 +28,9 @@ export {
 // than reaching past the catalogue into the reviews module for a type.
 export type { ProgrammeReview, ProgrammeReviews } from '../reviews/index.js';
 export { bookingTermsOf, type BookingTerms, type RefundTier } from './domain/booking-terms.js';
+// The address of the booking page, which both `booking` and `availability` mail a link to and
+// neither of them may import from the other (`TP-459`).
+export { bookLink } from './domain/book-link.js';
 export {
   isSoldByNight,
   offerableNights,

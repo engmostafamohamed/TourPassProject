@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 986 |
-| Files in the repository | 1134 |
-| Files in the plan | 2,020 |
+| Files shown below | 989 |
+| Files in the repository | 1137 |
+| Files in the plan | 2,023 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -146,6 +146,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ create-booking.command.ts
 │  │     │  │  │  │  │  ├─ expire-hold.command.ts
 │  │     │  │  │  │  │  ├─ send-balance-reminders.command.ts
+│  │     │  │  │  │  │  ├─ send-hold-expired-email.command.ts
 │  │     │  │  │  │  │  └─ send-payment-email.command.ts
 │  │     │  │  │  │  └─ queries/
 │  │     │  │  │  │     ├─ cancellation-preview.query.ts
@@ -185,6 +186,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ addon-nights.spec.ts
 │  │     │  │  │  │  ├─ addon-nights.ts
+│  │     │  │  │  │  ├─ book-link.spec.ts
+│  │     │  │  │  │  ├─ book-link.ts
 │  │     │  │  │  │  ├─ booking-terms.spec.ts
 │  │     │  │  │  │  ├─ booking-terms.ts
 │  │     │  │  │  │  ├─ visibility.spec.ts

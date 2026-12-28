@@ -5,6 +5,7 @@ import { EventBus } from '../../../../platform/events/event-bus.js';
 import { TakeSeatsCommand } from '../../../availability/index.js';
 import { assertBookingMove, type BookingStatus } from '../../domain/booking.js';
 import { isHoldExpired, seatsHeldBy } from '../../domain/hold.js';
+import { SendHoldExpiredEmailCommand } from './send-hold-expired-email.command.js';
 
 /** What happened to one booking, so the job can say what it did. */
 export type HoldOutcome = 'expired' | 'not_expired';
@@ -33,6 +34,7 @@ export class ExpireHoldCommand {
     private readonly prisma: PrismaService,
     private readonly takeSeats: TakeSeatsCommand,
     private readonly events: EventBus,
+    private readonly holdExpiredEmail: SendHoldExpiredEmailCommand,
   ) {}
 
   async run(bookingId: string, now: Date = new Date()): Promise<HoldOutcome> {
@@ -77,6 +79,13 @@ export class ExpireHoldCommand {
           version: { increment: 1 },
         },
       });
+
+      // `UC-J01`'s last criterion: the traveller is told (`TP-459`). Written here, in the
+      // transaction that cancelled the booking, rather than by a `BookingCancelled` handler —
+      // pg-boss delivers at least once and `outbox_messages` has no unique key, so a handler
+      // would eventually tell somebody twice. `SendHoldExpiredEmailCommand` explains the ruling
+      // and `D53` is where it was first made.
+      await this.holdExpiredEmail.run(tx, booking.id);
 
       // Inside the transaction, which is the only place `publish` can be called (`D2`, `TP-92`).
       // If the commit fails, the waitlist is never told about seats that never came free.

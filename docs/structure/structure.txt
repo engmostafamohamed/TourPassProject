@@ -489,6 +489,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
               slug.ts +spec
               visibility.ts +spec # Which programmes a visitor may see, as a function and as the same Prisma filter (TP-33)
               booking-terms.ts +spec # Deposit, balance and free-cancellation hours, with the prototype's defaults (TP-34)
+              book-link.ts +spec # The address of a programme's booking page, with an optional waitlist offer token. One place, because the waitlist offer and the hold-expired email both send it (TP-78, TP-459)
             application/
               ports.ts
               commands/
@@ -656,6 +657,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
                 add-note.command.ts
                 resolve-discount-code.command.ts # Voucher or agent coupon
                 send-payment-email.command.ts # The confirmation or the receipt, into the outbox, in the caller's transaction (D53)
+                send-hold-expired-email.command.ts # Tells the traveller their held seats were released, in the transaction that cancelled the booking. Not a BookingCancelled handler: pg-boss delivers at least once (UC-J01, TP-459, D53)
                 send-balance-reminders.command.ts # One batch of reminders; the unique index is what keeps it to one per kind
               queries/
                 find-lapsed-holds.query.ts # A batch of bookings whose hold has run out, oldest first

@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,020 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,023 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -998,7 +998,8 @@ tourpass/
 │  │     │     │  │  ├─ publish-checklist.ts +spec             # Price, days, photos, EN + AR
 │  │     │     │  │  ├─ slug.ts +spec
 │  │     │     │  │  ├─ visibility.ts +spec                    # Which programmes a visitor may see, as a function and as the same Prisma filter (TP-33)
-│  │     │     │  │  └─ booking-terms.ts +spec                 # Deposit, balance and free-cancellation hours, with the prototype's defaults (TP-34)
+│  │     │     │  │  ├─ booking-terms.ts +spec                 # Deposit, balance and free-cancellation hours, with the prototype's defaults (TP-34)
+│  │     │     │  │  └─ book-link.ts +spec                     # The address of a programme's booking page, with an optional waitlist offer token. One place, because the waitlist offer and the hold-expired email both send it (TP-78, TP-459)
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ ports.ts
 │  │     │     │  │  ├─ commands/
@@ -1166,6 +1167,7 @@ tourpass/
 │  │     │     │  │  │  ├─ add-note.command.ts
 │  │     │     │  │  │  ├─ resolve-discount-code.command.ts    # Voucher or agent coupon
 │  │     │     │  │  │  ├─ send-payment-email.command.ts       # The confirmation or the receipt, into the outbox, in the caller's transaction (D53)
+│  │     │     │  │  │  ├─ send-hold-expired-email.command.ts  # Tells the traveller their held seats were released, in the transaction that cancelled the booking. Not a BookingCancelled handler: pg-boss delivers at least once (UC-J01, TP-459, D53)
 │  │     │     │  │  │  └─ send-balance-reminders.command.ts   # One batch of reminders; the unique index is what keeps it to one per kind
 │  │     │     │  │  └─ queries/
 │  │     │     │  │     ├─ find-lapsed-holds.query.ts          # A batch of bookings whose hold has run out, oldest first

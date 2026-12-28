@@ -11,6 +11,7 @@ import { CancelBookingCommand } from './application/commands/cancel-booking.comm
 import { CreateBookingCommand } from './application/commands/create-booking.command.js';
 import { ExpireHoldCommand } from './application/commands/expire-hold.command.js';
 import { SendBalanceRemindersCommand } from './application/commands/send-balance-reminders.command.js';
+import { SendHoldExpiredEmailCommand } from './application/commands/send-hold-expired-email.command.js';
 import { SendPaymentEmailCommand } from './application/commands/send-payment-email.command.js';
 import { CancellationPreviewQuery } from './application/queries/cancellation-preview.query.js';
 import { FindLapsedHoldsQuery } from './application/queries/find-lapsed-holds.query.js';
@@ -25,9 +26,14 @@ import { SendBalanceRemindersJob } from './jobs/send-balance-reminders.job.js';
  * `.dependency-cruiser.cjs` refuses a cycle, which is the check that keeps it that way.
  */
 @Module({
-  // `EventsModule` because a cancelled hold tells the waitlist and the mailer about itself
+  // `EventsModule` because a cancelled hold tells the waitlist and the voucher about itself
   // rather than calling them (`TP-76`); publishing is the only way out of a module that owns
   // the table, since nothing here may import the modules that react.
+  //
+  // It said "and the mailer" until `TP-459`, which was written before `D53` and wrong after it:
+  // the mailer is **called**, not told. pg-boss delivers at least once, so a handler writing an
+  // outbox row eventually writes two, and the transaction that cancels the booking is the only
+  // place that knows this cancellation is new.
   imports: [
     AvailabilityModule,
     CatalogModule,
@@ -53,6 +59,7 @@ import { SendBalanceRemindersJob } from './jobs/send-balance-reminders.job.js';
     GetMyTripQuery,
     SendBalanceRemindersCommand,
     SendBalanceRemindersJob,
+    SendHoldExpiredEmailCommand,
     SendPaymentEmailCommand,
   ],
   exports: [
