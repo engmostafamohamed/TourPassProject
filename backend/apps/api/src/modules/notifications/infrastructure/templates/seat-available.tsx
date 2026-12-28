@@ -1,4 +1,4 @@
-import { formatCount, formatDay, type Language } from '@tourpass/shared';
+import { formatCount, formatDay, formatCairoMoment, type Language } from '@tourpass/shared';
 import { z } from 'zod';
 
 import { Action, Facts, Layout, Para, Title } from './layout.js';
@@ -12,14 +12,28 @@ import type { EmailTemplate, Say } from './template.js';
  *
  * It says how long the offer lasts and nothing about a queue position: `TP-78` offers a freed
  * seat to whoever still *fits*, so there is no line to be third in.
+ *
+ * **"Seats held for you" is a promise the product keeps.** `seatsLeft` subtracts a live offer
+ * exactly as it subtracts a sold seat, so nobody else can take them while this email is open,
+ * and the button is the only thing that claims them. The wording was written before the job
+ * existed; `TP-78` built the hold rather than softening it to the prototype's "book it before it
+ * fills", because somebody opening this twenty hours later and finding the date full again is
+ * back at the dead end the waitlist exists to close.
  */
 const schema = z.object({
   firstName: z.string(),
   programme: z.object({ en: z.string(), ar: z.string() }),
   startDate: z.string(),
   seats: z.number().int().positive(),
-  /** When the offer lapses and the seat is passed on. */
-  offerExpiresOn: z.string(),
+  /**
+   * The moment the offer lapses and the seats are passed on, as an ISO instant.
+   *
+   * A moment and not a day, which `TP-78` had to change: an offer lasts 24 hours from when it
+   * was made, so one made at 23:00 dies at 23:00 the next evening — and a reader shown only
+   * "28 December" would believe they had until midnight. `formatCairoMoment` prints the hour with it,
+   * in Cairo.
+   */
+  offerExpiresAt: z.iso.datetime(),
   bookUrl: z.string(),
 });
 
@@ -60,7 +74,7 @@ export const seatAvailable: EmailTemplate = {
               [SAY.trip[language], data.programme[language]],
               [SAY.departs[language], formatDay(data.startDate, language)],
               [SAY.seats[language], formatCount(data.seats, language)],
-              [SAY.until[language], formatDay(data.offerExpiresOn, language)],
+              [SAY.until[language], formatCairoMoment(new Date(data.offerExpiresAt), language)],
             ]}
           />
           <Action href={data.bookUrl}>{SAY.book[language]}</Action>

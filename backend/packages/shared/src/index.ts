@@ -44,7 +44,7 @@ export {
   type DomainEventPayloads,
 } from './events/domain-event.js';
 export { DomainError, isDomainError } from './errors/domain-error.js';
-export { formatCount, formatDay, formatMoney } from './i18n/format.js';
+export { formatCount, formatDay, formatCairoMoment, formatMoney } from './i18n/format.js';
 export {
   DEFAULT_LANGUAGE,
   directionOf,

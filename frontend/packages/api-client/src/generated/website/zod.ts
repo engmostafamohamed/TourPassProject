@@ -378,6 +378,10 @@ export const bookingsControllerCreateBodyAddonsMax = 40;
 
 export const bookingsControllerCreateBodyVoucherMax = 40;
 
+export const bookingsControllerCreateBodyOfferTokenDefault = null;
+export const bookingsControllerCreateBodyOfferTokenMin = 1;
+export const bookingsControllerCreateBodyOfferTokenMax = 200;
+
 export const bookingsControllerCreateBodyLeadFullNameMin = 1;
 
 export const bookingsControllerCreateBodyLeadEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
@@ -403,6 +407,7 @@ export const BookingsControllerCreateBody = zod.object({
   "qty": zod.int().min(bookingsControllerCreateBodyAddonsItemQtyMin).max(bookingsControllerCreateBodyAddonsItemQtyMax).optional().describe('Travellers it is for. The whole group if omitted.')
 })).max(bookingsControllerCreateBodyAddonsMax).default(bookingsControllerCreateBodyAddonsDefault).describe('The extras picked. A code this programme does not sell is ignored, as the quote ignores it.'),
   "voucher": zod.string().max(bookingsControllerCreateBodyVoucherMax).nullish().describe('A voucher code. Trimmed and upper-cased, so a code is matched however it was typed. An unknown, expired, used-up, inactive or out-of-scope code is reported on the quote with the reason rather than refused, so the price always comes back (UC-B06).'),
+  "offerToken": zod.string().min(bookingsControllerCreateBodyOfferTokenMin).max(bookingsControllerCreateBodyOfferTokenMax).nullish().default(bookingsControllerCreateBodyOfferTokenDefault).describe('The waitlist offer this booking is claiming, out of the link in a "a seat is free on your date" email, or null. Those seats are held, so without it the party holding the offer is refused by its own hold; with it the hold is spent (UC-J03, TP-78).'),
   "lead": zod.object({
   "fullName": zod.string().min(bookingsControllerCreateBodyLeadFullNameMin).describe('The name a guide will greet them by.'),
   "email": zod.email().regex(bookingsControllerCreateBodyLeadEmailRegExp).describe('Where the confirmation and the invoice go.'),
@@ -672,6 +677,39 @@ export const WaitlistControllerJoinResponse = zod.object({
   "date": zod.string().describe('The departure day being waited for.'),
   "travellers": zod.int().min(waitlistControllerJoinResponseTravellersMin).max(waitlistControllerJoinResponseTravellersMax).describe('How many the entry is for, as it now stands.'),
   "alreadyWaiting": zod.boolean().describe('True when this address was already on that date, in which case nothing was written and `travellers` is what the first entry said.')
+})
+
+
+/**
+ * What the link in a "a seat is free on your date" email points at: the programme, the date, how many seats are held and when the hold lapses. The booking flow opens on that date and sends the same token back as `offerToken`, which is what spends the hold (`UC-J03`).
+ *
+ * **A token nobody ever had and one already spent get the same `404`**, so neither reveals the other. An offer whose day has passed is `OFFER_EXPIRED` instead, which is a different fact worth telling: those seats really were theirs, and the page can say so and offer the waitlist again rather than implying the email was never real.
+ * @summary Read the waitlist offer a booking link carries
+ */
+export const waitlistControllerOfferPathTokenMin = 1;
+export const waitlistControllerOfferPathTokenMax = 200;
+
+
+
+export const WaitlistControllerOfferParams = zod.object({
+  "token": zod.string().min(waitlistControllerOfferPathTokenMin).max(waitlistControllerOfferPathTokenMax).describe('The offer token out of the booking link in the email.')
+})
+
+export const waitlistControllerOfferResponseSeatsMin = -9007199254740991;
+export const waitlistControllerOfferResponseSeatsMax = 9007199254740991;
+
+export const waitlistControllerOfferResponseExpiresAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+
+
+export const WaitlistControllerOfferResponse = zod.object({
+  "programmeSlug": zod.string().describe('The programme to book, so the flow can open on it.'),
+  "programmeTitle": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('Its name, to show on the page.'),
+  "date": zod.string().describe('The departure day the seats are held on.'),
+  "seats": zod.int().min(waitlistControllerOfferResponseSeatsMin).max(waitlistControllerOfferResponseSeatsMax).describe('How many seats are held, which is the party that joined the list.'),
+  "expiresAt": zod.iso.datetime({"offset":true}).regex(waitlistControllerOfferResponseExpiresAtRegExp).describe('When the hold lapses and the seats pass to the next party waiting.')
 })
 
 

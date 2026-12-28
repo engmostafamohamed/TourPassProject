@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { availabilityOf, seatsLeft, waitlistAvailable } from './seat-capacity.js';
 
-const open = { seats: 16, seatsSold: 4, status: 'open' as const };
+const open = { seats: 16, seatsSold: 4, seatsOffered: 0, status: 'open' as const };
 
 describe('seats on a departure', () => {
   it('counts what is left', () => {
@@ -30,6 +30,19 @@ describe('seats on a departure', () => {
     expect(availabilityOf({ ...open, status: 'guaranteed' }).guaranteed).toBe(true);
     expect(availabilityOf(open).guaranteed).toBe(false);
   });
+
+  it('does not count a seat a waitlist offer is holding', () => {
+    // The offer email says "Seats held for you" (`TP-78`), so they are gone from what anybody
+    // else may book — the same as a sold seat, and for the same reason.
+    expect(seatsLeft({ ...open, seatsOffered: 3 })).toBe(9);
+  });
+
+  it('is full when the last free seats are all promised to the waitlist', () => {
+    expect(availabilityOf({ ...open, seatsOffered: 12 })).toMatchObject({
+      seatsLeft: 0,
+      full: true,
+    });
+  });
 });
 
 describe('when to offer the waitlist', () => {
@@ -47,5 +60,11 @@ describe('when to offer the waitlist', () => {
 
   it('does not offer it on a closed departure, which is not waiting for a seat', () => {
     expect(waitlistAvailable({ ...open, status: 'closed' }, true)).toBe(false);
+  });
+
+  it('offers it on a date whose last seats are held for somebody else', () => {
+    // A party asking for a date that is full only because of a live offer may rightly wait for
+    // it: if that offer lapses unused, they are exactly who it passes to.
+    expect(waitlistAvailable({ ...open, seatsOffered: 12 }, true)).toBe(true);
   });
 });

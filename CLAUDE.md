@@ -253,6 +253,8 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - **The Jira site:** `https://engmostafa155-1795701204047.atlassian.net`, cloudId `46846346-911b-40ad-b048-52ec34a8e549`, project `TP` (company-managed), board id `3`. Every created key, version id, issue-type id and the sprint are in `docs/backlog/jira-keys.json` — **read it first; a rerun must never duplicate.**
 - **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations") ran 2026-12-03 to 2026-12-17 and was **closed on 2026-12-21** with every issue in it Done — four days past its end date, because `TP-92` and `TP-93` landed late and `TP-85` was the last thing in it. `TP-85` moved to Sprint 2 before the close, so it was not dropped into the backlog. It held the 15 Phase 0 tasks `TP-82`–`TP-96`, plus `TP-104` since 2026-12-09. Goal: `pnpm dev` starts everything, CI is green, staging answers `/health` with a version, and `pnpm db:seed` loads the prototype's counts exactly.
 - **Sprint 2** (`id 7`, "TP Sprint 2 — Full auth") is **active since 2026-12-21 and ends 2026-12-31**. Its stored window is still 2026-12-17 to 2026-12-31 — the fortnightly cadence from 2026-12-03 was kept rather than pushed, so it starts four days into its own window and has ten days left, not fourteen. It holds `TP-102`, `TP-103`, `TP-48`, `TP-54`, `TP-72` and `TP-426` with their 18 sub-tasks — 24 issues. (`TP-426`, the design tokens, joined on 2026-12-11: this is the first sprint with screens, so its frontend sub-tasks need them. Not Sprint 1, which had six days and six open items left and a goal that says nothing about the interface.) (`TP-104` moved to Sprint 1 on 2026-12-09: `D37` made it the task `TP-95` and `TP-96` depend on.) Goal: a customer signs in with an email link or OTP, a staff member signs in with 2FA, and every admin route enforces its permission. It depends on `TP-91`, `TP-95` and `TP-96` finishing in Sprint 1. Its QA sub-tasks needed `TP-85` (staging) and `D15` (the email provider); **`D15` was decided on 2026-12-17 — Resend in production, Mailpit in staging — so those sub-tasks can check what an email said without a domain existing**, and only the server is still missing. **It carries 25 issues now, not 24** — `TP-85` joined on 2026-12-21 — and eight of them were already Done when it started: `TP-48`, `TP-102`, `TP-426` and `TP-48`’s five build sub-tasks, all built ahead of the backlog between 2026-12-15 and 2026-12-19. So what is actually left in it is `TP-54`, `TP-72` and `TP-103` with their twelve sub-tasks, plus `TP-85` and three QA sub-tasks that no server can answer yet.
+  **It carries 152 issues since 2026-12-27, and the reason is the thing to carry forward.** Thirty stories and tasks had been resolved **inside this sprint's window while sitting in no sprint at all** — the whole booking flow (`TP-41`, `TP-45`–`TP-47`), the client dashboard (`TP-49`–`TP-52`), the email (`TP-53`), the three jobs (`TP-76`–`TP-78`) and the findings `TP-452`–`TP-458`. The sprint had **stopped describing the work being done**: what was left in it was two stories nobody had started and one task waiting on a server, while the sprint was overtaken from outside. All thirty were added, with four more that are the next work — `TP-459`, `TP-460`, `TP-80` and `TP-75` — so 41 parents and 152 issues, of which **46 are not Done**: those four, `TP-54` and `TP-72` with their twelve build sub-tasks, `TP-85`, `TP-170` (open on purpose), and **26 QA-on-staging sub-tasks no server can answer**. Offered the alternative — close Sprint 2 early and open Sprint 3 — the founder chose to keep Sprint 2 and put everything in it.
+  **And the 21 sub-tasks of `TP-54`, `TP-72`, `TP-75` and `TP-80` now carry full descriptions.** That does **not** contradict "a sub-task carries a summary and no description": `D32` says the detail is written **when its version is refined**, and committing it to a sprint is that moment. They are written **in Jira only** — `build.mjs` generates a sub-task with a summary and no description field at all, and this file says Jira is the source of truth once imported, so refinement detail belongs on the board and not in the import source. The other 149 sub-tasks are still bare, still on purpose.
 - **Within an epic, the later-version stories are ranked by dependency** — the order is in `storyRankOrder` in `jira-keys.json`, verified in Jira. Re-rank with `editJiraIssue` + `rankAfterIssue` if it changes.
 - **Backlog rank = the phase order in `docs/PLAN.md`** (epics `TP-5`, `TP-4`, `TP-6`, `TP-9`, `TP-7`, `TP-8`, `TP-10`, `TP-11`, `TP-12`, `TP-13`, `TP-14`). The top of the backlog is always what to build next. If `PLAN.md` changes, re-rank with `editJiraIssue` + `rankAfterIssue` and update `backlogRankOrder` in `jira-keys.json`.
 - **If a new issue has to be added:** edit `docs/backlog/source.mjs`, run `node docs/backlog/build.mjs`, then create only the new issue and save its key to `jira-keys.json`. Never re-run a full import.
@@ -3491,9 +3493,151 @@ are `D59`.
   data has refunds in it. The five outbox rows beside them *were* mine and were deleted. Worth
   knowing before reading a refund count as evidence of anything.
 
+**`TP-78` offer a freed seat to the waitlist (2026-12-27) — the last criterion open in the
+finished `TP-6`**
+
+`UC-J03`. Every five minutes the worker lapses yesterday's offers, finds the departures somebody
+is waiting on, and offers the free seats to the oldest entries that **fit** — by email, with a
+deadline, a one-time link, and the seats **held** until it passes. `TP-47` stored the queue on
+2026-12-23 and nothing had ever read it. **1,707 api tests, 369 integration, 566 frontend.**
+
+- **The offer holds the seats, and that is the founder's ruling.** The alternative — an email
+  saying "a seat has come free, hurry" — is a race between the people on the list, and the one
+  thing a party that has already missed out does not want is to be invited to miss out again.
+  `TP-103`'s `seat_available` template has read **"Seats held for you"** and **"Yours until"**
+  since 2026-12-23, two weeks before anything could keep that promise; this is what keeps it.
+- **`seatsLeft` is `seats − seatsSold − the seats under offer`**, so the date reads **full to the
+  public** while somebody is deciding. `offeredSeatsOn` counts them from `waitlist_entries` where
+  the status is `offered` **and `offer_expires_at > now()`**, which means a lapsed offer stops
+  holding anything **by the clock** and not by waiting for the job — measured, see the finding
+  below. Watched failing: ignoring live offers turned **2 integration and 3 unit tests** red, and
+  dropping the `> now()` turned 1 more.
+- **The link is a one-time token and the booking spends it.** 32 random bytes, stored as a
+  SHA-256 hash exactly as a session is (`TP-95`), sent in the email's URL and nowhere else.
+  `POST /bookings` takes an `offerToken` and `ClaimWaitlistOfferCommand` runs **inside the
+  booking's own transaction**, before the seats are taken: the entry must be `offered`, for
+  **that** departure, and not lapsed. Then it becomes `booked` with the hash cleared, so the same
+  link cannot be used twice. Watched failing: never claiming the offer turned **4 integration
+  tests** red — the booking then gets `DEPARTURE_FULL`, which is the whole point of the hold.
+- **A token that is not open answers 404, never 403** (`D55`): a wrong token, a spent one and one
+  for a departure that has moved on are one answer, because anything else says whether a guess hit
+  something. `GET /waitlist/offers/:token` carries the trip, the date, the seats and the deadline
+  — and **no name and no email**, because whoever holds the link is not necessarily the person it
+  was sent to.
+- **The oldest that *fit*, which is not the oldest.** `planOffers` walks the queue in order and
+  **skips** a party larger than the seats left rather than stopping at it — ported from the
+  prototype's own `pxRemind`, which `return`s on `dep.left < w.pax`. Two seats freed and a party
+  of five at the head of the queue means the couple behind them is offered; the five keep their
+  place. Watched failing: `break` instead of `continue` turned **2 unit and 1 integration test**
+  red. **No queue position is published** (`TP-47`): a party of six is not third in line behind
+  two couples, it is not in that line at all, so a number would be a promise nothing keeps.
+- **Twenty-four hours, and the email prints the hour as well as the day, in Cairo.** A deadline
+  given as a date is read as "some time tomorrow", and the one thing this email has to be clear
+  about is when the seats stop being theirs. `formatCairoMoment` is new in `@tourpass/shared`
+  beside `formatDay`, named after the frontend's own function so the two workspaces do not grow
+  two words for one thing — they agree on the instant and **not** on the wording, which is each
+  side's own (`Mon, 28 Dec 2026, 14:00` on the page, `28 December 2026 at 14:00` in the email).
+- **One job every five minutes, beside `expire-holds`**, in `SCHEDULED_QUEUES` and not
+  `SWEEP_QUEUES`: nothing else offers a seat, so if it does not run the list is a table nobody
+  reads. It lapses first and offers second, which reads as an order and **is not one** — see the
+  findings.
+- **The booking page opens on the party and the date the seats are held for**, from the token in
+  the link, and shows one notice above everything: how many seats, until when, or — for a link
+  that has lapsed — what happened and that the dates are still there. A refusal is **news, not a
+  failure**: those seats really were theirs.
+- **Seen running**, the API and the worker on the host and the site against the Docker PostgreSQL
+  and Mailpit. The worker logs `Running 11 job handlers: … offer-waitlist-seats` where it logged
+  ten. A departure on `luxaswan5` was filled to its last seat, three parties joined through the
+  real `POST /waitlist` — Amira (2), Dalia (5), Bassem (2) — and two seats were freed: **the cron
+  fired on its own at 11:40:08** with `Waitlist: 0 offers lapsed, 1 departures with somebody
+  waiting — offered 1, 0 failed`. Amira `offered` until 28 Dec 11:40, the other two still
+  `waiting`, and the public still reading `seatsLeft 0, full true`. The email said *"A seat is
+  free on your date"*, `Seats held for you: 2`, **`Yours until: 28 December 2026 at 13:40`**. The
+  same booking was then made **twice**: with no token → **409 `DEPARTURE_FULL`**; with the token
+  → **201 `TP-LUXA-5750`**, Amira `booked` and the hash cleared. Two more seats freed → 11:55:07,
+  **Dalia's five skipped and Bassem offered**; his deadline back-dated → 12:00:08,
+  **`1 offers lapsed … offered 1`** — Bassem `expired` with no token and Camilia offered in his
+  place, which is criterion 2 end to end. Reseeded afterwards: 0 waitlist entries, 0 outbox rows,
+  73 bookings, 480 departures, Mailpit empty.
+- Checked: **1,707 api tests** across 94 files, **57 shared**, **369 integration** across 29 files
+  (was 330 across 27), **566 frontend** (50 shared, 32 ui, **238 website**, 246 dashboards),
+  `depcruise` clean (435 modules, 1,573 dependencies), `typecheck` 5/5 both sides, `lint` and
+  `format:check` clean, `next build` and all three `vite build`s passing, and both contract halves
+  regenerated: `website.json` went from 14 paths to **15** and from 31 models to **32**, with
+  `GET /waitlist/offers/{token}` and `WaitlistOffer` in it.
+- **`TP-78` has no portal sub-task and no frontend sub-task**, and it needed both: the token has
+  to be read before a page can open on it, and the booking body has to carry it. Said on the issue
+  rather than left for whoever counts sub-tasks.
+
+**`TP-78` found five things, and the page the email opens was wrong until the walk-through opened
+it**
+
+- **The party holding the offer was shown their own date as full, offering them the waitlist they
+  had just come from.** `GET /departures` is public and anonymous, so it cannot know who is
+  asking — and the seats being held are missing from `seatsLeft` **by design**, which is the whole
+  mechanism. So the date the email was about came back `full`, `fitsGroup: false`, and the step
+  drew it as a dead button. Found by following a real emailed link on a running site, after every
+  test was green: the notice said *"2 seats are being held for you"* and the date under it said
+  *"Full"*. The fix is `withOfferedDate`, which joins the two server answers in the one place that
+  holds both — **and decides nothing on its own**, because the booking is refused by
+  `ClaimWaitlistOfferCommand` whatever the browser believes. The step itself needed **no change
+  at all**; it has honoured `fitsGroup` since `TP-42`. Watched failing: a no-op join turned **4
+  frontend tests** red, including the first spec this screen has ever had — which renders the
+  step and asserts the offered date arrives `aria-pressed="true"` saying *"2 seats left"*, in both
+  languages, because that is what a visitor is actually sent.
+- **`get-quote.query.ts` held a second copy of the seats arithmetic** — `Math.max(row.seats -
+  row.seatsSold, 0)` — and had never called `seatsLeft`. Making `seatsOffered` required flagged
+  four callers and **not that one**, because a copy of a rule is not typed against the rule.
+  **Seventh time** for this fault in this repository (`seatsFor`, `DEFAULT_CHILD_PCT`, the photo
+  maps, `travellers-text`, `scheduleFrom`, `translatedOf`, this).
+- **Porting the prototype's filter would have offered nobody anything.** `pxRemind` requires
+  `w.customer` — an account — and `TP-47` leaves `customerId` **null on every entry**, because
+  the website is anonymous and asking who an address belongs to is the account-enumeration
+  question `TP-44` refused to answer in public. So guests are on the list by necessity, not by
+  choice, and the email goes to the address they gave.
+- **Lapse-then-offer is not load-bearing, and the comment that said it was is corrected.** The job
+  was written in that order on purpose, so a seat freed by a lapsed offer can go to the next
+  person in the same run — and **swapping the two passed**, because the hold is computed from
+  `offer_expires_at > now()` and not from the status. Removing the lapse altogether **does** turn
+  2 integration tests red, so the step is needed and its position is not. Measured rather than
+  argued, which is the only way to know.
+- **I claimed a live defect that was not one, and the guard that drove it is deleted.** A check
+  that every number inside a translated sentence goes through `formatNumber` reported
+  `onlySeatsLeft` on the date step; I "fixed" it, and `next build` answered `TS2345: Argument of
+  type 'string'` — the step had been formatting that number since `TP-39`, twenty lines above.
+  Both edits reverted, and the guard removed rather than narrowed: it called correct code a fault
+  and sent me to break it. The real guard for this is rendering the page in Arabic and asserting
+  there is **no Latin digit in the text**, which the new specs do and which cannot be wrong about
+  working code.
+- And two about the tools rather than the code. **Turbo served a cached `typecheck`** and I read
+  5/5 as a pass while `next build` had three errors waiting; every check in this entry was rerun
+  with `--force`. And **renaming a template's payload field strands messages already written**:
+  the outbox deliberately decouples writing from sending (`D36`), so a 39-hour-old worker
+  container went on validating `offerExpiresOn` against rows carrying `offerExpiresAt` and marked
+  a real message `failed`. Not a defect — but a payload rename is a deploy-order question, and
+  the queue is where it shows.
+- **And one found while raising `TP-460`: a new backlog task inserted mid-list silently repoints
+  every Jira key after it.** `build.mjs` derives each task's ref from its position in `TASKS`
+  (`T1`, `T2`, …) and `jira-keys.json` maps that ref to a real key, so adding the language-switch
+  entry above the `hold_expired` one renumbered `hold_expired` from `T41` to `T42` — leaving
+  `T41 → TP-459` pointing at a task that is no longer `T41`. Caught by reading the rebuilt
+  `backlog.json` before creating anything. The entry was moved to the end instead, and `source.mjs`
+  now says above `TASKS` that a new one goes there and why. **A generated identity map is only as
+  stable as the thing it is generated from.**
+
+**One finding went on the board rather than into this task: the language switch drops the query
+string.** `usePathname` gives a path and no search, so `/book/luxaswan5?offer=…` switches to
+`/ar/book/luxaswan5` and the offer is gone — and `/programmes?city=luxor` has lost its filter the
+same way since `TP-39`. Read off the live page's own markup, not reasoned. It is **not two lines**:
+the switch sits in the site header, `useSearchParams` in a layout component opts every static page
+into client rendering, and the alternative is threading the search down from each page. That is a
+decision about how the whole site is rendered, which is why it is **`TP-460`** under `TP-4` and not
+a paragraph here — ranked after `TP-459`, for the same reason `TP-455` was ranked before `TP-39`:
+the longer a rendering fault waits, the more pages are built on top of it.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,116 files in the repository of a planned 2,008**, regenerated 2026-12-27 after `TP-52`. It had said 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,134 files in the repository of a planned 2,020**, regenerated 2026-12-27 after `TP-78`. It had said 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -3546,9 +3690,9 @@ are `D59`.
   names.
 - **`TP-4` is finished.** `TP-97` closed it on 2026-12-23; every one of its seven stories and both its tasks are built.
 - **`TP-6` is finished too.** `TP-47` closed it the same day: six stories and four tasks, from the
-  date and the travellers through to the waitlist. One acceptance criterion inside it is open and
-  recorded as such — `TP-47`'s *"the first entries that fit are offered them by email"*, which is
-  `TP-78`, and `TP-45`'s invoice, which is `TP-371`.
+  date and the travellers through to the waitlist. The two acceptance criteria inside it that
+  belonged to another issue are **both closed now**: `TP-47`'s *"the first entries that fit are
+  offered them by email"* by `TP-78` on 2026-12-27, and `TP-45`'s invoice by `TP-371`.
 - **`TP-9` is finished, and it was one story wide.** `TP-53` closed it on 2026-12-23, with
   `TP-103` the task underneath it. Its first criterion's *"with the invoice"* is open and is
   `TP-371`; its third asks that staff see a bounce, which is recorded and has no screen until
@@ -3613,19 +3757,28 @@ the seats are the traveller's own to give back. The reason is shown and saved **
 refund is capped at what was paid. It merged as **PR #84** — all ten checks green, `contract-check`
 included — and the issue moved to Done **in the same step**, the third story running to do that
 after `TP-51` and `TP-50`. `TP-359`, QA on staging, stays To Do, because there is no staging
-server. **`TP-8` is not finished**: it still holds `TP-78`, `TP-80` and now `TP-459`.
+server. **`TP-8` is not finished**: it still holds `TP-80` and `TP-459` (`TP-78` closed on 2026-12-27).
 
-The next thing is **`TP-78`** (`UC-J03`, offer a freed seat to the waitlist), which closes
-`TP-47`'s second acceptance criterion — the one criterion left open in the finished `TP-6`. Read
-`D15` before it (Resend in production, Mailpit in staging) and `TP-103`'s outbox, because the offer
-is an email with a deadline on it, and `TP-47`'s own note that **no queue position is published**:
-a freed seat goes to whoever still *fits*, so a party of six is not third in line behind two
-couples — it is not in that line at all.
+**`TP-78` was done on 2026-12-27** — the waitlist offer, which closes `TP-47`'s second acceptance
+criterion and with it the one criterion left open in the finished `TP-6`. Three things it settled
+are worth carrying forward: **an offer holds the seats**, so `seatsLeft` is `seats − seatsSold −
+the seats under offer` and a date reads full to the public while somebody decides; **the link is a
+one-time token**, claimed inside the booking's own transaction; and the queue is read **oldest
+first but skipping anybody who does not fit**, which is the prototype's own `pxRemind` rule and
+the reason no queue position is published.
+
+The next thing is **`TP-459`** (the `hold_expired` email, raised by `TP-52`), then **`TP-460`**
+(the language switch, raised by `TP-78`), then **`TP-80`**, then **`TP-54`**. `TP-459` is a job
+handler with a template and a payload that already exist: `TP-103` built them and nothing writes the
+row, so a party whose hold lapses loses its seats in silence — and **the handler has to read the
+reason**, because `BookingCancelled` carries `hold_expired` for a lapsed hold and a customer's own
+cancellation alike, and `D59` deliberately sends no email for the second. `TP-460` is a decision
+before it is a fix: how the whole site carries the search through a language switch.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → `TP-78` → `TP-80` → `TP-54` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → `TP-459` → `TP-460` → `TP-80` → `TP-54` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

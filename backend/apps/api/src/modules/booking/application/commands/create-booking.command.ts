@@ -4,6 +4,7 @@ import { DomainError } from '@tourpass/shared';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import type { PrismaTransaction } from '../../../../platform/database/index.js';
 import {
+  ClaimWaitlistOfferCommand,
   TakeSeatsCommand,
   groupFieldProblem,
   groupLimitsOf,
@@ -50,6 +51,14 @@ export interface NewBooking {
    * code the quote was not priced with is refused, not quietly discounted.
    */
   voucher: string | null;
+  /**
+   * The waitlist offer this booking is claiming, or null (`UC-J03`, `TP-78`).
+   *
+   * The token out of the booking link in a "a seat is free on your date" email. Those seats are
+   * held — `seatsLeft` subtracts a live offer — so without it the party holding one would be
+   * refused by their own hold, and with it the hold is spent and the seats are theirs.
+   */
+  offerToken: string | null;
   lead: LeadTraveller;
   travellers: Traveller[];
 }
@@ -88,6 +97,7 @@ export class CreateBookingCommand {
   constructor(
     private readonly prisma: PrismaService,
     private readonly takeSeats: TakeSeatsCommand,
+    private readonly claimOffer: ClaimWaitlistOfferCommand,
     private readonly agreedQuote: AgreedQuoteQuery,
     private readonly findCustomer: FindCustomerByContactQuery,
     private readonly redeemVoucher: RedeemVoucherCommand,
@@ -189,6 +199,13 @@ export class CreateBookingCommand {
     const holdHours = programme.schedule?.holdHours ?? 24;
 
     return this.prisma.$transaction(async (tx) => {
+      // Before the seats are counted, and that order is the whole of it: a live waitlist offer
+      // counts against `seatsLeft`, so a party claiming their own offer would be refused by the
+      // seats being kept for them unless the hold is spent first (`TP-78`).
+      if (request.offerToken !== null && departure) {
+        await this.claimOffer.run(tx, { token: request.offerToken, departureId: departure.id }, now);
+      }
+
       // First, always. A booking row for seats somebody else took is worse than no booking.
       if (departure) await this.takeSeats.run(tx, departure.id, seats);
 

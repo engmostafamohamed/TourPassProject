@@ -69,9 +69,9 @@
     "epicsMvp": 14,
     "epicsLater": 18,
     "stories": 105,
-    "tasks": 41,
+    "tasks": 42,
     "subtasks": 281,
-    "issues": 459,
+    "issues": 460,
     "storiesByVersion": {
       "v1.0.0": 53,
       "v1.1.0": 15,
@@ -4678,6 +4678,21 @@
         "booking"
       ],
       "description": "**Done when**\nTP-103 built the hold_expired template, its payload type and its test; nothing writes the row. TP-76 releases an unpaid hold every five minutes and publishes BookingCancelled with reason \"hold_expired\", and said on its own issue that the email was not built because nothing in the product could send one — TP-103 landed two days later and nobody joined the two ends. So UC-J01's criterion that the traveller is told is still open on a Done issue, and a party whose hold lapses loses its seats in silence. A grep of src/modules and src/portals finds the template reached only by templates.spec.ts. Write a handler for event.BookingCancelled that calls notify when the reason is hold_expired and only then — TP-52 publishes the same event for a cancellation the customer made on screen and deliberately sends no email, because the figure, the reason and the credit note are already in front of them (D59) — and cover it with an integration test that expires a hold and reads the message out of the outbox.\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T42",
+      "type": "Task",
+      "epic": "E4",
+      "version": "v1.0.0",
+      "summary": "Switching language throws away the query string",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "website"
+      ],
+      "description": "**Done when**\nLanguageSwitcher points at usePathname(), which gives a path and no search, so every link it draws drops the query string. Read off a live page's own markup: /book/luxaswan5?offer=<token> renders the other language as /ar/book/luxaswan5, and a visitor who switches loses the waitlist offer the email sent them (TP-78) — the page then opens on the ordinary form, with their own date reading full. The same is true of every filtered list since TP-39: /programmes?city=luxor&type=package switches to a list of all twelve. It is not two lines. The switch sits in the site header, which every page renders, so useSearchParams() there opts every statically rendered page into client rendering, and the alternative is threading each page's own searchParams down to it. Decide how the search is carried — a Suspense boundary around the switch, the search passed down from each page, or a client component that reads it only where it matters — record it in DECISIONS.md, then fix it and cover it with a rendering test that asserts the other language's href keeps the search on at least the booking page and a filtered programme list.\n\n**Definition of Done:** docs/SDLC.md"
     }
   ]
 }

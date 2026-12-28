@@ -460,12 +460,20 @@ describe('TP-47 criterion 3: the same person is not added twice', () => {
 });
 
 describe('TP-47 criterion 2: a freed seat is offered to the oldest entries that fit', () => {
-  it.todo(
-    'TP-47 is not what offers the seat: that is TP-78 (UC-J03), which the sequence diagram has ' +
-      'reading BookingCancelled. Nothing reads waitlist_entries yet. The queue this story has to ' +
-      'leave behind is the index (departure_id, status, created_at), which the FIFO test above ' +
-      'asserts the order of.',
-  );
+  it('TP-47 leaves the queue TP-78 reads, in the order it reads it in', async () => {
+    // `TP-78` is what offers the seat, and it is built: `offer-freed-seats.int-spec.ts` covers
+    // the whole of criterion 2. What this story owes it is the queue — the oldest entry first,
+    // which is the index `(departure_id, status, created_at)`. Left here as a sentence rather
+    // than deleted, because the criterion belongs to this issue and a reader should be told
+    // where its test went.
+    const first = await join(api.browser(), { email: email('queued-first'), travellers: 2 });
+    const second = await join(api.browser(), { email: email('queued-second'), travellers: 2 });
+
+    expect((await entriesFor(fullDate)).map((row) => row.id)).toEqual([
+      first.body.entryId,
+      second.body.entryId,
+    ]);
+  });
 });
 
 describe('TP-47: the per-IP limit on a public form that collects addresses (D19)', () => {

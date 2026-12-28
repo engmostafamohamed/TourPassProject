@@ -522,6 +522,14 @@
                     "type": "string",
                     "maxLength": 40
                   },
+                  "offerToken": {
+                    "default": null,
+                    "description": "The waitlist offer this booking is claiming, out of the link in a \"a seat is free on your date\" email, or null. Those seats are held, so without it the party holding the offer is refused by its own hold; with it the hold is spent (UC-J03, TP-78).",
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
                   "lead": {
                     "$ref": "#/components/schemas/LeadTraveller"
                   },
@@ -915,6 +923,82 @@
           }
         },
         "summary": "Join the waitlist of a date this party cannot book",
+        "tags": [
+          "booking"
+        ]
+      }
+    },
+    "/waitlist/offers/{token}": {
+      "get": {
+        "description": "What the link in a \"a seat is free on your date\" email points at: the programme, the date, how many seats are held and when the hold lapses. The booking flow opens on that date and sends the same token back as `offerToken`, which is what spends the hold (`UC-J03`).\n\n**A token nobody ever had and one already spent get the same `404`**, so neither reveals the other. An offer whose day has passed is `OFFER_EXPIRED` instead, which is a different fact worth telling: those seats really were theirs, and the page can say so and offer the waitlist again rather than implying the email was never real.",
+        "operationId": "WaitlistController_offer",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "description": "The offer token out of the booking link in the email.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "example": "Qk9vZmZlci10b2tlbi1leGFtcGxlLTMyLWJ5dGVzLWJhc2U2NHVybA"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The offer, with the date and party to open the booking flow on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistOffer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No open offer with that token — mistyped, or already used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`OFFER_EXPIRED` when the offer was real and its day has passed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read the waitlist offer a booking link carries",
         "tags": [
           "booking"
         ]
@@ -2770,6 +2854,57 @@
           "alreadyWaiting": false
         }
       },
+      "WaitlistOffer": {
+        "type": "object",
+        "properties": {
+          "programmeSlug": {
+            "type": "string",
+            "description": "The programme to book, so the flow can open on it.",
+            "example": "luxaswan5"
+          },
+          "programmeTitle": {
+            "description": "Its name, to show on the page.",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "date": {
+            "type": "string",
+            "description": "The departure day the seats are held on.",
+            "example": "2027-03-06"
+          },
+          "seats": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many seats are held, which is the party that joined the list.",
+            "example": 4
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the hold lapses and the seats pass to the next party waiting.",
+            "example": "2027-01-02T09:00:00.000Z"
+          }
+        },
+        "required": [
+          "programmeSlug",
+          "programmeTitle",
+          "date",
+          "seats",
+          "expiresAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "programmeSlug": "luxaswan5",
+          "programmeTitle": {
+            "en": "Luxor and Aswan, airport to airport",
+            "ar": "الأقصر وأسوان، من المطار إلى المطار"
+          },
+          "date": "2027-03-06",
+          "seats": 4,
+          "expiresAt": "2027-01-02T09:00:00.000Z"
+        }
+      },
       "StartedPayment": {
         "type": "object",
         "properties": {
@@ -3351,6 +3486,7 @@
               "QUOTE_CHANGED",
               "VOUCHER_INVALID",
               "WAITLIST_NOT_NEEDED",
+              "OFFER_EXPIRED",
               "SIGN_IN_INVALID",
               "RESET_CODE_INVALID",
               "EMAIL_TAKEN",

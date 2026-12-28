@@ -128,6 +128,7 @@ export class ListDeparturesQuery {
       // exactly `take` would return a short list on the day a departure closes.
       take: take + 7,
       select: {
+        id: true,
         startDate: true,
         seats: true,
         seatsSold: true,
@@ -136,9 +137,16 @@ export class ListDeparturesQuery {
       },
     });
 
+    // What live waitlist offers are holding, for every date on this page at once (`TP-78`). One
+    // query rather than one per date, and the dates with no offer are simply absent from it.
+    const offered = await this.offeredSeatsFor(
+      rows.map((row) => row.id),
+      now,
+    );
+
     const items = rows
       .map((row) => {
-        const seats = availabilityOf(row);
+        const seats = availabilityOf({ ...row, seatsOffered: offered.get(row.id) ?? 0 });
         // The blackouts are read now. Both call sites passed `[]` until `TP-97`, so a date
         // inside a blackout was still offered — `blackout_periods` had a table, an index and no
         // reader at all.
@@ -150,7 +158,7 @@ export class ListDeparturesQuery {
           full: seats.full,
           guaranteed: seats.guaranteed,
           bookable,
-          waitlistOpen: waitlistAvailable(row, bookable),
+          waitlistOpen: waitlistAvailable({ ...row, seatsOffered: offered.get(row.id) ?? 0 }, bookable),
           fitsGroup: travellers === null ? null : dateHasRoomFor(limits, seats.seatsLeft, travellers),
           // Null stays null: "this date costs the usual" is not an amount, and converting
           // it would turn no-override into a price of nothing.
@@ -162,6 +170,26 @@ export class ListDeparturesQuery {
       .slice(0, take);
 
     return { onRequest: false, paused: schedule.paused, limits, groupProblem, items };
+  }
+
+  /**
+   * How many seats a live waitlist offer is holding, per departure.
+   *
+   * The expiry is part of the question and not left to the sweep: an entry keeps `offered` until
+   * a job lapses it, so reading the status alone would hide a seat for up to five minutes after
+   * it was really free again. `TakeSeatsCommand` asks the same thing the same way, so the page
+   * and the sale cannot disagree about which seats are spoken for.
+   */
+  private async offeredSeatsFor(departureIds: readonly string[], now: Date): Promise<Map<string, number>> {
+    if (departureIds.length === 0) return new Map();
+
+    const held = await this.prisma.waitlistEntry.groupBy({
+      by: ['departureId'],
+      where: { departureId: { in: [...departureIds] }, status: 'offered', offerExpiresAt: { gt: now } },
+      _sum: { pax: true },
+    });
+
+    return new Map(held.map((row) => [row.departureId, row._sum.pax ?? 0]));
   }
 }
 

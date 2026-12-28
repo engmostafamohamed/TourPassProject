@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,008 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,020 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -724,7 +724,7 @@ tourpass/
 │  │     │  │  │  ├─ booking/
 │  │     │  │  │  │  ├─ quotes.controller.ts                   # POST /quotes: stores the quote a booking is made against (TP-369). Pricing a page is a read — see programmes/quote.controller.ts
 │  │     │  │  │  │  ├─ bookings.controller.ts                 # POST /bookings (Idempotency-Key), GET /bookings/:ref/status
-│  │     │  │  │  │  ├─ waitlist.controller.ts                 # POST /waitlist: puts somebody on the list for a date this party cannot book (UC-B07). Rate-limited per IP, because it is the one public endpoint whose whole purpose is to store an address the product will email
+│  │     │  │  │  │  ├─ waitlist.controller.ts                 # POST /waitlist: puts somebody on the list for a date this party cannot book (UC-B07). Rate-limited per IP, because it is the one public endpoint whose whole purpose is to store an address the product will email. GET /waitlist/offers/:token reads the offer an email's link carries, and is deliberately not rate-limited: a hotel's shared address would spend everybody's allowance on the one route that must work (TP-78)
 │  │     │  │  │  │  └─ dto/
 │  │     │  │  │  │     ├─ quote.body.dto.ts                   # What POST /quotes accepts: who, when, which extras and which code, and nothing about money (D7)
 │  │     │  │  │  │     ├─ stored-quote.response.dto.ts        # The quote's id, when it stops being honoured, and the price it holds
@@ -732,6 +732,7 @@ tourpass/
 │  │     │  │  │  │     ├─ booking-status.response.dto.ts
 │  │     │  │  │  │     ├─ join-waitlist.body.dto.ts           # Name, email, an optional phone, the party and the language. Planned as join-waitlist.dto.ts; the convention splits a request body from a response
 │  │     │  │  │  │     ├─ waitlist-entry.response.dto.ts      # The entry's id and the date waited for, and deliberately no position in the queue: TP-78 offers a freed seat to whoever still fits, so a number here would be a promise nothing keeps
+│  │     │  │  │  │     ├─ waitlist-offer.response.dto.ts      # WaitlistOffer: the trip, the date, how many seats and when the hold lapses. No name and no address on it — the link can be forwarded, and this answers to whoever holds the token (TP-78)
 │  │     │  │  │  │     └─ voucher-code.dto.ts                 # A code as a visitor types it, for all three endpoints that take one. TP-46 dropped the planned codes.controller.ts with it: validating a code on its own would answer "yes" and leave the page to guess what it was worth, while the quote answers both in one request and is the only thing allowed to decide the amount
 │  │     │  │  │  ├─ checkout/
 │  │     │  │  │  │  ├─ checkout.controller.ts                 # POST /bookings/:ref/payments (deposit or full), GET /payments/:id/status
@@ -1035,11 +1036,12 @@ tourpass/
 │  │     │     │  ├─ availability.module.ts
 │  │     │     │  ├─ index.ts
 │  │     │     │  ├─ permissions.ts                            # departures.view, departures.edit, waitlist.manage
-│  │     │     │  ├─ listeners.ts                              # BookingCancelled -> offer the seat to the waitlist. TP-92 made @Job(eventQueue(...)) the one way anything consumes an event, so this is a job and not a listener file: see waitlist-offers.job.ts (TP-78)
+│  │     │     │  ├─ listeners.ts                              # BookingCancelled -> offer the seat to the waitlist. Deliberately not built: TP-92 made @Job(eventQueue(...)) the one way anything consumes an event, and TP-78 then made the whole thing a scheduled pass instead, because criterion 2 needs one anyway to lapse an offer and seats also come free in ways that publish no event at all (a manager raising the count, UC-S04). See offer-waitlist-seats.job.ts
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ schedule.ts +spec                      # dates | weekly | daily | request, the cut-off, blackout and paused, and the dates a schedule produces (TP-35). scheduleFrom is the one reader of the defaults: three places had grown their own and they disagreed (TP-97)
 │  │     │     │  │  ├─ schedule-defaults.spec.ts              # Keeps the defaults equal to pxSched in design/tp-store.js, read as text, and to availability.prisma's own column defaults (TP-97)
 │  │     │     │  │  ├─ seat-capacity.ts +spec                 # Seats left, full, guaranteed, and when the waitlist is offered (TP-35)
+│  │     │     │  │  ├─ waitlist-offer.ts +spec                # Which waiting parties get the freed seats: oldest first, a party too large skipped rather than stopping the list, and each seat promised once. Ported from pxRemind in design/tp-store.js, which returns past an entry that does not fit (TP-78)
 │  │     │     │  │  └─ waitlist.ts +spec                      # Who may wait and who is already waiting: a date is waitable when the party cannot book it and it is still open, which is wider than the prototype's literally-full test. +spec asserts the status list equals the database's own (TP-47)
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
@@ -1051,20 +1053,23 @@ tourpass/
 │  │     │     │  │  │  ├─ hold-seats.command.ts               # SELECT … FOR UPDATE
 │  │     │     │  │  │  ├─ release-seats.command.ts
 │  │     │     │  │  │  ├─ join-waitlist.command.ts            # One entry per address per departure, with the unique index as the check rather than a query, so two taps at once cannot write two rows (TP-47)
-│  │     │     │  │  │  ├─ offer-waitlist-seats.command.ts
+│  │     │     │  │  │  ├─ offer-waitlist-seats.command.ts     # Locks the departure, counts what live offers already hold, and writes an offer and its email in one transaction. The token is 32 random bytes, stored as a SHA-256 hash, exactly as customer_sessions stores a session (TP-78)
+│  │     │     │  │  │  ├─ expire-waitlist-offers.command.ts   # Marks a lapsed offer expired and clears its token. Planned as expire-waitlist-offers.job.ts: it is a command the one waitlist job calls, because lapsing and offering are two halves of criterion 2 and a second schedule would leave a freed seat unoffered for five minutes (TP-78)
+│  │     │     │  │  │  ├─ claim-waitlist-offer.command.ts     # Takes the seats an offer is holding, inside the booking's own transaction and before TakeSeatsCommand reads the count — without it the party holding an offer would be refused by their own hold (TP-78)
 │  │     │     │  │  │  └─ remove-waitlist-entry.command.ts
 │  │     │     │  │  └─ queries/
 │  │     │     │  │     ├─ open-departures.query.ts
 │  │     │     │  │     ├─ departure-calendar.query.ts
-│  │     │     │  │     └─ waitlist-for-departure.query.ts
+│  │     │     │  │     ├─ waitlist-for-departure.query.ts     # For the admin screen (TP-80). The job does not use it: the entries for one departure are read inside offer-waitlist-seats.command.ts, under the departure's lock, and reading them through a query would read them outside it
+│  │     │     │  │     ├─ waitlist-offer.query.ts             # What the token in an email's link is worth, so the booking page can open on a date that reads full to everybody else. 404 for a spent or invented token and OFFER_EXPIRED for a lapsed one, which are different facts (TP-78)
+│  │     │     │  │     └─ departures-with-waiting.query.ts    # Every bookable departure with a seat going begging and somebody waiting for it. Filters in SQL as far as it can and leaves the cut-off to isBookable, which a where clause cannot express (TP-78)
 │  │     │     │  ├─ infrastructure/
 │  │     │     │  │  ├─ prisma-departure.repository.ts
 │  │     │     │  │  ├─ prisma-schedule.repository.ts
-│  │     │     │  │  └─ prisma-waitlist.repository.ts
+│  │     │     │  │  └─ prisma-waitlist.repository.ts          # Deliberately not built, like the two above it: no module in this repository has a repository layer, and TP-47 and TP-78 both read through PrismaService in the command that owns the rule
 │  │     │     │  └─ jobs/
 │  │     │     │     ├─ roll-departure-horizon.job.ts          # Daily at 02:10 UTC. The horizon counts forward from today, so without it a seeded catalogue only ever gets shorter and an empty list looks like a sold-out trip (TP-97)
-│  │     │     │     ├─ waitlist-offers.job.ts
-│  │     │     │     └─ expire-waitlist-offers.job.ts
+│  │     │     │     └─ offer-waitlist-seats.job.ts            # Every five minutes, beside expire-holds, which is what frees most of the seats it hands out. Lapses the dead offers, then offers every departure with somebody waiting. Planned as waitlist-offers.job.ts plus expire-waitlist-offers.job.ts; it is one job, because the two are halves of one criterion (TP-78)
 │  │     │     ├─ pricing/
 │  │     │     │  ├─ pricing.module.ts
 │  │     │     │  ├─ index.ts
@@ -1760,6 +1765,7 @@ tourpass/
 │  │        │  ├─ paymob-webhook.int-spec.ts                   # Signature and repeated events
 │  │        │  ├─ cancellation-refund.int-spec.ts
 │  │        │  ├─ join-the-waitlist.int-spec.ts                # Planned as waitlist.int-spec.ts; named for its story, as the sub-task asks (TP-47)
+│  │        │  ├─ offer-freed-seats.int-spec.ts                # UC-J03: the oldest party that fits is offered the seats and the others are not, the hold makes the date read full to everybody else, and an offer nobody uses lapses so the next party gets it (TP-78)
 │  │        │  ├─ agents-commission.int-spec.ts
 │  │        │  └─ permissions.int-spec.ts
 │  │        ├─ e2e/
@@ -2029,6 +2035,7 @@ tourpass/
 │  │  │  │  │  │  ├─ api.ts
 │  │  │  │  │  │  ├─ schemas.ts                                # UX-only validation from the generated zod
 │  │  │  │  │  │  ├─ waitlist.ts +spec                         # Joining the list, and a message for each refusal the API answers. Its own file and not another export in api.ts, because none of it is about a price (TP-47)
+│  │  │  │  │  │  ├─ offer.ts +spec                            # The offer a waitlist email's link carries: which party the form opens on, whether the token is sent with the booking, and what to say when the link opens nothing. Sent only for the date the seats are held on, which the server refuses again anyway (TP-78)
 │  │  │  │  │  │  ├─ voucher.ts +spec                          # Each refusal the API answers, as the key of a message. The server sends a reason and never a sentence, so the words come from whichever language the page is in (UC-B06). +spec reads both catalogues, because messages.spec.ts cannot see a key built from a variable
 │  │  │  │  │  │  ├─ hooks/
 │  │  │  │  │  │  │  ├─ use-quote.ts
@@ -2038,13 +2045,14 @@ tourpass/
 │  │  │  │  │  │  │  └─ booking-confirmed-page.tsx
 │  │  │  │  │  │  └─ components/
 │  │  │  │  │  │     ├─ booking-wizard.tsx
-│  │  │  │  │  │     ├─ step-date-travellers.tsx
+│  │  │  │  │  │     ├─ step-date-travellers.tsx +spec         # +spec renders the step for a party holding a waitlist offer: the date the email was about has to arrive chosen and saying how many seats are theirs, where the public list calls it full (TP-78)
 │  │  │  │  │  │     ├─ step-addons.tsx
 │  │  │  │  │  │     ├─ step-travellers.tsx +spec              # +spec is the first test of a form on this site: a label bound to every control, the aria wiring, and a blank row per traveller rather than the prototype's "Traveller 2" (TP-455)
 │  │  │  │  │  │     ├─ step-payment.tsx
 │  │  │  │  │  │     ├─ booking-summary.tsx +spec              # +spec is UC-B06's first criterion as a test: the discount line, the new total, and the old total gone from the panel (TP-46)
 │  │  │  │  │  │     ├─ price-breakdown.tsx
 │  │  │  │  │  │     ├─ waitlist-panel.tsx +spec               # The prototype's panel under the dates, opened by tapping a date with no room. +spec asserts a label bound to each of its three controls and dir="ltr" on the address and the number, which no build reports (TP-47)
+│  │  │  │  │  │     ├─ offer-note.tsx +spec                   # Above everything, for a visitor from a waitlist email: how many seats are held and until when, in Cairo. Its own component because it holds the rules the header does not — one seat is not "1 seats", the hour matters as much as the day, and a lapsed link is news rather than a failure (TP-78)
 │  │  │  │  │  │     └─ voucher-field.tsx +spec                # The prototype's own arrangement: a closed "Have a promo code?" that opens a box. +spec asserts the bound label, the dir="ltr" on the code and a sentence for each of the six refusals, in both languages (TP-46). Planned as voucher-input.tsx; it is a field, and the file beside it is a stylesheet of the same name
 │  │  │  │  │  ├─ checkout/
 │  │  │  │  │  │  ├─ index.ts

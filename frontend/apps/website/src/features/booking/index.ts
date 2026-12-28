@@ -18,6 +18,13 @@ export {
   type PaymentStatus,
   type StartedPayment,
 } from './api';
+export {
+  fetchWaitlistOffer,
+  groupForOffer,
+  offerMessageKey,
+  offerTokenFor,
+  type WaitlistOffer,
+} from './offer';
 export { lockedAndDefault } from './group';
 export { openingGroup, seatsFor, type Group } from './group';
 export { BOOKING_STEPS, type BookingStep } from './steps';

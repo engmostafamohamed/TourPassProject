@@ -59,6 +59,13 @@ export type BookingsControllerCreateBody = {
      * @nullable
      */
   voucher?: string | null;
+  /**
+     * The waitlist offer this booking is claiming, out of the link in a "a seat is free on your date" email, or null. Those seats are held, so without it the party holding the offer is refused by its own hold; with it the hold is spent (UC-J03, TP-78).
+     * @minLength 1
+     * @maxLength 200
+     * @nullable
+     */
+  offerToken?: string | null;
   lead: LeadTraveller;
   /**
      * One per traveller, including the lead. The age groups must add up to `adults`, `children` and `infants`: a party of the right size with the wrong ages has been priced wrongly, and nothing further down would notice.

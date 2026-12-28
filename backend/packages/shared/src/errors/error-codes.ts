@@ -72,6 +72,15 @@ export const ERROR_CODES = {
    * reading the date and the visitor submitting the form, so the right answer is "book it".
    */
   WAITLIST_NOT_NEEDED: 409,
+  /**
+   * The waitlist offer in that link was real and its day has passed (`UC-J03`).
+   *
+   * Added 2026-12-27 with `TP-78`. Distinct from the `NOT_FOUND` a token nobody ever had earns,
+   * and deliberately so: those seats *were* held for this party and are not any more, so the
+   * page can say that and offer the waitlist again. Answering `NOT_FOUND` would tell somebody
+   * holding a genuine email that the offer was never real.
+   */
+  OFFER_EXPIRED: 409,
   /** The email or password did not match. Never says which. */
   SIGN_IN_INVALID: 401,
   /**
