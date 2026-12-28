@@ -253,7 +253,10 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 - **The Jira site:** `https://engmostafa155-1795701204047.atlassian.net`, cloudId `46846346-911b-40ad-b048-52ec34a8e549`, project `TP` (company-managed), board id `3`. Every created key, version id, issue-type id and the sprint are in `docs/backlog/jira-keys.json` — **read it first; a rerun must never duplicate.**
 - **Sprint 1** (`id 6`, "TP Sprint 1 — Foundations") ran 2026-12-03 to 2026-12-17 and was **closed on 2026-12-21** with every issue in it Done — four days past its end date, because `TP-92` and `TP-93` landed late and `TP-85` was the last thing in it. `TP-85` moved to Sprint 2 before the close, so it was not dropped into the backlog. It held the 15 Phase 0 tasks `TP-82`–`TP-96`, plus `TP-104` since 2026-12-09. Goal: `pnpm dev` starts everything, CI is green, staging answers `/health` with a version, and `pnpm db:seed` loads the prototype's counts exactly.
 - **Sprint 2** (`id 7`, "TP Sprint 2 — Full auth") is **active since 2026-12-21 and ends 2026-12-31**. Its stored window is still 2026-12-17 to 2026-12-31 — the fortnightly cadence from 2026-12-03 was kept rather than pushed, so it starts four days into its own window and has ten days left, not fourteen. It holds `TP-102`, `TP-103`, `TP-48`, `TP-54`, `TP-72` and `TP-426` with their 18 sub-tasks — 24 issues. (`TP-426`, the design tokens, joined on 2026-12-11: this is the first sprint with screens, so its frontend sub-tasks need them. Not Sprint 1, which had six days and six open items left and a goal that says nothing about the interface.) (`TP-104` moved to Sprint 1 on 2026-12-09: `D37` made it the task `TP-95` and `TP-96` depend on.) Goal: a customer signs in with an email link or OTP, a staff member signs in with 2FA, and every admin route enforces its permission. It depends on `TP-91`, `TP-95` and `TP-96` finishing in Sprint 1. Its QA sub-tasks needed `TP-85` (staging) and `D15` (the email provider); **`D15` was decided on 2026-12-17 — Resend in production, Mailpit in staging — so those sub-tasks can check what an email said without a domain existing**, and only the server is still missing. **It carries 25 issues now, not 24** — `TP-85` joined on 2026-12-21 — and eight of them were already Done when it started: `TP-48`, `TP-102`, `TP-426` and `TP-48`’s five build sub-tasks, all built ahead of the backlog between 2026-12-15 and 2026-12-19. So what is actually left in it is `TP-54`, `TP-72` and `TP-103` with their twelve sub-tasks, plus `TP-85` and three QA sub-tasks that no server can answer yet.
-  **It carries 152 issues since 2026-12-27, and the reason is the thing to carry forward.** Thirty stories and tasks had been resolved **inside this sprint's window while sitting in no sprint at all** — the whole booking flow (`TP-41`, `TP-45`–`TP-47`), the client dashboard (`TP-49`–`TP-52`), the email (`TP-53`), the three jobs (`TP-76`–`TP-78`) and the findings `TP-452`–`TP-458`. The sprint had **stopped describing the work being done**: what was left in it was two stories nobody had started and one task waiting on a server, while the sprint was overtaken from outside. All thirty were added, with four more that are the next work — `TP-459`, `TP-460`, `TP-80` and `TP-75` — so 41 parents and 152 issues, of which **46 are not Done**: those four, `TP-54` and `TP-72` with their twelve build sub-tasks, `TP-85`, `TP-170` (open on purpose), and **26 QA-on-staging sub-tasks no server can answer**. Offered the alternative — close Sprint 2 early and open Sprint 3 — the founder chose to keep Sprint 2 and put everything in it.
+  **It carries 153 issues since 2026-12-28, and the reason is the thing to carry forward.** Thirty stories and tasks had been resolved **inside this sprint's window while sitting in no sprint at all** — the whole booking flow (`TP-41`, `TP-45`–`TP-47`), the client dashboard (`TP-49`–`TP-52`), the email (`TP-53`), the three jobs (`TP-76`–`TP-78`) and the findings `TP-452`–`TP-458`. The sprint had **stopped describing the work being done**: what was left in it was two stories nobody had started and one task waiting on a server, while the sprint was overtaken from outside. All thirty were added, with four more that are the next work — `TP-459`, `TP-460`, `TP-80` and `TP-75` — so 41 parents and 152 issues, of which **46 are not Done**: those four, `TP-54` and `TP-72` with their twelve build sub-tasks, `TP-85`, `TP-170` (open on purpose), and **26 QA-on-staging sub-tasks no server can answer**. Offered the alternative — close Sprint 2 early and open Sprint 3 — the founder chose to keep Sprint 2 and put everything in it.
+  **`TP-461` joined on 2026-12-28**, which is the 42nd parent and the 153rd issue, 47 of them not Done: the
+  sprint goal already promises what it builds — *"the audit log records each sign-in"* — and `TP-54`,
+  which is in this sprint, cannot meet its fourth acceptance criterion until it exists.
   **And the 21 sub-tasks of `TP-54`, `TP-72`, `TP-75` and `TP-80` now carry full descriptions.** That does **not** contradict "a sub-task carries a summary and no description": `D32` says the detail is written **when its version is refined**, and committing it to a sprint is that moment. They are written **in Jira only** — `build.mjs` generates a sub-task with a summary and no description field at all, and this file says Jira is the source of truth once imported, so refinement detail belongs on the board and not in the import source. The other 149 sub-tasks are still bare, still on purpose.
 - **Within an epic, the later-version stories are ranked by dependency** — the order is in `storyRankOrder` in `jira-keys.json`, verified in Jira. Re-rank with `editJiraIssue` + `rankAfterIssue` if it changes.
 - **Backlog rank = the phase order in `docs/PLAN.md`** (epics `TP-5`, `TP-4`, `TP-6`, `TP-9`, `TP-7`, `TP-8`, `TP-10`, `TP-11`, `TP-12`, `TP-13`, `TP-14`). The top of the backlog is always what to build next. If `PLAN.md` changes, re-rank with `editJiraIssue` + `rankAfterIssue` and update `backlogRankOrder` in `jira-keys.json`.
@@ -3765,7 +3768,49 @@ are worth carrying forward: **an offer holds the seats**, so `seatsLeft` is `sea
 the seats under offer` and a date reads full to the public while somebody decides; **the link is a
 one-time token**, claimed inside the booking's own transaction; and the queue is read **oldest
 first but skipping anybody who does not fit**, which is the prototype's own `pxRemind` rule and
-the reason no queue position is published.
+the reason no queue position is published. It merged as **PR #86** on 2026-12-28 — all ten
+checks green, `contract-check` included — and `TP-78` with its four build sub-tasks had already
+moved to Done, so nothing was owed on the board when it landed. `TP-348`, QA on staging, stays
+To Do, because there is no staging server.
+
+**`TP-461` the audit log has never been written to, and two criteria need it (2026-12-28)**
+
+Not found by building anything — found by reading `TP-54`'s six sub-tasks in full while writing
+their descriptions. **`AuditLog` has existed in `audit.prisma` since `TP-88` and nothing has ever
+written to it**: a grep of `backend/apps/api/src` for `auditLog` finds only the generated Prisma
+client. Two stories depend on that writer and **neither owns it**.
+
+- **`TP-54`'s fourth criterion has no sub-task at all.** It reads *"Given every sign-in, then it is
+  recorded in the audit log"*, and `TP-131` (domain), `TP-180` (module), `TP-229` (portal),
+  `TP-277` (frontend), `TP-324` (test) and `TP-360` (QA) were each read in full: **not one of them
+  mentions the audit.** `TP-55`'s third criterion says the same of every save.
+- **The writer is ranked two stories after the first thing that needs it.** It sits inside
+  `TP-152`, the module sub-task of `TP-75` (`UC-S23`), and the rank was `TP-54` → `TP-72` →
+  `TP-75`. **Sprint 2's own goal states outright that "the audit log records each sign-in"**, so
+  the sprint promises something whose task is behind the story that needs it.
+- **Moving `TP-75` forward would have been the wrong fix**, which is why this is a new task rather
+  than a re-rank. Its own two criteria are the **reading screen** — filter by staff member, action,
+  entity and date, and show who, when and from which IP with sensitive fields masked — and a
+  screen needs staff and rows to exist first. Same inversion as `TP-46`/`TP-41`,
+  `TP-103`/`TP-53` and `TP-371`/`TP-51`; same fix: **the mechanism becomes its own task ahead of
+  the story, and the screen stays where it is.**
+- **What it builds:** `modules/audit/` owning `audit_log` — `audit-entry.ts`,
+  `RecordAuditCommand` taking **the caller's transaction** (an audit row for a change that rolled
+  back is a log of something that never happened, `D36`'s argument one table over), the list of
+  masked keys, `audit.interceptor.ts` which `structure.txt` already plans as *"Records every admin
+  write automatically"*, and the `audit.view` permission, since a section's permissions arrive with
+  the module that owns it. `actorId` stays **deliberately not a foreign key** so the log survives
+  the actor being deleted. **Masked on the way in, never on the way out**: a log that holds a secret
+  has already leaked it to anyone with database access (Law 151 of 2020).
+- Afterwards `TP-152` keeps the reader only, and `TP-180` gains the one call that records a
+  sign-in. Ranked **immediately before `TP-54`** (which is immediately after `TP-80`) and recorded
+  in `rankExceptions`; verified in Jira by `ORDER BY Rank ASC`.
+
+**And one more thing `TP-180` says that nobody has acted on: there is no `staff_locked` template.**
+`TP-54`'s second criterion alerts the owner when an account locks, which is an outbox row through
+`NotifyCommand` (`D36`, `TP-103`) — so it needs an **eighth** `outbox_template` member and a
+migration for it, beside the seven that exist. That is inside `TP-54`, so it gets no issue of its
+own, but it is not a line of code either.
 
 The next thing is **`TP-459`** (the `hold_expired` email, raised by `TP-52`), then **`TP-460`**
 (the language switch, raised by `TP-78`), then **`TP-80`**, then **`TP-54`**. `TP-459` is a job
@@ -3773,12 +3818,13 @@ handler with a template and a payload that already exist: `TP-103` built them an
 row, so a party whose hold lapses loses its seats in silence — and **the handler has to read the
 reason**, because `BookingCancelled` carries `hold_expired` for a lapsed hold and a customer's own
 cancellation alike, and `D59` deliberately sends no email for the second. `TP-460` is a decision
-before it is a fix: how the whole site carries the search through a language switch.
+before it is a fix: how the whole site carries the search through a language switch. Then
+**`TP-461`**, which is a dependency and not a phase — see below.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → `TP-459` → `TP-460` → `TP-80` → `TP-54` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → `TP-459` → `TP-460` → `TP-80` → `TP-461` → `TP-54` → `TP-72` → `TP-75` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

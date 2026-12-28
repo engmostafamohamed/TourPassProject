@@ -53,6 +53,7 @@
         "TP-102",
         "TP-103",
         "TP-48",
+        "TP-461",
         "TP-54",
         "TP-72",
         "TP-426",
@@ -92,7 +93,7 @@
         "TP-80",
         "TP-75"
       ],
-      "note": "Sub-tasks follow their parents; Jira gives a sub-task no sprint of its own, so the 41 parents listed here are 152 issues on the board. TP-426 (design tokens) joined 2026-12-11. TP-85 joined 2026-12-21 from the Sprint 1 close. **Thirty-four were added on 2026-12-27, at the founder's instruction, and the reason is worth keeping.** Thirty stories and tasks had been resolved inside this sprint's window while sitting in **no sprint at all** - the whole booking flow (TP-41, TP-45 to TP-47), the client dashboard (TP-49 to TP-52), the email (TP-53), the three jobs (TP-76 to TP-78), and the findings TP-452 to TP-458 - so the sprint had stopped describing the work being done. They are in it now, which makes the sprint record what was actually delivered. The other four are the next work: TP-459, TP-460, TP-80 and TP-75, beside TP-54 and TP-72, which have been in it since the start and are untouched. Asked and answered the same day: close Sprint 2 early and open Sprint 3, or keep Sprint 2 and put everything in it - the founder chose the second.",
+      "note": "Sub-tasks follow their parents; Jira gives a sub-task no sprint of its own, so the 42 parents listed here are 153 issues on the board. TP-426 (design tokens) joined 2026-12-11. TP-85 joined 2026-12-21 from the Sprint 1 close. **Thirty-four were added on 2026-12-27, at the founder's instruction, and the reason is worth keeping.** Thirty stories and tasks had been resolved inside this sprint's window while sitting in **no sprint at all** - the whole booking flow (TP-41, TP-45 to TP-47), the client dashboard (TP-49 to TP-52), the email (TP-53), the three jobs (TP-76 to TP-78), and the findings TP-452 to TP-458 - so the sprint had stopped describing the work being done. They are in it now, which makes the sprint record what was actually delivered. The other four are the next work: TP-459, TP-460, TP-80 and TP-75, beside TP-54 and TP-72, which have been in it since the start and are untouched. Asked and answered the same day: close Sprint 2 early and open Sprint 3, or keep Sprint 2 and put everything in it - the founder chose the second.",
       "startedOn": "2026-12-21",
       "addedOn2026-12-27": {
         "done": [
@@ -134,7 +135,13 @@
           "TP-75"
         ]
       },
-      "subtaskDescriptionsWritten": "The 21 sub-tasks of TP-54, TP-72, TP-75 and TP-80 were given full descriptions on 2026-12-27. This does not break the \"a sub-task carries a summary and no description\" rule: D32 says the detail of a sub-task is written **when its version is refined**, and committing it to a sprint is that moment. They are written in Jira only - build.mjs generates a sub-task with a summary and no description field at all, and CLAUDE.md says Jira is the source of truth once imported, so refinement detail belongs on the board and not in the import source."
+      "subtaskDescriptionsWritten": "The 21 sub-tasks of TP-54, TP-72, TP-75 and TP-80 were given full descriptions on 2026-12-27. This does not break the \"a sub-task carries a summary and no description\" rule: D32 says the detail of a sub-task is written **when its version is refined**, and committing it to a sprint is that moment. They are written in Jira only - build.mjs generates a sub-task with a summary and no description field at all, and CLAUDE.md says Jira is the source of truth once imported, so refinement detail belongs on the board and not in the import source.",
+      "addedOn2026-12-28": {
+        "keys": [
+          "TP-461"
+        ],
+        "why": "TP-461 was created on 2026-12-28 and added the same day. It belongs in this sprint because the sprint goal already promises what it builds - \"the audit log records each sign-in\" - and because TP-54, which is in this sprint, cannot meet its fourth acceptance criterion until it exists. Ranked immediately before TP-54, so the issues list above keeps rank order."
+      }
     }
   },
   "backlogRankOrder": {
@@ -351,7 +358,8 @@
     "T39": "TP-457",
     "T40": "TP-458",
     "T41": "TP-459",
-    "T42": "TP-460"
+    "T42": "TP-460",
+    "T43": "TP-461"
   },
   "subtasks": {
     "UC-W01 · Module command or query": "TP-110",
@@ -820,6 +828,15 @@
         "date": "2026-12-27",
         "why": "Created on 2026-12-27 while closing TP-78, so it landed at the very bottom of the backlog, behind every later-version story. TP-4 is finished, so epic order has nothing left to put it next to, and it is not in docs/PLAN.md's phase order at all. Ranked by what it costs if it waits: it is a live defect on shipped pages - a visitor who switches language loses the waitlist offer the email sent them, and every filtered list has lost its filter since TP-39 - and the fix is a decision about how the whole site carries the search, so each page built on that header before it is decided is another page to revisit. Placed after TP-459 and before TP-80 for the same reason TP-455 was placed before TP-39: the longer a rendering fault waits, the more pages are built on top of it. A rerun must not put this back at the bottom.",
         "verifiedInJira": "2026-12-27, by JQL ORDER BY Rank ASC over the undone stories and tasks: TP-78, TP-459, TP-460, TP-80, TP-54, TP-72 ..."
+      },
+      {
+        "issue": "TP-461",
+        "epic": "TP-10",
+        "rankedBefore": "TP-54",
+        "anchor": "editJiraIssue rankBeforeIssue: TP-54, which places it immediately after TP-80",
+        "date": "2026-12-28",
+        "why": "Created on 2026-12-28, so it landed at the very bottom of the backlog, behind every later-version story. It is not in docs/PLAN.md's phase order at all, and epic order would put it with TP-10, which is where its own epic sits anyway - but the reason for this position is a dependency and not a phase: TP-54 cannot meet its fourth acceptance criterion until this exists, and TP-55 cannot meet its third. Ranked immediately before TP-54 for that reason alone, which is also immediately after TP-80. A rerun must not put this back at the bottom, and must not place it after TP-54.",
+        "verifiedInJira": "2026-12-28, by JQL ORDER BY Rank ASC over the undone MVP stories and tasks: TP-459, TP-460, TP-80, TP-461, TP-54, TP-72, TP-75, TP-55, TP-56 ..."
       }
     ]
   },
@@ -851,6 +868,12 @@
     "keys": [
       "TP-459",
       "TP-460"
+    ]
+  },
+  "newIssues2026-12-28": {
+    "why": "One task for a finding that had no issue, and the finding is an ordering one. TP-461: AuditLog has existed in audit.prisma since TP-88 and nothing has ever written to it - a grep of backend/apps/api/src for auditLog finds only the generated Prisma client. Two stories depend on that writer and neither owns it: UC-S01 criterion 4 is \"Given every sign-in, then it is recorded in the audit log\" and none of TP-54's six sub-tasks mentions the audit at all (TP-131, TP-180, TP-229, TP-277, TP-324 and TP-360 were each read in full), while UC-S02 criterion 3 says the same of every save. The writer itself sits inside TP-152, the module sub-task of UC-S23, and the rank was TP-54, then TP-72, then TP-75 - so the mechanism came two stories after the first thing that needs it, while the Sprint 2 goal states outright that \"the audit log records each sign-in\". Moving TP-75 forward would have been wrong: its own two criteria are the reading screen, which needs staff and rows to exist first. Same inversion as TP-46/TP-41, TP-103/TP-53 and TP-371/TP-51, and the same fix - the mechanism becomes its own task ahead of the story, the screen stays. Put under E10 (TP-10), which already lists audit among its components and whose goal says \"every change is audited\". Afterwards TP-152 keeps the reader only and TP-180 gains the one call that records a sign-in.",
+    "keys": [
+      "TP-461"
     ]
   }
 }

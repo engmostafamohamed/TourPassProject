@@ -69,9 +69,9 @@
     "epicsMvp": 14,
     "epicsLater": 18,
     "stories": 105,
-    "tasks": 42,
+    "tasks": 43,
     "subtasks": 281,
-    "issues": 460,
+    "issues": 461,
     "storiesByVersion": {
       "v1.0.0": 53,
       "v1.1.0": 15,
@@ -4693,6 +4693,22 @@
         "website"
       ],
       "description": "**Done when**\nLanguageSwitcher points at usePathname(), which gives a path and no search, so every link it draws drops the query string. Read off a live page's own markup: /book/luxaswan5?offer=<token> renders the other language as /ar/book/luxaswan5, and a visitor who switches loses the waitlist offer the email sent them (TP-78) — the page then opens on the ordinary form, with their own date reading full. The same is true of every filtered list since TP-39: /programmes?city=luxor&type=package switches to a list of all twelve. It is not two lines. The switch sits in the site header, which every page renders, so useSearchParams() there opts every statically rendered page into client rendering, and the alternative is threading each page's own searchParams down to it. Decide how the search is carried — a Suspense boundary around the switch, the search passed down from each page, or a client component that reads it only where it matters — record it in DECISIONS.md, then fix it and cover it with a rendering test that asserts the other language's href keeps the search on at least the booking page and a filtered programme list.\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T43",
+      "type": "Task",
+      "epic": "E10",
+      "version": "v1.0.0",
+      "summary": "The audit log has never been written to, and two criteria need it",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "audit",
+        "iam"
+      ],
+      "description": "**Done when**\nAuditLog has existed in audit.prisma since TP-88 and nothing has ever written to it: a grep of backend/apps/api/src for auditLog finds only the generated Prisma client. Two stories depend on that writer and neither owns it. UC-S01 criterion 4 is \"Given every sign-in, then it is recorded in the audit log\" and none of its six sub-tasks mentions the audit at all — domain, module, portal, frontend, automated test and QA were each read in full — while UC-S02 criterion 3 says the same of every save. The writer itself sits in TP-152, the module sub-task of UC-S23, and the rank is UC-S01, then UC-S20, then UC-S23, so the mechanism comes two stories after the first thing that needs it; the Sprint 2 goal states outright that \"the audit log records each sign-in\". Moving UC-S23 forward is the wrong fix, because its own two criteria are the reading screen — filter by staff member, action, entity and date, and show who, when and from which IP with sensitive fields masked — which needs staff and rows to exist first. This is the inversion TP-46/TP-41, TP-103/TP-53 and TP-371/TP-51 each had, and it takes the same fix: the mechanism becomes its own task ahead of the story that needs it, and the screen stays where it is. Build modules/audit/ owning audit_log — audit-entry.ts, RecordAuditCommand taking the caller's transaction, because an audit row for a change that rolled back is a log of something that never happened (D36, one table over), the list of masked keys, audit.interceptor.ts which structure.txt already plans as \"Records every admin write automatically\", and the audit.view permission, since a section's permissions arrive with the module that owns it. actorId stays deliberately not a foreign key so the log survives the actor being deleted, as the schema comment says. Mask on the way in and never on the way out: a password hash, a TOTP secret, a passport or a payout detail must not reach the column at all, because a log that holds a secret has already leaked it to anyone with database access (Law 151 of 2020). Afterwards TP-152 keeps the reader only, and TP-180 gains the one call that records a sign-in, so UC-S01 criterion 4 finally has an owner. Done when the writer has a unit spec, masking is watched failing with a key removed from the list, the interceptor is covered, and an integration test reads an audit_log row back after a real write — building its own rows and never reading a seeded one.\n\n**Definition of Done:** docs/SDLC.md"
     }
   ]
 }
