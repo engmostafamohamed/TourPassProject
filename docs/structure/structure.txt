@@ -1439,6 +1439,7 @@ frontend/ # Standalone project: a workspace with its own package.json and lockfi
             site-header.tsx
             site-footer.tsx
             language-switcher.tsx # Each language named in itself, so somebody can find their own on a page they cannot read
+            language-switcher.spec.tsx # The other language keeps the page being read, query string and all: the waitlist offer and every list filter live in the search (TP-460, D60)
             currency-switcher.tsx # Not drawn at all while one currency is enabled (D26): a choice of one is not a choice
           seo/
             json-ld.tsx # Structured data for trips

@@ -2,6 +2,7 @@
 
 import { LANGUAGES, LANGUAGE_NAME, type Language } from '@tourpass/shared';
 import { useLocale, useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 
 import { Link, usePathname } from '@/i18n/navigation';
 import styles from './language-switcher.module.css';
@@ -19,6 +20,23 @@ import styles from './language-switcher.module.css';
  * other language. A server component cannot ask what path it is on, and a switch that always
  * went to the home page would throw away whatever the visitor was reading.
  *
+ * **It carries the query string too, and that is `TP-460`** (`D60`). `usePathname` answers with
+ * a path and no search, so until this the switch sent `/book/luxaswan5?offer=<token>` to
+ * `/ar/book/luxaswan5` — the waitlist offer the email had just granted, gone — and
+ * `/programs?city=luxor` back to all twelve programmes. The filter, the offer and the
+ * destination a visitor chose are all in the search, and the one page they are looking at is
+ * the page the switch is supposed to reach.
+ *
+ * `useSearchParams` costs this site nothing, which is the measurement the decision rests on: it
+ * would opt a **statically rendered** tree into client rendering, and `next build` reports every
+ * route here as `ƒ (Dynamic)` — each one reads the currency cookie, the live API or its own
+ * `searchParams`. The only static route is Next's own built-in `/_not-found`, which does not
+ * render this shell. So no `<Suspense>` boundary is needed and no page has to thread its search
+ * down into the header.
+ *
+ * `.toString()` rather than rebuilding the parameters: it keeps their order and keeps a repeated
+ * key (`?city=luxor&city=aswan`), which an object would collapse to one.
+ *
  * `LANGUAGE_NAME` spells each language in itself, because somebody looking for Arabic on an
  * English page is looking for "العربية" and "Arabic" is no help to them.
  *
@@ -28,6 +46,8 @@ import styles from './language-switcher.module.css';
 export function LanguageSwitcher() {
   const active = useLocale();
   const path = usePathname();
+  const search = useSearchParams().toString();
+  const here = search === '' ? path : `${path}?${search}`;
   const t = useTranslations('prefs');
 
   return (
@@ -35,7 +55,7 @@ export function LanguageSwitcher() {
       {LANGUAGES.map((language: Language) => (
         <Link
           key={language}
-          href={path}
+          href={here}
           locale={language}
           prefetch={false}
           lang={language}

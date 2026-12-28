@@ -3738,9 +3738,62 @@ in silence. **1,712 api tests across 95 files, 374 integration tests across 29 f
   the earlier two were lost to a `grep` filter on the output, which this file already warns against.
   Recorded, not called fixed.
 
+**`TP-460` the language switch keeps the page (2026-12-28) — and the decision it was raised for
+was answered by `next build`, not by an argument**
+
+`LanguageSwitcher` pointed at `usePathname()`, which answers with a path and **no search**, so the
+switch sent `/book/<slug>?offer=<token>` to `/ar/book/<slug>` — the waitlist offer `TP-78`'s email
+had just granted, gone, with the visitor's own date then reading **full** — and `/programs?city=luxor`
+back to all twelve programmes. **571 frontend tests** (was 566), 243 of them in the website. The
+ruling is `D60`.
+
+- **The whole of the decision is one measurement.** `useSearchParams()` opts the client tree **up
+  to the closest `Suspense` boundary** into client rendering, and this switch sits in the site
+  header that every page draws — so the issue asked for a choice between a boundary whose fallback
+  is the only thing in the static HTML, threading each page's `searchParams` down into the layout,
+  or reading `window.location` after mount. **`next build` says none of them applies**: every route
+  is `ƒ (Dynamic)` and has always been, because each one reads the currency cookie before it can
+  price anything (`D50`), the catalogue comes from the live API, and `/programs` and `/book/[slug]`
+  read their own `searchParams` already. The one static route is Next's **built-in** `/_not-found`
+  — there is no `src/app/not-found.tsx` — and it does not render the shell. So the fix really is
+  three lines, and the reason it is safe is written down rather than assumed.
+- **`.toString()`, not an object.** It keeps the parameters in their order and keeps a repeated key
+  (`?city=luxor&city=aswan`), which `Object.fromEntries` would collapse to one. There is a test for
+  exactly that, because it is the half a careless version loses.
+- **The currency switch is not the same problem and is left alone.** It is buttons, because the
+  currency is deliberately not in the address — otherwise every page would have two URLs with the
+  same content — and `router.refresh()` re-renders the address the visitor is already on. Checked
+  before concluding it, not assumed from the symptom.
+- **`next-intl` writes the prefix for English too, and the spec asserts what a browser is given.**
+  A `Link` with an explicit `locale` produces `/en/programs?city=luxor`, not `/programs?...`,
+  although `localePrefix` is `as-needed` — which is its own correct behaviour, since the middleware
+  then takes the language from the address rather than from the cookie it is about to replace, and
+  `/en/…` settles on the canonical `/…` in one hop. The first draft of the spec asserted the
+  unprefixed form and was wrong about the library, not about the fix.
+- **The spec stubs `next/navigation` and nothing else**, so `next-intl`'s own `usePathname` and
+  `Link` run on top of it exactly as they do in a browser — which is what puts the thing most
+  likely to fail silently under test: that `Link` passes a query string through instead of parsing
+  the address and dropping it.
+- **Watched failing.** The search dropped turned **4 of 5** red, and the fifth — a page with no
+  search at all — correctly stayed green, which is the one case where the old code and the new
+  code agree.
+- **Seen running**, the built site on `:3210` against the real API and the Docker PostgreSQL and
+  MinIO. `/programs?city=luxor&type=day` renders
+  `href="/ar/programs?city=luxor&type=day"`; `/book/luxaswan5?offer=…` renders
+  `href="/ar/book/luxaswan5?offer=…"`; `/destinations` renders `/ar/destinations` with **no
+  question mark**; and the Arabic page carries the filter back the other way. Then the proof that
+  matters: `/ar/book/luxaswan5?offer=…` renders «هذا الرابط لم يعد يفتح عرضًا» in a real
+  `<p class="…_gone">`, while the same path **without** the token has that sentence only inside
+  `NextIntlClientProvider`'s serialised messages and in no element at all — so the token survives
+  the switch and the Arabic page acts on it.
+- Checked: **571 frontend tests** (50 shared, 32 ui, 243 website, 246 dashboards), `typecheck`
+  5/5, `lint` and `format:check` clean, and `next build` with the **same** route table as before —
+  seven routes, all dynamic, no de-opt and no `useSearchParams` warning, which is the measurement
+  the decision rests on, taken again after the change. The backend is untouched.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,137 files in the repository of a planned 2,023**, regenerated 2026-12-28 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,138 files in the repository of a planned 2,024**, regenerated 2026-12-28 after `TP-460`. It had said 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -3922,14 +3975,18 @@ have had to re-read a booking that by then says `cancelled` whoever cancelled it
 to tell a lapsed hold from a customer's own cancellation (`D59` sends no email for the second) is
 a second opinion about a rule the command already knows.
 
-The next thing is **`TP-460`** (the language switch, raised by `TP-78`), then **`TP-80`**, then
-**`TP-54`**. `TP-460` is a decision before it is a fix: how the whole site carries the search
-through a language switch. Then **`TP-461`**, which is a dependency and not a phase — see below.
-The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
+**`TP-460` was done on 2026-12-28** — the language switch, and the decision it was raised for
+turned out to be a measurement: `next build` reports **every route of this site as dynamic**, so
+`useSearchParams()` in the header costs nothing, no `Suspense` boundary is needed and no page has
+to thread its `searchParams` into the layout (`D60`).
+
+The next thing is **`TP-80`**, then **`TP-461`** — which is a dependency and not a phase, see
+below — then **`TP-54`**. The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**,
+is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → `TP-460` → `TP-80` → `TP-461` → `TP-54` → `TP-72` → `TP-75` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → `TP-80` → `TP-461` → `TP-54` → `TP-72` → `TP-75` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the
