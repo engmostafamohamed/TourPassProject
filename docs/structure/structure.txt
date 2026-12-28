@@ -1136,19 +1136,19 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
           audit/
             audit.module.ts
             index.ts
-            permissions.ts # audit.view
+            permissions.ts # Deliberately not built: the permission is settings.audit and it lives in packages/shared access/catalog.ts with every other one, because a code is part of the API contract and one list is what stops two modules claiming it. The prototype puts the audit log in the Settings hub, so it needs no seventeenth section; sectionOf refused the invented audit.view at import. modules/settings has no permissions.ts either, for the same reason (TP-461)
             domain/
               audit-entry.ts +spec
               redaction.ts +spec # Masks sensitive fields in the log
             application/
               commands/
-                record-audit.command.ts
+                record-audit.command.ts +spec # Takes the caller's transaction, so the row commits with the change it describes (D36). Masks on the way in
               queries/
                 audit-log.query.ts
                 entity-history.query.ts
             infrastructure/
-              prisma-audit.repository.ts
-              audit.interceptor.ts # Records every admin write automatically
+              prisma-audit.repository.ts # Deliberately not built: no module in this codebase uses a repository, and one here would be a layer between a command and a single insert (TP-461)
+              audit.interceptor.ts +spec # Records every admin write automatically. Provided by AuditModule and applied by the admin portal, never globally (TP-54): globally it would record the website's and the client dashboard's bodies too
             jobs/
               archive-old-entries.job.ts
           settings/
@@ -1251,6 +1251,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
           open-my-trip.int-spec.ts # UC-B10: the trip opens from the link in its own confirmation email, and another customer's reference is refused exactly as one that does not exist (TP-49, TP-273)
           download-an-invoice.int-spec.ts # UC-B12: the list, the document, the PDF in each language, a credit note under its invoice, and somebody else's number answered exactly as one that does not exist (TP-51)
           issue-an-invoice.int-spec.ts # D31 §3: one numbered invoice per booking whatever the payments, no two the same number however many are issued at once, no hole in the sequence when one rolls back, and every one handed to the port exactly once (TP-371)
+          audit-log.int-spec.ts # TP-461: the first rows ever written to audit_log. The column takes every actor type the domain declares, a secret is read back out of the jsonb masked, and a row for a change that rolled back is not there
           catalog-publish.int-spec.ts
           seat-locking.int-spec.ts # Planned as seat-lock.int-spec.ts. Two bookings for the last seat at the same moment, run twelve times: two racers passed a command with no lock in it (TP-99)
           book-a-trip.int-spec.ts # Planned as booking-flow.int-spec.ts; named for its story (UC-B01, TP-41)
@@ -1290,7 +1291,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
           date-only.ts +spec # Trip dates without a time
         access/ # Permission codes and the levels that rank them (D37)
           levels.ts # The four levels, the sixteen sections, and whether a level reaches a permission
-          catalog.ts # Every permission the product has, beside the error codes because both are contract
+          catalog.ts +spec # Every permission the product has, beside the error codes because both are contract. The spec is the guard the import-time throws deserved: TP-104 built them and only a process starting ever ran them
         portals.ts +spec # The portals and their route prefixes; read by the session middleware and the contract generator alike
         errors/
           domain-error.ts

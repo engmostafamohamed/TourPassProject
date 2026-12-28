@@ -15,6 +15,7 @@ import { RequestIdMiddleware } from './platform/http/index.js';
 import { JobsModule } from './platform/jobs/index.js';
 import { LoggerModule } from './platform/logger/index.js';
 import { StorageModule } from './platform/storage/index.js';
+import { AuditModule } from './modules/audit/index.js';
 import { NotificationsModule } from './modules/notifications/index.js';
 import { ClientDashboardModule } from './portals/client-dashboard/index.js';
 import { WebsiteModule } from './portals/website/index.js';
@@ -50,6 +51,15 @@ import { ServiceController } from './service.controller.js';
     // that caused it — and the worker is what sends it, the same split as every other job
     // (`D36`, `TP-103`).
     NotificationsModule,
+
+    // The audit log. Here rather than inside one portal because three unrelated things write to
+    // it — a sign-in, an admin save and a job reporting a finding — and it imports nothing, so
+    // it cannot be part of a cycle whichever of them reaches for it (`TP-461`).
+    //
+    // Its interceptor is provided and **not applied**: applying it globally would record the
+    // website's and the client dashboard's writes too, which is not what *"every admin write"*
+    // means. `TP-54`'s admin portal is what applies it.
+    AuditModule,
 
     WebsiteModule,
     WebhooksModule,
