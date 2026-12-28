@@ -11,7 +11,7 @@ import { LEVELS, type Level, type Permission, toPermissions } from './levels.js'
  * level a role must hold in that section to be allowed the action — `bookings: 2` reaches
  * `bookings.view` and `bookings.edit`, and not `bookings.refund`.
  *
- * Only `iam` has actions so far. Each module adds its block as it is built.
+ * Each module adds its block as it is built; `iam` and `audit` have actions so far.
  */
 const DECLARATIONS: Readonly<Record<string, Readonly<Record<string, Level>>>> = {
   iam: {
@@ -25,6 +25,31 @@ const DECLARATIONS: Readonly<Record<string, Readonly<Record<string, Level>>>> = 
     // What the product does, as opposed to what is in it.
     'settings.view': LEVELS.view,
     'settings.edit': LEVELS.full,
+  },
+
+  audit: {
+    /**
+     * Reading the log, and there is deliberately nothing else.
+     *
+     * **It is `settings.audit`, not `audit.view`.** The first draft invented an `audit` section
+     * and `sectionOf` refused it at import — the guard doing exactly its job. In the prototype
+     * the audit log is a **panel inside the Settings hub**, which `tourpass-admin.html` says in
+     * its own words: the hub's section kinds are *"'form' …, 'look', 'ws', 'pl', 'team', 'agset',
+     * 'rules', 'wa', 'audit'"*. So the section is one of the sixteen the role grid already
+     * carries, and a role that can see the log needs no new column anywhere.
+     *
+     * `full`, not `view`, because `UC-S23` is Owner-only and `settings: 3` is the Owner alone in
+     * `seed-db.json` — the manager holds 2, everybody else holds nothing. The level is read out
+     * of the prototype's grid rather than chosen, and it is the right reading on its own terms:
+     * the log names who did what, when, and **from which address**, which is more than the
+     * settings themselves disclose.
+     *
+     * There is no `settings.audit.clear` and there never will be: `audit_log` is append-only —
+     * the table has `created_at` and no `updated_at`, which says so in the schema — and a
+     * permission to change it would make every row in it worth less. Whoever may not be audited
+     * may not edit the audit (`TP-461`).
+     */
+    'settings.audit': LEVELS.full,
   },
 };
 

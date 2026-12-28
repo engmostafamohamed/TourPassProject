@@ -3791,9 +3791,118 @@ ruling is `D60`.
   seven routes, all dynamic, no de-opt and no `useSearchParams` warning, which is the measurement
   the decision rests on, taken again after the change. The backend is untouched.
 
+**`TP-461` the audit log is written to (2026-12-28) — a table that had existed for a month with
+nothing in it**
+
+`audit_log` has been in `audit.prisma` since `TP-88` and **a grep of `apps/api/src` for
+`auditLog` found only the generated Prisma client**. Three acceptance criteria rest on it —
+`UC-S01`'s *"every sign-in is recorded"*, `UC-S02`'s *"every save is recorded"* and `UC-J05`'s
+*"flagged for Finance"* — and `UC-S23` is the screen that reads it. `modules/audit` is the tenth
+domain module. **1,803 api tests across 99 files, 64 shared, 384 integration across 30 files.**
+
+- **It takes the caller's transaction, and that is the whole shape of it.** An audit row for a
+  change that was rolled back is a log of something that never happened; a change that committed
+  with no row is a change nobody can find. Both are worse than either being slow, so the row
+  commits with the thing it describes — `D36`'s argument for the outbox, one table over. A caller
+  with nothing to be atomic with passes the client itself, which is the right call for a job
+  reporting a finding. **Watched failing**: writing outside the caller's transaction left the row
+  behind after the rollback, `expected 1 to be +0`.
+- **Masked on the way in, never on the way out.** Masking on read is the mistake that looks like
+  the same thing: the value would be in the column, in `pg_dump`, in the WAL and in every backup,
+  and one query that forgot the masking function would publish it (Law 151 of 2020). `redact`
+  runs inside the command, so no caller can forget.
+- **The list is tested against the field names this product actually holds**, read out of
+  `prisma/schema/*.prisma` rather than invented: `passwordHash`, `tokenHash`, `offerTokenHash`,
+  `totpSecretEncrypted`, `numberEncrypted`. A list tested against `{ password: 'x' }` proves the
+  obvious case and nothing about the holes — and **the first break of it was not a break**:
+  dropping `encrypted` from the list left the suite green, because the one field the test used
+  (`totpSecretEncrypted`) is already caught by `secret`. The real field that entry exists for is
+  `customer_documents.numberEncrypted`, a passport number whose column name is the only clue that
+  it is one. Both specs test it now, and both go red without the entry. **A break that is not a
+  break is worse than no break**: it says the list is covered when one entry of it is not.
+- **`code` is deliberately not masked**, with the reason written beside the list. In this product
+  it is far more often a currency, a voucher, an error or a programme type, and masking all four
+  would leave a log nobody can read. What keeps `D54`'s six digits out is that the interceptor
+  never records an `auth` route at all.
+- **The interceptor is provided and applied nowhere**, and that is said on the issue. Registered
+  globally it would record the website's and the client dashboard's bodies — a booking, a password
+  reset, a waitlist entry — which is not *"every admin write"* but *"every request body anybody
+  ever sent"*. The admin portal applies it (`TP-54`); `portals/admin-dashboard/` does not exist.
+  The same position `TP-370`'s state machines, `TP-99`'s lock and `TP-100`'s gateway were each in.
+  It **refuses a non-staff actor anyway**, as a fail-safe, and that is three of its tests.
+- **It records `after` and never `before`.** An interceptor runs outside the handler and has no
+  idea what the row looked like. So it is the net, and a command that wants the old state records
+  its own row — which is also the only way to get one inside the change's own transaction.
+- **`tap`'s success branch only**, so a 4xx or a 5xx writes nothing: a refused write changed
+  nothing, and a log full of attempts is a log nobody can read for changes. The one place where
+  the **failed** attempt is the interesting one is a sign-in, which is exactly why the auth routes
+  are left to `UC-S01`'s own command.
+- **It never fails the request.** The write happens after the response is on its way and outside
+  the handler's transaction, so there is nothing left to roll back; a row that could not be
+  written is logged at `error` and the caller gets the answer they earned. The alternative is a
+  500 for a change that already committed, which tells the caller the opposite of the truth.
+- **Watched failing, eight times.** `password` dropped from the list → **7** red; `encrypted`
+  dropped (after the fixture was fixed) → 1 unit and 1 integration red; `system` dropped from
+  `AUDIT_ACTOR_TYPES` → 2 red; the `<entity>.<verb>` check neutered → 2 red; the non-staff
+  fail-safe removed → 3 red; writing outside the caller's transaction → 1 red; a second audit
+  permission added → 1 red; an invented section → the import itself refused it. All restored, all
+  green.
+- **Seen running**, the compiled application built by `nest build` and started against the Docker
+  PostgreSQL. `AuditModule dependencies initialized` is in the startup log and `/health` answers
+  `ok`. Then five writes through the real `RecordAuditCommand` out of the real module graph: a
+  staff cancellation with `before` and `after` and an IP; a staff record carrying a password hash,
+  a TOTP secret and a passport, which came back out of the `jsonb` as
+  `{"email":"ops@tourpass.test","travellers":[{"fullName":"Nadia Farouk","passportNumber":"[redacted]"}],"passwordHash":"[redacted]","totpSecretEncrypted":"[redacted]"}`;
+  a job with `system`, no actor id and no IP; a rollback that left **0 rows**; and
+  `"Cancelled the booking" is not an audit action.` refused before anything was written. Cleaned
+  up afterwards: 0 rows for the walk-through entity, and 0 in `audit_log` at all.
+- Checked: **1,803 api tests (+91)** across 99 files, **64 shared (+7)**, **384 integration
+  (+10)** across 30 files, `depcruise` clean (**448 modules, 1,625 dependencies**), `typecheck`
+  5/5, `lint` and `format:check` clean, and the contracts untouched — this task adds no HTTP at
+  all. `pnpm db:seed` now loads **7 permissions and 11 role grants** where it loaded 6 and 10.
+
+**`TP-461` found four things, and the first was caught by a guard at the moment of import**
+
+- **The permission is `settings.audit`, not `audit.view`, and the catalogue refused the invented
+  one before a single test ran.** `sectionOf` answered *"audit.view does not start with one of
+  the sixteen sections"* at import, which is `TP-104`'s design working exactly as written — a
+  route guarding itself with a code nobody granted is a route nobody can reach, and that is worth
+  finding on the way up. The right section was then read out of the prototype rather than chosen:
+  `tourpass-admin.html`'s own comment lists the Settings hub's section kinds as *"'form' …,
+  'look', 'ws', 'pl', 'team', 'agset', 'rules', 'wa', 'audit'"*, so **the audit log is a panel
+  inside Settings** and needs no seventeenth section. The level is `full` because `settings: 3`
+  is the **owner alone** in `seed-db.json` while the manager holds 2, which is what `UC-S23`
+  ("Owner") already said — verified by seeding and reading the grant back: `settings.audit
+  granted to: [ 'owner' ]`. `permissions.ts`, which the plan put in every module, is therefore
+  **not built**: `modules/settings` has none either, and one list is what stops two modules
+  claiming a code.
+- **`packages/shared/src/access/catalog.ts` had no spec at all**, and every check in it is a
+  throw at import time — so the only thing that had ever exercised them was the process starting.
+  Seven tests now, and **two of the eight breaks above are theirs**: a second audit permission,
+  and a code naming no section. There is deliberately no `settings.audit.clear` and never will
+  be — `audit_log` is append-only, which `audit.prisma` says in the schema by giving it
+  `created_at` and no `updated_at`, and a permission to change it would make every row worth
+  less.
+- **`redact` returned `unknown` and the column would not take it.** `pnpm typecheck` is what said
+  so: Prisma types a nullable `Json?` input as `NullableJsonNullValueInput | InputJsonValue`, and
+  **a plain `null` is neither** — so the comment claiming *"a nullable `Json?` column takes a JSON
+  null happily"* was false, and the right answer is `Prisma.DbNull`, which is SQL NULL, not
+  `Prisma.JsonNull`, which stores the JSON value and reads back the same through Prisma while a
+  `WHERE before IS NULL` misses it. `redact` is typed `JsonValue` now, so the call site casts
+  nothing. The same pass found two more values `jsonb` refuses outright — **`NaN` and
+  `Infinity`** — which a computed figure that came out wrong would have brought a whole audit row
+  down with.
+- **`nest build` found two errors `tsc -p tsconfig.json --noEmit` had already passed**, and the
+  reason is the recorded one: `pnpm typecheck` is **three** `tsc` runs. Run the command CI runs.
+- And one about this machine, not the code: **`TaskStop` on the shell did not stop the API
+  process it had started**, so a stale `node dist/main.js` went on answering `/health` with
+  `uptimeSeconds: 2647` while the new build failed behind it with `EADDRINUSE`. A reading of
+  `/health` is only evidence if the uptime says it is the process you just started. Stopped with
+  PowerShell by command line, which is what this file already records for the worker.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,138 files in the repository of a planned 2,024**, regenerated 2026-12-28 after `TP-460`. It had said 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,150 files in the repository of a planned 2,028**, regenerated 2026-12-28 after `TP-461`. It had said 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -3980,13 +4089,20 @@ turned out to be a measurement: `next build` reports **every route of this site 
 `useSearchParams()` in the header costs nothing, no `Suspense` boundary is needed and no page has
 to thread its `searchParams` into the layout (`D60`).
 
-The next thing is **`TP-80`**, then **`TP-461`** — which is a dependency and not a phase, see
-below — then **`TP-54`**. The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**,
-is:
+**`TP-461` was done on 2026-12-28** — the audit log writer, which was ranked ahead of `TP-80`
+rather than behind it for the reason the paragraph that stood here gave: `TP-80`'s criterion 2
+flags a mismatched payment and `AuditLog` is the only place in the schema a flag can go, so the
+dependency ran the other way. Two things it settled: the permission is **`settings.audit`**, not
+an invented `audit` section — the prototype puts the log in the Settings hub, and `settings: 3`
+is the owner alone, which is what `UC-S23` already said — and the row is written **inside the
+caller's transaction**, never as an event handler, which is `D53`'s ruling for the third time.
+
+The next thing is **`TP-80`**, then **`TP-54`**. The order, **verified in Jira by
+`ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → `TP-80` → `TP-461` → `TP-54` → `TP-72` → `TP-75` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → `TP-80` → `TP-54` → `TP-72` → `TP-75` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

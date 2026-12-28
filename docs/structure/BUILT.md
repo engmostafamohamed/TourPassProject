@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 990 |
-| Files in the repository | 1138 |
-| Files in the plan | 2,024 |
+| Files shown below | 1002 |
+| Files in the repository | 1150 |
+| Files in the plan | 2,028 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -109,6 +109,21 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  └─ generate-openapi.mts
 │  │     ├─ src/
 │  │     │  ├─ modules/
+│  │     │  │  ├─ audit/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  └─ commands/
+│  │     │  │  │  │     ├─ record-audit.command.spec.ts
+│  │     │  │  │  │     └─ record-audit.command.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ audit-entry.spec.ts
+│  │     │  │  │  │  ├─ audit-entry.ts
+│  │     │  │  │  │  ├─ redaction.spec.ts
+│  │     │  │  │  │  └─ redaction.ts
+│  │     │  │  │  ├─ infrastructure/
+│  │     │  │  │  │  ├─ audit.interceptor.spec.ts
+│  │     │  │  │  │  └─ audit.interceptor.ts
+│  │     │  │  │  ├─ audit.module.ts
+│  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ availability/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
@@ -632,6 +647,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  └─ prototype-quotes.spec.ts
 │  │     │  ├─ integration/
 │  │     │  │  ├─ apply-a-voucher.int-spec.ts
+│  │     │  │  ├─ audit-log.int-spec.ts
 │  │     │  │  ├─ book-a-trip.int-spec.ts
 │  │     │  │  ├─ cancellation-refund.int-spec.ts
 │  │     │  │  ├─ child-takes-a-seat.int-spec.ts
@@ -688,6 +704,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  └─ shared/
 │  │     ├─ src/
 │  │     │  ├─ access/
+│  │     │  │  ├─ catalog.spec.ts
 │  │     │  │  ├─ catalog.ts
 │  │     │  │  └─ levels.ts
 │  │     │  ├─ errors/
