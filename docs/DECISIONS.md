@@ -77,6 +77,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D57 | A credit note is its own series, and an invoice is read on screen as well as downloaded | Decided |
 | D58 | A balance is paid from the account that owes it, and all of it at once | Decided |
 | D59 | A refund is the window or a tier, taken out of the newest payment first | Decided |
+| D60 | The website is server-rendered per request, so a client component may read the search | Decided |
 
 ---
 
@@ -2857,6 +2858,90 @@ of the whole catalogue**, not a corner case.
 - `D45`, when `D26`'s open item 1 is answered: `geoPay`'s pay-on-arrival booking has nothing to
   refund and a *contacted* flag instead, so this policy is revisited with it.
 
+## D60 — The website is server-rendered per request, so a client component may read the search
+
+**Status:** Decided — 2026-12-28, while building `TP-460`.
+**Decision owner:** engineering. Nothing about it is a business rule; it is how the site is
+rendered, and the answer came from measuring the build rather than from a preference.
+**Related:** `D34` (one app built once per portal), `D50` (two languages, and the currency is a
+settings row), `UC-W07`/`TP-39`, `UC-B07`/`TP-47`, `UC-J03`/`TP-78`, `TP-460`
+
+**Found by:** `TP-78`, reading a live page's own markup. The waitlist offer email sends a visitor
+to `/book/<slug>?offer=<token>`; switching language there went to `/ar/book/<slug>` and the offer
+was gone, so the page opened on the ordinary form with their own date reading **full** — the one
+thing that email exists to prevent. Every filtered list had lost its filter the same way since
+`TP-39`.
+
+**Context**
+
+`LanguageSwitcher` draws two links and points them with `usePathname()`, which answers with a
+path and **no search**. The obvious repair is `useSearchParams()`, and the reason it was raised as
+a decision rather than fixed in two lines is Next.js's own rule: calling that hook opts the client
+component tree **up to the closest `Suspense` boundary** into client rendering, and this switch
+sits in the site header, which every page renders. On a statically rendered site that would mean
+one of three unpleasant answers — a `Suspense` boundary whose fallback is the only thing in the
+static HTML, each page threading its own `searchParams` down into the header, or a switch that
+reads `window.location` after mount and renders one thing on the server and another in the
+browser.
+
+**None of them applies here, and that is a measurement.** `next build` on `apps/website`
+reports every route as `ƒ (Dynamic)`:
+
+```
+┌ ○ /_not-found
+├ ƒ /[locale]
+├ ƒ /[locale]/book/[slug]
+├ ƒ /[locale]/book/payment-return
+├ ƒ /[locale]/destinations
+├ ƒ /[locale]/programs
+└ ƒ /[locale]/programs/[slug]
+```
+
+Not one page of this site is prerendered, and it was never going to be: every route reads the
+currency cookie before it can price anything (`D50`), the catalogue comes from the live API, and
+`/programs` and `/book/[slug]` read their own `searchParams` already. The single static entry is
+Next's **built-in** `/_not-found` — there is no `src/app/not-found.tsx`, so it does not render the
+site shell and never draws this switch.
+
+**Decision**
+
+1. **A client component in `apps/website` may read `useSearchParams()` with no `Suspense`
+   boundary around it**, because there is no statically rendered tree to opt out of. The day a
+   route is deliberately made static, the boundary becomes this entry's follow-up rather than a
+   surprise, and `next build`'s own route table is where that shows.
+
+2. **The language switch carries the whole query string**, appended with `.toString()` rather than
+   rebuilt from an object: that keeps the parameters in their order and keeps a repeated key
+   (`?city=luxor&city=aswan`), which `Object.fromEntries` would collapse to one.
+
+3. **The currency switch is left alone and is not the same problem.** It is buttons, not links —
+   the currency is deliberately not in the address, or every page would have two URLs with the
+   same content — and `router.refresh()` re-renders the address the visitor is already on, search
+   and all.
+
+4. **The search is not threaded down from pages.** It would put a prop on every page for the
+   benefit of one component in the layout, and a page that forgot it would fail exactly the way
+   this did: silently, with a valid link to the wrong page.
+
+**Measured, not assumed**
+
+`next-intl`'s `Link`, given an explicit `locale`, writes the prefix even for the default language,
+so English comes out as `/en/programs?city=luxor` and not `/programs?city=luxor`. That is its own
+behaviour and the right one — the middleware then takes the language from the address rather than
+from the cookie it is about to replace — and `/en/...` settles on the canonical `/...` in one hop.
+The spec asserts the values a browser is actually given rather than the ones the routing config
+reads as if it should produce.
+
+**Follow-ups**
+
+- `language-switcher.spec.tsx` is the guard: five cases, including a repeated parameter and a page
+  with no search at all. Watched failing — the search dropped turned **4 of 5** red, and the one
+  that correctly stayed green is the page with nothing to carry.
+- If a route is ever made static, wrap the switch in a `Suspense` boundary whose fallback is the
+  path-only switch, so the static HTML still carries two working language links.
+
+---
+
 ## Changelog
 
 | Date | Change |
@@ -2901,4 +2986,5 @@ of the whole catalogue**, not a corner case.
 | 2026-12-21 | D49 decided while building `TP-369`: a stored quote is honoured for 30 minutes, four checks in a fixed order decide whether a booking may use it, every refusal hands back a fresh quote, and the sweep deletes by age so an expired quote can still be refused usefully rather than answering 404. |
 | 2026-12-20 | D46 decided while building `TP-92`: pg-boss gets its own PostgreSQL schema, the deploy step installs it as the schema owner (`D16`), and the API and the worker **refuse to start without it** rather than installing it themselves — so `compose.dev.yml` gained a one-shot `migrate` service and `pnpm db:deploy` became both halves of bringing the database up to date. Every queue is declared in one list and a handler for anything else refuses to start; five attempts with capped exponential backoff then one dead-letter queue, watched and logged at `error` level so `D41` reports it. Only the worker consumes, by one module import. A claim in the entry's own first draft is corrected inside it: creating a queue is an `INSERT`, not DDL, unless the queue is partitioned. `D13`'s session sweep and `D19`'s and `TP-93`'s sweeps are closed. |
 | 2026-12-22 | D50 decided while building `TP-39`: the enabled currencies are a **`settings` row**, so adding one is a row and not a deploy — `modules/pricing/domain/currency.ts` and the hard-coded `ENABLED_CURRENCIES` in it are deleted as part of the decision. The **rate and the rounding step never leave the server**: `GET /settings` carries a code and a name and nothing a browser could multiply by. **Browsing in a currency is not paying in it** — the four booking steps are shown in the charge currency with one sentence naming it, because `D26`'s open item 1 cannot be asked until `D27`, and carrying the browsing currency into the checkout is `D26`'s own documented failure case. A converted deposit is converted from its own figure, never taken as a percentage of a converted total. And `v1.0.0` **ships English and Arabic only**: the prototype's other 25 languages are an overlay the schema already fits, and the seed switches three of them on with no translations behind them. |
+| 2026-12-28 | D60 decided while building `TP-460`: **the website is server-rendered per request, so a client component may read the search**. The switch was raised as a decision because `useSearchParams()` opts a statically rendered tree into client rendering and `LanguageSwitcher` sits in the header every page draws — and the answer came from `next build`, which reports **every route as `ƒ (Dynamic)`**: each one reads the currency cookie, the live API or its own `searchParams`, and the only static route is Next's built-in `/_not-found`, which does not render the shell. So no `Suspense` boundary and no page threading its `searchParams` into the layout — a prop on every page for one component, which a page that forgot it would fail silently. The query string is appended with `.toString()`, which keeps a repeated key an object would collapse. The currency switch is **not** the same problem: it is buttons, because the currency is deliberately not in the address, and `router.refresh()` keeps the address it is on. Measured rather than assumed: `next-intl`'s `Link` with an explicit `locale` writes the prefix even for English, so the asserted hrefs are `/en/...`, which is its own correct behaviour. |
 | 2026-12-27 | D59 decided while building `TP-52`: a refund is **the free window or a tier, never both**, because the prototype publishes two cancellation rules that cannot both apply — *"free cancellation up to 24 hours before departure"* would answer every row of its own *"{d}+ days before: {p}% back"* table — and `tp-store.js` and the admin's validation both show them as two settings on one programme, with `freeH: 0` switching the window off. It is taken out of the **newest succeeded payment first**, one `Payment` row of kind `refund` per slice and one credit note for the whole of it (`D57`); the booking is **cancelled at once and the refund follows**, so a provider that will not answer leaves money owed rather than seats held — `D47` the other way round, because the seats are the traveller's own to give back. The reason is shown and saved **always**, not only when nothing comes back, and the refund is capped at what was actually paid. Two things in the prototype are recorded as demo shortcuts rather than ported: its client app gates cancelling on twenty-four hours **from booking** and refunds to a wallet, ignoring the policy it displays. **No cancellation email** — the credit note under the invoice it corrects is the durable record. |

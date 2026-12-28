@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 989 |
-| Files in the repository | 1137 |
-| Files in the plan | 2,023 |
+| Files shown below | 990 |
+| Files in the repository | 1138 |
+| Files in the plan | 2,024 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -888,6 +888,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  ├─ currency-switcher.tsx
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  ├─ language-switcher.module.css
+│  │  │  │  │  │  ├─ language-switcher.spec.tsx
 │  │  │  │  │  │  ├─ language-switcher.tsx
 │  │  │  │  │  │  ├─ site-footer.module.css
 │  │  │  │  │  │  ├─ site-footer.tsx

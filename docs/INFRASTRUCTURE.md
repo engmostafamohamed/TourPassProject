@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,023 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,024 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -1949,6 +1949,7 @@ tourpass/
 │  │  │  │  │  │  ├─ site-header.tsx
 │  │  │  │  │  │  ├─ site-footer.tsx
 │  │  │  │  │  │  ├─ language-switcher.tsx                     # Each language named in itself, so somebody can find their own on a page they cannot read
+│  │  │  │  │  │  ├─ language-switcher.spec.tsx                # The other language keeps the page being read, query string and all: the waitlist offer and every list filter live in the search (TP-460, D60)
 │  │  │  │  │  │  └─ currency-switcher.tsx                     # Not drawn at all while one currency is enabled (D26): a choice of one is not a choice
 │  │  │  │  │  ├─ seo/
 │  │  │  │  │  │  ├─ json-ld.tsx                               # Structured data for trips
