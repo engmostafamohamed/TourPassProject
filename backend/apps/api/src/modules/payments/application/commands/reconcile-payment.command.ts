@@ -58,6 +58,7 @@ export class ReconcilePaymentCommand {
         id: true,
         status: true,
         amountMinor: true,
+        currency: true,
         bookingId: true,
         kind: true,
         refundForId: true,

@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,028 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,032 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -1191,14 +1191,15 @@ tourpass/
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ payment.ts +spec
 │  │     │     │  │  ├─ webhook-event.ts +spec                 # Stops a repeated event from running twice
-│  │     │     │  │  └─ refund-allocation.ts +spec             # Which payments a refund comes out of, newest first, each its own refund row (D59, TP-52)
+│  │     │     │  │  ├─ refund-allocation.ts +spec             # Which payments a refund comes out of, newest first, each its own refund row (D59, TP-52)
+│  │     │     │  │  └─ reconciliation.ts +spec                # UC-J05: whether the provider's figure agrees with ours, and what to credit. Three kinds of difference, and the third was found by running it: a success reporting no amount is a parse failure, not a refund, so the row's own figure is credited rather than nought (D61, TP-80)
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ ports.ts                               # PaymentGateway
 │  │     │     │  │  ├─ commands/
 │  │     │     │  │  │  ├─ apply-payment-event.command.ts      # One provider event into rows, told or asked
 │  │     │     │  │  │  ├─ create-payment-intent.command.ts
 │  │     │     │  │  │  ├─ handle-webhook.command.ts
-│  │     │     │  │  │  ├─ reconcile-payment.command.ts        # Asks the provider about a booking's pending payments
+│  │     │     │  │  │  ├─ reconcile-payment.command.ts        # Asks the provider about a booking's pending payments, and answers paid, unpaid or unknown - never a boolean, because an unanswerable provider must not read as nobody paid (D47, TP-76)
 │  │     │     │  │  │  ├─ cancel-trip.command.ts              # UC-B13: cancels, releases the seats and plans the refund in one transaction, then sends it. In payments and not booking for TP-76's reason: the only module allowed to see both halves without a cycle (D59, TP-52)
 │  │     │     │  │  │  ├─ refund-payment.command.ts           # Still planned, not built: a refund a staff member chooses the amount of is a different decision from one a policy computes (UC-S15). TP-52's refunds go through cancel-trip.command.ts
 │  │     │     │  │  │  ├─ record-manual-payment.command.ts    # Cash or transfer recorded by finance
@@ -1206,6 +1207,7 @@ tourpass/
 │  │     │     │  │  │  ├─ save-card.command.ts
 │  │     │     │  │  │  └─ delete-card.command.ts
 │  │     │     │  │  └─ queries/
+│  │     │     │  │     ├─ stale-payments.query.ts             # UC-J05: the bookings whose payments the provider never answered for, one entry each however many attempts they hold. Only a payment with a provider reference, so the seed's 75 are skipped - there is nothing to ask about (TP-80)
 │  │     │     │  │     ├─ admin-list-payments.query.ts
 │  │     │     │  │     ├─ payment-status.query.ts
 │  │     │     │  │     └─ my-saved-cards.query.ts
@@ -1769,6 +1771,7 @@ tourpass/
 │  │        │  ├─ cancellation-refund.int-spec.ts
 │  │        │  ├─ join-the-waitlist.int-spec.ts                # Planned as waitlist.int-spec.ts; named for its story, as the sub-task asks (TP-47)
 │  │        │  ├─ offer-freed-seats.int-spec.ts                # UC-J03: the oldest party that fits is offered the seats and the others are not, the hold makes the date read full to everybody else, and an offer nobody uses lapses so the next party gets it (TP-78)
+│  │        │  ├─ reconcile-payments.int-spec.ts               # UC-J05: a missed webhook is caught, a provider with no record changes nothing, and an unanswerable one is told apart from both - asserted by the verdict, because the rows are identical either way (TP-80)
 │  │        │  ├─ agents-commission.int-spec.ts
 │  │        │  └─ permissions.int-spec.ts
 │  │        ├─ e2e/

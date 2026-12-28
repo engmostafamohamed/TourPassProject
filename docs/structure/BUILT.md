@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 1002 |
-| Files in the repository | 1150 |
-| Files in the plan | 2,028 |
+| Files shown below | 1007 |
+| Files in the repository | 1155 |
+| Files in the plan | 2,032 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -311,13 +311,16 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ handle-webhook.command.ts
 │  │     │  │  │  │  │  └─ reconcile-payment.command.ts
 │  │     │  │  │  │  ├─ queries/
-│  │     │  │  │  │  │  └─ payment-status.query.ts
+│  │     │  │  │  │  │  ├─ payment-status.query.ts
+│  │     │  │  │  │  │  └─ stale-payments.query.ts
 │  │     │  │  │  │  └─ ports.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ payable.spec.ts
 │  │     │  │  │  │  ├─ payable.ts
 │  │     │  │  │  │  ├─ payment.spec.ts
 │  │     │  │  │  │  ├─ payment.ts
+│  │     │  │  │  │  ├─ reconciliation.spec.ts
+│  │     │  │  │  │  ├─ reconciliation.ts
 │  │     │  │  │  │  ├─ refund-allocation.spec.ts
 │  │     │  │  │  │  └─ refund-allocation.ts
 │  │     │  │  │  ├─ infrastructure/
@@ -329,7 +332,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │     ├─ paymob.gateway.spec.ts
 │  │     │  │  │  │     └─ paymob.gateway.ts
 │  │     │  │  │  ├─ jobs/
-│  │     │  │  │  │  └─ expire-holds.job.ts
+│  │     │  │  │  │  ├─ expire-holds.job.ts
+│  │     │  │  │  │  └─ reconcile-payments.job.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ payments.module.ts
 │  │     │  │  ├─ pricing/
@@ -672,6 +676,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ paymob-webhook.int-spec.ts
 │  │     │  │  ├─ photographs.int-spec.ts
 │  │     │  │  ├─ programme-addons.int-spec.ts
+│  │     │  │  ├─ reconcile-payments.int-spec.ts
 │  │     │  │  ├─ reset-a-password.int-spec.ts
 │  │     │  │  ├─ seat-locking.int-spec.ts
 │  │     │  │  ├─ sign-in-rate-limit.int-spec.ts

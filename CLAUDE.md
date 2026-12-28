@@ -89,7 +89,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 105 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
 | `docs/structure/` | `structure.txt` (source of the planned file tree), `render.mjs`, `snapshot.mjs`, `BUILT.md` (what exists today, generated from git) and the searchable page. | Edit `structure.txt`, then run `render.mjs`, then `snapshot.mjs`. |
-| `docs/DECISIONS.md` | The decision register, `D1`–`D58`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
+| `docs/DECISIONS.md` | The decision register, `D1`–`D61`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
 | `docs/DATA-MODEL.md` | Every prototype collection with its fields. | Input; the ERDs in `docs/diagrams/` supersede it. |
 | `docs/SCREENS.md` | Every prototype screen and the file that holds it. | Map of the screens. |
 | `docs/PLAN.md` | The build plan: two tracks (legal and technical), 5 phases over ~13 sprints, mapped onto the Jira epics, with the launch gate. | Rewritten 2026-11-27 as vertical slices. Start here to know what to build next. |
@@ -302,7 +302,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D58**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D61**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
@@ -318,6 +318,11 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   demand and stored nowhere, and `@react-pdf/renderer`'s own `direction` does nothing — measured)
   and **`D58` the same day** (`TP-50`: a balance is paid **from the account that owes it** and
   **all of it at once**, it issues no second document, and a cancelled booking takes no money),
+  **`D59` on 2026-12-27** (`TP-52`: a refund is the free window **or** a tier, out of the newest
+  payment first), **`D60` on 2026-12-28** (`TP-460`: every route of the website is dynamic, so a
+  client component may read the search) and **`D61` on 2026-12-29** (`TP-80`: a payment difference
+  is an `audit_log` row, and the provider's figure is what was paid — except when it reports none,
+  which is a parse failure and not a refund),
   plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
@@ -3900,9 +3905,117 @@ domain module. **1,803 api tests across 99 files, 64 shared, 384 integration acr
   `/health` is only evidence if the uptime says it is the process you just started. Stopped with
   PowerShell by command line, which is what this file already records for the worker.
 
+**`TP-80` reconcile payments with Paymob (2026-12-29) — and nothing in this product had ever
+compared the two figures**
+
+`UC-J05`. Every night the worker asks the provider about yesterday's unanswered payments, confirms
+the ones that had been paid, and **flags a difference for Finance** — which is criterion 2, and
+until this task there was nothing to flag it with. **1,816 api tests across 100 files, 396
+integration tests across 31 files.** The four rulings are `D61`.
+
+- **The defect was in work that has been green since 2026-12-18.** `ApplyPaymentEventCommand`
+  credited `payment.amountMinor` — **our** figure — and never once read `event.amount`, in the
+  webhook path and the inquiry path alike. A provider that took a different amount was recorded as
+  having taken ours, silently, with nothing anywhere comparing the two. `domain/reconciliation.ts`
+  is that comparison, and `paid_minor` now records **money received**, which is what the column
+  means.
+- **The flag is a row in `audit_log`**, written by `TP-461`'s `RecordAuditCommand` inside the
+  payment's own transaction. Four alternatives were weighed and one of them is a trap: a row in
+  `payment_events` would collide with the provider's **real** callback on
+  `provider_event_id` and suppress it. A `payment_status` member is wrong because the payment did
+  succeed; a column on `payments` is a flag nothing reads, while `TP-75` already builds the screen
+  that reads `audit_log`; a `BookingNote` cannot be written by a job at all, because `staff_id` is
+  not nullable.
+- **`SCHEDULED_QUEUES`, not `SWEEP_QUEUES`, and the distinction is load-bearing.** A sweep deletes
+  rows whose window the reading query enforces anyway, so a missed run compensates itself.
+  **Nothing else reconciles a payment** — if this does not run, money stays lost, which is the user
+  story in its own words.
+- **Yesterday is Cairo's yesterday.** `cairoDayStart(cairoDay(now))`, so *"yesterday's payments"*
+  means a day that has ended where the business is; reading it off a UTC date would make the job
+  disagree with every invoice (`D12`), and building the boundary with `toISOString()` is the fault
+  this project has now found twice — `balanceDueOn` (`TP-36`) and a test that was green for
+  twenty-two hours a day (`TP-51`).
+- **`expire-holds` was not already doing this.** It asks about a booking whose **hold** is lapsing,
+  and only then. A payment on a booking confirmed some other way, or whose hold was already
+  cleared, or that never had one, was asked about by nothing and sat `pending` for ever.
+- **The seed's 75 payments are skipped, and that is the filter rather than luck.**
+  `StalePaymentsQuery` takes only a payment with a provider reference, and `seed.mts` writes no
+  `idempotencyKey` at all — there is nothing to ask the provider about. Verified by counting:
+  **75 with no reference, 1 with one**, during the walk-through.
+- **One entry per booking, not per payment.** Each attempt is its own row (`TP-45`), so a card
+  declined and retried leaves several pending references on one booking and
+  `ReconcilePaymentCommand` already walks all of them.
+- **An unanswerable provider is not a difference.** `Reconciliation` keeps three members so the job
+  cannot confuse *"the provider says nobody paid"* with *"the provider did not answer"*, and the
+  second leaves the booking exactly as it was for the next run (`D47`).
+- **Watched failing, ten times.** The timeout path reporting `unpaid` → 1 red; the flag not written
+  → 2; crediting what we asked for → 2; a currency mismatch credited anyway → 1 unit and 1
+  integration; a refused payment flagged too → 1; the query ignoring the day boundary → 1; no
+  deduplication → 1; the job unwired from `PaymentsModule` → 2 unit tests naming the queue; and the
+  two on the `unreadable` rule below → 1 unit and 1 integration, then 3 unit. All ten restored, all
+  green.
+- **Seen running, in two halves, because the fake's script lives in one process.** The real worker
+  logs `Running 12 job handlers: … reconcile-payments` where it logged eleven; a booking made
+  through the real website checkout, its deposit started and its payment back-dated past the Cairo
+  day start, was picked up by a job sent to the queue — `Payments unanswered before
+  2026-12-28T22:00:00.000Z: 1 bookings — 0 had been paid, 1 had not, 0 could not be asked, 0
+  failed`, finding **exactly one booking and none of the seed's 75**. Then the same compiled worker
+  graph with the provider scripted: `TP-ABUS-6527` whose figures agree → `confirmed`,
+  `deposit_paid`, **paid 3800**, `heldUntil` null, one `payment_events` row with
+  `signature_valid: false` and **no flag**; `TP-ABUS-5021` where $45 was taken for a $38 deposit →
+  `confirmed`, **paid 4500**, and an `audit_log` row reading `before {3800 USD}` / `after
+  {4500 USD}` with the log line naming the 700. Reseeded afterwards: 73 bookings, 25 customers, 75
+  payments, 0 audit rows, 0 invoices, 0 outbox rows.
+- Checked: **1,816 api tests (+13)** across 100 files, 64 shared, **396 integration (+12)** across
+  31 files, `depcruise` clean (**452 modules, 1,642 dependencies**), `typecheck` 5/5, `lint` and
+  `format:check` clean, and the contracts regenerated and **unchanged** — this task adds no HTTP at
+  all, so the frontend is untouched.
+- **The reverse direction is deliberately not found** and that is on the issue: a transaction at
+  the provider with no row of ours. `PaymentGateway` has no list-transactions operation and
+  Paymob's published collections carry none, so building it would be inventing an endpoint —
+  `TP-100`'s own rule, that an adapter written against nothing is worse than none because it looks
+  finished.
+
+**`TP-80` found a ruling by running it that reading the code would not have produced**
+
+- **A succeeded payment cannot have taken nothing, and both adapters say it did.** The first
+  walk-through confirmed a booking and credited **nought**, flagging a difference of
+  *"we asked for 3800 and 0 was taken"*. `FakeGateway` had answered nought because the payment's
+  intent was created in the **API** process and the job ran in another — but the real adapter does
+  the same thing: `paymob.gateway.ts` parses `Number(transaction['amount_cents'] ?? 0)`. So a
+  callback whose amount we failed to read would, under a plain two-way comparison, credit
+  **nothing** for a payment that really went through — and `send-balance-reminders` would then
+  chase the customer, and `expire-holds` would eventually take the seats of a booking that is paid
+  for. Nought against a success is a **parse failure, not a refund**, so `Mismatch` has a third
+  kind and the row's own figure is credited. **It is the one case where believing the provider is
+  worse than believing the row**, and a version shipped on reasoning alone would have had it the
+  wrong way round.
+- **`tsc` is what demanded the exhaustive switch.** Adding the third kind made the ternary in
+  `flagForFinance` fail to compile — `Property 'differenceMinor' does not exist` — so it is
+  `sentenceFor` with a `switch` and **no `default`**, the device `D51`'s `travellerFieldProblem`
+  uses: a fourth kind fails to compile instead of being logged as a blank.
+- **Two of my own "watched breaks" were no-ops, and the test output was honest while the break was
+  fiction.** A one-line replacement of code prettier had wrapped into a block matched nothing, and
+  removing the currency guard matched nothing because `creditableMinor` is a ternary and not an
+  `if`. Both reported **every test green**, which reads exactly like a test that does not work.
+  **Verify that a break landed before believing what it proves** — `grep` the file, do not trust
+  the editing script — the same lesson as `TP-461`'s `encrypted`, where a break that was not a
+  break said a list was covered when one entry of it was not.
+- **And one of the tests really was vacuous.** *"Leaves today's payments alone"* compared the
+  query's **booking** refs against a **payment** reference, so it could never have contained it and
+  could never have failed. Found by break 6, which it ought to have caught and did not.
+- **`cannotBeAsked` is one-shot on purpose** (`D28` — the fake times out, then a retry succeeds), so
+  a test cannot script it and then ask twice: the first version of the unanswerable case asked the
+  job and then asked the command, and the second ask was answered and reported `paid`. It asks the
+  command **once** now.
+- **`pnpm db:seed` does not clear `outbox_messages`**, which `TP-459` recorded and this task hit:
+  the real worker's `expire-holds` cancelled the seed's one October hold and wrote two
+  `hold_expired` messages, and the full integration suite then failed one dispatcher test, because
+  it claims everything due by design. Delete them after a walk-through; a reseed does not.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,150 files in the repository of a planned 2,028**, regenerated 2026-12-28 after `TP-461`. It had said 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,155 files in the repository of a planned 2,032**, regenerated 2026-12-29 after `TP-80`. It had said 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -4022,7 +4135,9 @@ the seats are the traveller's own to give back. The reason is shown and saved **
 refund is capped at what was paid. It merged as **PR #84** — all ten checks green, `contract-check`
 included — and the issue moved to Done **in the same step**, the third story running to do that
 after `TP-51` and `TP-50`. `TP-359`, QA on staging, stays To Do, because there is no staging
-server. **`TP-8` is not finished**: it still holds `TP-80` and `TP-459` (`TP-78` closed on 2026-12-27).
+server. **`TP-8` is not finished**: `TP-80` and `TP-459` closed on 2026-12-29 and 2026-12-28, so what it
+still holds is **`TP-462`** alone — the booking-lock finding, ranked at the head of `TP-14` because
+it costs nothing until a second worker exists.
 
 **`TP-78` was done on 2026-12-27** — the waitlist offer, which closes `TP-47`'s second acceptance
 criterion and with it the one criterion left open in the finished `TP-6`. Three things it settled
@@ -4097,12 +4212,22 @@ an invented `audit` section — the prototype puts the log in the Settings hub, 
 is the owner alone, which is what `UC-S23` already said — and the row is written **inside the
 caller's transaction**, never as an event handler, which is `D53`'s ruling for the third time.
 
-The next thing is **`TP-80`**, then **`TP-54`**. The order, **verified in Jira by
+**`TP-80` was done on 2026-12-29** — reconciling payments with Paymob, the last of `TP-8`'s
+planned work. **The epic is still not finished**: `TP-462`, the booking-lock finding raised by
+`TP-459`, is a child of it and is To Do — ranked at the head of `TP-14` on purpose, because it
+costs nothing until a second worker exists. It found that **nothing in this product had ever compared our figure with the provider's**:
+`ApplyPaymentEventCommand` credited `payment.amountMinor` and never read `event.amount`, so a
+provider that took a different amount was recorded as having taken ours. `D61` is what it decided,
+and its fourth ruling came from **running** the job rather than reading the code — a success that
+reports no amount is a parse failure, not a refund, and crediting the nought both adapters fall
+back to would leave somebody who has paid still owing the money.
+
+The next thing is **`TP-54`**. The order, **verified in Jira by
 `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → `TP-80` → `TP-54` → `TP-72` → `TP-75` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → `TP-54` → `TP-72` → `TP-75` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

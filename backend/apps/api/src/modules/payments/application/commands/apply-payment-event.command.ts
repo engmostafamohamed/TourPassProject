@@ -4,7 +4,9 @@ import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import type { PrismaTransaction } from '../../../../platform/database/index.js';
 import { assertBookingMove, SendPaymentEmailCommand, type BookingStatus } from '../../../booking/index.js';
 import { IssueInvoiceCommand } from '../../../invoicing/index.js';
+import { RecordAuditCommand } from '../../../audit/index.js';
 import { assertPaymentMove } from '../../domain/payment.js';
+import { creditableMinor, paymentMismatch, type Mismatch } from '../../domain/reconciliation.js';
 import type { GatewayEvent } from '../ports.js';
 
 /** The payment this event is about, as little of it as the decision needs. */
@@ -12,6 +14,14 @@ export interface PaymentRow {
   id: string;
   status: string;
   amountMinor: number;
+  /**
+   * The money `amountMinor` is in, so the provider's answer can be compared with it (`TP-80`).
+   *
+   * Required rather than optional, like `refundForId` and for the same reason: a caller that
+   * forgot to select it would make every payment look like a currency mismatch, and
+   * `creditableMinor` would then credit nought against a booking somebody really paid for.
+   */
+  currency: string;
   bookingId: string;
   /**
    * What kind of movement this is, and the one thing that decides which way the money goes.
@@ -77,6 +87,7 @@ export class ApplyPaymentEventCommand {
     private readonly prisma: PrismaService,
     private readonly email: SendPaymentEmailCommand,
     private readonly invoices: IssueInvoiceCommand,
+    private readonly audit: RecordAuditCommand,
   ) {}
 
   async run(payment: PaymentRow, event: GatewayEvent, source: EventSource): Promise<AppliedEvent> {
@@ -125,13 +136,39 @@ export class ApplyPaymentEventCommand {
 
     await tx.payment.update({ where: { id: payment.id }, data: { status: next } });
 
+    // **What the provider says it took, compared with what we asked for** (`UC-J05`, `TP-80`).
+    //
+    // Only on success, because nothing moved otherwise: the amount on a declined card is the
+    // amount nobody paid, and flagging it would bury the differences that are real.
+    //
+    // Here rather than in the reconciliation job, although the job is what the criterion belongs
+    // to, because **both** ways of learning that money moved pass through this method. A check in
+    // the job would leave the live webhook — the path money actually arrives on — comparing
+    // nothing, and this repository has recorded what two copies of one rule cost often enough.
+    const mismatch =
+      next === 'succeeded'
+        ? paymentMismatch({ amountMinor: payment.amountMinor, currency: payment.currency }, event.amount)
+        : null;
+
+    if (mismatch !== null) {
+      await this.flagForFinance(tx, payment, event, mismatch);
+    }
+
+    // The provider's figure, never ours: `paid_minor` means money **moved**, in whichever
+    // direction this row is (`reconciliation.ts`). They are the same number on every ordinary
+    // payment, and the day they are not is the day the difference above was flagged.
+    const moved = creditableMinor(
+      { amountMinor: payment.amountMinor, currency: payment.currency },
+      event.amount,
+    );
+
     // **A refund is money going the other way, and nothing below applies to it** (`TP-52`). It
     // does not confirm a booking — the booking is already cancelled — it does not invoice one,
     // and the booking's `paidMinor` goes *down*. Branching here rather than threading a sign
     // through the arithmetic below: the two paths share only the event row and the status move,
     // and a single function that did both would be read wrongly by whoever edits it next.
     if (payment.kind === 'refund') {
-      await this.refundApplied(tx, payment, next);
+      await this.refundApplied(tx, payment, next, moved);
       return;
     }
 
@@ -151,7 +188,7 @@ export class ApplyPaymentEventCommand {
       select: { status: true, paidMinor: true, totalMinor: true },
     });
 
-    const paidMinor = booking.paidMinor + payment.amountMinor;
+    const paidMinor = booking.paidMinor + moved;
 
     // **A balance payment arrives at a booking that is already confirmed**, and asking for a move
     // it does not need is refused: `assertBookingMove` rejects `from === to` on purpose, because
@@ -197,10 +234,55 @@ export class ApplyPaymentEventCommand {
     // rolled back and never left untold about one that was not.
     await this.email.run(tx, {
       bookingId: payment.bookingId,
-      amountMinor: payment.amountMinor,
+      // What they were actually charged, not what we asked for. A receipt that names a figure
+      // nobody's card shows is the one email that makes a customer ring the bank.
+      amountMinor: moved,
       confirmedNow,
       invoiceNumber: invoice?.number ?? null,
     });
+  }
+
+  /**
+   * Writes the difference down where a person will find it — criterion 2 of `UC-J05`.
+   *
+   * **It is an audit row, and that was the decision this story had to make.** There is no
+   * "flagged" anywhere in the schema, and the four alternatives were each worse:
+   *
+   * | Instead | Why not |
+   * |---|---|
+   * | a new `payment_status` member | changes `TP-370`'s state machine, and the payment's state is not what is wrong — the figure is |
+   * | a column on `payments` | a table nobody reads, and a column read by nothing is a flag nobody sees |
+   * | a `payment_events` row | **a trap**: `provider_event_id` is unique, so a flag written there would make the provider's real callback a *repeat* and suppress it |
+   * | a `BookingNote` | `staff_id` is not nullable, so the system cannot write one |
+   * | an email to Finance | an eighth `outbox_template` member and a migration, to say something nobody can then search |
+   *
+   * `audit_log` already is the thing: it holds who, what, when, from where, and before and
+   * after; `UC-S23` is already the screen that filters it; and `TP-461` built the writer the day
+   * before this. A difference is recorded with `system` as the actor, because no person did it.
+   *
+   * It goes in **the caller's transaction**, so the flag and the payment it is about commit
+   * together. A flag for a payment that rolled back would send Finance after money that never
+   * moved.
+   */
+  private async flagForFinance(
+    tx: PrismaTransaction,
+    payment: PaymentRow,
+    event: GatewayEvent,
+    mismatch: Mismatch,
+  ): Promise<void> {
+    await this.audit.run(tx, {
+      actor: { type: 'system', id: null },
+      action: 'payment.reconcile-mismatch',
+      entity: 'payment',
+      entityId: payment.id,
+      before: { amountMinor: payment.amountMinor, currency: payment.currency },
+      after: { amountMinor: event.amount.amountMinor, currency: event.amount.currency },
+      ip: null,
+    });
+
+    // Loud as well as recorded. The audit log is where it is *kept*; a log line is how anybody
+    // finds out on the day, before a report is run.
+    this.logger.error(`Payment ${payment.id} ${sentenceFor(mismatch)}`, undefined, 'PaymentMismatch');
   }
 
   /**
@@ -229,6 +311,8 @@ export class ApplyPaymentEventCommand {
     tx: PrismaTransaction,
     payment: PaymentRow,
     next: 'succeeded' | 'failed',
+    /** What the provider says went back, which is what the booking's total comes down by. */
+    moved: number,
   ): Promise<void> {
     if (next === 'failed') {
       // Nobody is watching a row. The money is still owed — the credit note says so — and
@@ -254,7 +338,7 @@ export class ApplyPaymentEventCommand {
         // Floored, because a total that reads below zero is a report nobody can explain. It
         // cannot happen — `allocateRefund` never plans more than the payments hold — and a
         // guarantee worth having is one the column cannot break.
-        paidMinor: Math.max(booking.paidMinor - payment.amountMinor, 0),
+        paidMinor: Math.max(booking.paidMinor - moved, 0),
         paymentStatus: 'refunded',
       },
     });
@@ -277,6 +361,36 @@ export class ApplyPaymentEventCommand {
 }
 
 /** A unique violation on `payment_events.provider_event_id`, as Prisma 7 reports one. */
+/**
+ * What to say about a difference, one sentence per kind.
+ *
+ * **No `default` on purpose.** A fourth kind added to `Mismatch` fails to compile here instead of
+ * being logged as a blank — the same device `travellerFieldProblem` uses for `D51`'s field
+ * problems, and the reason this is a function rather than the ternary it replaced. `tsc` refused
+ * that ternary the moment `unreadable` was added, which is how this was found.
+ */
+function sentenceFor(mismatch: Mismatch): string {
+  switch (mismatch.kind) {
+    case 'currency':
+      return (
+        `was taken in ${mismatch.theirs} and we asked for ${mismatch.ours}. ` +
+        'Nothing has been credited to the booking; Finance has to settle it.'
+      );
+    case 'amount':
+      return (
+        `differs by ${String(mismatch.differenceMinor)} minor units of ${mismatch.currency}: ` +
+        `we asked for ${String(mismatch.oursMinor)} and ${String(mismatch.theirsMinor)} was ` +
+        'taken. The booking is credited with what was taken.'
+      );
+    case 'unreadable':
+      return (
+        'succeeded with no usable amount reported against it, so what was taken could not be ' +
+        `read. The booking is credited with the ${String(mismatch.oursMinor)} ` +
+        `${mismatch.currency} it asked for, which is the nearest thing to the truth we hold.`
+      );
+  }
+}
+
 function isDuplicateEvent(error: unknown): boolean {
   return (error as { code?: string }).code === 'P2002';
 }

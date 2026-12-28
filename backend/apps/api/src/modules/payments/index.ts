@@ -20,6 +20,8 @@ export {
   ReconcilePaymentCommand,
   type Reconciliation,
 } from './application/commands/reconcile-payment.command.js';
+export { StalePaymentsQuery, type StalePayment } from './application/queries/stale-payments.query.js';
+export { creditableMinor, paymentMismatch, type Figure, type Mismatch } from './domain/reconciliation.js';
 export {
   ApplyPaymentEventCommand,
   type AppliedEvent,
