@@ -359,7 +359,8 @@
     "T40": "TP-458",
     "T41": "TP-459",
     "T42": "TP-460",
-    "T43": "TP-461"
+    "T43": "TP-461",
+    "T44": "TP-462"
   },
   "subtasks": {
     "UC-W01 · Module command or query": "TP-110",
@@ -837,6 +838,14 @@
         "date": "2026-12-28",
         "why": "Created on 2026-12-28, so it landed at the very bottom of the backlog, behind every later-version story. It is not in docs/PLAN.md's phase order at all, and epic order would put it with TP-10, which is where its own epic sits anyway - but the reason for this position is a dependency and not a phase: TP-54 cannot meet its fourth acceptance criterion until this exists, and TP-55 cannot meet its third. Ranked immediately before TP-54 for that reason alone, which is also immediately after TP-80. A rerun must not put this back at the bottom, and must not place it after TP-54.",
         "verifiedInJira": "2026-12-28, by JQL ORDER BY Rank ASC over the undone MVP stories and tasks: TP-459, TP-460, TP-80, TP-461, TP-54, TP-72, TP-75, TP-55, TP-56 ..."
+      },
+      {
+        "issue": "TP-462",
+        "epic": "TP-8",
+        "rankedBefore": "TP-105",
+        "date": "2026-12-28",
+        "why": "Created on 2026-12-28, so it landed at the very bottom of the backlog, behind every later-version story. It is not in docs/PLAN.md's phase order. Ranked by what it costs if it waits, like TP-453 to TP-456 before it - and here that cost is genuinely zero until a second worker process exists, because JobRunner subscribes with batchSize 1 and one container runs it. So it is NOT ranked with the other TP-8 work at the head of the backlog, which would put a latent fault ahead of TP-461, a live dependency of TP-54. It is ranked at the head of TP-14 Launch readiness instead, because the day it becomes reachable is the day production scales the worker, and that is a launch concern. A rerun must not put this back at the bottom, and must not raise it above TP-461.",
+        "verifiedInJira": "2026-12-28, by JQL ORDER BY Rank ASC over the undone MVP stories and tasks: ... TP-74, TP-85, TP-462, TP-105, TP-106 ..."
       }
     ]
   },
@@ -874,6 +883,12 @@
     "why": "One task for a finding that had no issue, and the finding is an ordering one. TP-461: AuditLog has existed in audit.prisma since TP-88 and nothing has ever written to it - a grep of backend/apps/api/src for auditLog finds only the generated Prisma client. Two stories depend on that writer and neither owns it: UC-S01 criterion 4 is \"Given every sign-in, then it is recorded in the audit log\" and none of TP-54's six sub-tasks mentions the audit at all (TP-131, TP-180, TP-229, TP-277, TP-324 and TP-360 were each read in full), while UC-S02 criterion 3 says the same of every save. The writer itself sits inside TP-152, the module sub-task of UC-S23, and the rank was TP-54, then TP-72, then TP-75 - so the mechanism came two stories after the first thing that needs it, while the Sprint 2 goal states outright that \"the audit log records each sign-in\". Moving TP-75 forward would have been wrong: its own two criteria are the reading screen, which needs staff and rows to exist first. Same inversion as TP-46/TP-41, TP-103/TP-53 and TP-371/TP-51, and the same fix - the mechanism becomes its own task ahead of the story, the screen stays. Put under E10 (TP-10), which already lists audit among its components and whose goal says \"every change is audited\". Afterwards TP-152 keeps the reader only and TP-180 gains the one call that records a sign-in.",
     "keys": [
       "TP-461"
+    ]
+  },
+  "newIssues2026-12-28b": {
+    "why": "One task for the finding TP-459 made while building it. No booking row is ever locked anywhere in the application: every FOR UPDATE is on a departure, a voucher, an invoice, an outbox message or an idempotency key, and both ExpireHoldCommand and CancelBookingCommand read the booking with findUnique, release the departure's seats and then update the booking - so two transactions that read one held booking at the same moment both pass its status check and both give the seats back, and since TP-459 both also write the hold-expired email. Not reachable today (JobRunner subscribes with batchSize 1 and there is one worker container), which makes it the same shape as D13's session store and D19's sign-in counter: right with one instance, silently wrong with two, and scaling the worker is a configuration change nobody would test for this. Raised rather than fixed inside TP-459 because it is not a two-line fix - locking the booking first inverts TakeSeatsCommand's departure-first order, which is a deadlock under load - so it needs one lock order chosen, written down as a decision, and applied to all three commands that touch both tables.",
+    "keys": [
+      "TP-462"
     ]
   }
 }

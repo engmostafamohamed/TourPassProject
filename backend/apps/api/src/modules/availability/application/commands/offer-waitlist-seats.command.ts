@@ -5,6 +5,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { ConfigService } from '../../../../platform/config/config.service.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import type { PrismaTransaction } from '../../../../platform/database/index.js';
+import { bookLink } from '../../../catalog/index.js';
 import { NotifyCommand } from '../../../notifications/index.js';
 import { groupLimitsOf } from '../../domain/group-size.js';
 import { offerExpiresAt, planOffers } from '../../domain/waitlist-offer.js';
@@ -137,14 +138,12 @@ export class OfferWaitlistSeatsCommand {
   /**
    * Where the email's button goes.
    *
-   * The **website**, because that is where booking happens — not `PUBLIC_APP_URL`, which is the
-   * signed-in dashboard, and an offer goes to people who mostly have no account (`TP-47` stores
-   * every entry with `customer_id` null). Built from configuration and never from a request: an
-   * email outlives the deploy that sent it, so a hard-coded host is a dead link in somebody's
-   * inbox for ever.
+   * The rule about **which** base address and why is in `bookLink` now (`TP-459`), because the
+   * email that says a hold has lapsed needs the same one and this was the only copy. In short:
+   * the website, never `PUBLIC_APP_URL`, and from configuration rather than from a request.
    */
   private bookUrl(slug: string, token: string): string {
-    return `${this.config.publicWebsiteUrl}/book/${slug}?offer=${token}`;
+    return bookLink(this.config.publicWebsiteUrl, slug, token);
   }
 }
 

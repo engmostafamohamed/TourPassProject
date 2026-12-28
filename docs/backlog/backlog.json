@@ -69,9 +69,9 @@
     "epicsMvp": 14,
     "epicsLater": 18,
     "stories": 105,
-    "tasks": 43,
+    "tasks": 44,
     "subtasks": 281,
-    "issues": 461,
+    "issues": 462,
     "storiesByVersion": {
       "v1.0.0": 53,
       "v1.1.0": 15,
@@ -4709,6 +4709,23 @@
         "iam"
       ],
       "description": "**Done when**\nAuditLog has existed in audit.prisma since TP-88 and nothing has ever written to it: a grep of backend/apps/api/src for auditLog finds only the generated Prisma client. Two stories depend on that writer and neither owns it. UC-S01 criterion 4 is \"Given every sign-in, then it is recorded in the audit log\" and none of its six sub-tasks mentions the audit at all — domain, module, portal, frontend, automated test and QA were each read in full — while UC-S02 criterion 3 says the same of every save. The writer itself sits in TP-152, the module sub-task of UC-S23, and the rank is UC-S01, then UC-S20, then UC-S23, so the mechanism comes two stories after the first thing that needs it; the Sprint 2 goal states outright that \"the audit log records each sign-in\". Moving UC-S23 forward is the wrong fix, because its own two criteria are the reading screen — filter by staff member, action, entity and date, and show who, when and from which IP with sensitive fields masked — which needs staff and rows to exist first. This is the inversion TP-46/TP-41, TP-103/TP-53 and TP-371/TP-51 each had, and it takes the same fix: the mechanism becomes its own task ahead of the story that needs it, and the screen stays where it is. Build modules/audit/ owning audit_log — audit-entry.ts, RecordAuditCommand taking the caller's transaction, because an audit row for a change that rolled back is a log of something that never happened (D36, one table over), the list of masked keys, audit.interceptor.ts which structure.txt already plans as \"Records every admin write automatically\", and the audit.view permission, since a section's permissions arrive with the module that owns it. actorId stays deliberately not a foreign key so the log survives the actor being deleted, as the schema comment says. Mask on the way in and never on the way out: a password hash, a TOTP secret, a passport or a payout detail must not reach the column at all, because a log that holds a secret has already leaked it to anyone with database access (Law 151 of 2020). Afterwards TP-152 keeps the reader only, and TP-180 gains the one call that records a sign-in, so UC-S01 criterion 4 finally has an owner. Done when the writer has a unit spec, masking is watched failing with a key removed from the list, the interceptor is covered, and an integration test reads an audit_log row back after a real write — building its own rows and never reading a seeded one.\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T44",
+      "type": "Task",
+      "epic": "E8",
+      "version": "v1.0.0",
+      "summary": "No booking row is ever locked, so two workers would release one hold twice",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "booking",
+        "availability",
+        "platform"
+      ],
+      "description": "**Done when**\nEvery FOR UPDATE in the application is on a departure, a voucher, an invoice, an outbox message or an idempotency key; not one is on a booking. ExpireHoldCommand and CancelBookingCommand both read the booking with findUnique, release the departure's seats, then update the booking — so two transactions that read the same held booking at the same moment both pass its status check, and both release its seats. Since TP-459 both also write a hold-expired email, so the traveller is told twice about one cancellation. It is not reachable today and the reason is worth keeping: JobRunner subscribes with batchSize 1, so one worker runs one expire-holds job at a time, and there is one worker container. It becomes reachable the day a second worker starts — the same shape as D13's session store and D19's sign-in counter, each right with one instance and silently wrong with two — and a deploy that scales the worker is a configuration change nobody would think to test for this. It is not a two-line fix, which is why it is its own task and was not folded into TP-459. Locking the booking first gives booking then departure, while TakeSeatsCommand and every path through it lock the departure first, so adding the obvious lock creates two transactions waiting on each other in opposite order: a deadlock, which PostgreSQL resolves by killing one of them, under load, in production. Fixing it means choosing one lock order and applying it to every command that touches both tables — ExpireHoldCommand, CancelBookingCommand and CancelTripCommand are the three shipped today — and recording that order as a decision so the fourth one follows it. Done when the order is written down in a decision entry, all three commands follow it, and an integration test runs two concurrent releases of one hold and proves the seats come back once and the traveller is told once — watched failing without the lock, because a concurrency test that has not been watched failing is decorative (TP-99, TP-101, TP-46 each learnt this).\n\n**Definition of Done:** docs/SDLC.md"
     }
   ]
 }

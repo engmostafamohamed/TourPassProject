@@ -3638,9 +3638,109 @@ decision about how the whole site is rendered, which is why it is **`TP-460`** u
 a paragraph here — ranked after `TP-459`, for the same reason `TP-455` was ranked before `TP-39`:
 the longer a rendering fault waits, the more pages are built on top of it.
 
+**`TP-459` the traveller is told their hold ran out (2026-12-28) — a template that had sat with no
+caller for five days**
+
+`UC-J01`'s last acceptance criterion, open on a Done issue since 2026-12-21. `TP-103` built the
+`hold_expired` template, its payload type and its test on 2026-12-23; `TP-76` releases an unpaid
+hold every five minutes and **nothing wrote the row**, so a party whose seats went back lost them
+in silence. **1,712 api tests across 95 files, 374 integration tests across 29 files.**
+
+- **It is a call inside the transaction, not a `BookingCancelled` handler, and the issue asked for
+  the handler.** `D53` made this ruling for the confirmation email five days ago and the argument
+  is the same one: **pg-boss delivers at least once** and `outbox_messages` has no unique key, so a
+  handler that is redelivered writes a second email about one cancellation. The transaction that
+  cancels is already exactly-once. Said on the issue rather than built as written.
+- **And the event could not carry the message even if it were safe.** `BookingCancelled` is
+  `{ bookingId, reference, departureId, seats, reason }` — no customer, no address, no language, no
+  programme, no date — so a handler must re-read the booking, which by then says `cancelled`
+  whoever cancelled it. `SendPaymentEmailCommand` wrote the general rule down in `TP-53`: *"An event
+  is still the right shape where **another module** has to act … Email is not one of those: this
+  module owns every fact the message carries."*
+- **The handler would also have had to tell two cancellations apart.** `TP-52` publishes the same
+  event when a customer cancels on screen, and `D59` deliberately sends **no** email for that — the
+  person is looking at the figure and the reason on the screen that did it. Reading `reason` inside
+  a handler to decide whether to email is a second opinion about a rule the command already knows.
+- **`bookLink` is extracted to `modules/catalog/domain/`, because this is its second caller.**
+  `TP-78` built the booking page's address inline in `OfferWaitlistSeatsCommand` six days ago; a
+  copy here would have been **the eighth time** this repository wrote one rule twice (`seatsFor`,
+  `DEFAULT_CHILD_PCT`, the photo maps, `travellers-text`, `scheduleFrom`, `translatedOf`,
+  `seatsLeft`). It lives in `catalog` because `booking` and `availability` both import it and
+  neither imports the other, and the path is built from the programme's own slug. Five tests,
+  including that the offer form is byte-identical to what `TP-78` already sends.
+- **Watched failing, twice.** The email call removed from `ExpireHoldCommand` → **3 integration
+  tests** red, and the other two correctly stayed green: they assert a message is **not** written,
+  for a hold that has not run out and for somebody the provider says has paid. The language taken
+  from a constant instead of the booking → **1** red, the one that asserts it. Both restored, the
+  suite green at 374.
+- **Seen running**, the API and the worker built and started on the host against the Docker
+  PostgreSQL and Mailpit. The worker logs `Running 11 job handlers: … expire-holds …`. Two bookings
+  were made through the real website checkout — `TP-ABUS-1300` in English and `TP-ABUS-6125` for a
+  customer whose locale is `ar` — their holds were moved a minute into the past, and **the cron
+  fired on its own at 12:20:02 UTC**: `Holds past their time: 2 — released 2, confirmed 0 …`, with
+  **one `pending` row per booking** and not one more. The dispatcher's own cron then sent them a
+  minute later — `Outbox: 2 claimed — sent 2, failed 0` — and Mailpit held both: *Your held seats
+  were released · TP-ABUS-1300* in English, and «تم إلغاء حجز مقاعدك المؤقت · TP-ABUS-6125»
+  `lang="ar" dir="rtl"` with «مرحبًا سلمى،» and the Arabic date, each saying **nothing has been
+  charged** and linking back to `/book/abusimbel`.
+- Checked: **1,712 api tests** across 95 files, 57 shared, **374 integration** across 29 files,
+  `depcruise` clean (438 modules, 1,585 dependencies), `typecheck` 5/5, `lint` and `format:check`
+  clean, and both contract halves regenerated and **unchanged** — this task adds no HTTP at all, so
+  the frontend is untouched.
+
+**`TP-459` found two things, and the first one broke a suite that had nothing to do with it**
+
+- **`child-takes-a-seat.int-spec.ts` creates outbox rows now and cleaned up none of them.** It runs
+  `ExpireHoldsJob` for `TP-453`'s hold-release case, so the moment releasing a hold started writing
+  an email it started leaving a `pending` row behind — and `email-outbox.int-spec.ts`'s dispatcher
+  claims **everything due, by design**, so that suite failed with `claimed: 2, sent: 2` where it
+  asserts one. **Exactly the fault `TP-53` found in three suites and `TP-371` in five**, and the
+  same fix: the suite deletes what it creates, by the address prefix this run owns. The full suite
+  then passed twice over with **zero outbox rows left in the database**, which is the only way to
+  know. *A change to a shared path makes somebody else's suite create rows it never used to* — the
+  third time, so it is worth expecting rather than discovering.
+- **No booking row is ever locked anywhere in this repository, and two workers would release one
+  hold twice — `TP-462`.** Every `FOR UPDATE` is on a departure, a voucher, an invoice, an outbox message or
+  an idempotency key; `ExpireHoldCommand` and `CancelBookingCommand` both `findUnique` the booking,
+  release the departure's seats and then update the booking — so two transactions reading the same
+  held booking both pass its status check and both give the seats back, and since this task both
+  also write the email. **It is not reachable today**: `JobRunner` subscribes with `batchSize: 1`
+  and there is one worker container, which makes it the same shape as `D13`'s sessions and `D19`'s
+  sign-in counter — right with one instance, silently wrong with two, and scaling the worker is a
+  configuration change nobody would test for this. It is **not a two-line fix**, which is why it is
+  its own issue and not a paragraph here: locking the booking first gives booking-then-departure
+  while `TakeSeatsCommand` locks departure-first, so the obvious lock is a deadlock under load.
+  Fixing it means choosing one lock order, writing it down as a decision, and applying it to all
+  three commands that touch both tables — `ExpireHoldCommand`, `CancelBookingCommand` and
+  `CancelTripCommand`. **Ranked at the head of `TP-14` and not with the rest of `TP-8`**, because
+  what it costs if it waits is genuinely nothing until a second worker exists, and putting it at the
+  head of the backlog would raise a latent fault above `TP-461`, which is a live dependency of
+  `TP-54`.
+
+**And two smaller ones, neither in the code**
+
+- **A Windows shell mangles Arabic inside a `curl -d` body, and the database is the only place that
+  says so.** The first Arabic walk-through booking stored `????` for the customer's name — four
+  `U+003F` — while the template's own Arabic rendered perfectly, so the subject looked right and
+  the greeting did not. The request never carried the letters: Git Bash here is not on a UTF-8 code
+  page. Sending the body as a file written in UTF-8 (`--data-binary @file`) stored `633 644 645
+  649`, which is سلمى. **Read a non-Latin value back as code points before believing either the
+  screen or a log**, and never conclude from a console that shows `?`.
+- **`pnpm db:seed` does not clear `outbox_messages`, and nothing says so.** The seed's reset deletes
+  bookings, and the outbox's `subject_id` is a plain column with no foreign key (one outbox serves
+  bookings, customers and waitlist entries alike), so a reset leaves every message behind pointing
+  at a booking that no longer exists. Not a production concern — bookings are not deleted there —
+  but `CLAUDE.md`'s own advice is *"clean up a demo booking with `pnpm db:seed`"*, and that leaves
+  the emails. Delete them by address after a walk-through, the way this one did.
+- **`openapi.setup.spec.ts > gives every portal a page and its raw document` flaked under turbo**,
+  passed alone, passed in a full direct run and passed through turbo again. This is the **third**
+  sighting of a unit-test flake in this project and the **first time the test has been named** —
+  the earlier two were lost to a `grep` filter on the output, which this file already warns against.
+  Recorded, not called fixed.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,134 files in the repository of a planned 2,020**, regenerated 2026-12-27 after `TP-78`. It had said 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,137 files in the repository of a planned 2,023**, regenerated 2026-12-28 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -3812,19 +3912,24 @@ client. Two stories depend on that writer and **neither owns it**.
 migration for it, beside the seven that exist. That is inside `TP-54`, so it gets no issue of its
 own, but it is not a line of code either.
 
-The next thing is **`TP-459`** (the `hold_expired` email, raised by `TP-52`), then **`TP-460`**
-(the language switch, raised by `TP-78`), then **`TP-80`**, then **`TP-54`**. `TP-459` is a job
-handler with a template and a payload that already exist: `TP-103` built them and nothing writes the
-row, so a party whose hold lapses loses its seats in silence — and **the handler has to read the
-reason**, because `BookingCancelled` carries `hold_expired` for a lapsed hold and a customer's own
-cancellation alike, and `D59` deliberately sends no email for the second. `TP-460` is a decision
-before it is a fix: how the whole site carries the search through a language switch. Then
-**`TP-461`**, which is a dependency and not a phase — see below.
+**`TP-459` was done on 2026-12-28** — the `hold_expired` email, which closes `UC-J01`'s last
+acceptance criterion, open on a Done issue since 2026-12-21. **The paragraph that stood here was
+wrong on the one thing that mattered**: it said *"the handler has to read the reason"*, and there
+is no handler. It is a call inside the transaction that cancels, for `D53`'s own reason — pg-boss
+delivers at least once and `outbox_messages` has no unique key — and `BookingCancelled` carries
+neither the customer, the address, the language, the programme nor the date, so a handler would
+have had to re-read a booking that by then says `cancelled` whoever cancelled it. Reading `reason`
+to tell a lapsed hold from a customer's own cancellation (`D59` sends no email for the second) is
+a second opinion about a rule the command already knows.
+
+The next thing is **`TP-460`** (the language switch, raised by `TP-78`), then **`TP-80`**, then
+**`TP-54`**. `TP-460` is a decision before it is a fix: how the whole site carries the search
+through a language switch. Then **`TP-461`**, which is a dependency and not a phase — see below.
 The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → `TP-459` → `TP-460` → `TP-80` → `TP-461` → `TP-54` → `TP-72` → `TP-75` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → `TP-460` → `TP-80` → `TP-461` → `TP-54` → `TP-72` → `TP-75` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

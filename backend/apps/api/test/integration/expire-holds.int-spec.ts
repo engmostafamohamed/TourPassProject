@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { ExpireHoldsJob } from '../../src/modules/payments/jobs/expire-holds.job.js';
 import { FakeGateway } from '../../src/modules/payments/index.js';
+import { ConfigService } from '../../src/platform/config/config.service.js';
 import { PgBossService } from '../../src/platform/jobs/index.js';
 import { withQuote } from '../setup/quote.js';
 import { startApi, type Browser, type TestApi } from '../setup/test-app.js';
@@ -269,6 +270,116 @@ describe('TP-76 a hold that nobody paid', () => {
 
     expect((await bookingOf(booking.ref)).status).toBe('cancelled');
     expect(await seatsSold()).toBe(0);
+  });
+});
+
+describe('TP-459 the traveller is told', () => {
+  /** Every `hold_expired` message this run has written, newest last. */
+  const toldAbout = (ref: string) =>
+    api.prisma.outboxMessage
+      .findMany({
+        where: { template: 'hold_expired', toEmail: { endsWith: `${run}@example.invalid` } },
+        select: {
+          toEmail: true,
+          locale: true,
+          payload: true,
+          status: true,
+          subjectKind: true,
+          subjectId: true,
+        },
+        orderBy: { createdAt: 'asc' },
+      })
+      .then((rows) => rows.filter((row) => (row.payload as { reference?: string }).reference === ref));
+
+  it('TP-459 writes one message, to the person who booked, saying what they can book again', async () => {
+    const booking = await book(api.browser());
+    const { id } = await bookingOf(booking.ref);
+
+    await lapse(booking.ref);
+    await job.run();
+
+    const messages = await toldAbout(booking.ref);
+    expect(messages).toHaveLength(1);
+
+    const message = messages[0];
+    expect(message?.toEmail).toBe(email('sarah'));
+    expect(message?.status).toBe('pending');
+    // Beside the booking it is about, so the admin can show it there (`TP-11`).
+    expect(message?.subjectKind).toBe('booking');
+    expect(message?.subjectId).toBe(id);
+
+    expect(message?.payload).toMatchObject({
+      reference: booking.ref,
+      firstName: 'Sarah',
+      programme: { en: 'A trip that exists only for this test', ar: 'رحلة للاختبار' },
+      startDate: departureDate,
+    });
+
+    // The **programme**, not the booking: the booking is cancelled, and a link to a dead
+    // reference is worse than no link. The whole address is asserted, origin included, because
+    // it comes from configuration and a hard-coded host is a dead link for ever.
+    expect((message?.payload as { bookUrl: string }).bookUrl).toBe(
+      `${api.get(ConfigService).publicWebsiteUrl}/book/${slug}`,
+    );
+  });
+
+  /**
+   * The claim the whole shape of this was chosen for. `TP-459` was written as a
+   * `BookingCancelled` handler, and pg-boss delivers at least once — so a handler would
+   * eventually tell somebody twice that their seats are gone, with nothing in `outbox_messages`
+   * able to stop it. Written inside `ExpireHoldCommand`'s transaction instead, the second run
+   * finds a booking that is already cancelled and writes nothing (`D53`).
+   */
+  it('TP-459 tells them once, however often the job runs', async () => {
+    const booking = await book(api.browser());
+
+    await lapse(booking.ref);
+    await job.run();
+    await job.run();
+    await job.run();
+
+    expect(await toldAbout(booking.ref)).toHaveLength(1);
+  });
+
+  it('TP-459 writes it in the language the booking was made in', async () => {
+    const booking = await book(api.browser());
+    await api.prisma.customer.updateMany({ where: { email: email('sarah') }, data: { locale: 'ar' } });
+
+    await lapse(booking.ref);
+    await job.run();
+
+    expect((await toldAbout(booking.ref))[0]?.locale).toBe('ar');
+  });
+
+  it('TP-459 says nothing about a hold that has not run out', async () => {
+    const booking = await book(api.browser());
+
+    await job.run();
+
+    expect(await toldAbout(booking.ref)).toHaveLength(0);
+  });
+
+  /**
+   * The booking the provider had taken payment for is **confirmed**, not expired, so it gets the
+   * confirmation and never this. Telling somebody who has just paid that their seats were
+   * released is the one message this job must never send, and the order `ExpireHoldsJob` runs in
+   * — ask the provider first — is the only thing that prevents it.
+   */
+  it('TP-459 says nothing to somebody the provider says has paid', async () => {
+    const browser = api.browser();
+    const booking = await book(browser);
+    const reference = await pay(browser, booking.ref);
+    gateway.hasSettled(reference);
+
+    await lapse(booking.ref);
+    await job.run();
+
+    expect(await toldAbout(booking.ref)).toHaveLength(0);
+
+    const confirmations = await api.prisma.outboxMessage.count({
+      where: { template: 'booking_confirmed', toEmail: email('sarah') },
+    });
+    expect(confirmations).toBe(1);
   });
 });
 

@@ -178,6 +178,15 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
+  // Releasing a hold now writes a message into the outbox (`TP-459`), and this suite runs
+  // `ExpireHoldsJob`, so it creates rows it did not used to. Left behind they are a `pending`
+  // message that `email-outbox`'s dispatcher claims — it claims everything due, by design — which
+  // makes that suite's counts depend on which files ran first. **A suite cleans up what it
+  // creates**, the same lesson as `TP-53`'s leftover confirmations.
+  await api.prisma.outboxMessage.deleteMany({
+    where: { toEmail: { endsWith: `${run}@example.invalid` } },
+  });
+
   if (made.length > 0) {
     await api.prisma.booking.deleteMany({ where: { ref: { in: made } } });
     made.length = 0;
@@ -198,6 +207,14 @@ afterAll(async () => {
     await api.prisma.programme.delete({ where: { id: programmeId } });
   }
 
+  // Releasing a hold now writes a message into the outbox (`TP-459`), and this suite runs
+  // `ExpireHoldsJob`, so it creates rows it did not used to. Left behind they are a `pending`
+  // message that `email-outbox`'s dispatcher claims — it claims everything due, by design — which
+  // makes that suite's counts depend on which files ran first. **A suite cleans up what it
+  // creates**, the same lesson as `TP-53`'s leftover confirmations.
+  await api.prisma.outboxMessage.deleteMany({
+    where: { toEmail: { endsWith: `${run}@example.invalid` } },
+  });
   await api.prisma.customer.deleteMany({ where: { email: { endsWith: `${run}@example.invalid` } } });
   await api.close();
 });
