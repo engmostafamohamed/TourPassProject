@@ -4,6 +4,7 @@ import { DomainError } from '@tourpass/shared';
 import type {
   GatewayEvent,
   GatewayPaymentRecord,
+  Money,
   PaymentGateway,
   PaymentIntent,
   PaymentIntentRequest,
@@ -44,6 +45,17 @@ export class FakeGateway implements PaymentGateway {
    */
   private readonly settled = new Map<string, 'succeeded' | 'failed'>();
 
+  /**
+   * What the provider says it actually took, where that is **not** what we asked for.
+   *
+   * The fifth scriptable behaviour, added for `UC-J05` (`TP-80`). `D28` names four — succeed,
+   * fail, time out, repeat the webhook — and criterion 2 needs a fifth: a provider that answers
+   * with a *different figure*. Without it the amount comparison is untestable, because
+   * `findPayment` otherwise reads the amount straight back off the intent we created, so the two
+   * sides can never disagree.
+   */
+  private readonly settledAmount = new Map<string, Money>();
+
   /** The next `findPayment` on this reference says the provider is unreachable. */
   private unreachable = new Set<string>();
 
@@ -76,8 +88,14 @@ export class FakeGateway implements PaymentGateway {
    * This is the missed webhook, which is the whole subject of `UC-J01`: nothing in our rows says
    * the payment succeeded, and the provider's own records say it did.
    */
-  hasSettled(reference: string, outcome: 'succeeded' | 'failed' = 'succeeded'): this {
+  hasSettled(
+    reference: string,
+    outcome: 'succeeded' | 'failed' = 'succeeded',
+    /** What it says it took, when that differs from what we asked for (`TP-80`). */
+    amount?: Money,
+  ): this {
     this.settled.set(reference, outcome);
+    if (amount !== undefined) this.settledAmount.set(reference, amount);
     return this;
   }
 
@@ -177,7 +195,7 @@ export class FakeGateway implements PaymentGateway {
         reference,
         providerRef: `fake_${reference}`,
         outcome,
-        amount: request?.amount ?? { amountMinor: 0, currency: 'USD' },
+        amount: this.settledAmount.get(reference) ?? request?.amount ?? { amountMinor: 0, currency: 'USD' },
         failureReason: outcome === 'succeeded' ? null : 'Declined by the issuer',
       },
       raw: { source: 'fake-inquiry', reference, outcome },

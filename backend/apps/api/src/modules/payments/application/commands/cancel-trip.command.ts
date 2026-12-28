@@ -256,6 +256,8 @@ export class CancelTripCommand {
           id: slice.refundPaymentId,
           status: 'pending',
           amountMinor: slice.amountMinor,
+          // The currency the refund was asked for in, which is the booking's own (`TP-80`).
+          currency,
           bookingId: slice.bookingId,
           kind: 'refund',
           refundForId: slice.paymentId,

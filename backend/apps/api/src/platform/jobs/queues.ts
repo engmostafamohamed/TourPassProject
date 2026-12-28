@@ -92,6 +92,7 @@ export const SCHEDULED_QUEUES = [
   'send-balance-reminders',
   'submit-invoices',
   'offer-waitlist-seats',
+  'reconcile-payments',
 ] as const;
 
 export type ScheduledQueue = (typeof SCHEDULED_QUEUES)[number];

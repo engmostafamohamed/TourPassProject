@@ -78,6 +78,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D58 | A balance is paid from the account that owes it, and all of it at once | Decided |
 | D59 | A refund is the window or a tier, taken out of the newest payment first | Decided |
 | D60 | The website is server-rendered per request, so a client component may read the search | Decided |
+| D61 | A payment difference is an audit row, and the provider's figure is what was paid | Decided |
 
 ---
 
@@ -2940,6 +2941,81 @@ reads as if it should produce.
 - If a route is ever made static, wrap the switch in a `Suspense` boundary whose fallback is the
   path-only switch, so the static HTML still carries two working language links.
 
+## D61 — A payment difference is an audit row, and the provider's figure is what was paid
+
+**Status:** Decided — 2026-12-29, while building `TP-80`.
+**Decision owner:** founder on where the flag goes and what Finance sees; engineering on the rest.
+**Related:** `D28` (the gateway port and its fake), `D36` (the outbox, and why a side effect waits
+for a commit), `D47` (an unanswerable provider blocks a cancellation), `D26` (one currency at
+launch, and a rate is a settings decision), `UC-J05`/`TP-80`, `TP-461` (the audit log writer)
+
+**Found by:** reading `TP-157` in full. `UC-J05`'s second criterion is *"given a difference that
+cannot be resolved, then it is flagged for Finance"*, and **nothing in this product compared the
+two figures at all**. `ApplyPaymentEventCommand` credited `payment.amountMinor` — our figure — and
+never once looked at `event.amount`, in the webhook path and the inquiry path alike. A provider
+that took a different amount was recorded as having taken ours, silently, since `TP-101` landed on
+2026-12-18.
+
+**Context**
+
+Four things had to be chosen and the issue deliberately left all four open, with the note that
+*"the smallest honest thing is better than a table nobody reads"*.
+
+**The decision**
+
+1. **The flag is a row in `audit_log`**, written by `RecordAuditCommand` inside the same
+   transaction as the payment it is about, with `actor: { type: 'system', id: null }`, action
+   `payment.reconcile-mismatch`, `before` our figure and `after` theirs. Four alternatives were
+   considered and each is worse:
+   - a new `payment_status` member — a mismatch is not a state of the payment, which really did
+     succeed, and every exhaustive switch in the module would have to grow a case that means
+     "succeeded, but";
+   - a column on `payments` — a flag nothing reads, and `TP-75` already builds the screen that
+     reads `audit_log`;
+   - a row in `payment_events` — **a trap.** `provider_event_id` is unique, so a flag written
+     there would make the provider's real callback a duplicate and suppress it;
+   - a `BookingNote` — `staff_id` is not nullable, so a job cannot write one;
+   - an email to Finance — there is no Finance address, `outbox_templates` has no member for it,
+     and a notification is not a record.
+2. **`paid_minor` is credited with the provider's figure**, not with ours. It means *money
+   received*; a booking credited with what was invoiced is a booking whose balance is wrong in the
+   one column an accountant reads, and the error compounds with every reminder
+   `send-balance-reminders` then sends or fails to send.
+3. **Nothing is credited when the currency differs.** Converting would be a command inventing a
+   rate, which `D26` makes a settings decision. The payment is still marked `succeeded` —
+   something happened at the provider — and the audit row is what says the total was left alone
+   deliberately. It cannot happen while only USD is enabled; it is written now because the day a
+   second currency is switched on is the day somebody would otherwise find it in a wrong total.
+4. **A succeeded payment that reports no usable amount is credited with our own figure**, and this
+   is the ruling that came from running the job rather than from reading the code. **Both**
+   adapters fall back to nought when they cannot read an amount — `paymob.gateway.ts` parses
+   `Number(transaction['amount_cents'] ?? 0)` — so nought against a success is a **parse failure,
+   not a refund**. Believing it would leave somebody who has paid still owing the money: chased by
+   `send-balance-reminders`, and eventually losing their seats to `expire-holds`. That is the one
+   direction that costs the customer something, so the row's own figure is credited and the
+   difference is flagged. A two-way comparison would have shipped the opposite.
+
+**And an unanswerable provider is not a difference.** `Reconciliation` keeps its three members —
+`paid`, `unpaid`, `unknown` — precisely so this job cannot confuse *"the provider says nobody
+paid"* with *"the provider did not answer"*. A flag raised for the second would send Finance after
+a payment that is perfectly fine, and the booking is left exactly as it was for the next run.
+
+**Follow-ups**
+
+- `sentenceFor` in `apply-payment-event.command.ts` carries **no `default`**, so a fourth kind of
+  difference fails to compile instead of being logged as a blank — `D51`'s `travellerFieldProblem`
+  device. `tsc` refused the ternary it replaced the moment `unreadable` was added, which is how
+  ruling 4 came to be written at all.
+- The **reverse direction is deliberately not found**: a transaction at the provider with no row
+  of ours. `PaymentGateway` has no list-transactions operation and Paymob's published collections
+  carry none, so it would be an invented endpoint — `TP-100`'s rule, that an adapter written
+  against nothing is worse than none, because it looks finished.
+- Nothing has ever been reconciled against **real** Paymob credentials, exactly as nothing has
+  ever been charged through them (`D27`). The inquiry's response shape is still a reading rather
+  than a fact (`D47`).
+- `TP-75` is the screen that shows these rows; until it exists a mismatch is found in a log line
+  or by querying `audit_log`.
+
 ---
 
 ## Changelog
@@ -2988,3 +3064,4 @@ reads as if it should produce.
 | 2026-12-22 | D50 decided while building `TP-39`: the enabled currencies are a **`settings` row**, so adding one is a row and not a deploy — `modules/pricing/domain/currency.ts` and the hard-coded `ENABLED_CURRENCIES` in it are deleted as part of the decision. The **rate and the rounding step never leave the server**: `GET /settings` carries a code and a name and nothing a browser could multiply by. **Browsing in a currency is not paying in it** — the four booking steps are shown in the charge currency with one sentence naming it, because `D26`'s open item 1 cannot be asked until `D27`, and carrying the browsing currency into the checkout is `D26`'s own documented failure case. A converted deposit is converted from its own figure, never taken as a percentage of a converted total. And `v1.0.0` **ships English and Arabic only**: the prototype's other 25 languages are an overlay the schema already fits, and the seed switches three of them on with no translations behind them. |
 | 2026-12-28 | D60 decided while building `TP-460`: **the website is server-rendered per request, so a client component may read the search**. The switch was raised as a decision because `useSearchParams()` opts a statically rendered tree into client rendering and `LanguageSwitcher` sits in the header every page draws — and the answer came from `next build`, which reports **every route as `ƒ (Dynamic)`**: each one reads the currency cookie, the live API or its own `searchParams`, and the only static route is Next's built-in `/_not-found`, which does not render the shell. So no `Suspense` boundary and no page threading its `searchParams` into the layout — a prop on every page for one component, which a page that forgot it would fail silently. The query string is appended with `.toString()`, which keeps a repeated key an object would collapse. The currency switch is **not** the same problem: it is buttons, because the currency is deliberately not in the address, and `router.refresh()` keeps the address it is on. Measured rather than assumed: `next-intl`'s `Link` with an explicit `locale` writes the prefix even for English, so the asserted hrefs are `/en/...`, which is its own correct behaviour. |
 | 2026-12-27 | D59 decided while building `TP-52`: a refund is **the free window or a tier, never both**, because the prototype publishes two cancellation rules that cannot both apply — *"free cancellation up to 24 hours before departure"* would answer every row of its own *"{d}+ days before: {p}% back"* table — and `tp-store.js` and the admin's validation both show them as two settings on one programme, with `freeH: 0` switching the window off. It is taken out of the **newest succeeded payment first**, one `Payment` row of kind `refund` per slice and one credit note for the whole of it (`D57`); the booking is **cancelled at once and the refund follows**, so a provider that will not answer leaves money owed rather than seats held — `D47` the other way round, because the seats are the traveller's own to give back. The reason is shown and saved **always**, not only when nothing comes back, and the refund is capped at what was actually paid. Two things in the prototype are recorded as demo shortcuts rather than ported: its client app gates cancelling on twenty-four hours **from booking** and refunds to a wallet, ignoring the policy it displays. **No cancellation email** — the credit note under the invoice it corrects is the durable record. |
+| 2026-12-29 | D61 decided while building `TP-80`: a payment difference is **a row in `audit_log`**, written by `RecordAuditCommand` in the payment's own transaction — not a `payment_status` member, not a column, and **not a `payment_events` row**, which would have made the provider's real callback a duplicate and suppressed it. `paid_minor` is credited with **the provider's** figure, because it means money received; **nothing** is credited when the currency differs, since converting would be a command inventing a rate (`D26`); and a success reporting **no usable amount** is credited with our own figure, because both adapters fall back to nought when they cannot read one, so nought against a success is a parse failure and believing it would leave somebody who has paid still owing the money. That last ruling came from running the job, not from reading the code — a two-way comparison would have shipped the opposite. An unanswerable provider stays **not a difference** (`D47`), and the reverse direction is deliberately not found, because `PaymentGateway` has no list-transactions operation. |
