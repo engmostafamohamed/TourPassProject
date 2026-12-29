@@ -2,6 +2,8 @@ import { formatDay, formatMoney, pickText } from '@tourpass/shared';
 import { Button, ErrorMessage } from '@tourpass/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { useLanguage } from '@/platform/i18n/use-language';
 import { Link, useLoaderData } from 'react-router';
 
 import { tripPath } from '@/portals/client/features/trips';
@@ -30,11 +32,11 @@ import styles from './trip-cancel-page.module.css';
  */
 export function TripCancelPage() {
   const preview = useLoaderData<CancellationPreview | null>();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [done, setDone] = useState<CancelledTrip | null>(null);
-  const language = i18n.language === 'ar' ? 'ar' : 'en';
+  const language = useLanguage();
 
   if (preview === null) {
     return (

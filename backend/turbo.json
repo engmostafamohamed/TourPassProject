@@ -50,7 +50,8 @@
         "RESEND_*",
         "PAYMENT_GATEWAY",
         "PAYMOB_*",
-        "RATE_LIMIT_*"
+        "RATE_LIMIT_*",
+        "SECRET_ENCRYPTION_KEY"
       ]
     },
     "lint": {
@@ -119,7 +120,8 @@
         "RESEND_*",
         "PAYMENT_GATEWAY",
         "PAYMOB_*",
-        "RATE_LIMIT_*"
+        "RATE_LIMIT_*",
+        "SECRET_ENCRYPTION_KEY"
       ]
     }
   }

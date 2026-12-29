@@ -1,6 +1,8 @@
 import { formatMoney, formatNumber } from '@tourpass/shared';
 import { useTranslation } from 'react-i18next';
 
+import { useLanguage } from '@/platform/i18n/use-language';
+
 import type { CancellationPreview } from '../api';
 import { refundReasonKey } from '../refund-message';
 import styles from './cancel-preview.module.css';
@@ -28,8 +30,8 @@ export interface CancelPreviewProps {
  * every language. `formatMoney` already does this for the figures; the prose needs it too.
  */
 export function CancelPreview({ preview }: CancelPreviewProps) {
-  const { t, i18n } = useTranslation();
-  const language = i18n.language === 'ar' ? 'ar' : 'en';
+  const { t } = useTranslation();
+  const language = useLanguage();
   const money = (minor: number) => formatMoney(minor, preview.currency, language);
   const count = (value: number) => formatNumber(value, language);
   const nothingBack = preview.refundMinor <= 0;

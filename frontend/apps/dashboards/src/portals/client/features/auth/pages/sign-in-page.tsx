@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { AuthCard } from '../components/auth-card';
+import { AuthCard } from '@/platform/layout/auth-card';
 import { SignInForm } from '../components/sign-in-form';
 import { FORGOT_PASSWORD_PATH } from '../paths';
 

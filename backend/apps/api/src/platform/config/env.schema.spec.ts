@@ -113,6 +113,7 @@ describe('choosing a payment gateway', () => {
       PUBLIC_API_URL: 'https://api.tourpass.com',
       PUBLIC_WEBSITE_URL: 'https://tourpass.com',
       PUBLIC_APP_URL: 'https://app.tourpass.com',
+      PUBLIC_ADMIN_URL: 'https://admin.tourpass.com',
     });
 
     expect(env.PAYMENT_GATEWAY).toBe('paymob');
@@ -180,6 +181,7 @@ describe('the public addresses in production', () => {
     PUBLIC_API_URL: 'https://api.tourpass.com',
     PUBLIC_WEBSITE_URL: 'https://tourpass.com',
     PUBLIC_APP_URL: 'https://app.tourpass.com',
+    PUBLIC_ADMIN_URL: 'https://admin.tourpass.com',
   };
 
   it('refuses to start when neither was set, which is what production was', () => {
@@ -212,6 +214,12 @@ describe('the public addresses in production', () => {
     ).toThrowError(/PUBLIC_APP_URL/);
   });
 
+  it('refuses PUBLIC_ADMIN_URL at this machine, because the owner reads that alert elsewhere (TP-54)', () => {
+    expect(() =>
+      readEnv({ ...inProduction, ...deployed, PUBLIC_ADMIN_URL: 'http://localhost:5175' }),
+    ).toThrowError(/PUBLIC_ADMIN_URL/);
+  });
+
   it('says which variable is wrong and what a real one looks like', () => {
     expect(() => readEnv(inProduction)).toThrowError(/e\.g\. https:\/\/api\.tourpass\.com/);
   });
@@ -222,6 +230,7 @@ describe('the public addresses in production', () => {
       PUBLIC_API_URL: 'https://api.staging.tourpass.com:8443',
       PUBLIC_WEBSITE_URL: 'https://staging.tourpass.com',
       PUBLIC_APP_URL: 'https://app.staging.tourpass.com',
+      PUBLIC_ADMIN_URL: 'https://admin.staging.tourpass.com',
     });
 
     expect(env.PUBLIC_API_URL).toBe('https://api.staging.tourpass.com:8443');
@@ -233,6 +242,7 @@ describe('the public addresses in production', () => {
     expect(env.PUBLIC_API_URL).toBe('http://localhost:4000');
     expect(env.PUBLIC_WEBSITE_URL).toBe('http://localhost:3000');
     expect(env.PUBLIC_APP_URL).toBe('http://localhost:5173');
+    expect(env.PUBLIC_ADMIN_URL).toBe('http://localhost:5175');
   });
 });
 

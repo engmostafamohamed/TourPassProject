@@ -15,6 +15,7 @@ const PUBLIC_URL_EXAMPLES = {
   PUBLIC_API_URL: 'https://api.tourpass.com',
   PUBLIC_WEBSITE_URL: 'https://tourpass.com',
   PUBLIC_APP_URL: 'https://app.tourpass.com',
+  PUBLIC_ADMIN_URL: 'https://admin.tourpass.com',
 } as const;
 
 function pointsAtThisMachine(url: string): boolean {
@@ -178,6 +179,18 @@ export const envSchema = z
     PUBLIC_APP_URL: z.url().default('http://localhost:5173'),
 
     /**
+     * Where the admin dashboard is reached (`TP-54`).
+     *
+     * The fourth public address, and it exists for the same reason the other three do: the lock
+     * alert's button has to open the staff list, the email outlives the deploy that sent it, and
+     * a host written into the code would be a dead link in the owner's inbox for ever.
+     *
+     * The default is the dashboards' admin port, `5175` — one Vite build per portal, each on its
+     * own port locally and its own hostname in production (`D34`).
+     */
+    PUBLIC_ADMIN_URL: z.url().default('http://localhost:5175'),
+
+    /**
      * The S3-compatible bucket photographs and documents are stored in (`D1`, `TP-452`).
      *
      * **All four together or none at all**, enforced below. Nothing here has a default, because
@@ -204,6 +217,29 @@ export const envSchema = z
      * at `localhost:9000`, so a URL derived from the endpoint would 404 in every page.
      */
     STORAGE_PUBLIC_URL: z.url().optional(),
+
+    /**
+     * The key that encrypts the few secrets this product has to be able to read back — a staff
+     * member's TOTP secret today (`TP-54`), a passport number next. 32 bytes, base64.
+     *
+     * **Optional, and nothing is inert without it.** The bucket and the mail transport both
+     * switch their feature off when unconfigured and say so on `/health`; a secret store cannot,
+     * because the two ways of switching off are storing a TOTP secret in the clear and signing
+     * somebody in without checking the code. So this is validated here when it is present and
+     * every use of it throws when it is absent, which is a 500 with a request id rather than a
+     * downgrade nobody notices.
+     *
+     * CI sets nothing and no seeded staff member has 2FA on, so that is the state the whole
+     * suite runs in. `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
+     * prints one.
+     */
+    SECRET_ENCRYPTION_KEY: z
+      .string()
+      .optional()
+      .refine(
+        (value) => value === undefined || Buffer.from(value, 'base64').byteLength === 32,
+        'SECRET_ENCRYPTION_KEY must be 32 bytes of base64.',
+      ),
 
     /**
      * How email leaves this process (`D15`). Unset means it does not: the API starts, `/health`
@@ -279,7 +315,8 @@ export const envSchema = z
     // The three public addresses, for the same reason and with more at stake than a default looks
     // like it carries. `PUBLIC_API_URL` is what a payment provider is told to call back on,
     // `PUBLIC_WEBSITE_URL` is where a paying visitor's browser is sent afterwards, and
-    // `PUBLIC_APP_URL` is the link inside every email a customer receives. Left at their
+    // `PUBLIC_APP_URL` is the link inside every email a customer receives, and
+    // `PUBLIC_ADMIN_URL` the link inside the one the owner receives. Left at their
     // defaults in production, Paymob is asked to call the machine it is running on — so the
     // webhook never arrives, and a held booking is confirmed *only* by a payment event (`D31 §2`)
     // — the customer who has just paid lands on a dead page on their own computer, and every
@@ -288,7 +325,12 @@ export const envSchema = z
     // Checking the value and not merely that one was set is the stronger guard: it catches the
     // variable nobody set *and* the deploy that copied `.env.example` without editing it.
     if (env.NODE_ENV === 'production') {
-      for (const name of ['PUBLIC_API_URL', 'PUBLIC_WEBSITE_URL', 'PUBLIC_APP_URL'] as const) {
+      for (const name of [
+        'PUBLIC_API_URL',
+        'PUBLIC_WEBSITE_URL',
+        'PUBLIC_APP_URL',
+        'PUBLIC_ADMIN_URL',
+      ] as const) {
         if (pointsAtThisMachine(env[name])) {
           ctx.addIssue({
             code: 'custom',

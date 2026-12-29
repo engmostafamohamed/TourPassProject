@@ -38,8 +38,8 @@ type Schema = Record<string, unknown>;
  * generated client and to `contract-check`, so it is a decision and not a detail; this is the
  * part that can be done without one.
  */
-function toOpenApi30(node: unknown): unknown {
-  if (Array.isArray(node)) return node.map(toOpenApi30);
+function toOpenApi30(node: unknown, path = ''): unknown {
+  if (Array.isArray(node)) return node.map((item, index) => toOpenApi30(item, `${path}[${index}]`));
   if (node === null || typeof node !== 'object') return node;
 
   const out: Schema = {};
@@ -59,7 +59,9 @@ function toOpenApi30(node: unknown): unknown {
     // `translated.nullable()` — an object or a named model that may be absent. zod writes this
     // one as a union with null instead, so it needs its own translation.
     if (key === 'anyOf' && Array.isArray(value)) {
-      const members = value.filter((member) => !isNullType(member)).map(toOpenApi30);
+      const members = value
+        .filter((member) => !isNullType(member))
+        .map((member) => toOpenApi30(member, path));
       if (members.length === value.length) {
         out[key] = members;
         continue;
@@ -79,7 +81,39 @@ function toOpenApi30(node: unknown): unknown {
       continue;
     }
 
-    out[key] = toOpenApi30(value);
+    /*
+     * `z.record(…)` and `z.partialRecord(…)` — a map whose keys are a known set. 2020-12 says
+     * `propertyNames`; **OpenAPI 3.0 has no equivalent at all**, so there is nothing to translate
+     * it into: 3.0 constrains a map's values with `additionalProperties` and its keys not at all.
+     *
+     * **Refused rather than dropped, and that is what `TP-54` learnt the hard way.** The first
+     * version of this translation dropped the key with a comment saying a generated client would
+     * type it as a plain string. What orval actually did with the leftovers was turn the sixteen
+     * section levels into `const StaffLevels = { NUMBER_1: 1, NUMBER_2: 2, NUMBER_3: 3 }` with no
+     * type at all — so `levels` on the one model the admin menu is drawn from was silently the
+     * wrong shape, and `levels[section]` did not compile. A document that will not generate is a
+     * problem you find; a document that generates the wrong thing is one you ship.
+     *
+     * The fix at the call site is an **object with a property per key**, which 3.0 expresses
+     * exactly and which a generated client reads as an interface — see `staff.response.dto.ts`.
+     */
+    if (key === 'propertyNames') {
+      throw new Error(
+        `${path || 'schema'}: OpenAPI 3.0 cannot describe a map's keys. ` +
+          'Write it as an object with one optional property per key, not as a record.',
+      );
+    }
+
+    // `z.literal(1)` — one allowed value. 2020-12 says `const`, which OpenAPI 3.0 has never had;
+    // 3.0 spells the same thing as a single-member `enum`. Without this, orval refuses the whole
+    // document — *"Property const is not expected to be here"* — which is how `TP-54`'s section
+    // levels found it, and every `z.literal()` written from now on would have hit it.
+    if (key === 'const') {
+      out['enum'] = [value];
+      continue;
+    }
+
+    out[key] = toOpenApi30(value, path === '' ? key : `${path}.${key}`);
   }
 
   return out;

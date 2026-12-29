@@ -79,6 +79,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D59 | A refund is the window or a tier, taken out of the newest payment first | Decided |
 | D60 | The website is server-rendered per request, so a client component may read the search | Decided |
 | D61 | A payment difference is an audit row, and the provider's figure is what was paid | Decided |
+| D62 | A staff sign-in is two steps, the TOTP secret is really encrypted, and five wrong passwords lock the account | Decided |
 
 ---
 
@@ -3018,6 +3019,93 @@ a payment that is perfectly fine, and the booking is left exactly as it was for 
 
 ---
 
+---
+
+## D62 — A staff sign-in is two steps, the TOTP secret is really encrypted, and five wrong passwords lock the account
+
+**Status:** Decided — 2026-12-29, while building `TP-54`.
+**Decision owner:** founder on the lock and who hears about it; engineering on the rest.
+
+### Context
+
+`UC-S01`'s first criterion is *"given a staff member with 2FA enabled, access is refused until the
+code is right"*, and nothing in the repository had ever asked for a code. `staff.totp_secret_encrypted`
+and `staff.failed_sign_ins` have been in `iam.prisma` since `TP-88`, the admin portal did not exist,
+and the schema's own comment on `login_tokens.token_hash` claimed *"a leak of this table signs nobody
+in"*, which is true of a long random token and false of six digits.
+
+### Decision
+
+1. **A staff member with no second factor signs in on the password alone.** The criterion is
+   conditional, enrolment is `enable-2fa.command.ts` and nobody has built it, and every seeded staff
+   row has `twoFactorOn: false` — so requiring a code would make the back office reachable by
+   nobody. The row's own flag decides; `TP-72` is the screen that turns it on.
+2. **The password step answers a challenge, not a session.** `StaffSignInChallenge` is a new table:
+   a token stored as a SHA-256 hash, five minutes, five attempts, and the newest one only — asking
+   for a new challenge deletes that person's earlier ones, so a token left on another device stops
+   working and the table needs no sweep.
+3. **The TOTP secret is really encrypted**, by `platform/crypto/secret-box.ts`: AES-256-GCM over
+   `node:crypto`, no new library, `v1.<iv>.<tag>.<ciphertext>` in base64url. It is **not inert when
+   `SECRET_ENCRYPTION_KEY` is missing**, unlike the bucket (`TP-452`) and the mail transport
+   (`D15`): the two ways of degrading gracefully here are storing the secret in the clear and
+   signing somebody in without checking their code, and neither is a mode.
+4. **Two refusals for the code, because the form does two different things with them.**
+   `TWO_FACTOR_INVALID` (401) is wrong digits — stay on the field. `TWO_FACTOR_EXPIRED` (409) is
+   *there is nothing left to type against* — go back to the password. The second covers an expired
+   challenge, a spent one, one that has had its five wrong codes and a token that names nothing,
+   **without saying which**: whoever holds a stolen token learns only that it is finished.
+   And the code is verified **before** the challenge's state is read, so a stranger typing `000000`
+   is told nothing while somebody who typed the right digits is told why they were too late —
+   `D54`'s ruling for the reset code, applied again.
+5. **Five wrong passwords lock the account and email the owner.** Not a timed cool-off: the back
+   office is where the money and the passport numbers are. A wrong *code* never counts against
+   those five, or somebody holding the password could lock a colleague out. The alert is the eighth
+   `outbox_template`, `staff_locked`, addressed to the **oldest active owner read from the table**
+   rather than to an address in configuration.
+6. **The menu comes from the section levels, and the role's name is data.** `GET /auth/me` answers
+   the grid reduced from the role's grants (`D37`), and `roles.name` is a translated column — so a
+   role an owner creates in `TP-72` arrives with its own name in both languages and needs no key
+   written into the dashboard. `levelsOf` is lifted out of `session.service.ts` into
+   `platform/auth/role-levels.ts`, because a guard and a menu that disagree about access is the
+   fault this project has recorded seven times.
+7. **The grid is published as an object with one optional property per section, not as a record.**
+   OpenAPI 3.0 cannot describe a map's keys at all, and dropping `propertyNames` silently published
+   a model of the wrong shape — orval turned the sixteen levels into
+   `const StaffLevels = { NUMBER_1: 1, NUMBER_2: 2, NUMBER_3: 3 }` with no type, so `levels[section]`
+   did not compile. `toOpenApi30` now **refuses** a record by name and says what to write instead.
+   The frontend then takes the sixteen section names from the contract, which is the only honest
+   source: the frontend's `@tourpass/shared` has no access module.
+8. **The permission is `settings.audit`'s neighbour, not a new section.** `UC-S01` needs none of its
+   own: every admin route guards itself with the section it belongs to, and signing in guards
+   nothing.
+
+### Consequences
+
+- `PUBLIC_ADMIN_URL` joins the two public addresses, with no production default and the same refusal
+  to start on a localhost value outside development — the lock alert's button outlives the deploy
+  that sent it.
+- `TP-72` must offer enrolment (`enable-2fa.command.ts`, the QR code and the key, which the prototype
+  has copy for in `ax2faScan` and `ax2faKey`) and a way to clear a lock. Until it does, a locked
+  account is cleared by hand in the database.
+- `D44` is about the **client** portal and not this one. The admin's sign-in screen **is** in the
+  prototype, with its copy in both languages (`liTitle`, `liBody`, `liEmail`, `liPass`, `liBtn`), so
+  this screen is ported. Three of its controls are deliberately left out: the demo-account list
+  (`liDemo`), "keep me signed in" (`liRemember`, because a session's life is the server's, `D13`)
+  and the link back to the website (`liBack`, whose address is in no variable this bundle is given).
+- The seed wrote `{ en: 'owner', ar: 'owner' }` for every role name, because `seed-db.json` carries
+  no name for a role at all. Five of the nine labels are now the prototype's own from
+  `admin-strings.js`; the other four are ours and are marked as such in `mapping.mts`.
+
+### Follow-ups
+
+- [ ] `TP-72`: enrolment, and clearing a lock.
+- [ ] `TP-75`: the audit screen reads the rows this writes (`staff.sign-in`, `staff.sign-in-failed`,
+      `staff.lock`, `staff.two-factor-failed`).
+- [ ] A staff member who loses their authenticator has no self-service way back in, by design. The
+      owner clears it; what happens when the **owner** loses theirs is not decided.
+
+---
+
 ## Changelog
 
 | Date | Change |
@@ -3064,4 +3152,5 @@ a payment that is perfectly fine, and the booking is left exactly as it was for 
 | 2026-12-22 | D50 decided while building `TP-39`: the enabled currencies are a **`settings` row**, so adding one is a row and not a deploy — `modules/pricing/domain/currency.ts` and the hard-coded `ENABLED_CURRENCIES` in it are deleted as part of the decision. The **rate and the rounding step never leave the server**: `GET /settings` carries a code and a name and nothing a browser could multiply by. **Browsing in a currency is not paying in it** — the four booking steps are shown in the charge currency with one sentence naming it, because `D26`'s open item 1 cannot be asked until `D27`, and carrying the browsing currency into the checkout is `D26`'s own documented failure case. A converted deposit is converted from its own figure, never taken as a percentage of a converted total. And `v1.0.0` **ships English and Arabic only**: the prototype's other 25 languages are an overlay the schema already fits, and the seed switches three of them on with no translations behind them. |
 | 2026-12-28 | D60 decided while building `TP-460`: **the website is server-rendered per request, so a client component may read the search**. The switch was raised as a decision because `useSearchParams()` opts a statically rendered tree into client rendering and `LanguageSwitcher` sits in the header every page draws — and the answer came from `next build`, which reports **every route as `ƒ (Dynamic)`**: each one reads the currency cookie, the live API or its own `searchParams`, and the only static route is Next's built-in `/_not-found`, which does not render the shell. So no `Suspense` boundary and no page threading its `searchParams` into the layout — a prop on every page for one component, which a page that forgot it would fail silently. The query string is appended with `.toString()`, which keeps a repeated key an object would collapse. The currency switch is **not** the same problem: it is buttons, because the currency is deliberately not in the address, and `router.refresh()` keeps the address it is on. Measured rather than assumed: `next-intl`'s `Link` with an explicit `locale` writes the prefix even for English, so the asserted hrefs are `/en/...`, which is its own correct behaviour. |
 | 2026-12-27 | D59 decided while building `TP-52`: a refund is **the free window or a tier, never both**, because the prototype publishes two cancellation rules that cannot both apply — *"free cancellation up to 24 hours before departure"* would answer every row of its own *"{d}+ days before: {p}% back"* table — and `tp-store.js` and the admin's validation both show them as two settings on one programme, with `freeH: 0` switching the window off. It is taken out of the **newest succeeded payment first**, one `Payment` row of kind `refund` per slice and one credit note for the whole of it (`D57`); the booking is **cancelled at once and the refund follows**, so a provider that will not answer leaves money owed rather than seats held — `D47` the other way round, because the seats are the traveller's own to give back. The reason is shown and saved **always**, not only when nothing comes back, and the refund is capped at what was actually paid. Two things in the prototype are recorded as demo shortcuts rather than ported: its client app gates cancelling on twenty-four hours **from booking** and refunds to a wallet, ignoring the policy it displays. **No cancellation email** — the credit note under the invoice it corrects is the durable record. |
+| 2026-12-29 | D62 decided while building `TP-54`: a staff sign-in is **two steps**, the password answering a short-lived challenge rather than a session, and a staff member with **no** second factor signs in on the password alone — the criterion is conditional, enrolment is unbuilt, and every seeded account has it off. The TOTP secret is **really encrypted** by a new `platform/crypto/secret-box.ts` (AES-256-GCM over `node:crypto`), which is deliberately **not inert** when the key is missing: storing the secret in the clear and signing somebody in without checking their code are the two ways of degrading here, and neither is a mode. Two refusals for the code, `TWO_FACTOR_INVALID` to stay on the field and `TWO_FACTOR_EXPIRED` to go back to the password, with the code verified **before** the challenge's state is read (`D54`'s ruling again). Five wrong **passwords** lock the account and email the oldest active owner, read from the table; a wrong code never counts against them. The menu comes from the section levels and the role's **name is data**, out of `roles.name`. And the grid is published as an object with a property per section, because 3.0 cannot describe a map's keys — `toOpenApi30` now refuses a record rather than publishing a model of the wrong shape. |
 | 2026-12-29 | D61 decided while building `TP-80`: a payment difference is **a row in `audit_log`**, written by `RecordAuditCommand` in the payment's own transaction — not a `payment_status` member, not a column, and **not a `payment_events` row**, which would have made the provider's real callback a duplicate and suppressed it. `paid_minor` is credited with **the provider's** figure, because it means money received; **nothing** is credited when the currency differs, since converting would be a command inventing a rate (`D26`); and a success reporting **no usable amount** is credited with our own figure, because both adapters fall back to nought when they cannot read one, so nought against a success is a parse failure and believing it would leave somebody who has paid still owing the money. That last ruling came from running the job, not from reading the code — a two-way comparison would have shipped the opposite. An unanswerable provider stays **not a difference** (`D47`), and the reverse direction is deliberately not found, because `PaymentGateway` has no list-transactions operation. |

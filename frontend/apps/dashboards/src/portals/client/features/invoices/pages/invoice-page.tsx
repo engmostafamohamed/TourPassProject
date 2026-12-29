@@ -1,5 +1,7 @@
 import { formatDay, formatMoney, formatNumber, pickText } from '@tourpass/shared';
 import { useTranslation } from 'react-i18next';
+
+import { useLanguage } from '@/platform/i18n/use-language';
 import { Link, useLoaderData } from 'react-router';
 
 import { tripPath } from '@/portals/client/features/trips';
@@ -22,8 +24,8 @@ import styles from './invoice-page.module.css';
  */
 export function InvoicePage() {
   const invoice = useLoaderData<Invoice | null>();
-  const { t, i18n } = useTranslation();
-  const language = i18n.language === 'ar' ? 'ar' : 'en';
+  const { t } = useTranslation();
+  const language = useLanguage();
 
   if (invoice === null) {
     return (

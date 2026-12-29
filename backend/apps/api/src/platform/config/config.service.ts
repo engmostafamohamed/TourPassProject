@@ -98,6 +98,21 @@ export class ConfigService {
     return this.env.PUBLIC_APP_URL.replace(/\/$/, '');
   }
 
+  /** Where the admin dashboard is reached. The only link in the lock alert (`TP-54`). */
+  get publicAdminUrl(): string {
+    return this.env.PUBLIC_ADMIN_URL.replace(/\/$/, '');
+  }
+
+  /**
+   * The key that encrypts a TOTP secret, or `undefined` on a server that has none (`TP-54`).
+   *
+   * Unlike `storage` and `mail` above, `undefined` here does not switch a feature off quietly:
+   * `SecretBox` throws, so a server that cannot read a secret refuses the sign-in that needs one.
+   */
+  get secretEncryptionKey(): string | undefined {
+    return this.env.SECRET_ENCRYPTION_KEY;
+  }
+
   /** Resend's webhook signing secret, or `undefined` where no bounce can be reported (`TP-53`). */
   get resendWebhookSecret(): string | undefined {
     return this.env.RESEND_WEBHOOK_SECRET;

@@ -123,20 +123,53 @@
     "missingBody": "Check the number against your invoice list. If it is right, the document may belong to another account — sign in with the address you booked with.",
     "back": "Back to my invoices"
   },
-  "errors": {
-    "SIGN_IN_INVALID": "That email address and password do not match an account.",
-    "RATE_LIMITED": "Too many attempts. Please wait a few minutes and try again.",
-    "VALIDATION_FAILED": "Please check what you have typed and try again.",
-    "NETWORK": "We could not reach TourPass. Check your connection and try again.",
-    "UNKNOWN": "Something went wrong at our end. Please try again.",
-    "emailInvalid": "That does not look like an email address.",
-    "passwordRequired": "Please enter your password.",
-    "RESET_CODE_INVALID": "That code does not match a reset request for that address. Check the digits, or ask for a new code.",
-    "resetCodeExpired": "That code has expired. Ask for a new one.",
-    "resetCodeAlreadyUsed": "That code has already been used. Ask for a new one.",
-    "resetCodeTooManyAttempts": "That code was entered wrongly too many times. Ask for a new one.",
-    "codeInvalid": "Type the six digits from the email.",
-    "passwordTooShort": "Use at least {{min}} characters."
+  "admin": {
+    "name": "TourPass Operator",
+    "menu": "Sections",
+    "signOut": "Log out",
+    "backToOverview": "Go to the overview"
+  },
+  "staffSignIn": {
+    "title": "Staff sign-in",
+    "intro": "For the TourPass team. Travellers sign in from the website.",
+    "help": "Your account is set up by the owner. Ask them if you cannot get in.",
+    "email": "Work email",
+    "emailHint": "The address you were invited on.",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…"
+  },
+  "twoFactor": {
+    "title": "Two-step sign-in",
+    "intro": "Enter the 6-digit code from your authenticator app.",
+    "code": "6-digit code",
+    "codeHint": "It changes every 30 seconds. Use the newest one.",
+    "submit": "Verify",
+    "submitting": "Checking…",
+    "startAgain": "Start again"
+  },
+  "overview": {
+    "title": "Hello, {{name}}",
+    "intro": "This is the back office. Pick a section from the menu.",
+    "openSections": "Your role opens {{open}} of {{total}} sections."
+  },
+  "sections": {
+    "overview": "Overview",
+    "bookings": "Bookings",
+    "programmes": "Programmes",
+    "deals": "Deals & vouchers",
+    "customers": "Customers",
+    "content": "Places & content",
+    "payments": "Payments",
+    "invoices": "Invoices",
+    "reports": "Reports",
+    "reviews": "Reviews",
+    "messages": "Messages",
+    "broadcasts": "Broadcasts",
+    "marketing": "Marketing",
+    "agents": "Agents",
+    "team": "Guides & team",
+    "settings": "Settings"
   },
   "cancel": {
     "title": "Cancel this trip",
@@ -165,5 +198,23 @@
       "tripStarted": "This trip has already started, so it cannot be cancelled here. Write to us and we will see what can be done.",
       "notCancellable": "This trip cannot be cancelled here. Write to us and we will help."
     }
+  },
+  "errors": {
+    "SIGN_IN_INVALID": "That email address and password do not match an account.",
+    "RATE_LIMITED": "Too many attempts. Please wait a few minutes and try again.",
+    "VALIDATION_FAILED": "Please check what you have typed and try again.",
+    "NETWORK": "We could not reach TourPass. Check your connection and try again.",
+    "UNKNOWN": "Something went wrong at our end. Please try again.",
+    "emailInvalid": "That does not look like an email address.",
+    "passwordRequired": "Please enter your password.",
+    "RESET_CODE_INVALID": "That code does not match a reset request for that address. Check the digits, or ask for a new code.",
+    "resetCodeExpired": "That code has expired. Ask for a new one.",
+    "resetCodeAlreadyUsed": "That code has already been used. Ask for a new one.",
+    "resetCodeTooManyAttempts": "That code was entered wrongly too many times. Ask for a new one.",
+    "codeInvalid": "Type the six digits from the email.",
+    "passwordTooShort": "Use at least {{min}} characters.",
+    "TWO_FACTOR_INVALID": "That code is not right, or it has already been used. Try the newest one from your app.",
+    "TWO_FACTOR_EXPIRED": "That sign-in attempt has finished. Start again with your password.",
+    "totpCodeInvalid": "Type the six digits from your authenticator app."
   }
 }

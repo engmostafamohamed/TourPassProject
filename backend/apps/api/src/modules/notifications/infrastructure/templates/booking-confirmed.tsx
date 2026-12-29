@@ -84,7 +84,7 @@ export const bookingConfirmed: EmailTemplate = {
     return {
       subject: `${SUBJECT[language]} · ${data.reference}`,
       element: (
-        <Layout language={language} preview={`${SUBJECT[language]} · ${data.reference}`}>
+        <Layout language={language} audience="customer" preview={`${SUBJECT[language]} · ${data.reference}`}>
           <Title>{SUBJECT[language]}</Title>
           <Para>{SAY.greeting[language].replace('{name}', data.firstName)}</Para>
           <Para>{SAY.confirmed[language]}</Para>

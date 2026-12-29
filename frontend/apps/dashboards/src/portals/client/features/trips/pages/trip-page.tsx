@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLoaderData, useSearchParams } from 'react-router';
 
 import { HOME_PATH } from '@/platform/routing/return-to';
+import { useLanguage } from '@/platform/i18n/use-language';
 import { tripCancelPath } from '../paths';
 import { PayBalanceButton } from '@/portals/client/features/payments';
 
@@ -23,8 +24,8 @@ import styles from './trip-page.module.css';
 export function TripPage() {
   const trip = useLoaderData<Trip | null>();
   const [params] = useSearchParams();
-  const { t, i18n } = useTranslation();
-  const language = i18n.language === 'ar' ? 'ar' : 'en';
+  const { t } = useTranslation();
+  const language = useLanguage();
   const day = (iso: string) => formatDay(iso, language, 'full');
   const money = (minor: number) => formatMoney(minor, trip?.currency ?? 'USD', language);
 

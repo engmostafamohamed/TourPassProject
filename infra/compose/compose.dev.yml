@@ -148,6 +148,13 @@ services:
       PUBLIC_WEBSITE_URL: http://localhost:${WEBSITE_PORT:-3000}
       # Where every link inside an email goes (TP-53): the client dashboard's own host.
       PUBLIC_APP_URL: http://localhost:${CLIENT_PORT:-5173}
+      # Where the owner's lock alert sends them (TP-54). Locally one dev server serves all three
+      # portals, so it is the client port with the admin portal's own path on the end.
+      PUBLIC_ADMIN_URL: http://localhost:${ADMIN_PORT:-5175}
+      # The key that encrypts a staff member's TOTP secret (TP-54). Blank by default: no seeded
+      # staff member has two-step sign-in on, and a server with no key refuses the sign-in that
+      # would need one rather than quietly signing somebody in without their code.
+      SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:-}
       # The bucket (TP-452). Local MinIO credentials, which are in this file already.
       #
       # Two addresses, for the same reason the website has two: the API writes through

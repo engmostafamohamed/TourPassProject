@@ -11,7 +11,7 @@ import {
   authControllerSetNewPasswordBodyPasswordMin,
 } from '@tourpass/api-client/client/zod';
 
-import type { Session } from '@/platform/auth/session';
+import type { Session } from './session';
 
 /**
  * What this feature asks of the API.

@@ -3,6 +3,8 @@ import { Button, ErrorMessage } from '@tourpass/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useLanguage } from '@/platform/i18n/use-language';
+
 import { startBalancePayment } from '../api';
 import styles from './pay-button.module.css';
 
@@ -30,10 +32,10 @@ export interface PayBalanceButtonProps {
  * prop that shadows it is a trap for whoever edits this next.
  */
 export function PayBalanceButton({ bookingRef, amountMinor, currency }: PayBalanceButtonProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const language = i18n.language === 'ar' ? 'ar' : 'en';
+  const language = useLanguage();
 
   if (amountMinor <= 0) return null;
 

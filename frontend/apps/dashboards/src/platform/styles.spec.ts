@@ -57,7 +57,7 @@ function components(folder: string): string[] {
   });
 }
 
-/** How a path reads in a test name: `portals/client/features/auth/components/auth-card.tsx`. */
+/** How a path reads in a test name: `platform/layout/auth-card.tsx`. */
 function shortly(path: string): string {
   return relative(src, path).replaceAll('\\', '/');
 }

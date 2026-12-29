@@ -15,17 +15,36 @@ import type { ReactNode } from 'react';
  * table markup that survives it (`D29`).
  */
 
-const FOOTER: Record<Language, string> = {
-  en: 'TourPass · Egypt. You are receiving this because you booked with us.',
-  ar: 'TourPass · مصر. وصلتك هذه الرسالة لأنك حجزت معنا.',
+/**
+ * Who the message is for.
+ *
+ * It exists for the footer alone, and the footer is a statement about **why this arrived** —
+ * so a staff member reading a security alert must not be told they booked a trip. There is no
+ * default: a ninth template has to say who it is written for, which is the one thing nobody
+ * notices until the wrong line is in somebody's inbox.
+ */
+export type Audience = 'customer' | 'staff';
+
+const FOOTER: Record<Audience, Record<Language, string>> = {
+  customer: {
+    en: 'TourPass · Egypt. You are receiving this because you booked with us.',
+    ar: 'TourPass · مصر. وصلتك هذه الرسالة لأنك حجزت معنا.',
+  },
+  staff: {
+    en: 'TourPass · Egypt. You are receiving this because you work on this account.',
+    ar: 'TourPass · مصر. وصلتك هذه الرسالة لأنك من فريق العمل على هذا الحساب.',
+  },
 };
 
 export function Layout({
   language,
+  audience,
   preview,
   children,
 }: {
   language: Language;
+  /** Who is reading it. The footer says why the message arrived, and the two audiences differ. */
+  audience: Audience;
   /** The line a client shows beside the subject. Unset, it shows the first words of the body. */
   preview: string;
   children: ReactNode;
@@ -52,7 +71,7 @@ export function Layout({
           <Section style={{ textAlign: direction === 'rtl' ? 'right' : 'left' }}>{children}</Section>
           <Hr style={{ margin: '24px 0 16px', borderColor: '#e6e8ec' }} />
           <Text style={{ margin: 0, fontSize: '12px', lineHeight: '18px', color: '#8a9099' }}>
-            {FOOTER[language]}
+            {FOOTER[audience][language]}
           </Text>
         </Container>
       </Body>

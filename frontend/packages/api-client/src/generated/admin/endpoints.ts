@@ -5,4 +5,405 @@
  * Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.
  * OpenAPI spec version: v1
  */
+import {
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
+import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
+  MutationFunction,
+  QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult
+} from '@tanstack/react-query';
 
+import type {
+  ProblemDetails,
+  Staff,
+  StaffSignIn,
+  StaffTwoFactor,
+  StartedStaffSignIn
+} from './models';
+
+import { apiFetch } from '../../http';
+type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === 'queryKey') continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
+};
+
+export const getAuthControllerSignInWithPasswordUrl = () => {
+
+
+
+
+  return `/auth/sign-in`
+}
+
+/**
+ * Checks the email and the password and answers **a challenge, not a session** — which is what "a code is required before access" means. `SIGN_IN_INVALID` is the only refusal, for every reason: an unknown address, a wrong password, a locked account and a disabled one all answer it, and all take the same time. Telling them apart would turn this form into a way of asking who works at TourPass. After 5 wrong passwords the account is **locked** until somebody clears it and the owner is emailed — not a timed cool-off, because the back office is where the money and the passport numbers are. An account with no second factor answers `next: "done"` and is signed in by this request.
+ * @summary Sign in: step one, the password
+ */
+export const authControllerSignInWithPassword = async (staffSignIn: StaffSignIn, options?: Parameters<typeof apiFetch>[1]): Promise<StartedStaffSignIn> => {
+
+  return apiFetch<StartedStaffSignIn>(getAuthControllerSignInWithPasswordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(staffSignIn)
+  }
+);}
+
+
+
+
+
+export const getAuthControllerSignInWithPasswordMutationKey = () => ['authControllerSignInWithPassword'] as const;
+
+export const getAuthControllerSignInWithPasswordMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerSignInWithPassword>>, TError,AuthControllerSignInWithPasswordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerSignInWithPassword>>, TError,AuthControllerSignInWithPasswordMutationVariables, TContext> => {
+
+const mutationKey = getAuthControllerSignInWithPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerSignInWithPassword>>, AuthControllerSignInWithPasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authControllerSignInWithPassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerSignInWithPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerSignInWithPassword>>>
+    export type AuthControllerSignInWithPasswordMutationBody = StaffSignIn
+    export type AuthControllerSignInWithPasswordMutationError = ProblemDetails
+    export type AuthControllerSignInWithPasswordMutationVariables = {data: StaffSignIn}
+
+    /**
+ * Checks the email and the password and answers **a challenge, not a session** — which is what "a code is required before access" means. `SIGN_IN_INVALID` is the only refusal, for every reason: an unknown address, a wrong password, a locked account and a disabled one all answer it, and all take the same time. Telling them apart would turn this form into a way of asking who works at TourPass. After 5 wrong passwords the account is **locked** until somebody clears it and the owner is emailed — not a timed cool-off, because the back office is where the money and the passport numbers are. An account with no second factor answers `next: "done"` and is signed in by this request.
+ * @summary Sign in: step one, the password
+ */
+export const useAuthControllerSignInWithPassword = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerSignInWithPassword>>, TError,AuthControllerSignInWithPasswordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerSignInWithPassword>>,
+        TError,
+        AuthControllerSignInWithPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthControllerSignInWithPasswordMutationOptions(options), queryClient);
+    }
+
+export const getAuthControllerVerifyCodeUrl = () => {
+
+
+
+
+  return `/auth/verify`
+}
+
+/**
+ * Spends the challenge and the 6 digits, and sets the session cookie. **Two refusals, because the form does two different things with them.** `TWO_FACTOR_INVALID` means the digits were wrong — stay on the code field. `TWO_FACTOR_EXPIRED` means there is no usable challenge — go back to the password, because no code typed now can work. The second covers an expired challenge, one already used, one that has had its 5 wrong codes, and a token that names nothing, without saying which: whoever holds a stolen token learns only that it is finished. A challenge lasts 5 minutes, and the same code cannot be used twice even inside its own thirty seconds.
+ * @summary Sign in: step two, the code
+ */
+export const authControllerVerifyCode = async (staffTwoFactor: StaffTwoFactor, options?: Parameters<typeof apiFetch>[1]): Promise<Staff> => {
+
+  return apiFetch<Staff>(getAuthControllerVerifyCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(staffTwoFactor)
+  }
+);}
+
+
+
+
+
+export const getAuthControllerVerifyCodeMutationKey = () => ['authControllerVerifyCode'] as const;
+
+export const getAuthControllerVerifyCodeMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerVerifyCode>>, TError,AuthControllerVerifyCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerVerifyCode>>, TError,AuthControllerVerifyCodeMutationVariables, TContext> => {
+
+const mutationKey = getAuthControllerVerifyCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerVerifyCode>>, AuthControllerVerifyCodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authControllerVerifyCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerVerifyCodeMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerVerifyCode>>>
+    export type AuthControllerVerifyCodeMutationBody = StaffTwoFactor
+    export type AuthControllerVerifyCodeMutationError = ProblemDetails
+    export type AuthControllerVerifyCodeMutationVariables = {data: StaffTwoFactor}
+
+    /**
+ * Spends the challenge and the 6 digits, and sets the session cookie. **Two refusals, because the form does two different things with them.** `TWO_FACTOR_INVALID` means the digits were wrong — stay on the code field. `TWO_FACTOR_EXPIRED` means there is no usable challenge — go back to the password, because no code typed now can work. The second covers an expired challenge, one already used, one that has had its 5 wrong codes, and a token that names nothing, without saying which: whoever holds a stolen token learns only that it is finished. A challenge lasts 5 minutes, and the same code cannot be used twice even inside its own thirty seconds.
+ * @summary Sign in: step two, the code
+ */
+export const useAuthControllerVerifyCode = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerVerifyCode>>, TError,AuthControllerVerifyCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerVerifyCode>>,
+        TError,
+        AuthControllerVerifyCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthControllerVerifyCodeMutationOptions(options), queryClient);
+    }
+
+export const getAuthControllerSignOutUrl = () => {
+
+
+
+
+  return `/auth/sign-out`
+}
+
+/**
+ * Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish.
+ * @summary Sign out
+ */
+export const authControllerSignOut = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getAuthControllerSignOutUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAuthControllerSignOutMutationKey = () => ['authControllerSignOut'] as const;
+
+export const getAuthControllerSignOutMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerSignOut>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerSignOut>>, TError,void, TContext> => {
+
+const mutationKey = getAuthControllerSignOutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerSignOut>>, void> = () => {
+
+
+          return  authControllerSignOut(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerSignOutMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerSignOut>>>
+
+    export type AuthControllerSignOutMutationError = ProblemDetails
+
+
+    /**
+ * Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish.
+ * @summary Sign out
+ */
+export const useAuthControllerSignOut = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerSignOut>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerSignOut>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAuthControllerSignOutMutationOptions(options), queryClient);
+    }
+
+export const getAuthControllerWhoAmIUrl = () => {
+
+
+
+
+  return `/auth/me`
+}
+
+/**
+ * Who this cookie belongs to, and **what their role lets them open** — which is what the dashboard's menu is drawn from (criterion 3). The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, when it has been revoked, or when the account has since been disabled.
+ * @summary Get the signed-in staff member
+ */
+export const authControllerWhoAmI = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Staff> => {
+
+  return apiFetch<Staff>(getAuthControllerWhoAmIUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAuthControllerWhoAmIQueryKey = () => {
+    return [
+    `/auth/me`
+    ] as const;
+    }
+
+
+export const getAuthControllerWhoAmIQueryOptions = <TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAuthControllerWhoAmIQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof authControllerWhoAmI>>> = ({ signal }) => authControllerWhoAmI({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AuthControllerWhoAmIQueryResult = NonNullable<Awaited<ReturnType<typeof authControllerWhoAmI>>>
+export type AuthControllerWhoAmIQueryError = ProblemDetails
+
+
+/**
+ * Who this cookie belongs to, and **what their role lets them open** — which is what the dashboard's menu is drawn from (criterion 3). The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, when it has been revoked, or when the account has since been disabled.
+ * @summary Get the signed-in staff member
+ */
+export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof authControllerWhoAmI>>,
+          TError,
+          Awaited<ReturnType<typeof authControllerWhoAmI>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Who this cookie belongs to, and **what their role lets them open** — which is what the dashboard's menu is drawn from (criterion 3). The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, when it has been revoked, or when the account has since been disabled.
+ * @summary Get the signed-in staff member
+ */
+export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof authControllerWhoAmI>>,
+          TError,
+          Awaited<ReturnType<typeof authControllerWhoAmI>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Who this cookie belongs to, and **what their role lets them open** — which is what the dashboard's menu is drawn from (criterion 3). The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, when it has been revoked, or when the account has since been disabled.
+ * @summary Get the signed-in staff member
+ */
+export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Who this cookie belongs to, and **what their role lets them open** — which is what the dashboard's menu is drawn from (criterion 3). The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, when it has been revoked, or when the account has since been disabled.
+ * @summary Get the signed-in staff member
+ */
+export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authControllerWhoAmI>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerWhoAmI>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAuthControllerWhoAmIQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

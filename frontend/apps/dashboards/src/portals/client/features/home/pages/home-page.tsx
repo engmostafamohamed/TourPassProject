@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 
-import { signOut } from '@/platform/auth/sign-out';
 import { useSession } from '@/platform/auth/use-session';
+
 import { LanguageSwitch } from '@/platform/i18n/language-switch';
 import { SIGN_IN_PATH } from '@/platform/routing/return-to';
 
+import { signOut, type Session } from '@/portals/client/features/auth';
 import { INVOICES_PATH } from '@/portals/client/features/invoices';
 
 import styles from './home-page.module.css';
@@ -22,7 +23,7 @@ import styles from './home-page.module.css';
  */
 export function HomePage() {
   const { t } = useTranslation();
-  const session = useSession();
+  const session = useSession<Session>();
   const navigate = useNavigate();
   const [leaving, setLeaving] = useState(false);
 

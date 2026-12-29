@@ -97,6 +97,29 @@ export const ERROR_CODES = {
    * address asked for a reset (`UC-B16`).
    */
   RESET_CODE_INVALID: 401,
+  /**
+   * The second factor did not match — `UC-S01` (`TP-54`).
+   *
+   * **Bare**, like `SIGN_IN_INVALID` beside it: a wrong code, a malformed one and one that has
+   * already been spent inside its own thirty seconds all answer this, because telling somebody
+   * which it was tells them the six digits they typed were the right ones.
+   *
+   * Distinct from `SIGN_IN_INVALID` so the screen knows where to send them: this one means the
+   * code field, and the password they gave a moment ago is still good.
+   */
+  TWO_FACTOR_INVALID: 401,
+  /**
+   * The sign-in has to be started again from the password — `UC-S01` (`TP-54`).
+   *
+   * The challenge between the two steps has run out of time, been spent, or had its five wrong
+   * codes. Separate from `TWO_FACTOR_INVALID` because the answer is different: there is no point
+   * typing another code, and a screen that kept asking for one would be a dead end.
+   *
+   * It discloses nothing a holder does not already have. Anybody with a challenge token has
+   * already given the right password, so "this one is finished" tells them only about the step
+   * they are in.
+   */
+  TWO_FACTOR_EXPIRED: 409,
   /** That email already has an account. */
   EMAIL_TAKEN: 409,
   /**

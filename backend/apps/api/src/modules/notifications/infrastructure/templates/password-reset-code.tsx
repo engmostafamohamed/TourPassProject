@@ -80,7 +80,7 @@ export const passwordResetCode: EmailTemplate = {
     return {
       subject: SUBJECT[language],
       element: (
-        <Layout language={language} preview={SUBJECT[language]}>
+        <Layout language={language} audience="customer" preview={SUBJECT[language]}>
           <Title>{SUBJECT[language]}</Title>
           <Para>{SAY.intro[language]}</Para>
           <Code code={data.code} />

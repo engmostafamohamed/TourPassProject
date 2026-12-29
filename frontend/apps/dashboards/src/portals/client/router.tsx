@@ -1,8 +1,9 @@
 import { createBrowserRouter } from 'react-router';
 
-import { SESSION_ROUTE_ID, requireSession } from '@/platform/routing/require-session';
+import { SESSION_ROUTE_ID, sessionGuard } from '@/platform/routing/require-session';
 import { HOME_PATH, SIGN_IN_PATH } from '@/platform/routing/return-to';
 
+import { currentSession } from './features/auth/session';
 import {
   FORGOT_PASSWORD_PATH,
   ForgotPasswordPage,
@@ -50,7 +51,7 @@ export const router = createBrowserRouter([
   {
     path: HOME_PATH,
     id: SESSION_ROUTE_ID,
-    loader: requireSession,
+    loader: sessionGuard(currentSession),
     // No `Component`: a route with children and none renders its `<Outlet/>`, which is all a
     // layout with nothing in it would do. The shell arrives with the first page that needs one.
     children: [

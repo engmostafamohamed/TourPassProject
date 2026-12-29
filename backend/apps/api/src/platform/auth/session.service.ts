@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { isSection, LEVELS, type Level, type LevelName, type Section } from '@tourpass/shared';
 import type { Request, Response } from 'express';
 
 import { ConfigService } from '../config/config.service.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Actor } from './current-actor.js';
 import { ANONYMOUS } from './current-actor.js';
+import { levelsOf } from './role-levels.js';
 import {
   clearSessionCookie,
   hashSessionToken,
@@ -310,32 +310,4 @@ export class SessionService {
       });
     }
   }
-}
-
-/** The database stores a level by name; the guard compares numbers. */
-const LEVEL_BY_NAME: Readonly<Record<LevelName, Level>> = {
-  view: LEVELS.view,
-  edit: LEVELS.edit,
-  full: LEVELS.full,
-};
-
-/**
- * The grid, rebuilt from the grants.
- *
- * A role holds one row per permission it was granted, and the row carries the level that
- * permission needs. The highest level granted in a section is the level the role holds there —
- * which is the number the prototype's grid showed in the first place. A role with
- * `bookings.view` and `bookings.edit` holds `bookings: 2`.
- */
-function levelsOf(
-  grants: ReadonlyArray<{ permissionCode: string; level: LevelName }>,
-): Partial<Record<Section, Level>> {
-  const levels: Partial<Record<Section, Level>> = {};
-  for (const grant of grants) {
-    const section = grant.permissionCode.split('.')[0] ?? '';
-    if (!isSection(section)) continue;
-    const level = LEVEL_BY_NAME[grant.level];
-    if ((levels[section] ?? 0) < level) levels[section] = level;
-  }
-  return levels;
 }

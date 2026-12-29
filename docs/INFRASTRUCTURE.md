@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,032 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,060 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -650,13 +650,16 @@ tourpass/
 │  │     │  │  │  ├─ session.service.ts                        # Starts, reads, revokes and expires the rows behind the cookies (D13)
 │  │     │  │  │  ├─ session.middleware.ts                     # Puts the actor on every request before any guard asks
 │  │     │  │  │  ├─ portal-audience.ts                        # Which cookie a path's portal uses; read from req.originalUrl, never req.path (TP-48)
-│  │     │  │  │  ├─ current-actor.decorator.ts                # @CustomerId(): the signed-in customer's id, from the session and never from the request
+│  │     │  │  │  ├─ current-actor.decorator.ts                # @CustomerId() and @StaffId(): the signed-in actor's id, from the session and never from the request. Each throws on the wrong kind of actor, so a route that forgets its guard fails closed (TP-54)
+│  │     │  │  │  ├─ role-levels.ts +spec                      # A role's grants reduced to one level per section. Lifted out of session.service.ts by TP-54, because the menu and the guard must not hold two copies of it
 │  │     │  │  │  ├─ session.middleware.spec.ts
 │  │     │  │  │  ├─ expire-sessions.job.ts                    # Daily: deletes the session rows nobody can use any more (D13)
 │  │     │  │  │  └─ csrf.middleware.ts
 │  │     │  │  ├─ crypto/                                      # What the application hashes and encrypts itself
 │  │     │  │  │  ├─ index.ts
-│  │     │  │  │  └─ password-hash.ts +spec                    # argon2id, for customers and staff alike (D29)
+│  │     │  │  │  ├─ password-hash.ts +spec                    # argon2id, for customers and staff alike (D29)
+│  │     │  │  │  ├─ secret-box.ts +spec                       # AES-256-GCM over node:crypto, for a secret the application has to read back. Built by TP-54, because totp_secret_encrypted had promised it since TP-88 with nothing doing it
+│  │     │  │  │  └─ secret-box.service.ts                     # The injectable over SECRET_ENCRYPTION_KEY. Not inert when the key is missing: storing a TOTP secret in the clear is not a degraded mode
 │  │     │  │  ├─ storage/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ storage.module.ts                         # Not global: a module that stores or serves a file says so by importing this (TP-452)
@@ -867,8 +870,11 @@ tourpass/
 │  │     │  │  │  ├─ auth/
 │  │     │  │  │  │  ├─ auth.controller.ts                     # Sign-in, 2FA, invite, reset password
 │  │     │  │  │  │  └─ dto/
-│  │     │  │  │  │     ├─ sign-in.dto.ts
-│  │     │  │  │  │     ├─ two-factor.dto.ts
+│  │     │  │  │  │     ├─ sign-in.body.dto.ts                 # Renamed from sign-in.dto.ts (TP-54): the convention's suffix for a request body
+│  │     │  │  │  │     ├─ two-factor.body.dto.ts              # Renamed from two-factor.dto.ts (TP-54)
+│  │     │  │  │  │     ├─ started-sign-in.response.dto.ts     # What step one answers: a challenge, not a session (TP-54)
+│  │     │  │  │  │     ├─ staff.response.dto.ts               # Who is signed in and the sections their role reaches (TP-54)
+│  │     │  │  │  │     ├─ staff.response.dto.spec.ts          # The levels object holds the sixteen sections and no others
 │  │     │  │  │  │     └─ invite.dto.ts
 │  │     │  │  │  ├─ overview/
 │  │     │  │  │  │  └─ overview.controller.ts                 # KPIs, today's departures, balances due, alerts
@@ -1619,12 +1625,13 @@ tourpass/
 │  │     │     │  │  ├─ role.ts +spec                          # owner, manager, planner, finance, support
 │  │     │     │  │  ├─ permission.ts +spec
 │  │     │     │  │  ├─ password-policy.ts +spec
-│  │     │     │  │  ├─ totp.ts +spec                          # 2FA
-│  │     │     │  │  └─ lockout.ts +spec
+│  │     │     │  │  ├─ totp.ts +spec                          # 2FA: RFC 6238, all six of its own test vectors, and the replay guard (TP-54)
+│  │     │     │  │  ├─ lockout.ts +spec                       # Five wrong passwords and the account is locked, not cooled off (TP-54)
+│  │     │     │  │  └─ challenge.ts +spec                     # The five-minute token between the password and the code, stored as a hash (TP-54)
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
-│  │     │     │  │  │  ├─ sign-in.command.ts
-│  │     │     │  │  │  ├─ verify-2fa.command.ts
+│  │     │     │  │  │  ├─ start-staff-sign-in.command.ts +spec  # Planned as sign-in.command.ts. Answers a challenge, not a session (TP-54)
+│  │     │     │  │  │  ├─ complete-staff-sign-in.command.ts +spec  # Planned as verify-2fa.command.ts (TP-54)
 │  │     │     │  │  │  ├─ enable-2fa.command.ts
 │  │     │     │  │  │  ├─ sign-out.command.ts
 │  │     │     │  │  │  ├─ invite-staff.command.ts
@@ -1637,7 +1644,7 @@ tourpass/
 │  │     │     │  │  │  ├─ update-role-permissions.command.ts
 │  │     │     │  │  │  └─ revoke-sessions.command.ts
 │  │     │     │  │  └─ queries/
-│  │     │     │  │     ├─ me.query.ts
+│  │     │     │  │     ├─ me.query.ts +spec                   # Who is signed in, with the grid its role reaches and the role's own translated name (TP-54)
 │  │     │     │  │     ├─ list-staff.query.ts
 │  │     │     │  │     ├─ list-roles.query.ts
 │  │     │     │  │     └─ my-permissions.query.ts
@@ -1773,6 +1780,7 @@ tourpass/
 │  │        │  ├─ offer-freed-seats.int-spec.ts                # UC-J03: the oldest party that fits is offered the seats and the others are not, the hold makes the date read full to everybody else, and an offer nobody uses lapses so the next party gets it (TP-78)
 │  │        │  ├─ reconcile-payments.int-spec.ts               # UC-J05: a missed webhook is caught, a provider with no record changes nothing, and an unanswerable one is told apart from both - asserted by the verdict, because the rows are identical either way (TP-80)
 │  │        │  ├─ agents-commission.int-spec.ts
+│  │        │  ├─ staff-sign-in.int-spec.ts                    # UC-S01: the password answers a challenge and not a session, the code is spent once, five wrong passwords lock the account and email the owner, and the menu comes back as the grid the role was granted (TP-54, TP-324)
 │  │        │  └─ permissions.int-spec.ts
 │  │        ├─ e2e/
 │  │        │  ├─ booking.e2e-spec.ts
@@ -2149,9 +2157,8 @@ tourpass/
 │  │     │  │  ├─ api.ts                                       # fetch with the session cookie, errors turned into ApiError
 │  │     │  │  ├─ env.ts                                       # Reads and checks VITE_* once, at startup
 │  │     │  │  ├─ auth/                                        # Who is signed in. The cookie is httpOnly, so it is never read here
-│  │     │  │  │  ├─ session.ts                                # The current actor, from the portal's /me endpoint
-│  │     │  │  │  ├─ use-session.ts
-│  │     │  │  │  └─ sign-out.ts
+│  │     │  │  │  ├─ use-session.ts                            # Generic in who that is: a customer here, a staff member with section levels there (TP-54)
+│  │     │  │  │  └─ current-actor.ts                          # Planned as session.ts and sign-out.ts; moved into each portal's own auth feature by TP-54, because a customer is a Customer from the client contract and a staff member a Staff from the admin one, and no portal ships another portal's code (D34)
 │  │     │  │  ├─ forms/
 │  │     │  │  │  └─ zod-resolver.ts                           # react-hook-form validated by the contract's own zod schema (D44)
 │  │     │  │  ├─ routing/
@@ -2163,8 +2170,12 @@ tourpass/
 │  │     │  │  │  ├─ en.json                                   # Strings the three portals share
 │  │     │  │  │  ├─ ar.json
 │  │     │  │  │  ├─ i18n.ts                                   # Starts react-i18next and puts lang/dir on <html>
-│  │     │  │  │  └─ language-switch.tsx                       # Each language named in itself, so it can be found unread
-│  │     │  │  └─ styles.spec.ts                               # Every --tp- this app reads is one @tourpass/ui declares (TP-272)
+│  │     │  │  │  ├─ language-switch.tsx                       # Each language named in itself, so it can be found unread
+│  │     │  │  │  └─ use-language.ts +spec                     # Which of the two languages we ship this is. Written because `i18n.language === 'ar' ? 'ar' : 'en'` had been open-coded seven times (TP-54)
+│  │     │  │  ├─ layout/
+│  │     │  │  │  ├─ auth-card.tsx                             # The frame every page reachable without a session wears. Lifted out of the client portal by TP-54, which was its fourth use and the first in another portal
+│  │     │  │  │  └─ auth-card.module.css
+│  │     │  │  └─ styles.spec.ts                               # Every --tp- this app reads is one @tourpass/ui declares (TP-272), and every class a component names is in the stylesheet it imports (TP-425)
 │  │     │  ├─ modules/                                        # Domain pieces more than one portal shows: money, dates, a programme card
 │  │     │  │  └─ .gitkeep
 │  │     │  └─ portals/                                        # A portal never imports another; ESLint fails the build if it tries
@@ -2188,9 +2199,9 @@ tourpass/
 │  │     │     │     │  │  ├─ forgot-password-page.tsx +spec   # UC-B16: asks for an address, then says "if that address has an account" — never that it does (D54)
 │  │     │     │     │  │  ├─ reset-password-page.tsx +spec    # UC-B16: the address the emailed button opens, so it asks for the address as well as the code
 │  │     │     │     │  │  └─ verify-page.tsx                  # Opens the email link or takes the OTP
+│  │     │     │     │  ├─ session.ts                          # The current customer, from GET /auth/me. Planned as platform/auth/session.ts (TP-54)
+│  │     │     │     │  ├─ sign-out.ts                         # Planned as platform/auth/sign-out.ts (TP-54)
 │  │     │     │     │  └─ components/
-│  │     │     │     │     ├─ auth-card.tsx                    # The frame every page reachable without a session wears. Lifted out of sign-in-page.tsx by TP-425, which was its second and third use
-│  │     │     │     │     ├─ auth-card.module.css             # Planned as pages/sign-in-page.module.css, moved with the frame
 │  │     │     │     │     ├─ sign-in-form.tsx
 │  │     │     │     │     ├─ forgot-password-form.tsx
 │  │     │     │     │     ├─ reset-password-form.tsx
@@ -2399,8 +2410,7 @@ tourpass/
 │  │     │     │           └─ security-page.tsx                # 2FA
 │  │     │     └─ admin/                                       # admin.tourpass.com: staff, on Refine
 │  │     │        ├─ main.tsx
-│  │     │        ├─ App.tsx                                   # Refine with the providers
-│  │     │        ├─ routes.tsx
+│  │     │        ├─ router.tsx                                # Planned as App.tsx + routes.tsx. Two public routes and a guard whose Component is the shell; the catch-all is inside it (TP-54)
 │  │     │        ├─ resources.ts                              # Collects resources.ts from every feature into the admin menu
 │  │     │        ├─ core/                                     # Admin shell shared by all features
 │  │     │        │  ├─ providers/
@@ -2410,9 +2420,10 @@ tourpass/
 │  │     │        │  │  ├─ i18n-provider.ts
 │  │     │        │  │  └─ live-provider.ts                    # Live inbox updates
 │  │     │        │  ├─ layout/
-│  │     │        │  │  ├─ admin-layout.tsx
-│  │     │        │  │  ├─ sidebar.tsx                         # Operate, Website, Money, Engage, Growth, People, System
-│  │     │        │  │  ├─ topbar.tsx
+│  │     │        │  │  ├─ index.ts
+│  │     │        │  │  ├─ admin-shell.tsx +spec               # Planned as admin-layout.tsx + sidebar.tsx + topbar.tsx. One file while it is a header and a list; it splits when either grows (TP-54)
+│  │     │        │  │  ├─ admin-shell.module.css
+│  │     │        │  │  ├─ admin-menu.ts +spec                 # Which sections this role's menu shows, in the prototype's own NAV order. The sixteen come from the contract, because the frontend's shared package has no access module (TP-54)
 │  │     │        │  │  └─ global-search.tsx
 │  │     │        │  ├─ components/
 │  │     │        │  │  ├─ data-table.tsx
@@ -2427,21 +2438,27 @@ tourpass/
 │  │     │        │  │  ├─ audit-trail.tsx
 │  │     │        │  │  └─ version-conflict-banner.tsx         # On 409 VERSION_CONFLICT
 │  │     │        │  ├─ pages/
-│  │     │        │  │  ├─ forbidden.tsx
-│  │     │        │  │  └─ not-found.tsx
+│  │     │        │  │  └─ forbidden.tsx
 │  │     │        │  ├─ i18n/
-│  │     │        │  │  ├─ en.json
+│  │     │        │  │  ├─ en.json                             # Not built: the three portals share one catalogue in platform/i18n, which the admin's keys joined in TP-54
 │  │     │        │  │  └─ ar.json
 │  │     │        │  └─ lib/
-│  │     │        │     ├─ api.ts                              # Admin API client (/api/v1/admin)
+│  │     │        │     ├─ api.ts                              # Not built: platform/api-url.ts and the generated client serve every portal
 │  │     │        │     └─ env.ts
 │  │     │        └─ features/                                 # Same names as backend/apps/api/src/portals/admin-dashboard/
 │  │     │           ├─ auth/
 │  │     │           │  ├─ index.ts
-│  │     │           │  ├─ api.ts
+│  │     │           │  ├─ api.ts +spec                        # +spec pins the code length and the two paths against the generated contract (TP-54)
+│  │     │           │  ├─ paths.ts                            # /sign-in/verify and /staff. The second is in the lock alert's email, built from PUBLIC_ADMIN_URL, so each side pins it
+│  │     │           │  ├─ session.ts                          # The signed-in staff member and the sections their role reaches
+│  │     │           │  ├─ sign-out.ts
+│  │     │           │  ├─ handed-challenge.ts +spec           # The challenge the password step passed in the router's state. Never in the address: a token in a URL is a token in the history, a bookmark and a referrer
+│  │     │           │  ├─ components/
+│  │     │           │  │  ├─ staff-sign-in-form.tsx
+│  │     │           │  │  └─ two-factor-form.tsx
 │  │     │           │  └─ pages/
-│  │     │           │     ├─ sign-in.tsx
-│  │     │           │     ├─ two-factor.tsx
+│  │     │           │     ├─ staff-sign-in-page.tsx +spec     # Planned as sign-in.tsx. Ported from design/admin-strings.js (liTitle…liBtn), not designed: the admin has a sign-in screen where the client app has none
+│  │     │           │     ├─ two-factor-page.tsx +spec        # Planned as two-factor.tsx
 │  │     │           │     ├─ accept-invite.tsx
 │  │     │           │     ├─ reset-password.tsx
 │  │     │           │     └─ my-account.tsx
@@ -2450,7 +2467,7 @@ tourpass/
 │  │     │           │  ├─ resources.ts                        # Menu placement and permission
 │  │     │           │  ├─ api.ts
 │  │     │           │  ├─ pages/
-│  │     │           │  │  └─ overview.tsx                     # First page in the admin
+│  │     │           │  │  └─ overview-page.tsx                # Planned as overview.tsx. The first page behind the guard; its tiles are TP-73 (TP-54)
 │  │     │           │  └─ widgets/
 │  │     │           │     ├─ todays-departures.tsx
 │  │     │           │     ├─ revenue-card.tsx

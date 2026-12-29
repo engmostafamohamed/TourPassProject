@@ -7,29 +7,122 @@
  */
 import * as zod from 'zod';
 
-export const FieldProblem = zod.object({
-  "path": zod.string().describe('A dotted path into the request body, so a form can find the control.'),
-  "reason": zod.string().describe('A stable name for why, never renamed and never reused. Branch on this.'),
-  "message": zod.string().describe('For the developer reading it. The text a person sees is the client\'s.')
-}).describe('Which input was wrong and why. The one shape for this: a validation failure lists several, a conflict about one field lists one.')
+/**
+ * Checks the email and the password and answers **a challenge, not a session** — which is what "a code is required before access" means. `SIGN_IN_INVALID` is the only refusal, for every reason: an unknown address, a wrong password, a locked account and a disabled one all answer it, and all take the same time. Telling them apart would turn this form into a way of asking who works at TourPass. After 5 wrong passwords the account is **locked** until somebody clears it and the owner is emailed — not a timed cool-off, because the back office is where the money and the passport numbers are. An account with no second factor answers `next: "done"` and is signed in by this request.
+ * @summary Sign in: step one, the password
+ */
+export const authControllerSignInWithPasswordBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+export const authControllerSignInWithPasswordBodyPasswordMin = 1;
 
-export type FieldProblem = zod.input<typeof FieldProblem>;
-export type FieldProblemOutput = zod.output<typeof FieldProblem>;
 
-export const ProblemDetails = zod.object({
-  "code": zod.enum(['VALIDATION_FAILED', 'UNAUTHENTICATED', 'FORBIDDEN', 'NOT_FOUND', 'RATE_LIMITED', 'VERSION_CONFLICT', 'DEPARTURE_FULL', 'DEPARTURE_CLOSED', 'HOLD_EXPIRED', 'BOOKING_STATE_INVALID', 'PAYMENT_STATE_INVALID', 'QUOTE_EXPIRED', 'QUOTE_CHANGED', 'VOUCHER_INVALID', 'WAITLIST_NOT_NEEDED', 'OFFER_EXPIRED', 'SIGN_IN_INVALID', 'RESET_CODE_INVALID', 'EMAIL_TAKEN', 'PHONE_TAKEN', 'UPSTREAM_FAILED', 'INTERNAL']).describe('Never renamed and never reused, so a client may depend on it.'),
-  "status": zod.int(),
-  "title": zod.string().describe('For the developer reading it. The text a person sees is the client\'s.'),
-  "details": zod.looseObject({
-  "fields": zod.array(zod.object({
-  "path": zod.string().describe('A dotted path into the request body, so a form can find the control.'),
-  "reason": zod.string().describe('A stable name for why, never renamed and never reused. Branch on this.'),
-  "message": zod.string().describe('For the developer reading it. The text a person sees is the client\'s.')
-}).describe('Which input was wrong and why. The one shape for this: a validation failure lists several, a conflict about one field lists one.')).optional().describe('Which inputs were wrong. One entry for a conflict about a single field.')
-}).optional().describe('Safe extra facts about the failure: how many seats are left, when to retry, a fresh quote id. `fields` is the one place an input is named (`D51`); everything else is a fact about the failure rather than something a person can correct.'),
-  "requestId": zod.string().describe('The same id as the x-request-id header and the log line.')
-}).describe('RFC 9457 problem details, with a stable `code` added — a client branches on the name, not on the sentence. Returned by any endpoint, with the status the code carries.')
 
-export type ProblemDetails = zod.input<typeof ProblemDetails>;
-export type ProblemDetailsOutput = zod.output<typeof ProblemDetails>;
+export const AuthControllerSignInWithPasswordBody = zod.object({
+  "email": zod.email().regex(authControllerSignInWithPasswordBodyEmailRegExp).describe('The work address the account was created with. Case does not matter.'),
+  "password": zod.string().min(authControllerSignInWithPasswordBodyPasswordMin).describe('The password, as typed. Never logged and never returned.')
+})
 
+export const authControllerSignInWithPasswordResponseMinutesValidMin = -9007199254740991;
+export const authControllerSignInWithPasswordResponseMinutesValidMax = 9007199254740991;
+
+
+
+export const AuthControllerSignInWithPasswordResponse = zod.object({
+  "next": zod.enum(['verify', 'done']).describe('`verify` when a 6-digit code is required before access, which is what two-step sign-in means. `done` when the session has already been started and the cookie is set.'),
+  "challengeToken": zod.string().nullable().describe('Send this back to `POST /auth/verify` with the code. Null when `next` is `done`.'),
+  "minutesValid": zod.int().min(authControllerSignInWithPasswordResponseMinutesValidMin).max(authControllerSignInWithPasswordResponseMinutesValidMax).nullable().describe('How long the challenge lasts, so the form can say so. Null when `next` is `done`.')
+})
+
+
+/**
+ * Spends the challenge and the 6 digits, and sets the session cookie. **Two refusals, because the form does two different things with them.** `TWO_FACTOR_INVALID` means the digits were wrong — stay on the code field. `TWO_FACTOR_EXPIRED` means there is no usable challenge — go back to the password, because no code typed now can work. The second covers an expired challenge, one already used, one that has had its 5 wrong codes, and a token that names nothing, without saying which: whoever holds a stolen token learns only that it is finished. A challenge lasts 5 minutes, and the same code cannot be used twice even inside its own thirty seconds.
+ * @summary Sign in: step two, the code
+ */
+export const authControllerVerifyCodeBodyChallengeTokenMin = 1;
+
+export const authControllerVerifyCodeBodyCodeRegExp = new RegExp('^\\d{6}$');
+
+
+export const AuthControllerVerifyCodeBody = zod.object({
+  "challengeToken": zod.string().min(authControllerVerifyCodeBodyChallengeTokenMin).describe('The token `POST /auth/sign-in` answered with. It is spent by this request.'),
+  "code": zod.string().regex(authControllerVerifyCodeBodyCodeRegExp).describe('The code showing in the authenticator app right now.')
+})
+
+export const authControllerVerifyCodeResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const AuthControllerVerifyCodeResponse = zod.object({
+  "id": zod.uuid().regex(authControllerVerifyCodeResponseIdRegExp).describe('The staff member\'s own id.'),
+  "name": zod.string().describe('What to call them, as the back office shows it.'),
+  "email": zod.string().describe('Lower-cased, which is the one spelling the account is held under.'),
+  "roleCode": zod.string().describe('Which role they hold: owner, manager, planner, finance, support, and the rest.'),
+  "roleName": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What the role is called, for a person to read.'),
+  "levels": zod.object({
+  "agents": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "bookings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "broadcasts": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "content": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "customers": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "deals": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "invoices": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "marketing": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "messages": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "overview": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "payments": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "programmes": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "reports": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "reviews": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "settings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "team": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional()
+}).describe('1 view, 2 edit, 3 full, per section. A section they cannot reach is not a key here.'),
+  "twoFactorOn": zod.boolean().describe('Whether this account requires a code as well as a password.'),
+  "lastLoginAt": zod.string().nullable().describe('When they last signed in, before this one. Null for a first sign-in.')
+})
+
+
+/**
+ * Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish.
+ * @summary Sign out
+ */
+export const AuthControllerSignOutResponse = zod.void()
+
+
+/**
+ * Who this cookie belongs to, and **what their role lets them open** — which is what the dashboard's menu is drawn from (criterion 3). The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, when it has been revoked, or when the account has since been disabled.
+ * @summary Get the signed-in staff member
+ */
+export const authControllerWhoAmIResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const AuthControllerWhoAmIResponse = zod.object({
+  "id": zod.uuid().regex(authControllerWhoAmIResponseIdRegExp).describe('The staff member\'s own id.'),
+  "name": zod.string().describe('What to call them, as the back office shows it.'),
+  "email": zod.string().describe('Lower-cased, which is the one spelling the account is held under.'),
+  "roleCode": zod.string().describe('Which role they hold: owner, manager, planner, finance, support, and the rest.'),
+  "roleName": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What the role is called, for a person to read.'),
+  "levels": zod.object({
+  "agents": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "bookings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "broadcasts": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "content": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "customers": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "deals": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "invoices": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "marketing": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "messages": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "overview": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "payments": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "programmes": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "reports": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "reviews": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "settings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
+  "team": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional()
+}).describe('1 view, 2 edit, 3 full, per section. A section they cannot reach is not a key here.'),
+  "twoFactorOn": zod.boolean().describe('Whether this account requires a code as well as a password.'),
+  "lastLoginAt": zod.string().nullable().describe('When they last signed in, before this one. Null for a first sign-in.')
+})

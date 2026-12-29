@@ -1,6 +1,272 @@
 {
   "openapi": "3.0.0",
-  "paths": {},
+  "paths": {
+    "/auth/sign-in": {
+      "post": {
+        "description": "Checks the email and the password and answers **a challenge, not a session** — which is what \"a code is required before access\" means. `SIGN_IN_INVALID` is the only refusal, for every reason: an unknown address, a wrong password, a locked account and a disabled one all answer it, and all take the same time. Telling them apart would turn this form into a way of asking who works at TourPass. After 5 wrong passwords the account is **locked** until somebody clears it and the owner is emailed — not a timed cool-off, because the back office is where the money and the passport numbers are. An account with no second factor answers `next: \"done\"` and is signed in by this request.",
+        "operationId": "AuthController_signInWithPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffSignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A challenge to spend on step two, or a session when there is no second factor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedStaffSignIn"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`SIGN_IN_INVALID`. It never says which part was wrong, or whether the account exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`. Too many attempts from this network. `Retry-After` says how long.",
+            "headers": {
+              "Retry-After": {
+                "description": "How many seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "example": 900
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign in: step one, the password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/verify": {
+      "post": {
+        "description": "Spends the challenge and the 6 digits, and sets the session cookie. **Two refusals, because the form does two different things with them.** `TWO_FACTOR_INVALID` means the digits were wrong — stay on the code field. `TWO_FACTOR_EXPIRED` means there is no usable challenge — go back to the password, because no code typed now can work. The second covers an expired challenge, one already used, one that has had its 5 wrong codes, and a token that names nothing, without saying which: whoever holds a stolen token learns only that it is finished. A challenge lasts 5 minutes, and the same code cannot be used twice even inside its own thirty seconds.",
+        "operationId": "AuthController_verifyCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffTwoFactor"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The staff member, and a session cookie. The same body as `GET /auth/me`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Staff"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`TWO_FACTOR_INVALID`: the code did not match. The challenge is still good for another try.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`TWO_FACTOR_EXPIRED`: nothing left to type a code against. Start again from the password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`. Too many attempts from this network.",
+            "headers": {
+              "Retry-After": {
+                "description": "How many seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "example": 900
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign in: step two, the code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/sign-out": {
+      "post": {
+        "description": "Revokes this session and clears the cookie. Succeeds whether or not there was a session to end: a page that has already lost its cookie still needs this to finish.",
+        "operationId": "AuthController_signOut",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Signed out. The cookie is cleared."
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign out",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "description": "Who this cookie belongs to, and **what their role lets them open** — which is what the dashboard's menu is drawn from (criterion 3). The cookie is `httpOnly`, so this is the only way a page can find out. 401 when there is no session, when it has expired, when it has been revoked, or when the account has since been disabled.",
+        "operationId": "AuthController_whoAmI",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The account this session belongs to, with its section levels.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Staff"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get the signed-in staff member",
+        "tags": [
+          "auth"
+        ]
+      }
+    }
+  },
   "info": {
     "title": "TourPass API — admin",
     "description": "Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.",
@@ -33,6 +299,531 @@
       }
     },
     "schemas": {
+      "Translated": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "ar": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "en": "Luxor",
+          "ar": "الأقصر"
+        }
+      },
+      "StaffSignIn": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "description": "The work address the account was created with. Case does not matter.",
+            "example": "omar@tourpass.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The password, as typed. Never logged and never returned.",
+            "example": "the nile is long"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "StartedStaffSignIn": {
+        "type": "object",
+        "properties": {
+          "next": {
+            "type": "string",
+            "enum": [
+              "verify",
+              "done"
+            ],
+            "description": "`verify` when a 6-digit code is required before access, which is what two-step sign-in means. `done` when the session has already been started and the cookie is set."
+          },
+          "challengeToken": {
+            "description": "Send this back to `POST /auth/verify` with the code. Null when `next` is `done`.",
+            "nullable": true,
+            "type": "string"
+          },
+          "minutesValid": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How long the challenge lasts, so the form can say so. Null when `next` is `done`."
+          }
+        },
+        "required": [
+          "next",
+          "challengeToken",
+          "minutesValid"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "next": "verify",
+          "challengeToken": "u3Jq…",
+          "minutesValid": 5
+        }
+      },
+      "StaffTwoFactor": {
+        "type": "object",
+        "properties": {
+          "challengeToken": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The token `POST /auth/sign-in` answered with. It is spent by this request."
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "description": "The code showing in the authenticator app right now.",
+            "example": "492013"
+          }
+        },
+        "required": [
+          "challengeToken",
+          "code"
+        ]
+      },
+      "Staff": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The staff member's own id."
+          },
+          "name": {
+            "type": "string",
+            "description": "What to call them, as the back office shows it."
+          },
+          "email": {
+            "type": "string",
+            "description": "Lower-cased, which is the one spelling the account is held under."
+          },
+          "roleCode": {
+            "type": "string",
+            "description": "Which role they hold: owner, manager, planner, finance, support, and the rest.",
+            "example": "manager"
+          },
+          "roleName": {
+            "description": "What the role is called, for a person to read.",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "levels": {
+            "type": "object",
+            "properties": {
+              "agents": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "bookings": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "broadcasts": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "content": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "customers": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "deals": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "invoices": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "marketing": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "messages": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "overview": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "payments": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "programmes": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "reports": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "reviews": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "settings": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              },
+              "team": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      1
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      2
+                    ]
+                  },
+                  {
+                    "type": "number",
+                    "enum": [
+                      3
+                    ]
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "description": "1 view, 2 edit, 3 full, per section. A section they cannot reach is not a key here.",
+            "example": {
+              "bookings": 2,
+              "programmes": 1
+            }
+          },
+          "twoFactorOn": {
+            "type": "boolean",
+            "description": "Whether this account requires a code as well as a password."
+          },
+          "lastLoginAt": {
+            "description": "When they last signed in, before this one. Null for a first sign-in.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "roleCode",
+          "roleName",
+          "levels",
+          "twoFactorOn",
+          "lastLoginAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "019396aa-0000-7000-8000-000000000001",
+          "name": "Omar Hassan",
+          "email": "omar@tourpass.com",
+          "roleCode": "manager",
+          "roleName": {
+            "en": "Manager",
+            "ar": "مدير"
+          },
+          "levels": {
+            "bookings": 2,
+            "programmes": 1
+          },
+          "twoFactorOn": true,
+          "lastLoginAt": "2026-12-28T09:12:00.000Z"
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "description": "RFC 9457 problem details, with a stable `code` added — a client branches on the name, not on the sentence. Returned by any endpoint, with the status the code carries.",
@@ -64,6 +855,8 @@
               "OFFER_EXPIRED",
               "SIGN_IN_INVALID",
               "RESET_CODE_INVALID",
+              "TWO_FACTOR_INVALID",
+              "TWO_FACTOR_EXPIRED",
               "EMAIL_TAKEN",
               "PHONE_TAKEN",
               "UPSTREAM_FAILED",

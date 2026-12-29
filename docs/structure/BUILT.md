@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 1007 |
-| Files in the repository | 1155 |
-| Files in the plan | 2,032 |
+| Files shown below | 1086 |
+| Files in the repository | 1234 |
+| Files in the plan | 2,060 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -79,6 +79,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ 20261227000000_booking_cancellation/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261227120000_waitlist_offer_token/
+│  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261229090000_staff_sign_in/
+│  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261229091000_staff_outbox_subject/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
@@ -237,6 +241,25 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ expire-sign-in-attempts.job.ts
 │  │     │  │  │  ├─ customers.module.ts
 │  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ iam/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ complete-staff-sign-in.command.spec.ts
+│  │     │  │  │  │  │  ├─ complete-staff-sign-in.command.ts
+│  │     │  │  │  │  │  ├─ start-staff-sign-in.command.spec.ts
+│  │     │  │  │  │  │  └─ start-staff-sign-in.command.ts
+│  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     ├─ me.query.spec.ts
+│  │     │  │  │  │     └─ me.query.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ challenge.spec.ts
+│  │     │  │  │  │  ├─ challenge.ts
+│  │     │  │  │  │  ├─ lockout.spec.ts
+│  │     │  │  │  │  ├─ lockout.ts
+│  │     │  │  │  │  ├─ totp.spec.ts
+│  │     │  │  │  │  └─ totp.ts
+│  │     │  │  │  ├─ iam.module.ts
+│  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ invoicing/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
@@ -296,6 +319,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │     ├─ payment-receipt.tsx
 │  │     │  │  │  │     ├─ seat-available.tsx
 │  │     │  │  │  │     ├─ sign-in-link.tsx
+│  │     │  │  │  │     ├─ staff-locked.tsx
 │  │     │  │  │  │     ├─ template.ts
 │  │     │  │  │  │     └─ templates.spec.ts
 │  │     │  │  │  ├─ jobs/
@@ -432,6 +456,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ portal-guards.spec.ts
 │  │     │  │  │  ├─ require-actor.guard.ts
 │  │     │  │  │  ├─ require-permission.guard.ts
+│  │     │  │  │  ├─ role-levels.spec.ts
+│  │     │  │  │  ├─ role-levels.ts
 │  │     │  │  │  ├─ session-cookie.spec.ts
 │  │     │  │  │  ├─ session-cookie.ts
 │  │     │  │  │  ├─ session.middleware.spec.ts
@@ -448,7 +474,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ crypto/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ password-hash.spec.ts
-│  │     │  │  │  └─ password-hash.ts
+│  │     │  │  │  ├─ password-hash.ts
+│  │     │  │  │  ├─ secret-box.service.ts
+│  │     │  │  │  ├─ secret-box.spec.ts
+│  │     │  │  │  └─ secret-box.ts
 │  │     │  │  ├─ database/
 │  │     │  │  │  ├─ database.module.ts
 │  │     │  │  │  ├─ index.ts
@@ -530,6 +559,17 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │     ├─ storage.module.ts
 │  │     │  │     └─ storage.settings.ts
 │  │     │  ├─ portals/
+│  │     │  │  ├─ admin-dashboard/
+│  │     │  │  │  ├─ auth/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ sign-in.body.dto.ts
+│  │     │  │  │  │  │  ├─ staff.response.dto.spec.ts
+│  │     │  │  │  │  │  ├─ staff.response.dto.ts
+│  │     │  │  │  │  │  ├─ started-sign-in.response.dto.ts
+│  │     │  │  │  │  │  └─ two-factor.body.dto.ts
+│  │     │  │  │  │  └─ auth.controller.ts
+│  │     │  │  │  ├─ admin-dashboard.module.ts
+│  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ client-dashboard/
 │  │     │  │  │  ├─ auth/
 │  │     │  │  │  │  ├─ dto/
@@ -680,6 +720,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ reset-a-password.int-spec.ts
 │  │     │  │  ├─ seat-locking.int-spec.ts
 │  │     │  │  ├─ sign-in-rate-limit.int-spec.ts
+│  │     │  │  ├─ staff-sign-in.int-spec.ts
 │  │     │  │  └─ stored-quote.int-spec.ts
 │  │     │  └─ setup/
 │  │     │     ├─ quote.ts
@@ -772,8 +813,6 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  └─ .gitkeep
 │  │  │  │  ├─ platform/
 │  │  │  │  │  ├─ auth/
-│  │  │  │  │  │  ├─ session.ts
-│  │  │  │  │  │  ├─ sign-out.ts
 │  │  │  │  │  │  └─ use-session.ts
 │  │  │  │  │  ├─ forms/
 │  │  │  │  │  │  └─ zod-resolver.ts
@@ -783,7 +822,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  ├─ i18n.ts
 │  │  │  │  │  │  ├─ language-switch.module.css
 │  │  │  │  │  │  ├─ language-switch.tsx
-│  │  │  │  │  │  └─ messages.spec.ts
+│  │  │  │  │  │  ├─ messages.spec.ts
+│  │  │  │  │  │  ├─ use-language.spec.ts
+│  │  │  │  │  │  └─ use-language.ts
+│  │  │  │  │  ├─ layout/
+│  │  │  │  │  │  ├─ auth-card.module.css
+│  │  │  │  │  │  └─ auth-card.tsx
 │  │  │  │  │  ├─ routing/
 │  │  │  │  │  │  ├─ require-session.ts
 │  │  │  │  │  │  ├─ return-to.spec.ts
@@ -793,10 +837,42 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  └─ styles.spec.ts
 │  │  │  │  └─ portals/
 │  │  │  │     ├─ admin/
+│  │  │  │     │  ├─ core/
+│  │  │  │     │  │  └─ layout/
+│  │  │  │     │  │     ├─ admin-menu.spec.ts
+│  │  │  │     │  │     ├─ admin-menu.ts
+│  │  │  │     │  │     ├─ admin-shell.module.css
+│  │  │  │     │  │     ├─ admin-shell.spec.tsx
+│  │  │  │     │  │     ├─ admin-shell.tsx
+│  │  │  │     │  │     └─ index.ts
 │  │  │  │     │  ├─ features/
-│  │  │  │     │  │  └─ .gitkeep
-│  │  │  │     │  ├─ app.tsx
-│  │  │  │     │  └─ main.tsx
+│  │  │  │     │  │  ├─ auth/
+│  │  │  │     │  │  │  ├─ components/
+│  │  │  │     │  │  │  │  ├─ staff-sign-in-form.tsx
+│  │  │  │     │  │  │  │  └─ two-factor-form.tsx
+│  │  │  │     │  │  │  ├─ pages/
+│  │  │  │     │  │  │  │  ├─ staff-sign-in-page.spec.tsx
+│  │  │  │     │  │  │  │  ├─ staff-sign-in-page.tsx
+│  │  │  │     │  │  │  │  ├─ two-factor-page.spec.tsx
+│  │  │  │     │  │  │  │  └─ two-factor-page.tsx
+│  │  │  │     │  │  │  ├─ api.spec.ts
+│  │  │  │     │  │  │  ├─ api.ts
+│  │  │  │     │  │  │  ├─ handed-challenge.spec.ts
+│  │  │  │     │  │  │  ├─ handed-challenge.ts
+│  │  │  │     │  │  │  ├─ index.ts
+│  │  │  │     │  │  │  ├─ paths.ts
+│  │  │  │     │  │  │  ├─ session.ts
+│  │  │  │     │  │  │  └─ sign-out.ts
+│  │  │  │     │  │  ├─ not-found/
+│  │  │  │     │  │  │  ├─ pages/
+│  │  │  │     │  │  │  │  └─ not-found-page.tsx
+│  │  │  │     │  │  │  └─ index.ts
+│  │  │  │     │  │  └─ overview/
+│  │  │  │     │  │     ├─ pages/
+│  │  │  │     │  │     │  └─ overview-page.tsx
+│  │  │  │     │  │     └─ index.ts
+│  │  │  │     │  ├─ main.tsx
+│  │  │  │     │  └─ router.tsx
 │  │  │  │     ├─ agent/
 │  │  │  │     │  ├─ features/
 │  │  │  │     │  │  └─ .gitkeep
@@ -806,8 +882,6 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │        ├─ features/
 │  │  │  │        │  ├─ auth/
 │  │  │  │        │  │  ├─ components/
-│  │  │  │        │  │  │  ├─ auth-card.module.css
-│  │  │  │        │  │  │  ├─ auth-card.tsx
 │  │  │  │        │  │  │  ├─ forgot-password-form.tsx
 │  │  │  │        │  │  │  ├─ reset-password-form.tsx
 │  │  │  │        │  │  │  └─ sign-in-form.tsx
@@ -823,7 +897,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │        │  │  ├─ index.ts
 │  │  │  │        │  │  ├─ paths.ts
 │  │  │  │        │  │  ├─ reset-code-message.spec.ts
-│  │  │  │        │  │  └─ reset-code-message.ts
+│  │  │  │        │  │  ├─ reset-code-message.ts
+│  │  │  │        │  │  ├─ session.ts
+│  │  │  │        │  │  └─ sign-out.ts
 │  │  │  │        │  ├─ home/
 │  │  │  │        │  │  ├─ pages/
 │  │  │  │        │  │  │  ├─ home-page.module.css
@@ -1065,7 +1141,30 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  │  ├─ problemDetails.ts
 │  │  │  │  │  │  │  ├─ problemDetailsCode.ts
-│  │  │  │  │  │  │  └─ problemDetailsDetails.ts
+│  │  │  │  │  │  │  ├─ problemDetailsDetails.ts
+│  │  │  │  │  │  │  ├─ staff.ts
+│  │  │  │  │  │  │  ├─ staffLevels.ts
+│  │  │  │  │  │  │  ├─ staffLevelsAgents.ts
+│  │  │  │  │  │  │  ├─ staffLevelsBookings.ts
+│  │  │  │  │  │  │  ├─ staffLevelsBroadcasts.ts
+│  │  │  │  │  │  │  ├─ staffLevelsContent.ts
+│  │  │  │  │  │  │  ├─ staffLevelsCustomers.ts
+│  │  │  │  │  │  │  ├─ staffLevelsDeals.ts
+│  │  │  │  │  │  │  ├─ staffLevelsInvoices.ts
+│  │  │  │  │  │  │  ├─ staffLevelsMarketing.ts
+│  │  │  │  │  │  │  ├─ staffLevelsMessages.ts
+│  │  │  │  │  │  │  ├─ staffLevelsOverview.ts
+│  │  │  │  │  │  │  ├─ staffLevelsPayments.ts
+│  │  │  │  │  │  │  ├─ staffLevelsProgrammes.ts
+│  │  │  │  │  │  │  ├─ staffLevelsReports.ts
+│  │  │  │  │  │  │  ├─ staffLevelsReviews.ts
+│  │  │  │  │  │  │  ├─ staffLevelsSettings.ts
+│  │  │  │  │  │  │  ├─ staffLevelsTeam.ts
+│  │  │  │  │  │  │  ├─ staffSignIn.ts
+│  │  │  │  │  │  │  ├─ staffTwoFactor.ts
+│  │  │  │  │  │  │  ├─ startedStaffSignIn.ts
+│  │  │  │  │  │  │  ├─ startedStaffSignInNext.ts
+│  │  │  │  │  │  │  └─ translated.ts
 │  │  │  │  │  │  ├─ endpoints.ts
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  ├─ agent/

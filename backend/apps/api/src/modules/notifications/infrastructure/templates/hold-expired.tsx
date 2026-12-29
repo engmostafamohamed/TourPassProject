@@ -47,7 +47,7 @@ export const holdExpired: EmailTemplate = {
     return {
       subject: SUBJECT[language],
       element: (
-        <Layout language={language} preview={`${SUBJECT[language]} · ${data.reference}`}>
+        <Layout language={language} audience="customer" preview={`${SUBJECT[language]} · ${data.reference}`}>
           <Title>{SUBJECT[language]}</Title>
           <Para>{SAY.greeting[language].replace('{name}', data.firstName)}</Para>
           <Para>{SAY.intro[language]}</Para>
