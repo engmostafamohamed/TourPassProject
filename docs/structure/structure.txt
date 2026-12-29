@@ -380,17 +380,17 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
                 cancel-booking.dto.ts
                 change-date.dto.ts
             programmes/
-              programmes.controller.ts # CRUD, duplicate, wizard
+              programmes.controller.ts # GET /programmes, GET /programmes/types, GET /programmes/:id, POST, PATCH (TP-55). `types` is declared before `:id`, or the literal reaches the parameter route and is refused as a uuid. AuditInterceptor is deliberately not applied: both writes record their own row inside their own transaction, with before and after (D65)
               publishing.controller.ts # Publish, schedule, checklist, revisions, restore
               departures.controller.ts # Schedule, blackout, departures, waitlist
               pricing.controller.ts # Pricing rules, quote preview
               route.controller.ts
               dto/
-                upsert-programme.dto.ts
+                upsert-programme.dto.ts # NewProgramme and SaveProgramme, each with its own BilingualText: a named schema cannot be shared between a request and a response, because an input schema drops additionalProperties and the contract builder refuses two shapes with one id (TP-55)
                 publish-programme.dto.ts
                 schedule.dto.ts
                 pricing-rules.dto.ts
-                programme.response.dto.ts
+                programme.response.dto.ts # The list, one programme and the kinds, as zod, tied to the catalogue's own types by a compile-time check (TP-55)
             deals-vouchers/
               deals.controller.ts
               vouchers.controller.ts
@@ -493,9 +493,10 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
           catalog/
             catalog.module.ts
             index.ts # The module's only public API
-            permissions.ts # programmes.view, programmes.edit, programmes.publish, catalog.edit
+            permissions.ts # Not built, and deliberately: TP-461 made packages/shared/src/access/catalog.ts the one list, because one list is what stops two modules claiming a code. programmes.view and programmes.edit are there since TP-55; programmes.publish arrives with TP-59
             domain/
-              programme.ts +spec # draft → scheduled → published → archived
+              programme.ts +spec # draft → scheduled → published → archived. TP-55 built the list, the starting status and "may this be edited at all"; the table of allowed moves is TP-59 and TP-61, which are the two issues that move one. +spec asserts the list equals the Prisma enum, the guard booking.spec.ts has carried since TP-370
+              programme-basics.ts +spec # What the basics screen refuses before anything is written: an English title, nights that are the days or one fewer, and a reminder no later than the balance (TP-55). One FieldProblem at a time, in D51's one shape
               programme-day.ts +spec
               route.ts +spec
               publish-checklist.ts +spec # Price, days, photos, EN + AR
@@ -523,6 +524,8 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
               queries/
                 list-programmes.query.ts
                 get-programme.query.ts
+                admin-programme.query.ts # The editor's own read, and the list behind it: every status, because the public reads filter by visibleToVisitorsWhere and the one person who must see a draft is the one writing it (TP-55)
+                programme-types.query.ts +spec # The kinds there are, for the one screen that offers them. A read and not a list in the browser, because programme_types is a table (TP-55)
                 programme-reviews.query.ts # Resolves the slug, then asks the reviews module (TP-37)
                 list-cities.query.ts +spec # With the count of programmes a visitor can see (TP-440) and its photograph (TP-452)
                 list-places.query.ts +spec # All of them or one city's, each carrying its city (TP-440) and its photograph (TP-452)
@@ -2003,13 +2006,22 @@ frontend/ # Standalone project: a workspace with its own package.json and lockfi
               programmes/
                 index.ts
                 resources.ts
-                api.ts
+                api.ts +spec # +spec covers conflictIn, the one piece of reading these screens do: a version conflict is answered with a screen and every other refusal with a sentence beside a control (TP-55)
+                paths.ts +spec # /programmes, which is what menuFor builds for this section. +spec pins it against sectionPath, because TP-54 guessed /staff for a page the menu calls /team and TP-72 had to rename the feature
+                slug.ts +spec # Proposes a web address from the English title. The backend's slugify written again, because the two workspaces share no code by design; each side's spec pins the same answers
+                fixtures.ts # One programme and one kind, shared by the specs next door. A .ts and not a .spec.ts, so the typechecker holds it to the generated contract
                 pages/
-                  programmes-list.tsx
-                  programme-wizard.tsx
-                  programme-editor.tsx # Tabs, publish checklist, save, publish, schedule
+                  programmes-list.tsx # Built as programmes-page.tsx (TP-55), the name every other admin feature uses. +spec
+                  programme-wizard.tsx # Built as new-programme-page.tsx (TP-55). It opens the editor with replace: the wizard is a step and not a place
+                  programme-editor.tsx # Built as programme-page.tsx (TP-55). Tabs, publish checklist, publish and schedule arrive with TP-56 and TP-59. +spec
+                components/
+                  programme-table.tsx +spec # Every status, with liveOnSite as the server's own answer. Days and nights are two columns, not one sentence: "1 days" needs a plural and this app's message files cannot carry one (TP-55)
+                  programme-form.tsx # The basics. Planned as editor-tabs/basics.tsx — with one tab there are no tabs, and TP-56 is when the editor grows them
+                  new-programme-form.tsx +spec # The wizard's three questions. A draft needs its English title and nothing more, which is the prototype's own peErrors(f, full) rule
+                  conflict-notice.tsx +spec # Somebody else saved first (TP-55 criterion 2, as the person sees it). Its own component so the one thing nobody can reach by loading a page can still be rendered and read in both languages
+                  form-values.ts # The programme as the form holds it. Its own file because a helper exported from a component module breaks fast refresh (TP-425)
                 editor-tabs/
-                  basics.tsx
+                  basics.tsx # Built as components/programme-form.tsx (TP-55)
                   content.tsx
                   day-by-day.tsx
                   photos.tsx
