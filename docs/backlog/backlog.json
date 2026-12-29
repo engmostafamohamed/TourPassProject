@@ -69,9 +69,9 @@
     "epicsMvp": 14,
     "epicsLater": 18,
     "stories": 105,
-    "tasks": 44,
+    "tasks": 45,
     "subtasks": 281,
-    "issues": 462,
+    "issues": 463,
     "storiesByVersion": {
       "v1.0.0": 53,
       "v1.1.0": 15,
@@ -4726,6 +4726,23 @@
         "platform"
       ],
       "description": "**Done when**\nEvery FOR UPDATE in the application is on a departure, a voucher, an invoice, an outbox message or an idempotency key; not one is on a booking. ExpireHoldCommand and CancelBookingCommand both read the booking with findUnique, release the departure's seats, then update the booking — so two transactions that read the same held booking at the same moment both pass its status check, and both release its seats. Since TP-459 both also write a hold-expired email, so the traveller is told twice about one cancellation. It is not reachable today and the reason is worth keeping: JobRunner subscribes with batchSize 1, so one worker runs one expire-holds job at a time, and there is one worker container. It becomes reachable the day a second worker starts — the same shape as D13's session store and D19's sign-in counter, each right with one instance and silently wrong with two — and a deploy that scales the worker is a configuration change nobody would think to test for this. It is not a two-line fix, which is why it is its own task and was not folded into TP-459. Locking the booking first gives booking then departure, while TakeSeatsCommand and every path through it lock the departure first, so adding the obvious lock creates two transactions waiting on each other in opposite order: a deadlock, which PostgreSQL resolves by killing one of them, under load, in production. Fixing it means choosing one lock order and applying it to every command that touches both tables — ExpireHoldCommand, CancelBookingCommand and CancelTripCommand are the three shipped today — and recording that order as a decision so the fourth one follows it. Done when the order is written down in a decision entry, all three commands follow it, and an integration test runs two concurrent releases of one hold and proves the seats come back once and the traveller is told once — watched failing without the lock, because a concurrency test that has not been watched failing is decorative (TP-99, TP-101, TP-46 each learnt this).\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T45",
+      "type": "Task",
+      "epic": "E1",
+      "version": "v1.0.0",
+      "summary": "Every portal ships every portal's words",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "client-dashboard",
+        "agent-dashboard",
+        "admin-dashboard"
+      ],
+      "description": "**Done when**\nD34 says the three dashboards are built once per portal so no portal ships another portal's code, and the code really is split: the client bundle carries no admin controller and no wizard. The copy is not. platform/i18n/en.json and ar.json are one pair for the whole app, imported statically by i18n.ts into one resources object, so every bundle carries every portal's interface text — measured on the built files, not reasoned: the client bundle contains \"Guides & team\", \"Who changed what, and when.\" and \"Somebody else saved first\", and the two catalogues are 38.8 KB of JSON that all three bundles pay for in full. It is a disclosure as much as a size: the client bundle is served to anybody who opens app.tourpass.com, and it tells them what the back office does — that staff are invited, that roles are granted, that there is an activity log, that a save can be refused because somebody else got there first. The names of screens nobody outside the company should know about are readable in a text editor. It is not a two-line fix, which is why it is its own task rather than a paragraph in CLAUDE.md. i18n.ts imports both files by name, and about forty specs import en.json and ar.json directly to assert that a key a component asks for exists in both — the guard TP-39 added to the website and TP-49 brought here. So splitting them means a per-portal resource module that the portal entry chooses, a per-portal catalogue guard that knows which keys each portal is allowed to ask for, and every one of those specs updated. The shared keys are a decision of their own: the sign-in form, the language switch, the error sentences and the money and date formats are read by all three, so there is a common catalogue as well as three portal ones, and deciding what belongs in it is the part that needs thinking about rather than typing. Done when each portal's built bundle contains only its own copy and the common copy, proved by a test that greps the built files the way D34's own measurement does, the catalogue guard still fails a key a component asks for and nobody wrote, and DECISIONS.md records where a key goes when two portals want it.\n\n**Definition of Done:** docs/SDLC.md"
     }
   ]
 }

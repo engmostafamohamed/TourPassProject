@@ -4519,7 +4519,8 @@ rulings are `D65`.
 
 **`TP-55` found five things, and one of them means every portal ships every portal's words**
 
-- **The message catalogue is not split per portal, so `D34` is half true — `TP-463`.** The code
+- **The message catalogue is not split per portal, so `D34` is half true — `TP-463`, created
+  2026-12-29 and ranked after `TP-462`.** The code
   really is built once per portal and nothing of the admin's *code* is in the client bundle. The
   **copy** is a different matter: `platform/i18n/en.json` and `ar.json` are one pair for the whole
   app, imported statically by `i18n.ts`, so the client bundle carries *"Guides & team"*,

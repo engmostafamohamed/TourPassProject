@@ -360,7 +360,8 @@
     "T41": "TP-459",
     "T42": "TP-460",
     "T43": "TP-461",
-    "T44": "TP-462"
+    "T44": "TP-462",
+    "T45": "TP-463"
   },
   "subtasks": {
     "UC-W01 · Module command or query": "TP-110",
@@ -846,6 +847,13 @@
         "date": "2026-12-28",
         "why": "Created on 2026-12-28, so it landed at the very bottom of the backlog, behind every later-version story. It is not in docs/PLAN.md's phase order. Ranked by what it costs if it waits, like TP-453 to TP-456 before it - and here that cost is genuinely zero until a second worker process exists, because JobRunner subscribes with batchSize 1 and one container runs it. So it is NOT ranked with the other TP-8 work at the head of the backlog, which would put a latent fault ahead of TP-461, a live dependency of TP-54. It is ranked at the head of TP-14 Launch readiness instead, because the day it becomes reachable is the day production scales the worker, and that is a launch concern. A rerun must not put this back at the bottom, and must not raise it above TP-461.",
         "verifiedInJira": "2026-12-28, by JQL ORDER BY Rank ASC over the undone MVP stories and tasks: ... TP-74, TP-85, TP-462, TP-105, TP-106 ..."
+      },
+      {
+        "issue": "TP-463",
+        "epic": "TP-1",
+        "rankedAfter": "TP-462",
+        "date": "2026-12-29",
+        "why": "TP-1's other findings (TP-455, TP-456, TP-457, TP-458) were each ranked by what they cost if they wait. This one costs nothing until the back office is launched: the admin dashboard is unbuilt, nobody outside the company has a client bundle yet, and the split is mechanical however many keys there are by then. It is ranked with TP-462, the other deferred finding, rather than ahead of TP-56, which is the next feature."
       }
     ]
   },
@@ -889,6 +897,12 @@
     "why": "One task for the finding TP-459 made while building it. No booking row is ever locked anywhere in the application: every FOR UPDATE is on a departure, a voucher, an invoice, an outbox message or an idempotency key, and both ExpireHoldCommand and CancelBookingCommand read the booking with findUnique, release the departure's seats and then update the booking - so two transactions that read one held booking at the same moment both pass its status check and both give the seats back, and since TP-459 both also write the hold-expired email. Not reachable today (JobRunner subscribes with batchSize 1 and there is one worker container), which makes it the same shape as D13's session store and D19's sign-in counter: right with one instance, silently wrong with two, and scaling the worker is a configuration change nobody would test for this. Raised rather than fixed inside TP-459 because it is not a two-line fix - locking the booking first inverts TakeSeatsCommand's departure-first order, which is a deadlock under load - so it needs one lock order chosen, written down as a decision, and applied to all three commands that touch both tables.",
     "keys": [
       "TP-462"
+    ]
+  },
+  "newIssues2026-12-29": {
+    "why": "One task for the finding TP-55 made while building it. D34 says the three dashboards are built once per portal so no portal ships another portal's code, and the code really is split - the client bundle carries no admin controller and no programme wizard - but the copy is not. platform/i18n/en.json and ar.json are one pair for the whole app, imported statically by i18n.ts into one resources object, so every bundle carries every portal's interface text: measured on the built files, the client bundle contains 'Guides & team', 'Who changed what, and when.' and 'Somebody else saved first', and the two catalogues are 38.8 KB of JSON that all three bundles pay for in full. It is a disclosure as much as a size - the client bundle is served to anybody who opens app.tourpass.com and tells them what the back office does. Raised rather than fixed inside TP-55 because it is not a two-line fix: i18n.ts imports both files by name and about forty specs import them directly to assert a key exists in both languages, so splitting them means a per-portal resource module, a per-portal catalogue guard and every one of those specs updated, plus a decision about which keys are common to all three portals.",
+    "keys": [
+      "TP-463"
     ]
   }
 }
