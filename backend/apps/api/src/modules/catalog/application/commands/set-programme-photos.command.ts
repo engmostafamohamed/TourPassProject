@@ -2,12 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { DomainError, fieldProblem } from '@tourpass/shared';
 
 import { Prisma } from '../../../../generated/prisma/client.js';
-import type { PrismaTransaction } from '../../../../platform/database/index.js';
+import { versionConflict, type PrismaTransaction } from '../../../../platform/database/index.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { RecordAuditCommand } from '../../../audit/index.js';
 import { StoredImagesQuery } from '../../../media/index.js';
 import { assertProgrammeEditable, type ProgrammeStatus } from '../../domain/programme.js';
-import { versionConflict } from './update-programme.command.js';
 
 /** A photograph on a programme: which asset, and what the editor wrote under it. */
 export interface PhotoEntry {
@@ -103,7 +102,7 @@ export class SetProgrammePhotosCommand {
         data: { version: { increment: 1 } },
       });
 
-      if (saved.count === 0) throw versionConflict(version, before.version);
+      if (saved.count === 0) throw versionConflict('programme', version, before.version);
 
       await tx.programmeMedia.deleteMany({ where: { programmeId: id } });
 

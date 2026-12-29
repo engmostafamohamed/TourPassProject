@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DomainError } from '@tourpass/shared';
 import { createHash } from 'node:crypto';
 
+import { isUniqueViolation } from '../database/index.js';
 import { PrismaService } from '../database/prisma.service.js';
 
 /**
@@ -142,7 +143,5 @@ function stableJson(value: unknown): string {
   return `{${entries.join(',')}}`;
 }
 
-/** A unique violation, as Prisma 7 reports one through the driver adapter. */
-function isDuplicateKey(error: unknown): boolean {
-  return (error as { code?: string }).code === 'P2002';
-}
+/** A unique violation on the key's primary key: somebody else got here first. */
+const isDuplicateKey = isUniqueViolation;

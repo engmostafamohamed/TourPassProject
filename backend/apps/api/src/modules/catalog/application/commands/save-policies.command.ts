@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DomainError, fieldProblem } from '@tourpass/shared';
 
 import type { Prisma } from '../../../../generated/prisma/client.js';
+import { versionConflict } from '../../../../platform/database/index.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { RecordAuditCommand } from '../../../audit/index.js';
 import {
@@ -11,7 +12,6 @@ import {
   tidyPolicy,
 } from '../../domain/policies.js';
 import { assertProgrammeEditable, type ProgrammeStatus } from '../../domain/programme.js';
-import { versionConflict } from './update-programme.command.js';
 
 export interface SavedPolicies {
   version: number;
@@ -99,7 +99,7 @@ export class SavePoliciesCommand {
         data: { policy: tidy, version: { increment: 1 } },
       });
 
-      if (saved.count === 0) throw versionConflict(version, before.version);
+      if (saved.count === 0) throw versionConflict('programme', version, before.version);
 
       await this.audit.run(tx, {
         actor: { type: 'staff', id: actor.id },

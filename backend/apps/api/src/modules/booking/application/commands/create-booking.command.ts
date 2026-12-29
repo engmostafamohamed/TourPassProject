@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { DomainError } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
-import type { PrismaTransaction } from '../../../../platform/database/index.js';
+import {
+  isUniqueViolation,
+  uniqueIndexOf,
+  type PrismaTransaction,
+} from '../../../../platform/database/index.js';
 import {
   ClaimWaitlistOfferCommand,
   TakeSeatsCommand,
@@ -390,14 +394,17 @@ export class CreateBookingCommand {
 /** `2027-03-06` out of an instant, for a programme with no departure to take a date from. */
 const todayIso = (moment: Date): string => moment.toISOString().slice(0, 10);
 
-/** A unique violation on `bookings.ref`, as Prisma 7 reports it through the driver adapter. */
+/**
+ * A unique violation on `bookings.ref`.
+ *
+ * An index the adapter did not name counts as one, which is the opposite of what
+ * `violatedIndexMentions` answers and is deliberate: a reference collision is the one failure here
+ * that a retry fixes, and `bookings` has no other unique constraint to confuse it with. Retrying a
+ * write that failed for some other reason costs one wasted attempt; not retrying a real collision
+ * costs the visitor their booking.
+ */
 function isRefCollision(error: unknown): boolean {
-  const code = (error as { code?: string }).code;
-  if (code !== 'P2002') return false;
+  if (!isUniqueViolation(error)) return false;
 
-  const constraint = (
-    error as { meta?: { driverAdapterError?: { cause?: { constraint?: { index?: string } } } } }
-  ).meta?.driverAdapterError?.cause?.constraint?.index;
-
-  return constraint === undefined || constraint.includes('ref');
+  return uniqueIndexOf(error)?.includes('ref') ?? true;
 }

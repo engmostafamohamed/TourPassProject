@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { cairoDay, translatedOf } from '@tourpass/shared';
 
 import { ConfigService } from '../../../../platform/config/config.service.js';
+import { isUniqueViolation } from '../../../../platform/database/index.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { NotifyCommand } from '../../../notifications/index.js';
 import { balanceReminderDue, outstandingMinor, type BalanceReminderKind } from '../../domain/balance.js';
@@ -164,7 +165,5 @@ export class SendBalanceRemindersCommand {
   }
 }
 
-/** A unique violation on `balance_reminders(booking_id, kind)`, as Prisma 7 reports one. */
-function isAlreadyReminded(error: unknown): boolean {
-  return (error as { code?: string }).code === 'P2002';
-}
+/** A unique violation on `balance_reminders(booking_id, kind)`: somebody else sent this one. */
+const isAlreadyReminded = isUniqueViolation;
