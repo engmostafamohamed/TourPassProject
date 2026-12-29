@@ -516,6 +516,83 @@ export const programmesControllerOneResponseBalanceDueDaysMax = 9007199254740991
 export const programmesControllerOneResponseReminderDaysMin = -9007199254740991;
 export const programmesControllerOneResponseReminderDaysMax = 9007199254740991;
 
+export const programmesControllerOneResponseItineraryItemDayNoMin = -9007199254740991;
+export const programmesControllerOneResponseItineraryItemDayNoMax = 9007199254740991;
+
+export const programmesControllerOneResponseItineraryItemPlaceSlugMin = 1;
+export const programmesControllerOneResponseItineraryItemPlaceSlugMax = 80;
+
+export const programmesControllerOneResponseItineraryItemStartTimeRegExp = new RegExp('^([01]\\d|2[0-3]):[0-5]\\d$');
+export const programmesControllerOneResponseItineraryItemLengthMin = 0;
+export const programmesControllerOneResponseItineraryItemLengthMax = 1440;
+
+export const programmesControllerOneResponsePolicyFreeHMin = 0;
+export const programmesControllerOneResponsePolicyFreeHMax = 672;
+
+export const programmesControllerOneResponsePolicyRulesItemDaysMin = 0;
+export const programmesControllerOneResponsePolicyRulesItemDaysMax = 365;
+
+export const programmesControllerOneResponsePolicyRulesItemPctMin = 0;
+export const programmesControllerOneResponsePolicyRulesItemPctMax = 100;
+
+export const programmesControllerOneResponsePolicyRulesMax = 8;
+
+export const programmesControllerOneResponsePolicyNoteEnMax = 2000;
+
+export const programmesControllerOneResponsePolicyNoteArMax = 2000;
+
+export const programmesControllerOneResponsePolicyMeetEnMax = 2000;
+
+export const programmesControllerOneResponsePolicyMeetArMax = 2000;
+
+export const programmesControllerOneResponsePolicyEndEnMax = 2000;
+
+export const programmesControllerOneResponsePolicyEndArMax = 2000;
+
+export const programmesControllerOneResponsePolicyAccessEnMax = 2000;
+
+export const programmesControllerOneResponsePolicyAccessArMax = 2000;
+
+export const programmesControllerOneResponsePolicySeasonEnMax = 2000;
+
+export const programmesControllerOneResponsePolicySeasonArMax = 2000;
+
+export const programmesControllerOneResponsePolicyPickupsItemCitySlugMin = 1;
+export const programmesControllerOneResponsePolicyPickupsItemCitySlugMax = 80;
+
+export const programmesControllerOneResponsePolicyPickupsItemTimeRegExp = new RegExp('^([01]\\d|2[0-3]):[0-5]\\d$');
+export const programmesControllerOneResponsePolicyPickupsMax = 20;
+
+export const programmesControllerOneResponsePolicyStartRegExp = new RegExp('^([01]\\d|2[0-3]):[0-5]\\d$');
+export const programmesControllerOneResponsePolicyLangsItemMin = 2;
+export const programmesControllerOneResponsePolicyLangsItemMax = 8;
+
+export const programmesControllerOneResponsePolicyLangsMax = 20;
+
+export const programmesControllerOneResponsePolicyGuideIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const programmesControllerOneResponsePolicyGroupMaxMin = 1;
+export const programmesControllerOneResponsePolicyGroupMaxMax = 200;
+
+export const programmesControllerOneResponsePolicyMinAgeMin = 0;
+export const programmesControllerOneResponsePolicyMinAgeMax = 120;
+
+export const programmesControllerOneResponsePolicyBringEnItemMax = 400;
+
+export const programmesControllerOneResponsePolicyBringEnMax = 20;
+
+export const programmesControllerOneResponsePolicyBringArItemMax = 400;
+
+export const programmesControllerOneResponsePolicyBringArMax = 20;
+
+export const programmesControllerOneResponsePolicyFaqMax = 20;
+
+export const programmesControllerOneResponsePhotosItemMediaIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const programmesControllerOneResponsePhotosItemWidthMin = -9007199254740991;
+export const programmesControllerOneResponsePhotosItemWidthMax = 9007199254740991;
+
+export const programmesControllerOneResponsePhotosItemHeightMin = -9007199254740991;
+export const programmesControllerOneResponsePhotosItemHeightMax = 9007199254740991;
+
 
 
 export const ProgrammesControllerOneResponse = zod.object({
@@ -555,8 +632,90 @@ export const ProgrammesControllerOneResponse = zod.object({
   "depositPct": zod.int().min(programmesControllerOneResponseDepositPctMin).max(programmesControllerOneResponseDepositPctMax).describe('What share of the total is taken to confirm a booking.'),
   "balanceDueDays": zod.int().min(programmesControllerOneResponseBalanceDueDaysMin).max(programmesControllerOneResponseBalanceDueDaysMax).describe('How many days before the start date the rest falls due.'),
   "reminderDays": zod.int().min(programmesControllerOneResponseReminderDaysMin).max(programmesControllerOneResponseReminderDaysMax).describe('How many days before that the traveller is reminded.'),
-  "cities": zod.array(zod.string()).describe('City slugs, in the order they are visited — which is part of what the trip is.')
-})
+  "cities": zod.array(zod.string()).describe('City slugs, in the order they are visited — which is part of what the trip is.'),
+  "itinerary": zod.array(zod.object({
+  "dayNo": zod.int().min(programmesControllerOneResponseItineraryItemDayNoMin).max(programmesControllerOneResponseItineraryItemDayNoMax).describe('Which day it is, from 1. The server assigns it from the order the days were sent in.'),
+  "title": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What the day is called. The English half is required (`dayProblem`).'),
+  "body": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()]).describe('What happens on it. Null while nobody has written it.'),
+  "whyWorthIt": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()]).describe('The site\'s *why it is worth it* line for this day. Null when there is none.'),
+  "thingsToDo": zod.object({
+  "en": zod.array(zod.string()).describe('In English.'),
+  "ar": zod.array(zod.string()).describe('In Arabic. May be empty while a draft is being written.')
+}).describe('What a traveller can do on the day, one per line.'),
+  "placeSlug": zod.string().min(programmesControllerOneResponseItineraryItemPlaceSlugMin).max(programmesControllerOneResponseItineraryItemPlaceSlugMax).nullable().describe('The place this day visits, by slug, or null. **A place and not a city** — `programme_days.place_id` has referenced `places` since the schema was written, and a place carries the opening hours, the visit length and the photograph a day wants.'),
+  "startTime": zod.string().regex(programmesControllerOneResponseItineraryItemStartTimeRegExp).nullable().describe('When the day starts, on a 24-hour clock, or null. Language-neutral.'),
+  "length": zod.number().min(programmesControllerOneResponseItineraryItemLengthMin).max(programmesControllerOneResponseItineraryItemLengthMax).nullable().describe('How long it lasts, in the unit beside it. Null when nobody has said.'),
+  "lengthUnit": zod.union([zod.enum(['minutes', 'hours']).describe('Whether the length is in hours or minutes. **There is no unit for days**: a `ProgrammeDay` is one day, and a stop that spans several of them is a route stop, which has its own `days` and `nights`. A fractional hour is stored as whole minutes.'),zod.null()]).describe('The unit of the length beside it, or null.')
+}).describe('One day. The title, the text, why it is worth it and the things to do are **per language**; the place, the start time and the length are facts about the trip and are shared by both. That split is the prototype\'s own — `peDayDetails` keeps *where, when and how long* on the English day — and our columns already express it.')).describe('The plan, day 1 first. Empty on a programme nobody has written one for.'),
+  "policy": zod.object({
+  "freeH": zod.int().min(programmesControllerOneResponsePolicyFreeHMin).max(programmesControllerOneResponsePolicyFreeHMax).describe('Cancel free up to this many hours before departure. **0 means no free window at all**, not "free right up to departure" — and it is the setting a programme that sells on refund steps uses, because a window of any length puts every step out of reach (`D59`).'),
+  "rules": zod.array(zod.object({
+  "days": zod.int().min(programmesControllerOneResponsePolicyRulesItemDaysMin).max(programmesControllerOneResponsePolicyRulesItemDaysMax).describe('At least this many days before departure.'),
+  "pct": zod.int().min(programmesControllerOneResponsePolicyRulesItemPctMin).max(programmesControllerOneResponsePolicyRulesItemPctMax).describe('Gives this percentage of the trip price back.')
+}).describe('One step of the published policy: the site\'s own *“{d}+ days before: {p}% back”* line.')).max(programmesControllerOneResponsePolicyRulesMax).describe('What comes back outside the window. The free window and these steps are **alternatives, not layers**: the window is a cliff, and outside it the highest step still met decides. Two steps at the same number of days are refused, because then the refund would depend on which was typed first.'),
+  "noteEn": zod.string().max(programmesControllerOneResponsePolicyNoteEnMax).describe('A sentence shown under the policy, in English.'),
+  "noteAr": zod.string().max(programmesControllerOneResponsePolicyNoteArMax).describe('The same, in Arabic.'),
+  "meetEn": zod.string().max(programmesControllerOneResponsePolicyMeetEnMax).describe('Where the trip starts, in English.'),
+  "meetAr": zod.string().max(programmesControllerOneResponsePolicyMeetArMax).describe('Where the trip starts, in Arabic.'),
+  "endEn": zod.string().max(programmesControllerOneResponsePolicyEndEnMax).describe('Where it ends, in English.'),
+  "endAr": zod.string().max(programmesControllerOneResponsePolicyEndArMax).describe('Where it ends, in Arabic.'),
+  "accessEn": zod.string().max(programmesControllerOneResponsePolicyAccessEnMax).describe('How accessible it is, in English.'),
+  "accessAr": zod.string().max(programmesControllerOneResponsePolicyAccessArMax).describe('How accessible it is, in Arabic.'),
+  "seasonEn": zod.string().max(programmesControllerOneResponsePolicySeasonEnMax).describe('What the season is like, in English.'),
+  "seasonAr": zod.string().max(programmesControllerOneResponsePolicySeasonArMax).describe('What the season is like, in Arabic.'),
+  "pickup": zod.boolean().describe('Whether travellers are collected from where they are staying.'),
+  "pickups": zod.array(zod.object({
+  "citySlug": zod.string().min(programmesControllerOneResponsePolicyPickupsItemCitySlugMin).max(programmesControllerOneResponsePolicyPickupsItemCitySlugMax).describe('The city this pickup is in. It must be a city the programme visits.'),
+  "text": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('Where travellers are collected — a hotel lobby, a meeting point.'),
+  "time": zod.string().regex(programmesControllerOneResponsePolicyPickupsItemTimeRegExp).nullable().describe('When they are collected, on a 24-hour clock, or null.')
+})).max(programmesControllerOneResponsePolicyPickupsMax).describe('One per city the programme visits. A city it does not visit is refused.'),
+  "start": zod.string().regex(programmesControllerOneResponsePolicyStartRegExp).nullable().describe('The hour the trip itself starts, or null.'),
+  "style": zod.enum(['shared', 'private']).describe('Whether it runs as a shared group or privately.'),
+  "level": zod.enum(['easy', 'moderate', 'hard']).describe('How demanding it is.'),
+  "langs": zod.array(zod.string().min(programmesControllerOneResponsePolicyLangsItemMin).max(programmesControllerOneResponsePolicyLangsItemMax)).max(programmesControllerOneResponsePolicyLangsMax).describe('Language codes the guide speaks. Listed once each.'),
+  "guideId": zod.uuid().regex(programmesControllerOneResponsePolicyGuideIdRegExp).nullable().describe('The guide shown on the programme page, or null for whoever is free.'),
+  "groupMax": zod.int().min(programmesControllerOneResponsePolicyGroupMaxMin).max(programmesControllerOneResponsePolicyGroupMaxMax).nullable().describe('The largest group, or null.'),
+  "minAge": zod.int().min(programmesControllerOneResponsePolicyMinAgeMin).max(programmesControllerOneResponsePolicyMinAgeMax).nullable().describe('The youngest traveller, or null.'),
+  "bringEn": zod.array(zod.string().max(programmesControllerOneResponsePolicyBringEnItemMax)).max(programmesControllerOneResponsePolicyBringEnMax).describe('What to bring, in English. Blank lines are dropped.'),
+  "bringAr": zod.array(zod.string().max(programmesControllerOneResponsePolicyBringArItemMax)).max(programmesControllerOneResponsePolicyBringArMax).describe('What to bring, in Arabic.'),
+  "faq": zod.array(zod.object({
+  "question": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('The question, as a traveller would ask it.'),
+  "answer": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('The answer. An answer with no question is refused.')
+})).max(programmesControllerOneResponsePolicyFaqMax).describe('Questions and answers, in both languages.')
+}).describe('Everything the policies tab holds, every time. A form and not a patch.'),
+  "photos": zod.array(zod.object({
+  "mediaId": zod.uuid().regex(programmesControllerOneResponsePhotosItemMediaIdRegExp).describe('The stored asset. This is what a save sends back.'),
+  "url": zod.string().nullable().describe('The whole address it is served from, built from `STORAGE_PUBLIC_URL`. **Null when no bucket is configured** — CI runs that way, and the editor has to be able to list a photograph it cannot show rather than failing to load.'),
+  "alt": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()]).describe('What it shows, written once on the asset itself.'),
+  "caption": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()]).describe('What to print under it on this programme, or null.'),
+  "width": zod.int().min(programmesControllerOneResponsePhotosItemWidthMin).max(programmesControllerOneResponsePhotosItemWidthMax).nullable().describe('Measured on the stored file, so a page can reserve space.'),
+  "height": zod.int().min(programmesControllerOneResponsePhotosItemHeightMin).max(programmesControllerOneResponsePhotosItemHeightMax).nullable().describe('The same.')
+})).describe('The photographs, in the order they are shown.')
+}).describe('The whole of what the editor loads: the basics, the plan, the policy and the photographs. **One read and one version number for all four forms** — the editor has four tabs and the row has one `version`, so a person who edits the basics and then the days is refused the second save unless both tabs were loaded from the same read.')
 
 
 /**
@@ -639,7 +798,7 @@ export const programmesControllerSaveBodyCitiesMax = 20;
 
 
 export const ProgrammesControllerSaveBody = zod.object({
-  "version": zod.int().min(programmesControllerSaveBodyVersionMin).max(programmesControllerSaveBodyVersionMax).describe('The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is criterion 2.'),
+  "version": zod.int().min(programmesControllerSaveBodyVersionMin).max(programmesControllerSaveBodyVersionMax).describe('The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2.'),
   "slug": zod.string().min(programmesControllerSaveBodySlugMin).max(programmesControllerSaveBodySlugMax).regex(programmesControllerSaveBodySlugRegExp).describe('Its web address on the site: `/programs/<slug>`. Lower-case letters, numbers and single hyphens. It is **not** corrected silently — a slug is in every link anybody has shared.'),
   "type": zod.string().min(programmesControllerSaveBodyTypeMin).max(programmesControllerSaveBodyTypeMax).describe('The type code it is sold as, as `programme_types` holds them.'),
   "title": zod.object({
@@ -680,6 +839,335 @@ export const programmesControllerSaveResponseVersionMax = 9007199254740991;
 
 export const ProgrammesControllerSaveResponse = zod.object({
   "version": zod.int().min(programmesControllerSaveResponseVersionMin).max(programmesControllerSaveResponseVersionMax).describe('The version the row now holds, which the form must send with its next save.')
+})
+
+
+/**
+ * The whole plan, in order, every time — `UC-S03` criterion 1. **A day has no number**: its position in the list is its day number and the server renumbers from 1, so reordering is sending the same days differently and removing one is sending the list without it. A card with nothing written in it is dropped rather than refused, because a planner who adds a row and then changes their mind should not have to find a delete button. The day count is **not** held to the programme's own `days`: the prototype does not hold it either, and a five-day trip is often written three days at a time.
+ * @summary Save the day-by-day plan
+ */
+export const programmesControllerItineraryPathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const ProgrammesControllerItineraryParams = zod.object({
+  "id": zod.uuid().regex(programmesControllerItineraryPathIdRegExp).describe('The programme this is about, as `GET /programmes` lists them.')
+})
+
+export const programmesControllerItineraryBodyVersionMin = 1;
+export const programmesControllerItineraryBodyVersionMax = 9007199254740991;
+
+export const programmesControllerItineraryBodyDaysItemTitleEnMax = 2000;
+
+export const programmesControllerItineraryBodyDaysItemTitleArMax = 2000;
+
+export const programmesControllerItineraryBodyDaysItemBodyOneEnMax = 2000;
+
+export const programmesControllerItineraryBodyDaysItemBodyOneArMax = 2000;
+
+export const programmesControllerItineraryBodyDaysItemWhyWorthItOneEnMax = 2000;
+
+export const programmesControllerItineraryBodyDaysItemWhyWorthItOneArMax = 2000;
+
+export const programmesControllerItineraryBodyDaysItemThingsToDoEnItemMax = 400;
+
+export const programmesControllerItineraryBodyDaysItemThingsToDoEnMax = 30;
+
+export const programmesControllerItineraryBodyDaysItemThingsToDoArItemMax = 400;
+
+export const programmesControllerItineraryBodyDaysItemThingsToDoArMax = 30;
+
+export const programmesControllerItineraryBodyDaysItemPlaceSlugMin = 1;
+export const programmesControllerItineraryBodyDaysItemPlaceSlugMax = 80;
+
+export const programmesControllerItineraryBodyDaysItemStartTimeRegExp = new RegExp('^([01]\\d|2[0-3]):[0-5]\\d$');
+export const programmesControllerItineraryBodyDaysItemLengthMin = 0;
+export const programmesControllerItineraryBodyDaysItemLengthMax = 1440;
+
+export const programmesControllerItineraryBodyDaysMax = 60;
+
+
+
+export const ProgrammesControllerItineraryBody = zod.object({
+  "version": zod.int().min(programmesControllerItineraryBodyVersionMin).max(programmesControllerItineraryBodyVersionMax).describe('The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2.'),
+  "days": zod.array(zod.object({
+  "title": zod.object({
+  "en": zod.string().max(programmesControllerItineraryBodyDaysItemTitleEnMax).describe('In English.'),
+  "ar": zod.string().max(programmesControllerItineraryBodyDaysItemTitleArMax).describe('In Arabic. May be empty while the programme is being written.')
+}).describe('What the day is called. The English half is required (`dayProblem`).'),
+  "body": zod.union([zod.object({
+  "en": zod.string().max(programmesControllerItineraryBodyDaysItemBodyOneEnMax).describe('In English.'),
+  "ar": zod.string().max(programmesControllerItineraryBodyDaysItemBodyOneArMax).describe('In Arabic. May be empty while the programme is being written.')
+}),zod.null()]).describe('What happens on it. Null while nobody has written it.'),
+  "whyWorthIt": zod.union([zod.object({
+  "en": zod.string().max(programmesControllerItineraryBodyDaysItemWhyWorthItOneEnMax).describe('In English.'),
+  "ar": zod.string().max(programmesControllerItineraryBodyDaysItemWhyWorthItOneArMax).describe('In Arabic. May be empty while the programme is being written.')
+}),zod.null()]).describe('The site\'s *why it is worth it* line for this day. Null when there is none.'),
+  "thingsToDo": zod.object({
+  "en": zod.array(zod.string().max(programmesControllerItineraryBodyDaysItemThingsToDoEnItemMax)).max(programmesControllerItineraryBodyDaysItemThingsToDoEnMax).describe('In English.'),
+  "ar": zod.array(zod.string().max(programmesControllerItineraryBodyDaysItemThingsToDoArItemMax)).max(programmesControllerItineraryBodyDaysItemThingsToDoArMax).describe('In Arabic.')
+}).describe('What a traveller can do on the day, one per line.'),
+  "placeSlug": zod.string().min(programmesControllerItineraryBodyDaysItemPlaceSlugMin).max(programmesControllerItineraryBodyDaysItemPlaceSlugMax).nullable().describe('The place this day visits, by slug, or null. **A place and not a city** — `programme_days.place_id` has referenced `places` since the schema was written, and a place carries the opening hours, the visit length and the photograph a day wants.'),
+  "startTime": zod.string().regex(programmesControllerItineraryBodyDaysItemStartTimeRegExp).nullable().describe('When the day starts, on a 24-hour clock, or null. Language-neutral.'),
+  "length": zod.number().min(programmesControllerItineraryBodyDaysItemLengthMin).max(programmesControllerItineraryBodyDaysItemLengthMax).nullable().describe('How long it lasts, in the unit beside it. Null when nobody has said.'),
+  "lengthUnit": zod.union([zod.enum(['minutes', 'hours']).describe('Whether the length is in hours or minutes. **There is no unit for days**: a `ProgrammeDay` is one day, and a stop that spans several of them is a route stop, which has its own `days` and `nights`. A fractional hour is stored as whole minutes.'),zod.null()]).describe('The unit of the length beside it, or null.')
+}).describe('One day. The title, the text, why it is worth it and the things to do are **per language**; the place, the start time and the length are facts about the trip and are shared by both. That split is the prototype\'s own — `peDayDetails` keeps *where, when and how long* on the English day — and our columns already express it.')).max(programmesControllerItineraryBodyDaysMax).describe('The whole plan, in order, every time. **A day has no number**: its position is its day number, and the server renumbers from 1 — so reordering is sending the same days in a different order, and removing one is sending the list without it. A day with nothing written in it is dropped rather than refused.')
+})
+
+export const programmesControllerItineraryResponseVersionMin = -9007199254740991;
+export const programmesControllerItineraryResponseVersionMax = 9007199254740991;
+
+export const programmesControllerItineraryResponseDaysMin = -9007199254740991;
+export const programmesControllerItineraryResponseDaysMax = 9007199254740991;
+
+
+
+export const ProgrammesControllerItineraryResponse = zod.object({
+  "version": zod.int().min(programmesControllerItineraryResponseVersionMin).max(programmesControllerItineraryResponseVersionMax).describe('The version the row now holds.'),
+  "days": zod.int().min(programmesControllerItineraryResponseDaysMin).max(programmesControllerItineraryResponseDaysMax).describe('How many days were stored, which can be fewer than were sent: empty days are dropped.')
+})
+
+
+/**
+ * The cancellation terms, where it meets and ends, what to bring, the questions and the rest — `UC-S03` criterion 3, and the screen `booking-terms.ts` has been waiting for. **The free window and the refund steps are alternatives, not layers** (`D59`): a window of any length answers every step, so a programme that sells on steps sets `freeH` to 0. Two steps at the same number of days are refused, because the refund would then depend on which was typed first. A pickup for a city the programme does not visit is refused too.
+ * @summary Save what the programme promises
+ */
+export const programmesControllerPoliciesPathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const ProgrammesControllerPoliciesParams = zod.object({
+  "id": zod.uuid().regex(programmesControllerPoliciesPathIdRegExp).describe('The programme this is about, as `GET /programmes` lists them.')
+})
+
+export const programmesControllerPoliciesBodyVersionMin = 1;
+export const programmesControllerPoliciesBodyVersionMax = 9007199254740991;
+
+export const programmesControllerPoliciesBodyPolicyFreeHMin = 0;
+export const programmesControllerPoliciesBodyPolicyFreeHMax = 672;
+
+export const programmesControllerPoliciesBodyPolicyRulesItemDaysMin = 0;
+export const programmesControllerPoliciesBodyPolicyRulesItemDaysMax = 365;
+
+export const programmesControllerPoliciesBodyPolicyRulesItemPctMin = 0;
+export const programmesControllerPoliciesBodyPolicyRulesItemPctMax = 100;
+
+export const programmesControllerPoliciesBodyPolicyRulesMax = 8;
+
+export const programmesControllerPoliciesBodyPolicyNoteEnMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyNoteArMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyMeetEnMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyMeetArMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyEndEnMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyEndArMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyAccessEnMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyAccessArMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicySeasonEnMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicySeasonArMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyPickupsItemCitySlugMin = 1;
+export const programmesControllerPoliciesBodyPolicyPickupsItemCitySlugMax = 80;
+
+export const programmesControllerPoliciesBodyPolicyPickupsItemTextEnMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyPickupsItemTextArMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyPickupsItemTimeRegExp = new RegExp('^([01]\\d|2[0-3]):[0-5]\\d$');
+export const programmesControllerPoliciesBodyPolicyPickupsMax = 20;
+
+export const programmesControllerPoliciesBodyPolicyStartRegExp = new RegExp('^([01]\\d|2[0-3]):[0-5]\\d$');
+export const programmesControllerPoliciesBodyPolicyLangsItemMin = 2;
+export const programmesControllerPoliciesBodyPolicyLangsItemMax = 8;
+
+export const programmesControllerPoliciesBodyPolicyLangsMax = 20;
+
+export const programmesControllerPoliciesBodyPolicyGuideIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const programmesControllerPoliciesBodyPolicyGroupMaxMin = 1;
+export const programmesControllerPoliciesBodyPolicyGroupMaxMax = 200;
+
+export const programmesControllerPoliciesBodyPolicyMinAgeMin = 0;
+export const programmesControllerPoliciesBodyPolicyMinAgeMax = 120;
+
+export const programmesControllerPoliciesBodyPolicyBringEnItemMax = 400;
+
+export const programmesControllerPoliciesBodyPolicyBringEnMax = 20;
+
+export const programmesControllerPoliciesBodyPolicyBringArItemMax = 400;
+
+export const programmesControllerPoliciesBodyPolicyBringArMax = 20;
+
+export const programmesControllerPoliciesBodyPolicyFaqItemQuestionEnMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyFaqItemQuestionArMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyFaqItemAnswerEnMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyFaqItemAnswerArMax = 2000;
+
+export const programmesControllerPoliciesBodyPolicyFaqMax = 20;
+
+
+
+export const ProgrammesControllerPoliciesBody = zod.object({
+  "version": zod.int().min(programmesControllerPoliciesBodyVersionMin).max(programmesControllerPoliciesBodyVersionMax).describe('The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2.'),
+  "policy": zod.object({
+  "freeH": zod.int().min(programmesControllerPoliciesBodyPolicyFreeHMin).max(programmesControllerPoliciesBodyPolicyFreeHMax).describe('Cancel free up to this many hours before departure. **0 means no free window at all**, not "free right up to departure" — and it is the setting a programme that sells on refund steps uses, because a window of any length puts every step out of reach (`D59`).'),
+  "rules": zod.array(zod.object({
+  "days": zod.int().min(programmesControllerPoliciesBodyPolicyRulesItemDaysMin).max(programmesControllerPoliciesBodyPolicyRulesItemDaysMax).describe('At least this many days before departure.'),
+  "pct": zod.int().min(programmesControllerPoliciesBodyPolicyRulesItemPctMin).max(programmesControllerPoliciesBodyPolicyRulesItemPctMax).describe('Gives this percentage of the trip price back.')
+}).describe('One step of the published policy: the site\'s own *“{d}+ days before: {p}% back”* line.')).max(programmesControllerPoliciesBodyPolicyRulesMax).describe('What comes back outside the window. The free window and these steps are **alternatives, not layers**: the window is a cliff, and outside it the highest step still met decides. Two steps at the same number of days are refused, because then the refund would depend on which was typed first.'),
+  "noteEn": zod.string().max(programmesControllerPoliciesBodyPolicyNoteEnMax).describe('A sentence shown under the policy, in English.'),
+  "noteAr": zod.string().max(programmesControllerPoliciesBodyPolicyNoteArMax).describe('The same, in Arabic.'),
+  "meetEn": zod.string().max(programmesControllerPoliciesBodyPolicyMeetEnMax).describe('Where the trip starts, in English.'),
+  "meetAr": zod.string().max(programmesControllerPoliciesBodyPolicyMeetArMax).describe('Where the trip starts, in Arabic.'),
+  "endEn": zod.string().max(programmesControllerPoliciesBodyPolicyEndEnMax).describe('Where it ends, in English.'),
+  "endAr": zod.string().max(programmesControllerPoliciesBodyPolicyEndArMax).describe('Where it ends, in Arabic.'),
+  "accessEn": zod.string().max(programmesControllerPoliciesBodyPolicyAccessEnMax).describe('How accessible it is, in English.'),
+  "accessAr": zod.string().max(programmesControllerPoliciesBodyPolicyAccessArMax).describe('How accessible it is, in Arabic.'),
+  "seasonEn": zod.string().max(programmesControllerPoliciesBodyPolicySeasonEnMax).describe('What the season is like, in English.'),
+  "seasonAr": zod.string().max(programmesControllerPoliciesBodyPolicySeasonArMax).describe('What the season is like, in Arabic.'),
+  "pickup": zod.boolean().describe('Whether travellers are collected from where they are staying.'),
+  "pickups": zod.array(zod.object({
+  "citySlug": zod.string().min(programmesControllerPoliciesBodyPolicyPickupsItemCitySlugMin).max(programmesControllerPoliciesBodyPolicyPickupsItemCitySlugMax).describe('The city this pickup is in. It must be a city the programme visits.'),
+  "text": zod.object({
+  "en": zod.string().max(programmesControllerPoliciesBodyPolicyPickupsItemTextEnMax).describe('In English.'),
+  "ar": zod.string().max(programmesControllerPoliciesBodyPolicyPickupsItemTextArMax).describe('In Arabic. May be empty while the programme is being written.')
+}).describe('Where travellers are collected — a hotel lobby, a meeting point.'),
+  "time": zod.string().regex(programmesControllerPoliciesBodyPolicyPickupsItemTimeRegExp).nullable().describe('When they are collected, on a 24-hour clock, or null.')
+})).max(programmesControllerPoliciesBodyPolicyPickupsMax).describe('One per city the programme visits. A city it does not visit is refused.'),
+  "start": zod.string().regex(programmesControllerPoliciesBodyPolicyStartRegExp).nullable().describe('The hour the trip itself starts, or null.'),
+  "style": zod.enum(['shared', 'private']).describe('Whether it runs as a shared group or privately.'),
+  "level": zod.enum(['easy', 'moderate', 'hard']).describe('How demanding it is.'),
+  "langs": zod.array(zod.string().min(programmesControllerPoliciesBodyPolicyLangsItemMin).max(programmesControllerPoliciesBodyPolicyLangsItemMax)).max(programmesControllerPoliciesBodyPolicyLangsMax).describe('Language codes the guide speaks. Listed once each.'),
+  "guideId": zod.uuid().regex(programmesControllerPoliciesBodyPolicyGuideIdRegExp).nullable().describe('The guide shown on the programme page, or null for whoever is free.'),
+  "groupMax": zod.int().min(programmesControllerPoliciesBodyPolicyGroupMaxMin).max(programmesControllerPoliciesBodyPolicyGroupMaxMax).nullable().describe('The largest group, or null.'),
+  "minAge": zod.int().min(programmesControllerPoliciesBodyPolicyMinAgeMin).max(programmesControllerPoliciesBodyPolicyMinAgeMax).nullable().describe('The youngest traveller, or null.'),
+  "bringEn": zod.array(zod.string().max(programmesControllerPoliciesBodyPolicyBringEnItemMax)).max(programmesControllerPoliciesBodyPolicyBringEnMax).describe('What to bring, in English. Blank lines are dropped.'),
+  "bringAr": zod.array(zod.string().max(programmesControllerPoliciesBodyPolicyBringArItemMax)).max(programmesControllerPoliciesBodyPolicyBringArMax).describe('What to bring, in Arabic.'),
+  "faq": zod.array(zod.object({
+  "question": zod.object({
+  "en": zod.string().max(programmesControllerPoliciesBodyPolicyFaqItemQuestionEnMax).describe('In English.'),
+  "ar": zod.string().max(programmesControllerPoliciesBodyPolicyFaqItemQuestionArMax).describe('In Arabic. May be empty while the programme is being written.')
+}).describe('The question, as a traveller would ask it.'),
+  "answer": zod.object({
+  "en": zod.string().max(programmesControllerPoliciesBodyPolicyFaqItemAnswerEnMax).describe('In English.'),
+  "ar": zod.string().max(programmesControllerPoliciesBodyPolicyFaqItemAnswerArMax).describe('In Arabic. May be empty while the programme is being written.')
+}).describe('The answer. An answer with no question is refused.')
+})).max(programmesControllerPoliciesBodyPolicyFaqMax).describe('Questions and answers, in both languages.')
+}).describe('Everything the policies tab holds, every time. A form and not a patch.')
+})
+
+export const programmesControllerPoliciesResponseVersionMin = -9007199254740991;
+export const programmesControllerPoliciesResponseVersionMax = 9007199254740991;
+
+
+
+export const ProgrammesControllerPoliciesResponse = zod.object({
+  "version": zod.int().min(programmesControllerPoliciesResponseVersionMin).max(programmesControllerPoliciesResponseVersionMax).describe('The version the row now holds.')
+})
+
+
+/**
+ * The bytes are the whole body, with the format in `Content-Type` — JPEG, PNG or WebP. **The declared type is a hint and the magic bytes are the truth**, so a `.jpg` that is really a PDF is refused whatever it says it is. The file is re-encoded to at most 1000 pixels on its longest edge and **never enlarged**, and every piece of metadata is dropped — a phone photograph carries where it was taken, and a public catalogue is no place for it (Law 151 of 2020). It is in the bucket when this answers and on no programme until a save lists it.
+ * @summary Upload a photograph
+ */
+export const programmesControllerUploadPathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const ProgrammesControllerUploadParams = zod.object({
+  "id": zod.uuid().regex(programmesControllerUploadPathIdRegExp).describe('The programme this is about, as `GET /programmes` lists them.')
+})
+
+export const programmesControllerUploadQueryAltEnMin = 1;
+export const programmesControllerUploadQueryAltEnMax = 300;
+
+export const programmesControllerUploadQueryAltArDefault = ``;
+export const programmesControllerUploadQueryAltArMax = 300;
+
+
+
+export const ProgrammesControllerUploadQueryParams = zod.object({
+  "altEn": zod.string().min(programmesControllerUploadQueryAltEnMin).max(programmesControllerUploadQueryAltEnMax).describe('What the photograph shows, in English. Required — this is the accessible text.'),
+  "altAr": zod.string().max(programmesControllerUploadQueryAltArMax).default(programmesControllerUploadQueryAltArDefault).describe('The same in Arabic. May be empty, and then an Arabic page falls back to the English.')
+})
+
+export const programmesControllerUploadResponseMediaIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const programmesControllerUploadResponseWidthMin = -9007199254740991;
+export const programmesControllerUploadResponseWidthMax = 9007199254740991;
+
+export const programmesControllerUploadResponseHeightMin = -9007199254740991;
+export const programmesControllerUploadResponseHeightMax = 9007199254740991;
+
+export const programmesControllerUploadResponseBytesMin = -9007199254740991;
+export const programmesControllerUploadResponseBytesMax = 9007199254740991;
+
+
+
+export const ProgrammesControllerUploadResponse = zod.object({
+  "mediaId": zod.uuid().regex(programmesControllerUploadResponseMediaIdRegExp).describe('The stored asset, which is what the list below refers to.'),
+  "url": zod.url().describe('Where it is served from. **The whole address**, built from `STORAGE_PUBLIC_URL` and never a bare key, so putting the catalogue behind a CDN is one environment variable.'),
+  "alt": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What it shows, for a screen reader and for a broken image.'),
+  "width": zod.int().min(programmesControllerUploadResponseWidthMin).max(programmesControllerUploadResponseWidthMax).describe('Measured on the stored file, so a page can reserve the space.'),
+  "height": zod.int().min(programmesControllerUploadResponseHeightMin).max(programmesControllerUploadResponseHeightMax).describe('The same.'),
+  "bytes": zod.int().min(programmesControllerUploadResponseBytesMin).max(programmesControllerUploadResponseBytesMax).describe('How big the stored file is, after the resize.')
+}).describe('A photograph that is now in the bucket. It is not on any programme until it is listed.')
+
+
+/**
+ * Every photograph on the programme, in the order it is shown, every time — `UC-S03` criterion 2. **The position is the order**, so reordering is sending the same ids differently and removing one is sending the list without it. Removing it here does not delete the file: a city tile or a place card may point at the same photograph, and a save on one programme has no business deleting another screen’s picture.
+ * @summary Set the photographs and their order
+ */
+export const programmesControllerPhotosPathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const ProgrammesControllerPhotosParams = zod.object({
+  "id": zod.uuid().regex(programmesControllerPhotosPathIdRegExp).describe('The programme this is about, as `GET /programmes` lists them.')
+})
+
+export const programmesControllerPhotosBodyVersionMin = 1;
+export const programmesControllerPhotosBodyVersionMax = 9007199254740991;
+
+export const programmesControllerPhotosBodyPhotosItemMediaIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const programmesControllerPhotosBodyPhotosItemCaptionOneEnMax = 2000;
+
+export const programmesControllerPhotosBodyPhotosItemCaptionOneArMax = 2000;
+
+export const programmesControllerPhotosBodyPhotosMax = 24;
+
+
+
+export const ProgrammesControllerPhotosBody = zod.object({
+  "version": zod.int().min(programmesControllerPhotosBodyVersionMin).max(programmesControllerPhotosBodyVersionMax).describe('The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2.'),
+  "photos": zod.array(zod.object({
+  "mediaId": zod.uuid().regex(programmesControllerPhotosBodyPhotosItemMediaIdRegExp).describe('A photograph already uploaded. One that is not is refused.'),
+  "caption": zod.union([zod.object({
+  "en": zod.string().max(programmesControllerPhotosBodyPhotosItemCaptionOneEnMax).describe('In English.'),
+  "ar": zod.string().max(programmesControllerPhotosBodyPhotosItemCaptionOneArMax).describe('In Arabic. May be empty while the programme is being written.')
+}),zod.null()]).describe('What to print under it on this programme. Null for none.')
+})).max(programmesControllerPhotosBodyPhotosMax).describe('Every photograph on the programme, in the order it is shown, every time. **The position is the order**, so reordering is sending the same ids differently and removing one is sending the list without it. Removing a photograph here does not delete the file: a city tile or a place card may point at the same one.')
+})
+
+export const programmesControllerPhotosResponseVersionMin = -9007199254740991;
+export const programmesControllerPhotosResponseVersionMax = 9007199254740991;
+
+export const programmesControllerPhotosResponsePhotosMin = -9007199254740991;
+export const programmesControllerPhotosResponsePhotosMax = 9007199254740991;
+
+
+
+export const ProgrammesControllerPhotosResponse = zod.object({
+  "version": zod.int().min(programmesControllerPhotosResponseVersionMin).max(programmesControllerPhotosResponseVersionMax).describe('The version the row now holds.'),
+  "photos": zod.int().min(programmesControllerPhotosResponsePhotosMin).max(programmesControllerPhotosResponsePhotosMax).describe('How many are on the programme now.')
 })
 
 

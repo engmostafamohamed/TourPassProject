@@ -3497,6 +3497,7 @@
               "SLUG_TAKEN",
               "PROGRAMME_STATE_INVALID",
               "UPSTREAM_FAILED",
+              "STORAGE_UNAVAILABLE",
               "INTERNAL"
             ],
             "description": "Never renamed and never reused, so a client may depend on it."

@@ -1332,6 +1332,451 @@
         ]
       }
     },
+    "/programmes/{id}/itinerary": {
+      "put": {
+        "description": "The whole plan, in order, every time — `UC-S03` criterion 1. **A day has no number**: its position in the list is its day number and the server renumbers from 1, so reordering is sending the same days differently and removing one is sending the list without it. A card with nothing written in it is dropped rather than refused, because a planner who adds a row and then changes their mind should not have to find a delete button. The day count is **not** held to the programme's own `days`: the prototype does not hold it either, and a five-day trip is often written three days at a time.",
+        "operationId": "ProgrammesController_itinerary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The programme this is about, as `GET /programmes` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveItinerary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedItinerary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Saving needs edit on the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No programme with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`VERSION_CONFLICT` when somebody saved first — the body carries `sentVersion` and `currentVersion`, and nothing is written. `PROGRAMME_STATE_INVALID` on an archived programme.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save the day-by-day plan",
+        "tags": [
+          "programmes"
+        ]
+      }
+    },
+    "/programmes/{id}/policies": {
+      "put": {
+        "description": "The cancellation terms, where it meets and ends, what to bring, the questions and the rest — `UC-S03` criterion 3, and the screen `booking-terms.ts` has been waiting for. **The free window and the refund steps are alternatives, not layers** (`D59`): a window of any length answers every step, so a programme that sells on steps sets `freeH` to 0. Two steps at the same number of days are refused, because the refund would then depend on which was typed first. A pickup for a city the programme does not visit is refused too.",
+        "operationId": "ProgrammesController_policies",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The programme this is about, as `GET /programmes` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePolicies"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPolicies"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Saving needs edit on the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No programme with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`VERSION_CONFLICT` when somebody saved first. `PROGRAMME_STATE_INVALID` on an archived one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save what the programme promises",
+        "tags": [
+          "programmes"
+        ]
+      }
+    },
+    "/programmes/{id}/photos": {
+      "post": {
+        "description": "The bytes are the whole body, with the format in `Content-Type` — JPEG, PNG or WebP. **The declared type is a hint and the magic bytes are the truth**, so a `.jpg` that is really a PDF is refused whatever it says it is. The file is re-encoded to at most 1000 pixels on its longest edge and **never enlarged**, and every piece of metadata is dropped — a phone photograph carries where it was taken, and a public catalogue is no place for it (Law 151 of 2020). It is in the bucket when this answers and on no programme until a save lists it.",
+        "operationId": "ProgrammesController_upload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The programme this is about, as `GET /programmes` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "altEn",
+            "required": true,
+            "in": "query",
+            "description": "What the photograph shows, in English. Required — this is the accessible text.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "example": "The hypostyle hall at Karnak, early morning"
+            }
+          },
+          {
+            "name": "altAr",
+            "required": false,
+            "in": "query",
+            "description": "The same in Arabic. May be empty, and then an Arabic page falls back to the English.",
+            "schema": {
+              "default": "",
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The image itself, at most 12 MB.",
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedPhoto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Uploading needs edit on the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`STORAGE_UNAVAILABLE` when no bucket is configured. A write cannot report `skipped` the way a read does: a save that stored nothing and said it succeeded is a published programme with a missing picture and nobody with a reason to look.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Upload a photograph",
+        "tags": [
+          "programmes"
+        ]
+      },
+      "put": {
+        "description": "Every photograph on the programme, in the order it is shown, every time — `UC-S03` criterion 2. **The position is the order**, so reordering is sending the same ids differently and removing one is sending the list without it. Removing it here does not delete the file: a city tile or a place card may point at the same photograph, and a save on one programme has no business deleting another screen’s picture.",
+        "operationId": "ProgrammesController_photos",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The programme this is about, as `GET /programmes` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProgrammePhotos"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPhotos"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Saving needs edit on the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No programme with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`VERSION_CONFLICT` when somebody saved first. `PROGRAMME_STATE_INVALID` on an archived one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set the photographs and their order",
+        "tags": [
+          "programmes"
+        ]
+      }
+    },
     "/audit-log": {
       "get": {
         "description": "Newest first, filtered by who, what, which thing and when, and paged by a cursor. Every filter is an indexed column: there is none over `before` or `after`, because those are `jsonb` holding whole rows and searching them would be a sequential scan of the largest table in the database dressed as a feature.",
@@ -2731,6 +3176,23 @@
               "type": "string"
             },
             "description": "City slugs, in the order they are visited — which is part of what the trip is."
+          },
+          "itinerary": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminProgrammeDay"
+            },
+            "description": "The plan, day 1 first. Empty on a programme nobody has written one for."
+          },
+          "policy": {
+            "$ref": "#/components/schemas/AdminProgrammePolicy"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminProgrammePhoto"
+            },
+            "description": "The photographs, in the order they are shown."
           }
         },
         "required": [
@@ -2755,9 +3217,13 @@
           "depositPct",
           "balanceDueDays",
           "reminderDays",
-          "cities"
+          "cities",
+          "itinerary",
+          "policy",
+          "photos"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "The whole of what the editor loads: the basics, the plan, the policy and the photographs. **One read and one version number for all four forms** — the editor has four tabs and the row has one `version`, so a person who edits the basics and then the days is refused the second save unless both tabs were loaded from the same read."
       },
       "ProgrammeCategory": {
         "type": "string",
@@ -2792,6 +3258,501 @@
         ],
         "additionalProperties": false
       },
+      "AdminProgrammeDay": {
+        "type": "object",
+        "properties": {
+          "dayNo": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Which day it is, from 1. The server assigns it from the order the days were sent in."
+          },
+          "title": {
+            "description": "What the day is called. The English half is required (`dayProblem`).",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "body": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              }
+            ],
+            "description": "What happens on it. Null while nobody has written it."
+          },
+          "whyWorthIt": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              }
+            ],
+            "description": "The site's *why it is worth it* line for this day. Null when there is none."
+          },
+          "thingsToDo": {
+            "description": "What a traveller can do on the day, one per line.",
+            "$ref": "#/components/schemas/BilingualList"
+          },
+          "placeSlug": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "The place this day visits, by slug, or null. **A place and not a city** — `programme_days.place_id` has referenced `places` since the schema was written, and a place carries the opening hours, the visit length and the photograph a day wants.",
+            "example": "karnak"
+          },
+          "startTime": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "When the day starts, on a 24-hour clock, or null. Language-neutral.",
+            "example": "08:30"
+          },
+          "length": {
+            "nullable": true,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1440,
+            "description": "How long it lasts, in the unit beside it. Null when nobody has said."
+          },
+          "lengthUnit": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DayLengthUnit"
+              }
+            ],
+            "description": "The unit of the length beside it, or null."
+          }
+        },
+        "required": [
+          "dayNo",
+          "title",
+          "body",
+          "whyWorthIt",
+          "thingsToDo",
+          "placeSlug",
+          "startTime",
+          "length",
+          "lengthUnit"
+        ],
+        "additionalProperties": false,
+        "description": "One day. The title, the text, why it is worth it and the things to do are **per language**; the place, the start time and the length are facts about the trip and are shared by both. That split is the prototype's own — `peDayDetails` keeps *where, when and how long* on the English day — and our columns already express it.",
+        "example": {
+          "dayNo": 1,
+          "title": {
+            "en": "Karnak at dawn",
+            "ar": "الكرنك عند الفجر"
+          },
+          "body": {
+            "en": "The temple opens at six.",
+            "ar": "يفتح المعبد في السادسة."
+          },
+          "whyWorthIt": {
+            "en": "An hour before the coaches.",
+            "ar": "ساعة قبل وصول الحافلات."
+          },
+          "thingsToDo": {
+            "en": [
+              "Walk the hypostyle hall"
+            ],
+            "ar": [
+              "تجوّل في قاعة الأعمدة"
+            ]
+          },
+          "placeSlug": "karnak",
+          "startTime": "06:00",
+          "length": 3,
+          "lengthUnit": "hours"
+        }
+      },
+      "DayLengthUnit": {
+        "type": "string",
+        "enum": [
+          "minutes",
+          "hours"
+        ],
+        "description": "Whether the length is in hours or minutes. **There is no unit for days**: a `ProgrammeDay` is one day, and a stop that spans several of them is a route stop, which has its own `days` and `nights`. A fractional hour is stored as whole minutes."
+      },
+      "AdminProgrammePolicy": {
+        "type": "object",
+        "properties": {
+          "freeH": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 672,
+            "description": "Cancel free up to this many hours before departure. **0 means no free window at all**, not \"free right up to departure\" — and it is the setting a programme that sells on refund steps uses, because a window of any length puts every step out of reach (`D59`)."
+          },
+          "rules": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 365,
+                  "description": "At least this many days before departure."
+                },
+                "pct": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Gives this percentage of the trip price back."
+                }
+              },
+              "required": [
+                "days",
+                "pct"
+              ],
+              "additionalProperties": false,
+              "description": "One step of the published policy: the site's own *“{d}+ days before: {p}% back”* line.",
+              "example": {
+                "days": 30,
+                "pct": 50
+              }
+            },
+            "description": "What comes back outside the window. The free window and these steps are **alternatives, not layers**: the window is a cliff, and outside it the highest step still met decides. Two steps at the same number of days are refused, because then the refund would depend on which was typed first."
+          },
+          "noteEn": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "A sentence shown under the policy, in English."
+          },
+          "noteAr": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "The same, in Arabic."
+          },
+          "meetEn": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Where the trip starts, in English."
+          },
+          "meetAr": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Where the trip starts, in Arabic."
+          },
+          "endEn": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Where it ends, in English."
+          },
+          "endAr": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Where it ends, in Arabic."
+          },
+          "accessEn": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "How accessible it is, in English."
+          },
+          "accessAr": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "How accessible it is, in Arabic."
+          },
+          "seasonEn": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What the season is like, in English."
+          },
+          "seasonAr": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What the season is like, in Arabic."
+          },
+          "pickup": {
+            "type": "boolean",
+            "description": "Whether travellers are collected from where they are staying."
+          },
+          "pickups": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "citySlug": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "The city this pickup is in. It must be a city the programme visits."
+                },
+                "text": {
+                  "description": "Where travellers are collected — a hotel lobby, a meeting point.",
+                  "$ref": "#/components/schemas/Translated"
+                },
+                "time": {
+                  "nullable": true,
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                  "description": "When they are collected, on a 24-hour clock, or null."
+                }
+              },
+              "required": [
+                "citySlug",
+                "text",
+                "time"
+              ],
+              "additionalProperties": false
+            },
+            "description": "One per city the programme visits. A city it does not visit is refused."
+          },
+          "start": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "The hour the trip itself starts, or null."
+          },
+          "style": {
+            "$ref": "#/components/schemas/TripStyle"
+          },
+          "level": {
+            "$ref": "#/components/schemas/TripLevel"
+          },
+          "langs": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 8
+            },
+            "description": "Language codes the guide speaks. Listed once each."
+          },
+          "guideId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The guide shown on the programme page, or null for whoever is free."
+          },
+          "groupMax": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "The largest group, or null."
+          },
+          "minAge": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120,
+            "description": "The youngest traveller, or null."
+          },
+          "bringEn": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "description": "What to bring, in English. Blank lines are dropped."
+          },
+          "bringAr": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "description": "What to bring, in Arabic."
+          },
+          "faq": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "description": "The question, as a traveller would ask it.",
+                  "$ref": "#/components/schemas/Translated"
+                },
+                "answer": {
+                  "description": "The answer. An answer with no question is refused.",
+                  "$ref": "#/components/schemas/Translated"
+                }
+              },
+              "required": [
+                "question",
+                "answer"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Questions and answers, in both languages."
+          }
+        },
+        "required": [
+          "freeH",
+          "rules",
+          "noteEn",
+          "noteAr",
+          "meetEn",
+          "meetAr",
+          "endEn",
+          "endAr",
+          "accessEn",
+          "accessAr",
+          "seasonEn",
+          "seasonAr",
+          "pickup",
+          "pickups",
+          "start",
+          "style",
+          "level",
+          "langs",
+          "guideId",
+          "groupMax",
+          "minAge",
+          "bringEn",
+          "bringAr",
+          "faq"
+        ],
+        "additionalProperties": false,
+        "description": "Everything the policies tab holds, every time. A form and not a patch.",
+        "example": {
+          "freeH": 0,
+          "rules": [
+            {
+              "days": 30,
+              "pct": 50
+            },
+            {
+              "days": 14,
+              "pct": 25
+            }
+          ],
+          "noteEn": "Cancellations are counted from the day the trip starts.",
+          "noteAr": "يُحتسب الإلغاء من يوم بداية الرحلة.",
+          "meetEn": "Luxor airport, arrivals hall.",
+          "meetAr": "مطار الأقصر، صالة الوصول.",
+          "endEn": "Aswan airport.",
+          "endAr": "مطار أسوان.",
+          "accessEn": "Two of the temples have steps and no ramp.",
+          "accessAr": "يوجد درج بلا منحدر في معبدين.",
+          "seasonEn": "Hot from June to September.",
+          "seasonAr": "حار من يونيو إلى سبتمبر.",
+          "pickup": true,
+          "pickups": [
+            {
+              "citySlug": "luxor",
+              "text": {
+                "en": "Hotel lobby",
+                "ar": "بهو الفندق"
+              },
+              "time": "07:15"
+            }
+          ],
+          "start": "08:00",
+          "style": "shared",
+          "level": "easy",
+          "langs": [
+            "en",
+            "ar"
+          ],
+          "guideId": null,
+          "groupMax": 16,
+          "minAge": 6,
+          "bringEn": [
+            "A sunhat",
+            "Comfortable shoes"
+          ],
+          "bringAr": [
+            "قبعة للشمس",
+            "حذاء مريح"
+          ],
+          "faq": [
+            {
+              "question": {
+                "en": "Is lunch included?",
+                "ar": "هل الغداء مشمول؟"
+              },
+              "answer": {
+                "en": "On three of the five days.",
+                "ar": "في ثلاثة من الأيام الخمسة."
+              }
+            }
+          ]
+        }
+      },
+      "TripStyle": {
+        "type": "string",
+        "enum": [
+          "shared",
+          "private"
+        ],
+        "description": "Whether it runs as a shared group or privately."
+      },
+      "TripLevel": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "moderate",
+          "hard"
+        ],
+        "description": "How demanding it is."
+      },
+      "AdminProgrammePhoto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The stored asset. This is what a save sends back."
+          },
+          "url": {
+            "description": "The whole address it is served from, built from `STORAGE_PUBLIC_URL`. **Null when no bucket is configured** — CI runs that way, and the editor has to be able to list a photograph it cannot show rather than failing to load.",
+            "nullable": true,
+            "type": "string"
+          },
+          "alt": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              }
+            ],
+            "description": "What it shows, written once on the asset itself."
+          },
+          "caption": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              }
+            ],
+            "description": "What to print under it on this programme, or null."
+          },
+          "width": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Measured on the stored file, so a page can reserve space."
+          },
+          "height": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The same."
+          }
+        },
+        "required": [
+          "mediaId",
+          "url",
+          "alt",
+          "caption",
+          "width",
+          "height"
+        ],
+        "additionalProperties": false
+      },
       "SaveProgramme": {
         "type": "object",
         "properties": {
@@ -2799,7 +3760,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991,
-            "description": "The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is criterion 2."
+            "description": "The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2."
           },
           "slug": {
             "type": "string",
@@ -3008,6 +3969,610 @@
         ],
         "additionalProperties": false
       },
+      "SaveItinerary": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2."
+          },
+          "days": {
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgrammeDayEdits"
+            },
+            "description": "The whole plan, in order, every time. **A day has no number**: its position is its day number, and the server renumbers from 1 — so reordering is sending the same days in a different order, and removing one is sending the list without it. A day with nothing written in it is dropped rather than refused."
+          }
+        },
+        "required": [
+          "version",
+          "days"
+        ]
+      },
+      "ProgrammeDayEdits": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "description": "What the day is called. The English half is required (`dayProblem`).",
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "body": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BilingualText"
+              }
+            ],
+            "description": "What happens on it. Null while nobody has written it."
+          },
+          "whyWorthIt": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BilingualText"
+              }
+            ],
+            "description": "The site's *why it is worth it* line for this day. Null when there is none."
+          },
+          "thingsToDo": {
+            "description": "What a traveller can do on the day, one per line.",
+            "$ref": "#/components/schemas/BilingualTextList"
+          },
+          "placeSlug": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "The place this day visits, by slug, or null. **A place and not a city** — `programme_days.place_id` has referenced `places` since the schema was written, and a place carries the opening hours, the visit length and the photograph a day wants.",
+            "example": "karnak"
+          },
+          "startTime": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "When the day starts, on a 24-hour clock, or null. Language-neutral.",
+            "example": "08:30"
+          },
+          "length": {
+            "nullable": true,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1440,
+            "description": "How long it lasts, in the unit beside it. Null when nobody has said."
+          },
+          "lengthUnit": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DayLengthUnit"
+              }
+            ],
+            "description": "The unit of the length beside it, or null."
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "whyWorthIt",
+          "thingsToDo",
+          "placeSlug",
+          "startTime",
+          "length",
+          "lengthUnit"
+        ],
+        "description": "One day. The title, the text, why it is worth it and the things to do are **per language**; the place, the start time and the length are facts about the trip and are shared by both. That split is the prototype's own — `peDayDetails` keeps *where, when and how long* on the English day — and our columns already express it.",
+        "example": {
+          "title": {
+            "en": "Karnak at dawn",
+            "ar": "الكرنك عند الفجر"
+          },
+          "body": {
+            "en": "The temple opens at six.",
+            "ar": "يفتح المعبد في السادسة."
+          },
+          "whyWorthIt": {
+            "en": "An hour before the coaches.",
+            "ar": "ساعة قبل وصول الحافلات."
+          },
+          "thingsToDo": {
+            "en": [
+              "Walk the hypostyle hall"
+            ],
+            "ar": [
+              "تجوّل في قاعة الأعمدة"
+            ]
+          },
+          "placeSlug": "karnak",
+          "startTime": "06:00",
+          "length": 3,
+          "lengthUnit": "hours"
+        }
+      },
+      "SavedItinerary": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The version the row now holds."
+          },
+          "days": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many days were stored, which can be fewer than were sent: empty days are dropped."
+          }
+        },
+        "required": [
+          "version",
+          "days"
+        ],
+        "additionalProperties": false
+      },
+      "SavePolicies": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2."
+          },
+          "policy": {
+            "$ref": "#/components/schemas/ProgrammePolicyEdits"
+          }
+        },
+        "required": [
+          "version",
+          "policy"
+        ]
+      },
+      "ProgrammePolicyEdits": {
+        "type": "object",
+        "properties": {
+          "freeH": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 672,
+            "description": "Cancel free up to this many hours before departure. **0 means no free window at all**, not \"free right up to departure\" — and it is the setting a programme that sells on refund steps uses, because a window of any length puts every step out of reach (`D59`)."
+          },
+          "rules": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 365,
+                  "description": "At least this many days before departure."
+                },
+                "pct": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Gives this percentage of the trip price back."
+                }
+              },
+              "required": [
+                "days",
+                "pct"
+              ],
+              "description": "One step of the published policy: the site's own *“{d}+ days before: {p}% back”* line.",
+              "example": {
+                "days": 30,
+                "pct": 50
+              }
+            },
+            "description": "What comes back outside the window. The free window and these steps are **alternatives, not layers**: the window is a cliff, and outside it the highest step still met decides. Two steps at the same number of days are refused, because then the refund would depend on which was typed first."
+          },
+          "noteEn": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "A sentence shown under the policy, in English."
+          },
+          "noteAr": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "The same, in Arabic."
+          },
+          "meetEn": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Where the trip starts, in English."
+          },
+          "meetAr": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Where the trip starts, in Arabic."
+          },
+          "endEn": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Where it ends, in English."
+          },
+          "endAr": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Where it ends, in Arabic."
+          },
+          "accessEn": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "How accessible it is, in English."
+          },
+          "accessAr": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "How accessible it is, in Arabic."
+          },
+          "seasonEn": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What the season is like, in English."
+          },
+          "seasonAr": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What the season is like, in Arabic."
+          },
+          "pickup": {
+            "type": "boolean",
+            "description": "Whether travellers are collected from where they are staying."
+          },
+          "pickups": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "citySlug": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "The city this pickup is in. It must be a city the programme visits."
+                },
+                "text": {
+                  "description": "Where travellers are collected — a hotel lobby, a meeting point.",
+                  "$ref": "#/components/schemas/BilingualText"
+                },
+                "time": {
+                  "nullable": true,
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                  "description": "When they are collected, on a 24-hour clock, or null."
+                }
+              },
+              "required": [
+                "citySlug",
+                "text",
+                "time"
+              ]
+            },
+            "description": "One per city the programme visits. A city it does not visit is refused."
+          },
+          "start": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "The hour the trip itself starts, or null."
+          },
+          "style": {
+            "$ref": "#/components/schemas/TripStyle"
+          },
+          "level": {
+            "$ref": "#/components/schemas/TripLevel"
+          },
+          "langs": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 8
+            },
+            "description": "Language codes the guide speaks. Listed once each."
+          },
+          "guideId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The guide shown on the programme page, or null for whoever is free."
+          },
+          "groupMax": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "The largest group, or null."
+          },
+          "minAge": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120,
+            "description": "The youngest traveller, or null."
+          },
+          "bringEn": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "description": "What to bring, in English. Blank lines are dropped."
+          },
+          "bringAr": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "description": "What to bring, in Arabic."
+          },
+          "faq": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "description": "The question, as a traveller would ask it.",
+                  "$ref": "#/components/schemas/BilingualText"
+                },
+                "answer": {
+                  "description": "The answer. An answer with no question is refused.",
+                  "$ref": "#/components/schemas/BilingualText"
+                }
+              },
+              "required": [
+                "question",
+                "answer"
+              ]
+            },
+            "description": "Questions and answers, in both languages."
+          }
+        },
+        "required": [
+          "freeH",
+          "rules",
+          "noteEn",
+          "noteAr",
+          "meetEn",
+          "meetAr",
+          "endEn",
+          "endAr",
+          "accessEn",
+          "accessAr",
+          "seasonEn",
+          "seasonAr",
+          "pickup",
+          "pickups",
+          "start",
+          "style",
+          "level",
+          "langs",
+          "guideId",
+          "groupMax",
+          "minAge",
+          "bringEn",
+          "bringAr",
+          "faq"
+        ],
+        "description": "Everything the policies tab holds, every time. A form and not a patch.",
+        "example": {
+          "freeH": 0,
+          "rules": [
+            {
+              "days": 30,
+              "pct": 50
+            },
+            {
+              "days": 14,
+              "pct": 25
+            }
+          ],
+          "noteEn": "Cancellations are counted from the day the trip starts.",
+          "noteAr": "يُحتسب الإلغاء من يوم بداية الرحلة.",
+          "meetEn": "Luxor airport, arrivals hall.",
+          "meetAr": "مطار الأقصر، صالة الوصول.",
+          "endEn": "Aswan airport.",
+          "endAr": "مطار أسوان.",
+          "accessEn": "Two of the temples have steps and no ramp.",
+          "accessAr": "يوجد درج بلا منحدر في معبدين.",
+          "seasonEn": "Hot from June to September.",
+          "seasonAr": "حار من يونيو إلى سبتمبر.",
+          "pickup": true,
+          "pickups": [
+            {
+              "citySlug": "luxor",
+              "text": {
+                "en": "Hotel lobby",
+                "ar": "بهو الفندق"
+              },
+              "time": "07:15"
+            }
+          ],
+          "start": "08:00",
+          "style": "shared",
+          "level": "easy",
+          "langs": [
+            "en",
+            "ar"
+          ],
+          "guideId": null,
+          "groupMax": 16,
+          "minAge": 6,
+          "bringEn": [
+            "A sunhat",
+            "Comfortable shoes"
+          ],
+          "bringAr": [
+            "قبعة للشمس",
+            "حذاء مريح"
+          ],
+          "faq": [
+            {
+              "question": {
+                "en": "Is lunch included?",
+                "ar": "هل الغداء مشمول؟"
+              },
+              "answer": {
+                "en": "On three of the five days.",
+                "ar": "في ثلاثة من الأيام الخمسة."
+              }
+            }
+          ]
+        }
+      },
+      "SavedPolicies": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The version the row now holds."
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "UploadedPhoto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The stored asset, which is what the list below refers to."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where it is served from. **The whole address**, built from `STORAGE_PUBLIC_URL` and never a bare key, so putting the catalogue behind a CDN is one environment variable."
+          },
+          "alt": {
+            "description": "What it shows, for a screen reader and for a broken image.",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Measured on the stored file, so a page can reserve the space."
+          },
+          "height": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The same."
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How big the stored file is, after the resize."
+          }
+        },
+        "required": [
+          "mediaId",
+          "url",
+          "alt",
+          "width",
+          "height",
+          "bytes"
+        ],
+        "additionalProperties": false,
+        "description": "A photograph that is now in the bucket. It is not on any programme until it is listed."
+      },
+      "SetProgrammePhotos": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2."
+          },
+          "photos": {
+            "maxItems": 24,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "mediaId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "description": "A photograph already uploaded. One that is not is refused."
+                },
+                "caption": {
+                  "nullable": true,
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/BilingualText"
+                    }
+                  ],
+                  "description": "What to print under it on this programme. Null for none."
+                }
+              },
+              "required": [
+                "mediaId",
+                "caption"
+              ]
+            },
+            "description": "Every photograph on the programme, in the order it is shown, every time. **The position is the order**, so reordering is sending the same ids differently and removing one is sending the list without it. Removing a photograph here does not delete the file: a city tile or a place card may point at the same one."
+          }
+        },
+        "required": [
+          "version",
+          "photos"
+        ],
+        "example": {
+          "version": 4,
+          "photos": [
+            {
+              "mediaId": "0193f1c4-6a2b-7000-8000-000000000001",
+              "caption": {
+                "en": "Karnak at dawn",
+                "ar": "الكرنك عند الفجر"
+              }
+            }
+          ]
+        }
+      },
+      "SavedPhotos": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The version the row now holds."
+          },
+          "photos": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many are on the programme now."
+          }
+        },
+        "required": [
+          "version",
+          "photos"
+        ],
+        "additionalProperties": false
+      },
       "AuditPage": {
         "type": "object",
         "properties": {
@@ -3164,6 +4729,7 @@
               "SLUG_TAKEN",
               "PROGRAMME_STATE_INVALID",
               "UPSTREAM_FAILED",
+              "STORAGE_UNAVAILABLE",
               "INTERNAL"
             ],
             "description": "Never renamed and never reused, so a client may depend on it."

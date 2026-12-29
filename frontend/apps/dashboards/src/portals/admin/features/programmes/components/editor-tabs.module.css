@@ -1,0 +1,29 @@
+.tabs {
+  display: flex;
+  gap: var(--tp-space-1);
+  border-bottom: 1px solid var(--tp-border);
+  margin-bottom: var(--tp-space-5);
+  flex-wrap: wrap;
+}
+
+.tab,
+.current {
+  appearance: none;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: var(--tp-space-3) var(--tp-space-4);
+  font: inherit;
+  font-weight: var(--tp-weight-medium);
+  color: var(--tp-text-muted);
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--tp-text);
+}
+
+.current {
+  color: var(--tp-text);
+  border-bottom-color: var(--tp-accent);
+}

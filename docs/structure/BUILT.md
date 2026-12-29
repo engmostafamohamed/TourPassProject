@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 1229 |
-| Files in the repository | 1377 |
-| Files in the plan | 2,128 |
+| Files shown below | 1286 |
+| Files in the repository | 1434 |
+| Files in the plan | 2,147 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -201,6 +201,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
 │  │     │  │  │  │  │  ├─ create-programme.command.ts
+│  │     │  │  │  │  │  ├─ save-itinerary.command.ts
+│  │     │  │  │  │  │  ├─ save-policies.command.ts
+│  │     │  │  │  │  │  ├─ set-programme-photos.command.ts
 │  │     │  │  │  │  │  └─ update-programme.command.ts
 │  │     │  │  │  │  ├─ queries/
 │  │     │  │  │  │  │  ├─ admin-programme.query.ts
@@ -222,6 +225,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ book-link.ts
 │  │     │  │  │  │  ├─ booking-terms.spec.ts
 │  │     │  │  │  │  ├─ booking-terms.ts
+│  │     │  │  │  │  ├─ itinerary.spec.ts
+│  │     │  │  │  │  ├─ itinerary.ts
+│  │     │  │  │  │  ├─ policies.spec.ts
+│  │     │  │  │  │  ├─ policies.ts
 │  │     │  │  │  │  ├─ programme-basics.spec.ts
 │  │     │  │  │  │  ├─ programme-basics.ts
 │  │     │  │  │  │  ├─ programme.spec.ts
@@ -332,6 +339,19 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ submit-invoices.job.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ invoicing.module.ts
+│  │     │  │  ├─ media/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  └─ upload-image.command.ts
+│  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     └─ stored-images.query.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ upload-policy.spec.ts
+│  │     │  │  │  │  └─ upload-policy.ts
+│  │     │  │  │  ├─ infrastructure/
+│  │     │  │  │  │  └─ image-processor.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ media.module.ts
 │  │     │  │  ├─ notifications/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  └─ commands/
@@ -542,6 +562,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ openapi.setup.ts
 │  │     │  │  │  ├─ problem-details.filter.ts
 │  │     │  │  │  ├─ rate-limit.module.ts
+│  │     │  │  │  ├─ request-bytes.ts
 │  │     │  │  │  ├─ request-id.middleware.ts
 │  │     │  │  │  ├─ translated.schema.ts
 │  │     │  │  │  ├─ zod-openapi.spec.ts
@@ -614,6 +635,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ invite.controller.ts
 │  │     │  │  │  ├─ programmes/
 │  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ itinerary.dto.ts
+│  │     │  │  │  │  │  ├─ photos.dto.ts
+│  │     │  │  │  │  │  ├─ policies.dto.ts
 │  │     │  │  │  │  │  ├─ programme.response.dto.ts
 │  │     │  │  │  │  │  └─ upsert-programme.dto.ts
 │  │     │  │  │  │  └─ programmes.controller.ts
@@ -763,6 +787,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ departure-generation.int-spec.ts
 │  │     │  │  ├─ departures-group-size.int-spec.ts
 │  │     │  │  ├─ download-an-invoice.int-spec.ts
+│  │     │  │  ├─ edit-days-photos-and-policies.int-spec.ts
 │  │     │  │  ├─ email-outbox.int-spec.ts
 │  │     │  │  ├─ events-and-jobs.int-spec.ts
 │  │     │  │  ├─ expire-holds.int-spec.ts
@@ -956,18 +981,33 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │  │  └─ index.ts
 │  │  │  │     │  │  ├─ programmes/
 │  │  │  │     │  │  │  ├─ components/
+│  │  │  │     │  │  │  │  ├─ bilingual-lines.spec.ts
+│  │  │  │     │  │  │  │  ├─ bilingual-lines.ts
 │  │  │  │     │  │  │  │  ├─ conflict-notice.module.css
 │  │  │  │     │  │  │  │  ├─ conflict-notice.spec.tsx
 │  │  │  │     │  │  │  │  ├─ conflict-notice.tsx
+│  │  │  │     │  │  │  │  ├─ editor-tabs.module.css
+│  │  │  │     │  │  │  │  ├─ editor-tabs.spec.tsx
+│  │  │  │     │  │  │  │  ├─ editor-tabs.tsx
 │  │  │  │     │  │  │  │  ├─ form-values.ts
+│  │  │  │     │  │  │  │  ├─ itinerary-form.module.css
+│  │  │  │     │  │  │  │  ├─ itinerary-form.spec.tsx
+│  │  │  │     │  │  │  │  ├─ itinerary-form.tsx
 │  │  │  │     │  │  │  │  ├─ new-programme-form.module.css
 │  │  │  │     │  │  │  │  ├─ new-programme-form.spec.tsx
 │  │  │  │     │  │  │  │  ├─ new-programme-form.tsx
+│  │  │  │     │  │  │  │  ├─ photos-form.module.css
+│  │  │  │     │  │  │  │  ├─ photos-form.spec.tsx
+│  │  │  │     │  │  │  │  ├─ photos-form.tsx
+│  │  │  │     │  │  │  │  ├─ policies-form.module.css
+│  │  │  │     │  │  │  │  ├─ policies-form.spec.tsx
+│  │  │  │     │  │  │  │  ├─ policies-form.tsx
 │  │  │  │     │  │  │  │  ├─ programme-form.module.css
 │  │  │  │     │  │  │  │  ├─ programme-form.tsx
 │  │  │  │     │  │  │  │  ├─ programme-table.module.css
 │  │  │  │     │  │  │  │  ├─ programme-table.spec.tsx
-│  │  │  │     │  │  │  │  └─ programme-table.tsx
+│  │  │  │     │  │  │  │  ├─ programme-table.tsx
+│  │  │  │     │  │  │  │  └─ tabs.ts
 │  │  │  │     │  │  │  ├─ pages/
 │  │  │  │     │  │  │  │  ├─ new-programme-page.module.css
 │  │  │  │     │  │  │  │  ├─ new-programme-page.tsx
@@ -1281,8 +1321,14 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  ├─ models/
 │  │  │  │  │  │  │  ├─ acceptInvite.ts
 │  │  │  │  │  │  │  ├─ adminProgramme.ts
+│  │  │  │  │  │  │  ├─ adminProgrammeDay.ts
 │  │  │  │  │  │  │  ├─ adminProgrammeList.ts
 │  │  │  │  │  │  │  ├─ adminProgrammeListItem.ts
+│  │  │  │  │  │  │  ├─ adminProgrammePhoto.ts
+│  │  │  │  │  │  │  ├─ adminProgrammePolicy.ts
+│  │  │  │  │  │  │  ├─ adminProgrammePolicyFaqItem.ts
+│  │  │  │  │  │  │  ├─ adminProgrammePolicyPickupsItem.ts
+│  │  │  │  │  │  │  ├─ adminProgrammePolicyRulesItem.ts
 │  │  │  │  │  │  │  ├─ auditLogControllerListActorType.ts
 │  │  │  │  │  │  │  ├─ auditLogControllerListParams.ts
 │  │  │  │  │  │  │  ├─ auditPage.ts
@@ -1292,6 +1338,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ bilingualText.ts
 │  │  │  │  │  │  │  ├─ bilingualTextList.ts
 │  │  │  │  │  │  │  ├─ createdProgramme.ts
+│  │  │  │  │  │  │  ├─ dayLengthUnit.ts
 │  │  │  │  │  │  │  ├─ disabledStaff.ts
 │  │  │  │  │  │  │  ├─ fieldProblem.ts
 │  │  │  │  │  │  │  ├─ gridLevel.ts
@@ -1305,6 +1352,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ problemDetailsCode.ts
 │  │  │  │  │  │  │  ├─ problemDetailsDetails.ts
 │  │  │  │  │  │  │  ├─ programmeCategory.ts
+│  │  │  │  │  │  │  ├─ programmeDayEdits.ts
+│  │  │  │  │  │  │  ├─ programmePolicyEdits.ts
+│  │  │  │  │  │  │  ├─ programmePolicyEditsFaqItem.ts
+│  │  │  │  │  │  │  ├─ programmePolicyEditsPickupsItem.ts
+│  │  │  │  │  │  │  ├─ programmePolicyEditsRulesItem.ts
+│  │  │  │  │  │  │  ├─ programmesControllerUploadParams.ts
 │  │  │  │  │  │  │  ├─ programmeStatus.ts
 │  │  │  │  │  │  │  ├─ programmeTypeOption.ts
 │  │  │  │  │  │  │  ├─ programmeTypes.ts
@@ -1313,10 +1366,17 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ roleLevelsLevels.ts
 │  │  │  │  │  │  │  ├─ roleLevelsProperty.ts
 │  │  │  │  │  │  │  ├─ roleList.ts
+│  │  │  │  │  │  │  ├─ savedItinerary.ts
+│  │  │  │  │  │  │  ├─ savedPhotos.ts
+│  │  │  │  │  │  │  ├─ savedPolicies.ts
 │  │  │  │  │  │  │  ├─ savedProgramme.ts
+│  │  │  │  │  │  │  ├─ saveItinerary.ts
+│  │  │  │  │  │  │  ├─ savePolicies.ts
 │  │  │  │  │  │  │  ├─ saveProgramme.ts
 │  │  │  │  │  │  │  ├─ sectionLevel.ts
 │  │  │  │  │  │  │  ├─ sectionLevels.ts
+│  │  │  │  │  │  │  ├─ setProgrammePhotos.ts
+│  │  │  │  │  │  │  ├─ setProgrammePhotosPhotosItem.ts
 │  │  │  │  │  │  │  ├─ staff.ts
 │  │  │  │  │  │  │  ├─ staffLevels.ts
 │  │  │  │  │  │  │  ├─ staffList.ts
@@ -1328,7 +1388,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ startedStaffSignIn.ts
 │  │  │  │  │  │  │  ├─ startedStaffSignInNext.ts
 │  │  │  │  │  │  │  ├─ translated.ts
-│  │  │  │  │  │  │  └─ updateStaff.ts
+│  │  │  │  │  │  │  ├─ tripLevel.ts
+│  │  │  │  │  │  │  ├─ tripStyle.ts
+│  │  │  │  │  │  │  ├─ updateStaff.ts
+│  │  │  │  │  │  │  └─ uploadedPhoto.ts
 │  │  │  │  │  │  ├─ endpoints.ts
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  ├─ agent/

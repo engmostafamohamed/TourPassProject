@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,128 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,147 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -622,6 +622,7 @@ tourpass/
 │  │     │  │  │  ├─ versioning.ts                             # /api/v1
 │  │     │  │  │  ├─ problem-details.filter.ts                 # Turns a DomainError into one standard error response
 │  │     │  │  │  ├─ zod-validation.pipe.ts +spec              # It also names a single parameter: for a bare-string schema zod's path is empty, so the name comes from Nest's ArgumentMetadata (TP-49, D51)
+│  │     │  │  │  ├─ request-bytes.ts                          # Reads a raw request body up to a limit and stops one byte past it, so an over-long upload is refused by name instead of being read into memory whole (TP-56)
 │  │     │  │  │  ├─ translated.schema.ts                      # Text in both languages: the one shape every title and name takes. Here and not in a portal, because two portals answer with it and one model id means one definition (TP-49)
 │  │     │  │  │  ├─ field-problem-shape.spec.ts               # Reads the source: nobody brings back a second shape for which input was wrong (TP-454, D51)
 │  │     │  │  │  ├─ zod-openapi.ts +spec                      # The contract, written from the schemas the request is checked against
@@ -897,6 +898,9 @@ tourpass/
 │  │     │  │  │  │  ├─ route.controller.ts
 │  │     │  │  │  │  └─ dto/
 │  │     │  │  │  │     ├─ upsert-programme.dto.ts             # NewProgramme and SaveProgramme, each with its own BilingualText: a named schema cannot be shared between a request and a response, because an input schema drops additionalProperties and the contract builder refuses two shapes with one id (TP-55)
+│  │     │  │  │  │     ├─ itinerary.dto.ts                    # The day as it is sent and as it is read back, from one definition: dayFields is generic over its text schema, so the request side gets BilingualText and the response side Translated without the shape being written twice (TP-56)
+│  │     │  │  │  │     ├─ policies.dto.ts                     # The policy block, the same way
+│  │     │  │  │  │     ├─ photos.dto.ts                       # The gallery, and the alt text an upload carries in its query string. Its schema deliberately has no id: a named schema comes back from zod as a $ref, and ApiQueriesFrom then publishes an operation with no parameters at all (TP-75)
 │  │     │  │  │  │     ├─ publish-programme.dto.ts
 │  │     │  │  │  │     ├─ schedule.dto.ts
 │  │     │  │  │  │     ├─ pricing-rules.dto.ts
@@ -1007,7 +1011,8 @@ tourpass/
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ programme.ts +spec                     # draft → scheduled → published → archived. TP-55 built the list, the starting status and "may this be edited at all"; the table of allowed moves is TP-59 and TP-61, which are the two issues that move one. +spec asserts the list equals the Prisma enum, the guard booking.spec.ts has carried since TP-370
 │  │     │     │  │  ├─ programme-basics.ts +spec              # What the basics screen refuses before anything is written: an English title, nights that are the days or one fewer, and a reminder no later than the balance (TP-55). One FieldProblem at a time, in D51's one shape
-│  │     │     │  │  ├─ programme-day.ts +spec
+│  │     │     │  │  ├─ itinerary.ts +spec                     # Planned as programme-day.ts: it holds the list as well as the day. plannedDays drops an empty card and renumbers from 1, which is what makes a day's position its number; dayProblem refuses a paragraph with no heading; the length is rounded to the half hour, as the prototype's own peDayClean does (TP-56, D66)
+│  │     │     │  │  ├─ policies.ts +spec                      # The meeting point, the guide, the level and style, the FAQ and the cancellation rule, as the editor saves them. It keeps the prototype's own freeH and rules spelling, because booking-terms.ts reads exactly those keys out of the jsonb and a nicer name would silently refund nobody (TP-56, D66)
 │  │     │     │  │  ├─ route.ts +spec
 │  │     │     │  │  ├─ publish-checklist.ts +spec             # Price, days, photos, EN + AR
 │  │     │     │  │  ├─ slug.ts +spec
@@ -1024,8 +1029,9 @@ tourpass/
 │  │     │     │  │  │  ├─ schedule-publish.command.ts
 │  │     │     │  │  │  ├─ archive-programme.command.ts
 │  │     │     │  │  │  ├─ restore-revision.command.ts
-│  │     │     │  │  │  ├─ reorder-days.command.ts
-│  │     │     │  │  │  ├─ attach-media.command.ts
+│  │     │     │  │  │  ├─ save-itinerary.command.ts           # The whole day-by-day list, checked against the version it was opened on. Planned as reorder-days.command.ts, which is a patch: a save that sends only what moved has to decide what "changed" means against a row read minutes ago, which is the stale read the version exists to refuse (TP-56, D65)
+│  │     │     │  │  │  ├─ save-policies.command.ts            # The policy block, in one write for the same reason (TP-56)
+│  │     │     │  │  │  ├─ set-programme-photos.command.ts     # Which stored images this programme shows and in what order. Planned as attach-media.command.ts; removing one here does not delete the file, because the bytes belong to the media library and another programme may be showing them (TP-56, D66)
 │  │     │     │  │  │  ├─ set-route.command.ts
 │  │     │     │  │  │  ├─ upsert-city.command.ts
 │  │     │     │  │  │  ├─ upsert-place.command.ts
@@ -1732,22 +1738,22 @@ tourpass/
 │  │     │     └─ media/
 │  │     │        ├─ media.module.ts
 │  │     │        ├─ index.ts
-│  │     │        ├─ permissions.ts                            # media.upload, media.delete
+│  │     │        ├─ permissions.ts                            # Not built, and deliberately: media is not one of the sixteen sections in packages/shared/src/access/catalog.ts, so media.upload cannot be declared at all. Uploading is part of editing the programme it is for, and programmes.edit is what the route asks for (TP-56, D66)
 │  │     │        ├─ domain/
 │  │     │        │  ├─ media-asset.ts +spec
-│  │     │        │  └─ upload-policy.ts +spec                 # Types and size; public vs private files such as passports
+│  │     │        │  └─ upload-policy.ts +spec                 # Types and size; public vs private files such as passports. The declared content type is a hint and the magic bytes are the truth, so a renamed .exe is refused by what it is rather than by what it is called; no SVG, because an SVG is a document that can carry script (TP-56, D66)
 │  │     │        ├─ application/
 │  │     │        │  ├─ commands/
-│  │     │        │  │  ├─ create-upload-url.command.ts        # Direct upload link to storage
-│  │     │        │  │  ├─ confirm-upload.command.ts
+│  │     │        │  │  ├─ upload-image.command.ts             # The bytes come through the API, not a presigned link: a direct upload means the browser decides what is stored, and nothing between it and the bucket reads the first eight bytes. Planned as create-upload-url + confirm-upload, which is that design (TP-56, D66)
 │  │     │        │  │  ├─ update-alt.command.ts
 │  │     │        │  │  └─ delete-asset.command.ts
 │  │     │        │  └─ queries/
 │  │     │        │     ├─ media-library.query.ts
+│  │     │        │     ├─ stored-images.query.ts              # Which of these asset ids exist, asked inside the caller's transaction. It is here and not in catalog, because this module owns media_assets and a second module reading the table is a second owner of it (TP-56, D66)
 │  │     │        │     └─ signed-download-url.query.ts        # For private documents
 │  │     │        ├─ infrastructure/
 │  │     │        │  ├─ prisma-media.repository.ts
-│  │     │        │  └─ image-processor.ts                     # Several sizes + webp
+│  │     │        │  └─ image-processor.ts                     # One stored size, not several, and no WebP: a catalogue photograph is read by <img> with its own width and height, and a second size is a second thing to keep in step with nothing reading it. It turns the picture the way the camera recorded it and strips every other piece of metadata, because a phone photograph carries where it was taken (TP-56, D66, Law 151 of 2020)
 │  │     │        └─ jobs/
 │  │     │           ├─ process-image.job.ts
 │  │     │           └─ cleanup-orphans.job.ts
@@ -1771,6 +1777,7 @@ tourpass/
 │  │        │  ├─ child-takes-a-seat.int-spec.ts               # D48: a child takes a seat, and the two paths agree (TP-453)
 │  │        │  ├─ stored-quote.int-spec.ts                     # TP-369: the price a visitor saw is the price they are charged, or they are refused (D49)
 │  │        │  ├─ photographs.int-spec.ts                      # TP-452: a city and a place carry a photograph, and moving one variable moves every address
+│  │        │  ├─ edit-days-photos-and-policies.int-spec.ts    # UC-S03: the days, the gallery and the policy each save against the version they were opened on, an upload is refused by what the file is, and a photograph nobody has stored cannot be shown (TP-56)
 │  │        │  ├─ field-problems.int-spec.ts                   # TP-454: a pipe, a domain rule and a unique index all answer the same details.fields
 │  │        │  ├─ apply-a-voucher.int-spec.ts                  # UC-B06: the discount is shown, each refusal says why, the last use is taken once however many bookings race for it, and a cancellation gives it back (TP-46)
 │  │        │  ├─ departures-group-size.int-spec.ts            # UC-B02: a date with room for the coach but not for this party (TP-42)
@@ -2529,17 +2536,23 @@ tourpass/
 │  │     │           │  │  ├─ programme-form.tsx               # The basics. Planned as editor-tabs/basics.tsx — with one tab there are no tabs, and TP-56 is when the editor grows them
 │  │     │           │  │  ├─ new-programme-form.tsx +spec     # The wizard's three questions. A draft needs its English title and nothing more, which is the prototype's own peErrors(f, full) rule
 │  │     │           │  │  ├─ conflict-notice.tsx +spec        # Somebody else saved first (TP-55 criterion 2, as the person sees it). Its own component so the one thing nobody can reach by loading a page can still be rendered and read in both languages
-│  │     │           │  │  └─ form-values.ts                   # The programme as the form holds it. Its own file because a helper exported from a component module breaks fast refresh (TP-425)
+│  │     │           │  │  ├─ form-values.ts                   # The programme as the form holds it. Its own file because a helper exported from a component module breaks fast refresh (TP-425)
+│  │     │           │  │  ├─ editor-tabs.tsx +spec            # The tab bar itself: buttons and not links, because the four tabs are one read of one programme and a tab is not an address somebody arrives at (TP-56)
+│  │     │           │  │  ├─ tabs.ts                          # Which tabs there are. Its own file for form-values.ts's reason: a constant exported from a component module breaks fast refresh (TP-56)
+│  │     │           │  │  ├─ itinerary-form.tsx +spec         # Planned as editor-tabs/day-by-day.tsx. Add, remove and move a day, each card carrying its own place, start, length and things to do — the day-editor.tsx the plan has beside it, inline, because a card that is only ever used here is not a second component (TP-56)
+│  │     │           │  │  ├─ photos-form.tsx +spec            # Planned as editor-tabs/photos.tsx. Not a form: uploading fills the gallery and only the save writes the row, so the one button that is not a submit is the one that sends a file (TP-56, D66)
+│  │     │           │  │  ├─ policies-form.tsx +spec          # Planned as editor-tabs/policies-info.tsx
+│  │     │           │  │  └─ bilingual-lines.ts +spec         # A list of lines as a textarea and back. Its own file because three fields on two tabs ask the same question (TP-56)
 │  │     │           │  ├─ editor-tabs/
 │  │     │           │  │  ├─ basics.tsx                       # Built as components/programme-form.tsx (TP-55)
 │  │     │           │  │  ├─ content.tsx
-│  │     │           │  │  ├─ day-by-day.tsx
-│  │     │           │  │  ├─ photos.tsx
+│  │     │           │  │  ├─ day-by-day.tsx                   # Built as components/itinerary-form.tsx (TP-56)
+│  │     │           │  │  ├─ photos.tsx                       # Built as components/photos-form.tsx (TP-56)
 │  │     │           │  │  ├─ departures-seats.tsx
 │  │     │           │  │  ├─ price-deal.tsx
 │  │     │           │  │  ├─ add-ons.tsx
 │  │     │           │  │  ├─ route.tsx
-│  │     │           │  │  ├─ policies-info.tsx                # Meeting point, guide, languages, level, FAQ and cancellation
+│  │     │           │  │  ├─ policies-info.tsx                # Meeting point, guide, languages, level, FAQ and cancellation. Built as components/policies-form.tsx (TP-56)
 │  │     │           │  │  ├─ seo.tsx
 │  │     │           │  │  ├─ translations.tsx
 │  │     │           │  │  ├─ agents.tsx
@@ -2547,7 +2560,7 @@ tourpass/
 │  │     │           │  └─ components/
 │  │     │           │     ├─ publish-checklist.tsx
 │  │     │           │     ├─ schedule-dialog.tsx
-│  │     │           │     ├─ day-editor.tsx
+│  │     │           │     ├─ day-editor.tsx                   # Built inside components/itinerary-form.tsx (TP-56)
 │  │     │           │     ├─ revision-diff.tsx
 │  │     │           │     ├─ pricing-rules-form.tsx
 │  │     │           │     ├─ quote-preview.tsx                # Try the price before saving

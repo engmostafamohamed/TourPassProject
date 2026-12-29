@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 import { SLUG, SLUG_MAX, SLUG_MIN } from '../../../../modules/catalog/index.js';
-import { programmeCategorySchema } from './programme.response.dto.js';
 
 /**
  * Text in both languages, **as a request carries it**.
@@ -13,7 +12,7 @@ import { programmeCategorySchema } from './programme.response.dto.js';
  * them). Sharing one produced two different `$defs.Translated`, and the contract builder's
  * duplicate-id guard said so by name. One pair of names, not one name with two meanings.
  */
-const bilingualText = z
+export const bilingualText = z
   .object({
     en: z.string().max(2000).describe('In English.'),
     ar: z.string().max(2000).describe('In Arabic. May be empty while the programme is being written.'),
@@ -21,13 +20,27 @@ const bilingualText = z
   .meta({ id: 'BilingualText', example: { en: 'Luxor and Aswan', ar: 'الأقصر وأسوان' } });
 
 /** A list of strings in both languages, as a request carries it. Named for the same reason. */
-const bilingualTextList = z
+export const bilingualTextList = z
   .object({
     en: z.array(z.string().max(400)).max(30).describe('In English.'),
     ar: z.array(z.string().max(400)).max(30).describe('In Arabic.'),
   })
   .describe('One list per language, kept apart so a half-translated programme still reads.')
   .meta({ id: 'BilingualTextList' });
+
+/**
+ * Which bracket a programme is sold in.
+ *
+ * **It lives on the request side although the response answers with it too**, and an enum is
+ * the one kind of schema that may be shared: it has no `additionalProperties`, so its input and
+ * output JSON Schemas are identical and the duplicate-id guard has nothing to object to. The
+ * direction matters only for the import graph — a request knows the vocabulary it accepts, and
+ * the response echoes it, so the response file reads this one and never the other way round.
+ */
+export const programmeCategorySchema = z
+  .enum(['economy', 'standard', 'luxury'])
+  .describe('Which bracket it is sold in, which the site shows as a label.')
+  .meta({ id: 'ProgrammeCategory' });
 
 /**
  * What the new-programme wizard and the editor send (`UC-S02`).
@@ -97,16 +110,26 @@ export const createdProgrammeResponseSchema = z
 
 export type CreatedProgrammeResponseDto = z.infer<typeof createdProgrammeResponseSchema>;
 
+/**
+ * The version the form was loaded at.
+ *
+ * Exported because every save on this programme carries it — the basics, the plan, the policy and
+ * the photographs are four forms over **one** row, and the version belongs to the row. An editor
+ * who loaded the basics tab while somebody rewrote the plan has a stale form, and the next save
+ * from either tab has to be told so.
+ */
+export const programmeVersion = z
+  .number()
+  .int()
+  .min(1)
+  .describe(
+    'The version this form was loaded at. If somebody else has saved since, the request is ' +
+      'refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2.',
+  );
+
 export const saveProgrammeBodySchema = z
   .object({
-    version: z
-      .number()
-      .int()
-      .min(1)
-      .describe(
-        'The version this form was loaded at. If somebody else has saved since, the request is ' +
-          'refused `VERSION_CONFLICT` and **nothing is written** — which is criterion 2.',
-      ),
+    version: programmeVersion,
     slug,
     type,
     title,

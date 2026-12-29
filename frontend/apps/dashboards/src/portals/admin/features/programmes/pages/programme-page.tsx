@@ -7,7 +7,12 @@ import { useLanguage } from '@/platform/i18n/use-language';
 
 import type { Conflict, ProgrammeData } from '../api';
 import { ConflictNotice } from '../components/conflict-notice';
+import { EditorTabs } from '../components/editor-tabs';
+import { ItineraryForm } from '../components/itinerary-form';
+import { PhotosForm } from '../components/photos-form';
+import { PoliciesForm } from '../components/policies-form';
 import { ProgrammeForm } from '../components/programme-form';
+import type { EditorTab } from '../components/tabs';
 import { PROGRAMMES_PATH } from '../paths';
 import styles from './programme-page.module.css';
 
@@ -23,6 +28,12 @@ import styles from './programme-page.module.css';
  *
  * Nothing is overwritten while the notice is up: the save was refused by the server and the form
  * is still exactly as they left it, so they can copy out of it before they reload.
+ *
+ * **The four tabs share one read and one version** (`TP-56`). The row has a single `version`, so a
+ * save on any tab makes the other three stale — which is why every save answers the new number and
+ * `revalidate()` brings the whole programme back. The forms are **unmounted** as the tab changes,
+ * on purpose: a hidden form holding edits nobody can see is a way to lose work quietly, and the
+ * tab bar is buttons rather than links so that moving between them never leaves the page.
  */
 export function ProgrammePage() {
   const { t } = useTranslation();
@@ -30,6 +41,14 @@ export function ProgrammePage() {
   const { programme, types } = useLoaderData<ProgrammeData>();
   const { revalidate } = useRevalidator();
   const [conflict, setConflict] = useState<Conflict | null>(null);
+  const [tab, setTab] = useState<EditorTab>('basics');
+
+  const onSaved = () => {
+    void revalidate();
+  };
+  const onConflict = (sentVersion: number, currentVersion: number) => {
+    setConflict({ sentVersion, currentVersion });
+  };
 
   return (
     <div className={styles.page}>
@@ -57,15 +76,51 @@ export function ProgrammePage() {
         />
       )}
 
-      <ProgrammeForm
-        // Re-mounted when the loader brings a newer programme, so the fields and the hidden
-        // version are the ones that were just read rather than the ones the form started with.
-        key={programme.version}
-        programme={programme}
-        types={types}
-        onSaved={() => void revalidate()}
-        onConflict={(sentVersion, currentVersion) => setConflict({ sentVersion, currentVersion })}
+      <EditorTabs
+        current={tab}
+        onChange={(next) => {
+          setConflict(null);
+          setTab(next);
+        }}
       />
+
+      <div id={`programme-panel-${tab}`} role="tabpanel" aria-labelledby={`programme-tab-${tab}`}>
+        {/* Keyed on the version so that the loader bringing a newer programme re-mounts the form:
+            the fields, and the version each save sends, are then the ones just read. */}
+        {tab === 'basics' ? (
+          <ProgrammeForm
+            key={programme.version}
+            programme={programme}
+            types={types}
+            onSaved={onSaved}
+            onConflict={onConflict}
+          />
+        ) : null}
+        {tab === 'itinerary' ? (
+          <ItineraryForm
+            key={programme.version}
+            programme={programme}
+            onSaved={onSaved}
+            onConflict={onConflict}
+          />
+        ) : null}
+        {tab === 'photos' ? (
+          <PhotosForm
+            key={programme.version}
+            programme={programme}
+            onSaved={onSaved}
+            onConflict={onConflict}
+          />
+        ) : null}
+        {tab === 'policies' ? (
+          <PoliciesForm
+            key={programme.version}
+            programme={programme}
+            onSaved={onSaved}
+            onConflict={onConflict}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { AuditModule } from '../../modules/audit/index.js';
 import { CatalogModule } from '../../modules/catalog/index.js';
 import { IamModule } from '../../modules/iam/index.js';
+import { MediaModule } from '../../modules/media/index.js';
 import { RateLimitModule } from '../../platform/http/index.js';
 import { AuditLogController } from './audit-log/audit-log.controller.js';
 import { AuthController } from './auth/auth.controller.js';
@@ -16,8 +17,10 @@ import { StaffController } from './team/staff.controller.js';
  *
  * **The fourth portal**, and the first one where every route beyond signing in checks a
  * permission. It imports only the domain modules it uses, so what the admin can reach is one
- * list rather than something inherited: today that is `iam`, `audit` and `catalog`, and each
- * screen from `TP-56` onward brings its own module with it.
+ * list rather than something inherited: today that is `iam`, `audit`, `catalog` and
+ * `media`, and each screen from `TP-57` onward brings its own module with it. `MediaModule`
+ * arrived with `TP-56`: the programme editor uploads a photograph, and `media_assets` is that
+ * module's table.
  *
  * **`InviteController` is the one route here that nobody is signed in for.** Accepting an
  * invitation finishes a staff account, so it belongs to this portal; the person doing it has no
@@ -37,7 +40,7 @@ import { StaffController } from './team/staff.controller.js';
  * that controller.
  */
 @Module({
-  imports: [AuditModule, CatalogModule, IamModule, RateLimitModule],
+  imports: [AuditModule, CatalogModule, IamModule, MediaModule, RateLimitModule],
   controllers: [
     AuthController,
     InviteController,

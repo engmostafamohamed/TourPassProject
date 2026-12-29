@@ -89,7 +89,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 105 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
 | `docs/structure/` | `structure.txt` (source of the planned file tree), `render.mjs`, `snapshot.mjs`, `BUILT.md` (what exists today, generated from git) and the searchable page. | Edit `structure.txt`, then run `render.mjs`, then `snapshot.mjs`. |
-| `docs/DECISIONS.md` | The decision register, `D1`–`D63`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
+| `docs/DECISIONS.md` | The decision register, `D1`–`D66`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
 | `docs/DATA-MODEL.md` | Every prototype collection with its fields. | Input; the ERDs in `docs/diagrams/` supersede it. |
 | `docs/SCREENS.md` | Every prototype screen and the file that holds it. | Map of the screens. |
 | `docs/PLAN.md` | The build plan: two tracks (legal and technical), 5 phases over ~13 sprints, mapped onto the Jira epics, with the launch gate. | Rewritten 2026-11-27 as vertical slices. Start here to know what to build next. |
@@ -302,7 +302,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D64**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D66**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
@@ -327,7 +327,11 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   comes from the signer's own section levels), **`D63` the same day** (`TP-72`: nobody may grant
   a role that reaches further than their own, and an invitation is the only way a staff account is
   created) and **`D64` the same day** (`TP-75`: the activity log is paged by cursor and has no
-  total, and its filters live in the address),
+  total, and its filters live in the address), **`D65` the same day** (`TP-55`: the save is a
+  whole form, the version is not a field on it, and a conflict is answered with a screen) and
+  **`D66` the same day** (`TP-56`: a day's place is a place and not a city, the bytes come
+  through the API rather than a presigned link, and one stored size with every other piece of
+  metadata stripped),
   plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
@@ -4556,9 +4560,177 @@ rulings are `D65`.
   the stored code points were `0x62c 0x648 0x644 0x629 …`, which is correct, and three readings
   before that said otherwise.
 
+**`TP-56` the days, the photographs and the policies (2026-12-29) — the first file a staff member
+puts in the bucket, and the first thing in this product that reads the bytes it was sent**
+
+`UC-S03`, the second story of `TP-11`. `PUT /programmes/:id/itinerary`, `PUT :id/policies`,
+`POST :id/photos` and `PUT :id/photos`, the three tabs behind them, and **`modules/media`, the
+eleventh domain module**. `TP-55` built the basics and one tab; the editor has four now.
+**2,273 api tests across 125 files, 485 integration tests across 36 files, 900 frontend tests.**
+The eight rulings are `D66`.
+
+- **A day's place is a `Place` and not a city**, which the schema has said since `TP-88` —
+  `programme_days.place_id` references `places` — and which is the right half of the pair: a place
+  carries the opening hours, the visit length and the photograph a day wants, and a city carries
+  none of them. The prototype keeps *where, when and how long* on the English day only
+  (`peDayDetails`), and our columns already express that split, so the title, the text, the *why
+  it is worth it* line and the things to do are per language while the place, the start and the
+  length are shared.
+- **A day has no number: its position is its number.** An empty card is dropped and the rest
+  renumber from 1, which is `plannedDays`, and is what the prototype's own `peDayClean` does with
+  its `(x) => x.t || x.b` filter. **Seen running**: three cards sent with a blank one in the
+  middle saved **two** days, and "Valley of the Kings" came back as day 2 rather than day 3. A
+  paragraph with **no heading** is refused rather than saved headless, and the day count is
+  deliberately **not** held to `programme.days` — the editor is where somebody is still deciding
+  how long the trip is, and refusing the fourth day because the basics tab still says three is a
+  form arguing with itself. That check belongs to the publish gate (`TP-59`).
+- **A length in days has nowhere to go here, and that is a fact about the schema rather than a
+  gap.** `DayLengthUnit` is hours or minutes; the prototype's editor offers hours/days because a
+  plan entry there is sometimes a **stop** — its route importer calls `peDayClean` a second time
+  with `{ len: st.days, unit: 'd' }` — while a `ProgrammeDay` here *is* one day
+  (`@@unique([programmeId, dayNo])`) and a stop that spans several is a `RouteStop`, which has its
+  own `days` and `nights`. A fraction is kept rather than refused: `2.3` hours stored and read
+  back as **138 minutes**, because `length` is an `Int` and half an hour is a value somebody
+  really types.
+- **The bytes come through the API, not a presigned URL.** A direct upload means the browser
+  decides what lands in the bucket and nothing between it and the object store reads the first
+  eight bytes. So `POST :id/photos` takes the raw body — `platform/http/request-bytes.ts`, which
+  **stops one byte past the limit** so an over-long file is refused by name instead of being read
+  whole — and **the declared content type is a hint while the magic bytes are the truth**. Seen
+  running: a text file renamed `.jpg` and sent as `image/jpeg` answered
+  **`422 not_an_image`** in `D51`'s one shape, naming `file`. No SVG, ever: an SVG is a document
+  that can carry script, and this bucket is served to anybody.
+- **One stored size, and `D29`'s "several sizes plus WebP" is corrected rather than quietly
+  ignored.** A catalogue photograph is read by a plain `<img>` with its own `width`, `height`,
+  `loading="lazy"` and `decoding="async"` (`TP-452`), so a second size is a second thing to keep
+  in step with nothing reading it. What the processor does do is turn the picture the way the
+  camera recorded it (`.rotate()`, from the EXIF orientation) and then **strip every other piece
+  of metadata**, because a phone photograph carries where it was taken (Law 151 of 2020).
+  **Measured, not asserted**: a 197,609-byte bundled photograph was stored as **63,336 bytes at
+  1000 × 741**, fetched **anonymously** at `200 image/jpeg`, and its JPEG marker list went from
+  `['0xe0']` to **`[]`** — not one APP or comment segment left.
+- **Uploading fills the form; saving writes the row.** An upload answers a `mediaId`, a whole URL
+  and the measured size, and the programme shows nothing until the gallery is saved with that id
+  in it — so a planner who uploads six photographs and closes the tab has changed no programme.
+  **Removing one does not delete the file**: a city tile or a place card may point at the same
+  asset (`TP-452`), and `media_assets` is the library. The plan's `cleanup-orphans.job.ts` is what
+  eventually sweeps an asset nothing points at, and it is not built.
+- **The gallery names the index that was wrong.** Seen running: an id nobody has uploaded answered
+  `422` with `path: "photos.1.mediaId", reason: "unknown_photo"`, and the same photograph twice
+  answered `photos.1.mediaId / duplicate_photo`. The order **is** the list, so reordering is
+  sending the same ids differently and removing one is sending the list without it.
+- **`modules/media` owns `media_assets` and `catalog` owns `programme_media`.**
+  `StoredImagesQuery` exists for exactly that: `SetProgrammePhotosCommand` has to know, inside its
+  own transaction, which asset ids are real, and reading `media_assets` from `catalog` would have
+  made two modules the owner of one table. **There is no `permissions.ts`**, and that is `D37`
+  read properly: `media` is not one of the sixteen sections, so `media.upload` cannot be declared
+  at all — uploading is part of editing the programme it is for, and `programmes.edit` is what the
+  route asks for.
+- **The policy keeps the prototype's own `freeH` and `rules` spelling**, which looks like laziness
+  and is the opposite: `booking-terms.ts` has read exactly those two keys out of the `jsonb` since
+  `TP-34`, and `D59`'s cancellation reads the tiers from it. A nicer name here would have left the
+  editor saving a policy the refund engine cannot see — **a form that silently refunds nobody**.
+  The two are alternatives and not layers (`D59`), and the screen says so in its own words above
+  the field.
+- **The policy's cross-field rules are the ones a schema cannot see.** Seen running: a pickup in a
+  city the programme does not visit answered `pickups.0.citySlug / city_not_visited` — **and the
+  first good save was refused for it**, because the draft had no cities yet, which is the rule
+  working rather than a fixture mistake; two refund steps the same number of days out answered
+  `rules / duplicate_tier`; a guide id nobody has answered `guideId / unknown_guide`; and a free
+  window of 800 hours was stopped by the schema's own ceiling at 672 (four weeks).
+- **`STORAGE_UNAVAILABLE` (503) is a new error code**, because a write cannot report `skipped`.
+  Every other optional dependency in this product answers that way on `/health` and carries on;
+  an upload with no bucket configured has nowhere to put the file and has to say so. CI configures
+  no bucket, so the integration test asks the running application
+  (`api.get(StorageClient).configured`) and asserts **either** the stored path **or** that code —
+  the rule being tested in the first place, and the `TP-425` lesson about reading
+  `process.env` in a spec.
+- **The four tabs share one read and one version.** `GET /programmes/:id` grew `itinerary`,
+  `policy` and `photos`, so opening the editor is one request and every tab is checked against the
+  same number. Seen running: the same policy body sent twice answered **200 then
+  `409 VERSION_CONFLICT` with `sentVersion 4, currentVersion 5`** and wrote nothing — `D65`'s
+  screen, on a second route.
+- **Watched failing, four times, and the fifth was absorbed.** The version dropped from the
+  itinerary's `where` → 1 integration test red; the pickup-city check neutered → 1 red
+  (`expected 200 to be 422`); empty day cards kept → 1 red (`expected 2 to be 1`); a file picker
+  gated on nothing → 1 frontend test red; an Arabic policies key deleted → 1 red in the form's own
+  spec and **2** in `messages.spec.ts`. **The absorbed one is the finding below.**
+- **Seen running end to end**, the API built with `nest build` and started on the host against the
+  Docker PostgreSQL and MinIO, with `/health` answering `storage: ok`. An owner was created with a
+  real encrypted secret and signed in **with 2FA** (`levels` reading `programmes: 2`, which is the
+  highest level that section has a permission at until `TP-59`); a draft was created; three day
+  cards saved as two; two real bundled photographs uploaded, resized and stored; the gallery set
+  with a caption on one of them; the basics saved to put Luxor on the programme; the policy saved;
+  and then every refusal above. Throughout, the website answered **404** for the draft's slug and
+  **did not list it**. The audit log held **five rows for five writes** — `programme.create` with
+  no `before`, then `save-itinerary`, `set-photos`, `update` and `save-policies`, each with both
+  sides and the IP — and **the four refusals and the conflict wrote none**. Then the three tabs
+  were rendered **from that live answer** in both languages: itinerary **20 controls, 20 labels**,
+  photos **7 and 7**, policies **32 and 32**, with no leaked translation key in either language —
+  «اليوم ١» ... «انقله لأعلى», «يُقرأ لمن لا يستطيع رؤية الصورة. يُطلب قبل اختيار الملف.»,
+  «المهلة المجانية ودرجات الاسترداد بديلان لا طبقتان». Cleaned up afterwards: the programme, its
+  days, cities, gallery rows, both media assets, **both files removed from the bucket**, the staff
+  account, its sessions, challenges and audit rows — leaving 12 programmes, 6 staff, 0 audit rows,
+  15 photographs in the bucket, and the API stopped.
+- Checked: **2,273 api tests (+82)** across 125 files, 64 shared, **485 integration (+12)** across
+  36 files, **900 frontend (+34)** — 50 shared, 32 ui, 243 website, **575 dashboards (was 541)** —
+  `depcruise` clean (**549 modules, 2,106 dependencies**), `typecheck` 5/5 both sides, `lint` and
+  `format:check` clean, `next build` and all three `vite build`s passing, and both contract halves
+  regenerated: `admin.json` went from 15 paths and 37 schemas to **18 and 52**.
+- **`D34` holds for the code and not for the copy.** The admin bundle is 656 KB and carries the
+  three forms; the client is 583 KB and the agent 220 KB, and neither carries `programme-tab-` or
+  the programmes feature. **The message catalogue is a different matter** — the client bundle does
+  carry "Day by day" and `freeHours`, because `platform/i18n/en.json` is one file for the whole
+  app. That is `TP-463`, raised by `TP-55` the day before and measured again here.
+- **`TP-326`, QA on staging, stays To Do**, because there is no staging server.
+
+**`TP-56` found six things, and three of them were caught by guards this repository already had**
+
+- **`policies.ts` declared its own `translatedPair`, which would have been the fifth copy of
+  `translatedOf`.** `translated-column.spec.ts` — written by `TP-49`, which found four copies and
+  two that disagreed — failed the moment the file landed. Deleted, and the shared one imported.
+  **Tenth time** for this fault in this repository (`seatsFor`, `DEFAULT_CHILD_PCT`, the photo
+  maps, `travellers-text`, `scheduleFrom`, `translatedOf`, `seatsLeft`, `bookLink`, the programme
+  kinds), and the first time a guard caught it before a human did.
+- **Two new commands wrote `fields: [` by hand**, and `field-problem-shape.spec.ts` (`TP-454`)
+  refused both. Replaced with `fieldProblem(path, reason, message)`, which is the one builder.
+  That guard was written as a text scan precisely because `details` is a `Record<string, unknown>`
+  and nothing type-checks what goes into it; this is the second time it has earned its place.
+- **`openapi.contract.spec.ts` was too narrow, and the code was right.** It asserted that a
+  described request body carries a schema under `application/json` — and `POST :id/photos` takes
+  `image/jpeg`, `image/png` and `image/webp`, so a correctly described body failed the check. The
+  **guard** was widened to any content type with a schema, with the reason written in it, rather
+  than the route being bent to the test. Worth telling apart from the two above: those were my code
+  failing a correct guard, this was a correct route failing a narrow one.
+- **A watched break was absorbed, and the second attempt is what proved the rule.** Removing
+  `uploadProblem`'s `not_an_image` branch left the whole suite **green**, because
+  `UploadImageCommand` re-reads `imageTypeOf` to narrow the type and refuses there anyway — so the
+  break removed one of two readers of the same fact, not the fact. Breaking `imageTypeOf` itself
+  turned the test red. **A break has to remove the thing being tested** (`TP-101`'s own finding),
+  and a break that changes nothing says a rule is covered when it may not be.
+- **It landed on CI red twice, and both are this project’s own recorded lessons.** The spec
+  asserted **409** where `STORAGE_UNAVAILABLE` is **503** — and that branch *only runs where no
+  bucket is configured*, which is CI and not this machine, so twelve green local runs could never
+  have seen it. It reads `statusFor('STORAGE_UNAVAILABLE')` now rather than a number written a
+  second time, and was then **run both ways**: with the four `STORAGE_*` variables blanked — which
+  is CI’s state, because `readEnv` treats a blank as an absence (`TP-93`) — and with the bucket
+  back, 12 passed each time. *The local run was not the run CI does*, for the fifth time
+  (`TP-42`, `TP-319`, `TP-425`, `TP-458`).
+- **And `contract-check` was red because the contract was regenerated before the last edit to it.**
+  Correcting the three `notFound` doc strings for the 404→422 ruling changed what the document
+  says, and nothing regenerates on save. **Both commands, every time a contract changes** — the
+  same check and the same fault as `#62`, and as `#23`, `#24` and `#25`, where it was red and the
+  pull requests were merged anyway.
+- **And the integration suite leaves photographs in the development bucket.** It deletes its
+  `media_assets` rows in `afterAll` and the objects stay, which is `D66` ruling 6 working as
+  designed — removing a photograph does not delete the file — so two 91-byte PNGs from earlier runs
+  were sitting under `catalog/programmes/`. Not a defect and not worth a row of code: it is what
+  `cleanup-orphans.job.ts` is planned for. Worth knowing before reading a bucket listing as
+  evidence of anything.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,377 files in the repository of a planned 2,128**, regenerated 2026-12-29 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,434 files in the repository of a planned 2,147**, regenerated 2026-12-29 after `TP-56`. It had said 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -4803,12 +4975,24 @@ its own row inside its own transaction (`D65`). The other thing to carry forward
 a **whole form, not a patch**, and the version it is checked against is **not a field on it**, so a
 conflict is refused with nothing written and answered with a screen rather than "try again".
 
-The next thing is **`TP-56`** (`UC-S03`, edit days, photos and policies). The order, **verified in
+**`TP-56` was done on 2026-12-29** — the days, the photographs and the policies, which gave the
+editor its other three tabs and the product its **eleventh domain module**, `modules/media`. Three
+things to carry forward. **The bytes come through the API and the magic bytes are the truth**: a
+presigned upload would let the browser decide what lands in a bucket anybody can read, and a text
+file renamed `.jpg` really is refused by what it is. **An upload is not a change to a programme**
+— it answers a `mediaId` and nothing is shown until the gallery is saved — and removing a
+photograph deletes no file, because a city tile may point at the same one. And **the policy keeps
+the prototype's own `freeH` and `rules` keys** although they read badly: `booking-terms.ts` and
+`D59`'s refund both read exactly those out of the `jsonb`, so a nicer name would have been a form
+that silently refunds nobody. It also corrected `D29`'s promise of several sizes and WebP to the
+one size a plain `<img>` actually reads.
+
+The next thing is **`TP-57`** (`UC-S04`, manage departures, seats and the waitlist). The order, **verified in
 Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → `TP-56` → `TP-57` → `TP-58` → `TP-59` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → ~~`TP-56`~~ → `TP-57` → `TP-58` → `TP-59` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

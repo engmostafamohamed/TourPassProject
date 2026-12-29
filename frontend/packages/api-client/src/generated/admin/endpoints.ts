@@ -38,16 +38,24 @@ import type {
   OpenInvite,
   ProblemDetails,
   ProgrammeTypes,
+  ProgrammesControllerUploadParams,
   RoleLevels,
   RoleList,
+  SaveItinerary,
+  SavePolicies,
   SaveProgramme,
+  SavedItinerary,
+  SavedPhotos,
+  SavedPolicies,
   SavedProgramme,
+  SetProgrammePhotos,
   Staff,
   StaffList,
   StaffSignIn,
   StaffTwoFactor,
   StartedStaffSignIn,
-  UpdateStaff
+  UpdateStaff,
+  UploadedPhoto
 } from './models';
 
 import { apiFetch } from '../../http';
@@ -1650,6 +1658,323 @@ export const useProgrammesControllerSave = <TError = ProblemDetails,
         TContext
       > => {
       return useMutation(getProgrammesControllerSaveMutationOptions(options), queryClient);
+    }
+
+export const getProgrammesControllerItineraryUrl = (id: string,) => {
+
+
+
+
+  return `/programmes/${id}/itinerary`
+}
+
+/**
+ * The whole plan, in order, every time — `UC-S03` criterion 1. **A day has no number**: its position in the list is its day number and the server renumbers from 1, so reordering is sending the same days differently and removing one is sending the list without it. A card with nothing written in it is dropped rather than refused, because a planner who adds a row and then changes their mind should not have to find a delete button. The day count is **not** held to the programme's own `days`: the prototype does not hold it either, and a five-day trip is often written three days at a time.
+ * @summary Save the day-by-day plan
+ */
+export const programmesControllerItinerary = async (id: string,
+    saveItinerary: SaveItinerary, options?: Parameters<typeof apiFetch>[1]): Promise<SavedItinerary> => {
+
+  return apiFetch<SavedItinerary>(getProgrammesControllerItineraryUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveItinerary)
+  }
+);}
+
+
+
+
+
+export const getProgrammesControllerItineraryMutationKey = () => ['programmesControllerItinerary'] as const;
+
+export const getProgrammesControllerItineraryMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof programmesControllerItinerary>>, TError,ProgrammesControllerItineraryMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof programmesControllerItinerary>>, TError,ProgrammesControllerItineraryMutationVariables, TContext> => {
+
+const mutationKey = getProgrammesControllerItineraryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof programmesControllerItinerary>>, ProgrammesControllerItineraryMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  programmesControllerItinerary(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProgrammesControllerItineraryMutationResult = NonNullable<Awaited<ReturnType<typeof programmesControllerItinerary>>>
+    export type ProgrammesControllerItineraryMutationBody = SaveItinerary
+    export type ProgrammesControllerItineraryMutationError = ProblemDetails
+    export type ProgrammesControllerItineraryMutationVariables = {id: string;data: SaveItinerary}
+
+    /**
+ * The whole plan, in order, every time — `UC-S03` criterion 1. **A day has no number**: its position in the list is its day number and the server renumbers from 1, so reordering is sending the same days differently and removing one is sending the list without it. A card with nothing written in it is dropped rather than refused, because a planner who adds a row and then changes their mind should not have to find a delete button. The day count is **not** held to the programme's own `days`: the prototype does not hold it either, and a five-day trip is often written three days at a time.
+ * @summary Save the day-by-day plan
+ */
+export const useProgrammesControllerItinerary = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof programmesControllerItinerary>>, TError,ProgrammesControllerItineraryMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof programmesControllerItinerary>>,
+        TError,
+        ProgrammesControllerItineraryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getProgrammesControllerItineraryMutationOptions(options), queryClient);
+    }
+
+export const getProgrammesControllerPoliciesUrl = (id: string,) => {
+
+
+
+
+  return `/programmes/${id}/policies`
+}
+
+/**
+ * The cancellation terms, where it meets and ends, what to bring, the questions and the rest — `UC-S03` criterion 3, and the screen `booking-terms.ts` has been waiting for. **The free window and the refund steps are alternatives, not layers** (`D59`): a window of any length answers every step, so a programme that sells on steps sets `freeH` to 0. Two steps at the same number of days are refused, because the refund would then depend on which was typed first. A pickup for a city the programme does not visit is refused too.
+ * @summary Save what the programme promises
+ */
+export const programmesControllerPolicies = async (id: string,
+    savePolicies: SavePolicies, options?: Parameters<typeof apiFetch>[1]): Promise<SavedPolicies> => {
+
+  return apiFetch<SavedPolicies>(getProgrammesControllerPoliciesUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(savePolicies)
+  }
+);}
+
+
+
+
+
+export const getProgrammesControllerPoliciesMutationKey = () => ['programmesControllerPolicies'] as const;
+
+export const getProgrammesControllerPoliciesMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof programmesControllerPolicies>>, TError,ProgrammesControllerPoliciesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof programmesControllerPolicies>>, TError,ProgrammesControllerPoliciesMutationVariables, TContext> => {
+
+const mutationKey = getProgrammesControllerPoliciesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof programmesControllerPolicies>>, ProgrammesControllerPoliciesMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  programmesControllerPolicies(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProgrammesControllerPoliciesMutationResult = NonNullable<Awaited<ReturnType<typeof programmesControllerPolicies>>>
+    export type ProgrammesControllerPoliciesMutationBody = SavePolicies
+    export type ProgrammesControllerPoliciesMutationError = ProblemDetails
+    export type ProgrammesControllerPoliciesMutationVariables = {id: string;data: SavePolicies}
+
+    /**
+ * The cancellation terms, where it meets and ends, what to bring, the questions and the rest — `UC-S03` criterion 3, and the screen `booking-terms.ts` has been waiting for. **The free window and the refund steps are alternatives, not layers** (`D59`): a window of any length answers every step, so a programme that sells on steps sets `freeH` to 0. Two steps at the same number of days are refused, because the refund would then depend on which was typed first. A pickup for a city the programme does not visit is refused too.
+ * @summary Save what the programme promises
+ */
+export const useProgrammesControllerPolicies = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof programmesControllerPolicies>>, TError,ProgrammesControllerPoliciesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof programmesControllerPolicies>>,
+        TError,
+        ProgrammesControllerPoliciesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getProgrammesControllerPoliciesMutationOptions(options), queryClient);
+    }
+
+export const getProgrammesControllerUploadUrl = (id: string,
+    params: ProgrammesControllerUploadParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/programmes/${id}/photos?${stringifiedParams}` : `/programmes/${id}/photos`
+}
+
+/**
+ * The bytes are the whole body, with the format in `Content-Type` — JPEG, PNG or WebP. **The declared type is a hint and the magic bytes are the truth**, so a `.jpg` that is really a PDF is refused whatever it says it is. The file is re-encoded to at most 1000 pixels on its longest edge and **never enlarged**, and every piece of metadata is dropped — a phone photograph carries where it was taken, and a public catalogue is no place for it (Law 151 of 2020). It is in the bucket when this answers and on no programme until a save lists it.
+ * @summary Upload a photograph
+ */
+export const programmesControllerUpload = async (id: string,
+    programmesControllerUploadBody: Blob,
+    params: ProgrammesControllerUploadParams, options?: Parameters<typeof apiFetch>[1]): Promise<UploadedPhoto> => {
+
+  return apiFetch<UploadedPhoto>(getProgrammesControllerUploadUrl(id,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'image/jpeg' }, options?.headers),
+    body: programmesControllerUploadBody
+  }
+);}
+
+
+
+
+
+export const getProgrammesControllerUploadMutationKey = () => ['programmesControllerUpload'] as const;
+
+export const getProgrammesControllerUploadMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof programmesControllerUpload>>, TError,ProgrammesControllerUploadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof programmesControllerUpload>>, TError,ProgrammesControllerUploadMutationVariables, TContext> => {
+
+const mutationKey = getProgrammesControllerUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof programmesControllerUpload>>, ProgrammesControllerUploadMutationVariables> = (props) => {
+          const {id,data,params} = props ?? {};
+
+          return  programmesControllerUpload(id,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProgrammesControllerUploadMutationResult = NonNullable<Awaited<ReturnType<typeof programmesControllerUpload>>>
+    export type ProgrammesControllerUploadMutationBody = Blob
+    export type ProgrammesControllerUploadMutationError = ProblemDetails
+    export type ProgrammesControllerUploadMutationVariables = {id: string;data: Blob;params: ProgrammesControllerUploadParams}
+
+    /**
+ * The bytes are the whole body, with the format in `Content-Type` — JPEG, PNG or WebP. **The declared type is a hint and the magic bytes are the truth**, so a `.jpg` that is really a PDF is refused whatever it says it is. The file is re-encoded to at most 1000 pixels on its longest edge and **never enlarged**, and every piece of metadata is dropped — a phone photograph carries where it was taken, and a public catalogue is no place for it (Law 151 of 2020). It is in the bucket when this answers and on no programme until a save lists it.
+ * @summary Upload a photograph
+ */
+export const useProgrammesControllerUpload = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof programmesControllerUpload>>, TError,ProgrammesControllerUploadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof programmesControllerUpload>>,
+        TError,
+        ProgrammesControllerUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getProgrammesControllerUploadMutationOptions(options), queryClient);
+    }
+
+export const getProgrammesControllerPhotosUrl = (id: string,) => {
+
+
+
+
+  return `/programmes/${id}/photos`
+}
+
+/**
+ * Every photograph on the programme, in the order it is shown, every time — `UC-S03` criterion 2. **The position is the order**, so reordering is sending the same ids differently and removing one is sending the list without it. Removing it here does not delete the file: a city tile or a place card may point at the same photograph, and a save on one programme has no business deleting another screen’s picture.
+ * @summary Set the photographs and their order
+ */
+export const programmesControllerPhotos = async (id: string,
+    setProgrammePhotos: SetProgrammePhotos, options?: Parameters<typeof apiFetch>[1]): Promise<SavedPhotos> => {
+
+  return apiFetch<SavedPhotos>(getProgrammesControllerPhotosUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setProgrammePhotos)
+  }
+);}
+
+
+
+
+
+export const getProgrammesControllerPhotosMutationKey = () => ['programmesControllerPhotos'] as const;
+
+export const getProgrammesControllerPhotosMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof programmesControllerPhotos>>, TError,ProgrammesControllerPhotosMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof programmesControllerPhotos>>, TError,ProgrammesControllerPhotosMutationVariables, TContext> => {
+
+const mutationKey = getProgrammesControllerPhotosMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof programmesControllerPhotos>>, ProgrammesControllerPhotosMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  programmesControllerPhotos(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProgrammesControllerPhotosMutationResult = NonNullable<Awaited<ReturnType<typeof programmesControllerPhotos>>>
+    export type ProgrammesControllerPhotosMutationBody = SetProgrammePhotos
+    export type ProgrammesControllerPhotosMutationError = ProblemDetails
+    export type ProgrammesControllerPhotosMutationVariables = {id: string;data: SetProgrammePhotos}
+
+    /**
+ * Every photograph on the programme, in the order it is shown, every time — `UC-S03` criterion 2. **The position is the order**, so reordering is sending the same ids differently and removing one is sending the list without it. Removing it here does not delete the file: a city tile or a place card may point at the same photograph, and a save on one programme has no business deleting another screen’s picture.
+ * @summary Set the photographs and their order
+ */
+export const useProgrammesControllerPhotos = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof programmesControllerPhotos>>, TError,ProgrammesControllerPhotosMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof programmesControllerPhotos>>,
+        TError,
+        ProgrammesControllerPhotosMutationVariables,
+        TContext
+      > => {
+      return useMutation(getProgrammesControllerPhotosMutationOptions(options), queryClient);
     }
 
 export const getAuditLogControllerListUrl = (params?: AuditLogControllerListParams,) => {

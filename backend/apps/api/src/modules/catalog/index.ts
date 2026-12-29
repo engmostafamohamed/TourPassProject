@@ -16,13 +16,25 @@ export {
   type ProgrammeEdits,
   type SavedProgramme,
 } from './application/commands/update-programme.command.js';
+// `UC-S03`: the day-by-day plan, what the programme promises, and its photographs. Three
+// commands and not one, so a failed upload cannot roll back a day somebody has just written.
+export { SaveItineraryCommand, type SavedItinerary } from './application/commands/save-itinerary.command.js';
+export { SavePoliciesCommand, type SavedPolicies } from './application/commands/save-policies.command.js';
+export {
+  MAX_PROGRAMME_PHOTOS,
+  SetProgrammePhotosCommand,
+  type PhotoEntry,
+  type SavedPhotos,
+} from './application/commands/set-programme-photos.command.js';
 // The back office's own reads. They exist because the public ones filter drafts out by design,
 // so the one person who must see a draft is the one person those cannot answer about (`TP-55`).
 export {
   AdminProgrammeListQuery,
   AdminProgrammeQuery,
   type AdminProgramme,
+  type AdminProgrammeDay,
   type AdminProgrammeListItem,
+  type AdminProgrammePhoto,
 } from './application/queries/admin-programme.query.js';
 export {
   ProgrammeTypesQuery,
@@ -67,6 +79,32 @@ export {
   isEditableProgramme,
 } from './domain/programme.js';
 export { SLUG, SLUG_MAX, SLUG_MIN, slugify, slugProblem } from './domain/slug.js';
+export {
+  DAY_LENGTH_UNITS,
+  MAX_PLANNED_DAYS,
+  START_TIME,
+  dayProblem,
+  normalizeLength,
+  plannedDays,
+  type DayEdits,
+  type DayLengthUnit,
+} from './domain/itinerary.js';
+export {
+  DEFAULT_POLICY,
+  MAX_FREE_CANCELLATION_HOURS,
+  MAX_POLICY_LIST,
+  MAX_REFUND_TIERS,
+  TRIP_LEVELS,
+  TRIP_STYLES,
+  policyOf,
+  policyProblem,
+  tidyPolicy,
+  type FaqEntry,
+  type Pickup,
+  type ProgrammePolicy,
+  type TripLevel,
+  type TripStyle,
+} from './domain/policies.js';
 export {
   isVisibleToVisitors,
   // Exported so another module can ask the same question of the database without writing the
