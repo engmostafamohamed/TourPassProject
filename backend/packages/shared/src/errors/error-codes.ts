@@ -120,6 +120,19 @@ export const ERROR_CODES = {
    * they are in.
    */
   TWO_FACTOR_EXPIRED: 409,
+  /**
+   * The invitation cannot be used — `UC-S20` (`TP-72`).
+   *
+   * One code for every reason: a token that names nothing, one whose week is up, one already
+   * accepted, and an account that has since been disabled. Unlike `D54`'s reset code — where
+   * typing the right six digits proves the person can read the mailbox, so the reason is owed —
+   * an invite is a single string, and whoever holds a finished one learns only that it is
+   * finished. A reason here would say whether invites exist at an address.
+   *
+   * 404 rather than 401: there is nothing to authenticate against, and a 401 invites a browser
+   * to ask for credentials for a page that has none.
+   */
+  INVITE_INVALID: 404,
   /** That email already has an account. */
   EMAIL_TAKEN: 409,
   /**

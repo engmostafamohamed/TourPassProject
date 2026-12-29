@@ -223,7 +223,7 @@ export class StartStaffSignInCommand {
             ip: context.ip ?? null,
             // Built from configuration, never from the request: an email outlives the deploy
             // that sent it, and a host taken from a header is a host an attacker can choose.
-            url: `${this.config.publicAdminUrl}/staff`,
+            url: `${this.config.publicAdminUrl}/team`,
           },
         },
       );

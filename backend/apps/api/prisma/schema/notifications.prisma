@@ -29,6 +29,7 @@ enum OutboxTemplate {
   seat_available
   hold_expired
   staff_locked
+  staff_invite
 
   @@map("outbox_template")
 }

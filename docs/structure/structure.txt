@@ -357,15 +357,17 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
                 profile.dto.ts
           admin-dashboard/ # /api/v1/admin/...: staff; every route checks a permission
             admin-dashboard.module.ts
+            shared/
+              levels.dto.ts # The grid, as sixteen optional properties rather than a record: OpenAPI 3.0 has no propertyNames, so a record published a model no client could read (TP-54). One named SectionLevel and one GridLevel, or orval writes a model per section per schema (TP-72)
             auth/
               auth.controller.ts # Sign-in, 2FA, invite, reset password
+              invite.controller.ts # The one route in this portal nobody is signed in for: opening and accepting an invitation, both rate-limited per IP (TP-72)
               dto/
                 sign-in.body.dto.ts # Renamed from sign-in.dto.ts (TP-54): the convention's suffix for a request body
                 two-factor.body.dto.ts # Renamed from two-factor.dto.ts (TP-54)
                 started-sign-in.response.dto.ts # What step one answers: a challenge, not a session (TP-54)
                 staff.response.dto.ts # Who is signed in and the sections their role reaches (TP-54)
                 staff.response.dto.spec.ts # The levels object holds the sixteen sections and no others
-                invite.dto.ts
             overview/
               overview.controller.ts # KPIs, today's departures, balances due, alerts
             bookings/
@@ -457,12 +459,14 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
                 review-application.dto.ts
                 commission-adjustment.dto.ts
                 payout-batch.dto.ts
-            team/
-              staff.controller.ts
-              roles.controller.ts
+            team/ # The folder is the section's own name: menuFor builds every menu entry as /<section>, and this one is team (TP-72)
+              staff.controller.ts # List, invite, edit, disable. GET /staff and POST /staff/invite, because a staff member is the resource and team is the section
+              roles.controller.ts # Every role and what each section can be granted, and PUT /roles/:id/permissions
               dto/
-                invite-staff.dto.ts
-                role.dto.ts
+                invite.body.dto.ts # Planned as invite-staff.dto.ts. Carries the acceptance body too, which is the other half of one invitation (TP-72)
+                update-staff.body.dto.ts
+                staff-list.response.dto.ts
+                role-list.response.dto.ts # Planned as role.dto.ts
             settings/
               settings.controller.ts # Company, booking and payments, languages, feature switches
             content/
@@ -1118,25 +1122,29 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
               totp.ts +spec # 2FA: RFC 6238, all six of its own test vectors, and the replay guard (TP-54)
               lockout.ts +spec # Five wrong passwords and the account is locked, not cooled off (TP-54)
               challenge.ts +spec # The five-minute token between the password and the code, stored as a hash (TP-54)
+              role-grid.ts +spec # The sixteen levels a role reaches, and the only place that turns them into permission codes and back. grantableLevels reads what the catalogue actually holds, so the editor offers a level the database can store; gridWithin is the prototype's aclWithin, which is what stops a manager granting themselves more than they hold (TP-72)
+              team.ts +spec # What one staff member may do to another: not yourself, not the last owner, and never a role that reaches further than your own (TP-72)
+              invite.ts +spec # The seven-day invitation token, 32 random bytes stored as a SHA-256 hash exactly as a session is (TP-72)
             application/
               commands/
                 start-staff-sign-in.command.ts +spec # Planned as sign-in.command.ts. Answers a challenge, not a session (TP-54)
                 complete-staff-sign-in.command.ts +spec # Planned as verify-2fa.command.ts (TP-54)
                 enable-2fa.command.ts
                 sign-out.command.ts
-                invite-staff.command.ts
-                accept-invite.command.ts
+                invite-staff.command.ts +spec # Writes the row, the invitation and the audit entry in one transaction; the account exists as invited with passwordHash '!' so nothing argon2 produces can sign in as it (TP-72)
+                accept-invite.command.ts +spec # Spends the link, takes the password and the first authenticator code together, and only then is the account active (TP-72)
                 request-password-reset.command.ts
                 reset-password.command.ts
-                change-role.command.ts
-                disable-staff.command.ts
+                update-staff.command.ts # Planned as change-role.command.ts, which names one of the four things it does: the name, the role, the grid and the unlock (TP-72)
+                disable-staff.command.ts +spec # Ends every session the person holds, in the same transaction (TP-72)
                 create-role.command.ts
-                update-role-permissions.command.ts
+                set-role-permissions.command.ts +spec # Planned as update-role-permissions.command.ts. It replaces the whole grid, which is what PUT means and what set says (TP-72)
                 revoke-sessions.command.ts
               queries/
                 me.query.ts +spec # Who is signed in, with the grid its role reaches and the role's own translated name (TP-54)
-                list-staff.query.ts
-                list-roles.query.ts
+                list-staff.query.ts # Everyone, with the grid their role reaches. Never a hash, a secret or a token (TP-72)
+                list-roles.query.ts # Every role, and what each section can be granted, for the editor (TP-72)
+                active-owners.ts # Not a query file by the convention: one function two commands need, because the last owner may not be disabled or demoted (TP-72)
                 my-permissions.query.ts
             infrastructure/
               argon2.hasher.ts
@@ -1271,6 +1279,7 @@ backend/ # Standalone project: a workspace with its own package.json and lockfil
           reconcile-payments.int-spec.ts # UC-J05: a missed webhook is caught, a provider with no record changes nothing, and an unanswerable one is told apart from both - asserted by the verdict, because the rows are identical either way (TP-80)
           agents-commission.int-spec.ts
           staff-sign-in.int-spec.ts # UC-S01: the password answers a challenge and not a session, the code is spent once, five wrong passwords lock the account and email the owner, and the menu comes back as the grid the role was granted (TP-54, TP-324)
+          manage-staff-and-roles.int-spec.ts # UC-S20: the whole invitation from the email to the first signed-in request, the guard changing its answer when a role is granted a section, the refusal that stops a manager granting themselves the owner's reach, and disabling somebody ending the session they are holding (TP-72)
           permissions.int-spec.ts
         e2e/
           booking.e2e-spec.ts
@@ -2184,14 +2193,24 @@ frontend/ # Standalone project: a workspace with its own package.json and lockfi
                   batch-export-dialog.tsx
               team/
                 index.ts
-                resources.ts
+                paths.ts # Planned as resources.ts, which is Refine's word. This app is react-router (D44), so the one thing to export is the addresses - and TEAM_PATH is /team, because menuFor builds every menu entry as /<section> (TP-72)
                 api.ts
                 pages/
-                  staff-list.tsx
-                  staff-invite.tsx
-                  staff-edit.tsx
-                  roles-list.tsx
-                  role-permissions.tsx
+                  team-page.tsx # Planned as staff-list.tsx, staff-invite.tsx and staff-edit.tsx: one page, because inviting somebody and editing a row are both done beside the list a person is already reading (TP-72)
+                  team-page.module.css
+                  team-page.spec.tsx
+                  roles-page.tsx # Planned as roles-list.tsx and role-permissions.tsx: the roles are nine rows and the grid is what anybody opens them for
+                  accept-invite-page.tsx # The page the invitation email opens. Public, so it is outside the guard (TP-72)
+                  accept-invite-page.spec.tsx
+                components/
+                  team-table.tsx +spec # Who is on the team, what each one reaches, and what may be done to them
+                  team-table.module.css
+                  invite-form.tsx
+                  invite-form.module.css
+                  role-grid.tsx +spec # Sixteen rows of levels, offering only what the catalogue can store
+                  role-grid.module.css
+                  accept-invite-form.tsx
+                  accept-invite-form.module.css
               settings/
                 index.ts
                 resources.ts

@@ -89,7 +89,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 105 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
 | `docs/structure/` | `structure.txt` (source of the planned file tree), `render.mjs`, `snapshot.mjs`, `BUILT.md` (what exists today, generated from git) and the searchable page. | Edit `structure.txt`, then run `render.mjs`, then `snapshot.mjs`. |
-| `docs/DECISIONS.md` | The decision register, `D1`–`D62`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
+| `docs/DECISIONS.md` | The decision register, `D1`–`D63`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
 | `docs/DATA-MODEL.md` | Every prototype collection with its fields. | Input; the ERDs in `docs/diagrams/` supersede it. |
 | `docs/SCREENS.md` | Every prototype screen and the file that holds it. | Map of the screens. |
 | `docs/PLAN.md` | The build plan: two tracks (legal and technical), 5 phases over ~13 sprints, mapped onto the Jira epics, with the launch gate. | Rewritten 2026-11-27 as vertical slices. Start here to know what to build next. |
@@ -302,7 +302,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D62**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D63**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
@@ -324,7 +324,9 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   is an `audit_log` row, and the provider's figure is what was paid — except when it reports none,
   which is a parse failure and not a refund) and **`D62` on 2026-12-29** (`TP-54`: the password
   step answers a challenge and not a session, the TOTP secret is really encrypted, and the menu
-  comes from the signer's own section levels),
+  comes from the signer's own section levels) and **`D63` the same day** (`TP-72`: nobody may grant
+  a role that reaches further than their own, and an invitation is the only way a staff account is
+  created),
   plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
@@ -4162,9 +4164,141 @@ warned that an account is locked was told *"You are receiving this because you b
 written for — and the test was watched failing in both languages. Fixed inside this task rather
 than filed, because it is one sentence in a file this task was already adding a template to.
 
+**`TP-72` manage staff and roles (2026-12-29) — the back office can let somebody in, and an
+integration test found a privilege escalation on the way**
+
+`UC-S20`, the second story of `TP-10`. `GET /staff`, `POST /staff/invite`, `PATCH /staff/:id`,
+`POST /staff/:id/disable`, `GET /roles`, `PUT /roles/:id/permissions`, the two public invitation
+routes, and the three screens behind them. Until this, **a staff account could only be created by
+writing a row by hand** — `TP-54` signed one in and nothing could make one. **2,097 api tests
+across 116 files, 443 integration tests, 708 frontend tests.** The seven rulings are `D63`.
+
+- **The editor offers only the levels the catalogue can store, and that is `D37` finally being
+  read from both ends.** `grantableLevels(section)` reads the permission catalogue, so `team`
+  offers `[3, 2, 1]`, `settings` offers `[3, 1]` and **fourteen of the sixteen sections offer
+  nothing at all** — each module fills its own in as it lands. Four buttons everywhere would let an
+  owner grant a level the database cannot hold, which reads back as something else the next time
+  the role is opened. `GET /roles` publishes the lists, so the screen never guesses.
+- **A grant carries the permission's own level, not the section's.** Granting `team: 3` stores
+  `team.view` at *view* and `team.roles.edit` at *full*, because that is what each code is worth.
+  The first version stamped 3 on every row, which broke `levelsOf(grantsFor(grid))` — the round
+  trip `role-grid.spec.ts` asserts. Asking for a level nothing in a section needs settles **down**:
+  `settings: 2` stores and reads back as 1, seen running as well as tested, because no settings
+  permission is an edit.
+- **The escalation, and it was already in the code when the test found it.** *"Refuses to change
+  your own role"* came back `expected 204 to be 403`: the domain **allowed** editing your own row —
+  changing your own name is legitimate — and nothing compared the grids. `team.edit` is level 2, so
+  **a manager could `PATCH` their own id onto the owner role.** Closed with `gridWithin`, which is
+  the prototype's own `aclWithin`, and the new `role_above_your_own` (403). It compares the
+  **effective** grid the actor's role reaches, never a role name, so a custom role that happens to
+  hold everything is treated as what it is. Watched failing: removing the check turned 2 integration
+  and 2 unit tests red.
+- **An invitation is the only way a staff account is created, and the person chooses their own
+  password.** The row exists as `invited` with `passwordHash: '!'` — the value the seed writes for
+  all 25 customers, which nothing argon2 produces can match — so an invited account cannot sign in
+  before it is accepted and a lock cannot be spent against it. Accepting takes the link, a password
+  and the **first authenticator code** together, so 2FA is enrolled before the account is ever
+  active. **The prototype's `emCreate` is not ported**: it makes a temporary password out of the
+  person's own name, email and phone, which is a password somebody else can work out from the same
+  screen.
+- **The invitation link is a one-time token, hashed exactly as a session is.** 32 random bytes,
+  SHA-256, seven days, in the email's URL and nowhere else — the same shape as `TP-78`'s waitlist
+  offer. A token that is spent, lapsed or never existed answers **404 `INVITE_INVALID`, all three
+  identical** (`D55`), and `GET /auth/invite/:token` carries the role and the trip of a fresh TOTP
+  secret but **no name and no email**, because whoever holds the link is not necessarily the person
+  it was sent to.
+- **A fresh secret on every open, and none of them stored until one is proved.** Opening the page
+  three times answers three secrets and leaves `totpSecretEncrypted` null; the one that is written
+  is the one whose first code checked out. So a reload is not a half-enrolled account.
+- **The last active owner may be neither disabled nor demoted**, counted inside the transaction
+  that would do it. Disabling ends **every session that person holds**, in the same transaction,
+  which is the point of the action — seen running as `{"sessionsEnded": 1}`, with her cookie still
+  in the jar and `/auth/me` answering 401.
+- **A built-in role cannot be edited and a per-person override is not ported.** The nine roles
+  `seed-db.json` carries are the business's own vocabulary; `tourpass-admin.html` has per-person
+  overrides and `staff` has **no column for them**, so building them would mean a migration and a
+  second place a person's access is decided.
+- **`team.edit` is its own permission code**, not a reused `team.invite`: anybody who can invite
+  would otherwise also be able to change what a colleague reaches, which is not the same decision.
+- **Watched failing, nine times.** `gridWithin` removed → 2 integration + 2 unit red;
+  `revokeAllFor` replaced with `0` → 1 integration + 2 unit; `grantsFor` stamping the section's
+  level → 1 unit red and **the integration suite silent**, which is honest and is why the round trip
+  is a unit test; the invite's `updateMany` turned into read-then-write → **green**, see the finding
+  below; the same break against the barrier test → red; and four on the frontend — offering
+  "disable" on your own row → 2 red, offering every level regardless of the catalogue → 2 red, a
+  renamed stylesheet class → 1 red, a deleted Arabic key → 3 red across two specs.
+- **Seen running**, the API and the worker built and started on the host against the Docker
+  PostgreSQL, Mailpit and MinIO. An owner was created with a real encrypted secret and signed in;
+  `GET /staff` answered **7 people with their roles and grids** and `GET /roles` **9 roles** with
+  `sections: { settings: [3,1], team: [3,2,1] }` and `[]` for the other fourteen.
+  `POST /staff/invite` with `Mariam@Example.INVALID` and `"  Mariam Adel  "` normalised both,
+  wrote `status invited` with `passwordHash '!'`, an outbox row and a `staff.invite` audit entry;
+  the same address again → **409 `EMAIL_TAKEN`**; signing in as the invited account → **401**.
+  Mailpit held *Join the TourPass team* with `http://localhost:5175/invite/<token>`, "The link works
+  for 7 days", and the footer **"you work on this account."** A wrong code → **401
+  `TWO_FACTOR_INVALID` with no `details`**, the account still `invited`; the right one → **204** and
+  `active`; the same link again → **404**. She then signed in with the password **she** chose, and
+  `GET /staff` answered **403** — her role reached nothing. The owner granted
+  `{ team: 1, settings: 2 }` and **the same cookie** then got 200, with `/auth/me` reading
+  `{ team: 1, settings: 1 }`. A built-in role → 403 *"That role is built in and cannot be changed."*
+  With `team: 2` she tried to put **herself** on the owner role → **403 "That role reaches further
+  than your own."** Locked by hand and unlocked with `PATCH { unlock: true }` → `active`. Disabled →
+  `{"sessionsEnded": 1}`, her cookie dead, again → 422, on herself → 422, an unknown id → 404. The
+  audit trail read `staff.sign-in, staff.invite, staff.sign-in-failed, staff.accept-invite,
+  staff.sign-in, staff.unlock, staff.disable`. Cleaned up afterwards: the two walk-through accounts,
+  the role, its grants, the audit rows and the outbox row deleted, Mailpit emptied, the database
+  reseeded — **staff 6, invites 0, outbox 0, audit 0, permissions 8, role_permissions 13**, where it
+  held 7 and 11 before `team.edit`.
+- Checked: **2,097 api tests (+129)** across 116 files, **64 shared**, **443 integration (+24)**,
+  **708 frontend** (50 shared, 32 ui, 243 website, **383 dashboards**, was 322), `depcruise` clean
+  (**508 modules, 1,919 dependencies**), `typecheck` 5/5 both sides, `lint` and `format:check`
+  clean, `next build` and all three `vite build`s passing, and both contract halves regenerated:
+  `admin.json` went from **4 paths and 7 schemas to 11 and 21**.
+- **`D34` holds, measured on the built bundles.** The admin bundle is 564 KB and carries the
+  invitation and the role grid; the client bundle is 576 KB and the agent bundle 224 KB, and
+  **neither mentions `acceptInvite` or the roles screen**.
+- **`TP-363`, QA on staging, stays To Do**, because there is no staging server.
+
+**`TP-72` found four things, and the first is a page the menu would never have reached**
+
+- **The menu builds every entry as `/<section>`, and this page was at `/staff`.** `menuFor` has
+  drawn the admin menu from the signer's own levels since `TP-54`, one link per section, so the
+  "Guides & team" row points at **`/team`** — while `TP-54` had guessed `/staff` for a page that
+  did not exist yet and built the lock alert's button from it. Found by reading
+  `docs/structure/structure.txt`, which has planned `portals/admin-dashboard/team/` and
+  `features/team/` all along. The whole feature is renamed on both sides — the folder, the files,
+  `TeamPage`, `TeamTable`, `TEAM_PATH` — and the lock alert now links to `/team`, with the reason
+  written beside the constant and pinned in a spec on each side. **The HTTP routes stay `/staff`
+  and `/roles`**, because a staff member and a role are the resources while `team` is the section,
+  which is exactly what the plan's two controller names say.
+- **A concurrency test passed a broken version, for the third time in this repository, and the
+  reason was measured rather than guessed.** Six people accepting one invitation at once came back
+  `FULFILLED 1` **even with the atomic `updateMany` replaced by read-then-write** — because
+  `hashPassword` is argon2 and runs *in front of* the transaction, so the six callers arrive
+  staggered by tens of milliseconds and the window never opens. The test is relabelled honestly and
+  a **barrier test** added that holds one transaction open while a second one tries: against
+  read-then-write it fails `expected [1, 1] to deeply equal [1, 0]`. Same lesson as `TP-99`,
+  `TP-101` and `TP-46`: **a concurrency test that has not been watched failing is decorative.**
+- **The contract generated ninety-one models for two concepts.** Each section's level was an inline
+  union, so orval wrote `roleLevelsLevelsAgents`, `staffMemberLevelsTeam` and sixty more — one file
+  per section per schema. Naming the two unions (`SectionLevel`, `GridLevel`) took
+  `generated/admin/models` from **91 files to 31**. `D62` made the grid an object because 3.0 has no
+  `propertyNames`; this is the other half of describing it well.
+- **`@tourpass/shared` on the frontend has no access module**, so `import { SECTIONS }` from it
+  resolved to nothing and threw `SECTIONS is not iterable` at run time with `typecheck` green. The
+  menu and the grid take the sixteen names **from the generated contract** instead, which is the one
+  thing both sides are guaranteed to agree on.
+- And two smaller ones, both caught by guards this repository already had: React writes `selected`
+  **after** `value` in static markup and `&` comes out as `&amp;`, so two assertions were wrong and
+  not the pages; and ESLint's "calling setState synchronously within an effect" could not be
+  satisfied by moving the call after the `await`, so all three pages were rewritten onto **router
+  loaders** (`loadTeam`, `loadRoles`, `loadInvite`) with `useRevalidator`, which is what the client
+  portal's `loadTrip` already does.
+
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,234 files in the repository of a planned 2,060**, regenerated 2026-12-29 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,285 files in the repository of a planned 2,086**, regenerated 2026-12-29 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -4380,12 +4514,20 @@ and right, because a secret stored in the clear is not a feature switched off. I
 `toOpenApi30` had been silently dropping `propertyNames`, so the one contract that used a record
 published a model no client could read.
 
-The next thing is **`TP-72`**. The order, **verified in Jira by
+**`TP-72` was done on 2026-12-29** — managing staff and roles, which is what made a staff account
+creatable at all: `TP-54` could sign one in and nothing could make one. `D63` is what it decided,
+and its third ruling closed **a real privilege escalation an integration test found** — `team.edit`
+is level 2, so a manager could `PATCH` their own id onto the owner role, because editing your own
+row is otherwise legitimate. The other thing to carry forward is smaller and keeps biting: the
+admin menu builds every entry as `/<section>`, so a page for the `team` section has to live at
+`/team`, and `TP-54`'s guessed `/staff` would have linked to nothing.
+
+The next thing is **`TP-75`**. The order, **verified in Jira by
 `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → `TP-72` → `TP-75` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → `TP-75` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

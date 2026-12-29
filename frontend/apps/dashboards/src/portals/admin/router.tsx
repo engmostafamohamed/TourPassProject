@@ -7,15 +7,28 @@ import { AdminShell } from './core/layout';
 import { StaffSignInPage, TwoFactorPage, VERIFY_PATH, currentStaffSession } from './features/auth';
 import { AdminNotFoundPage } from './features/not-found';
 import { OverviewPage } from './features/overview';
+import {
+  AcceptInvitePage,
+  INVITE_PATH,
+  ROLES_PATH,
+  RolesPage,
+  TEAM_PATH,
+  TeamPage,
+  loadInvite,
+  loadRoles,
+  loadTeam,
+} from './features/team';
 
 /**
  * Every route of the back office (`UC-S01`).
  *
- * **Two public routes, and `/sign-in/verify` is one of them** — it has to be, because a route
+ * **Three public routes now, and each is public for its own reason.** `/sign-in/verify` — it has to be, because a route
  * that is inside the guard cannot be reached by somebody who is half signed in, which is exactly
  * what a person between the password and the code is. The page refuses to render anything
  * without a challenge in the router's state, so being public costs nothing: there is no form to
- * fill in and no information to read.
+ * fill in and no information to read. `/invite/:token` is public because the account it finishes
+ * has no password yet — there is nobody to sign in as — and the token is what stands in for a
+ * session (`TP-72`).
  *
  * **The catch-all is inside the guard.** This portal is private end to end, so an unknown address
  * is only ever answered to somebody signed in — whether a section exists here is not something to
@@ -31,6 +44,7 @@ import { OverviewPage } from './features/overview';
 export const router = createBrowserRouter([
   { path: SIGN_IN_PATH, Component: StaffSignInPage },
   { path: VERIFY_PATH, Component: TwoFactorPage },
+  { path: INVITE_PATH, Component: AcceptInvitePage, loader: loadInvite },
   {
     path: HOME_PATH,
     id: SESSION_ROUTE_ID,
@@ -38,6 +52,9 @@ export const router = createBrowserRouter([
     Component: AdminShell,
     children: [
       { index: true, Component: OverviewPage },
+      // `/team/roles` before `/team`, so the more specific address wins.
+      { path: ROLES_PATH.slice(1), Component: RolesPage, loader: loadRoles },
+      { path: TEAM_PATH.slice(1), Component: TeamPage, loader: loadTeam },
       { path: '*', Component: AdminNotFoundPage },
     ],
   },

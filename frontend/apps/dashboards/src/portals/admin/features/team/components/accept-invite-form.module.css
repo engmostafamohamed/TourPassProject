@@ -1,0 +1,31 @@
+.steps {
+  display: grid;
+  gap: var(--tp-space-4);
+}
+
+.secret {
+  display: grid;
+  gap: var(--tp-space-2);
+  padding: var(--tp-space-3);
+  background: var(--tp-surface-sunken);
+  border-radius: var(--tp-radius-sm);
+}
+
+.secretLabel {
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-muted);
+  margin: 0;
+}
+
+.secretValue {
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text);
+  word-break: break-all;
+  margin: 0;
+}
+
+.joining {
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-muted);
+  margin: 0;
+}

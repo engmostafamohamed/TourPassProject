@@ -18,6 +18,16 @@ const DECLARATIONS: Readonly<Record<string, Readonly<Record<string, Level>>>> = 
     // Staff accounts and their roles.
     'team.view': LEVELS.view,
     'team.invite': LEVELS.edit,
+    /**
+     * Changing a colleague's name or role, and clearing a lock.
+     *
+     * Its own code rather than borrowing `team.invite`, which is what the first draft did: the
+     * two are the same level today and they are not the same action, and a permission reused for
+     * something it does not name is a permission nobody can take away on its own. The three
+     * things it covers are one action because they are one form — and the rules that stop a role
+     * editing itself, an owner, or the last owner are in the domain, where a level cannot reach.
+     */
+    'team.edit': LEVELS.edit,
     'team.disable': LEVELS.edit,
     /** Changing what a role may do is the one action that can grant its holder everything else. */
     'team.roles.edit': LEVELS.full,

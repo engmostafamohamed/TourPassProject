@@ -60,22 +60,22 @@ export const AuthControllerVerifyCodeResponse = zod.object({
   "ar": zod.string()
 }).describe('What the role is called, for a person to read.'),
   "levels": zod.object({
-  "agents": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "bookings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "broadcasts": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "content": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "customers": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "deals": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "invoices": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "marketing": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "messages": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "overview": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "payments": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "programmes": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "reports": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "reviews": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "settings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "team": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional()
+  "agents": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "bookings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "broadcasts": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "content": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "customers": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "deals": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "invoices": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "marketing": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "messages": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "overview": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "payments": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "programmes": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "reports": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "reviews": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "settings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "team": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.')
 }).describe('1 view, 2 edit, 3 full, per section. A section they cannot reach is not a key here.'),
   "twoFactorOn": zod.boolean().describe('Whether this account requires a code as well as a password.'),
   "lastLoginAt": zod.string().nullable().describe('When they last signed in, before this one. Null for a first sign-in.')
@@ -106,23 +106,282 @@ export const AuthControllerWhoAmIResponse = zod.object({
   "ar": zod.string()
 }).describe('What the role is called, for a person to read.'),
   "levels": zod.object({
-  "agents": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "bookings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "broadcasts": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "content": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "customers": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "deals": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "invoices": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "marketing": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "messages": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "overview": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "payments": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "programmes": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "reports": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "reviews": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "settings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional(),
-  "team": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional()
+  "agents": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "bookings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "broadcasts": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "content": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "customers": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "deals": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "invoices": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "marketing": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "messages": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "overview": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "payments": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "programmes": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "reports": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "reviews": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "settings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "team": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.')
 }).describe('1 view, 2 edit, 3 full, per section. A section they cannot reach is not a key here.'),
   "twoFactorOn": zod.boolean().describe('Whether this account requires a code as well as a password.'),
   "lastLoginAt": zod.string().nullable().describe('When they last signed in, before this one. Null for a first sign-in.')
 })
+
+
+/**
+ * What the page needs before anybody types: who the invitation is for, the role they are joining as, and **a fresh authenticator secret that is stored nowhere**. It is minted here rather than when the invitation was sent, because a secret written onto the invite would make a stolen email a working second factor; it is stored only once a code proves it reached an app. Opening the same invitation twice gives two different secrets, and whichever one the person scans is the one they send back.
+ * @summary Open an invitation
+ */
+export const inviteControllerOpenPathTokenMin = 20;
+export const inviteControllerOpenPathTokenMax = 200;
+
+
+
+export const InviteControllerOpenParams = zod.object({
+  "token": zod.string().min(inviteControllerOpenPathTokenMin).max(inviteControllerOpenPathTokenMax).describe('The one-time token out of the invitation email. It is in the link and nowhere else.')
+})
+
+export const InviteControllerOpenResponse = zod.object({
+  "staffName": zod.string().describe('What to call them, as the person who invited them wrote it.'),
+  "email": zod.string().describe('The address the account is held under. It cannot be changed here.'),
+  "roleName": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What their role is called, so they know what they are joining as.'),
+  "totpSecret": zod.string().describe('A fresh secret, stored nowhere until a code proves it reached an authenticator.'),
+  "totpUri": zod.string().describe('The same secret as an `otpauth://` URI, which is what the QR code encodes.')
+})
+
+
+/**
+ * Sets the password **and** the second factor together, and makes the account active — which is what "before first access" means in `UC-S20`. The 6 digits are checked against the secret this page was given, so switching 2FA on means an authenticator really holds it rather than a column being set. Nothing is signed in by this request: the person goes to the sign-in page and uses what they have just chosen, which is also the first proof that it works.
+ * @summary Accept an invitation
+ */
+export const inviteControllerAcceptPathTokenMin = 20;
+export const inviteControllerAcceptPathTokenMax = 200;
+
+
+
+export const InviteControllerAcceptParams = zod.object({
+  "token": zod.string().min(inviteControllerAcceptPathTokenMin).max(inviteControllerAcceptPathTokenMax).describe('The one-time token out of the invitation email. It is in the link and nowhere else.')
+})
+
+export const inviteControllerAcceptBodyPasswordMin = 8;
+export const inviteControllerAcceptBodyPasswordMax = 200;
+
+export const inviteControllerAcceptBodyTotpSecretMin = 16;
+export const inviteControllerAcceptBodyTotpSecretMax = 64;
+
+export const inviteControllerAcceptBodyCodeRegExp = new RegExp('^\\d{6}$');
+
+
+export const InviteControllerAcceptBody = zod.object({
+  "password": zod.string().min(inviteControllerAcceptBodyPasswordMin).max(inviteControllerAcceptBodyPasswordMax).describe('At least 8 characters. Nothing else is asked of it.'),
+  "totpSecret": zod.string().min(inviteControllerAcceptBodyTotpSecretMin).max(inviteControllerAcceptBodyTotpSecretMax).describe('The secret this page was given. Sent back so the code can be checked against it.'),
+  "code": zod.string().regex(inviteControllerAcceptBodyCodeRegExp).describe('6 digits from the authenticator, proving the secret was saved.')
+})
+
+export const InviteControllerAcceptResponse = zod.void()
+
+
+/**
+ * Everybody who has an account, oldest first, with the role they hold and what that role reaches. Somebody who has left is **still listed**, as `disabled`: a list that hid them would make "who had access last March" unanswerable, which is half of what an audit is for. No password hash and no authenticator secret is sent — the query never reads them.
+ * @summary List the team
+ */
+export const staffControllerListResponseStaffItemIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const StaffControllerListResponse = zod.object({
+  "staff": zod.array(zod.object({
+  "id": zod.uuid().regex(staffControllerListResponseStaffItemIdRegExp).describe('The staff id, which every other staff route takes.'),
+  "name": zod.string().describe('What to call them.'),
+  "email": zod.string().describe('Lower-cased, the one spelling the account is held under.'),
+  "status": zod.enum(['invited', 'active', 'locked', 'disabled']).describe('invited: sent a link and has not finished setting up, so cannot sign in. active: can sign in. locked: five wrong passwords, and an owner clears it. disabled: has left.'),
+  "roleCode": zod.string().describe('Which role they hold.'),
+  "roleName": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What the role is called, for a person to read.'),
+  "levels": zod.object({
+  "agents": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "bookings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "broadcasts": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "content": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "customers": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "deals": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "invoices": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "marketing": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "messages": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "overview": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "payments": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "programmes": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "reports": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "reviews": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "settings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "team": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.')
+}).describe('What their role reaches: 1 view, 2 edit, 3 full, per section.'),
+  "twoFactorOn": zod.boolean().describe('Whether an authenticator is set up. The secret itself is never sent.'),
+  "lastLoginAt": zod.string().nullable().describe('When they last signed in. Null if they never have.'),
+  "createdAt": zod.string().describe('When the account was made.')
+})).describe('Everybody on the team, oldest first.')
+})
+
+
+/**
+ * Creates the account **invited** — it exists, it holds the role, and nothing can sign in as it — and emails a link that is good for 7 days. No password is set here and none is generated: the prototype derives a temporary one from the name and the phone number, which is a password anybody who can read the staff list can guess. The person sets their own, with an authenticator, when they accept.
+ * @summary Invite somebody to the team
+ */
+export const staffControllerInviteBodyEmailMax = 254;
+
+
+export const staffControllerInviteBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+export const staffControllerInviteBodyNameMin = 2;
+export const staffControllerInviteBodyNameMax = 120;
+
+export const staffControllerInviteBodyRoleIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const StaffControllerInviteBody = zod.object({
+  "email": zod.email().max(staffControllerInviteBodyEmailMax).regex(staffControllerInviteBodyEmailRegExp).describe('Where the invitation goes. Lower-cased, and it must not already be on the team.'),
+  "name": zod.string().min(staffControllerInviteBodyNameMin).max(staffControllerInviteBodyNameMax).describe('What to call them. Shown in the email and the list.'),
+  "roleId": zod.uuid().regex(staffControllerInviteBodyRoleIdRegExp).describe('Which role they join with. It can be changed before they accept.')
+})
+
+export const staffControllerInviteResponseStaffIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const StaffControllerInviteResponse = zod.object({
+  "staffId": zod.uuid().regex(staffControllerInviteResponseStaffIdRegExp).describe('The account that now exists, invited and unable to sign in.'),
+  "email": zod.string().describe('Where the invitation was sent, as it was stored.'),
+  "expiresAt": zod.string().describe('When the link stops working.')
+})
+
+
+/**
+ * Only the fields sent are changed. **Unlocking is not re-enabling**: it clears the five wrong passwords that locked an account, and it refuses an account that was disabled, because somebody who left should not be let back in by a click meant to help a forgetful colleague. Three refusals protect the back office from being locked out of itself: nobody may change their own role, only an owner may touch an owner, and the last active owner cannot be made anything else.
+ * @summary Change somebody's name or role, or clear a lock
+ */
+export const staffControllerUpdatePathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const StaffControllerUpdateParams = zod.object({
+  "id": zod.uuid().regex(staffControllerUpdatePathIdRegExp).describe('The staff member this is about, as `GET /staff` lists them.')
+})
+
+export const staffControllerUpdateBodyNameMin = 2;
+export const staffControllerUpdateBodyNameMax = 120;
+
+export const staffControllerUpdateBodyRoleIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const StaffControllerUpdateBody = zod.object({
+  "name": zod.string().min(staffControllerUpdateBodyNameMin).max(staffControllerUpdateBodyNameMax).optional().describe('A new name. Left out, it is unchanged.'),
+  "roleId": zod.uuid().regex(staffControllerUpdateBodyRoleIdRegExp).optional().describe('A new role. Left out, it is unchanged.'),
+  "unlock": zod.boolean().optional().describe('Clears a lock from five wrong passwords and lets them sign in again. It is not a way to re-enable somebody who has left: a disabled account is refused.')
+})
+
+export const StaffControllerUpdateResponse = zod.void()
+
+
+/**
+ * Marks the account `disabled` **and ends every session it holds, in the same transaction** — which is the whole of criterion 3. A status change that left the cookies alive would leave a departed colleague inside the back office until their session expired on its own, and `sessionsEnded` is the number that says it did not. The row stays, so the audit log and every booking they touched still name a real person.
+ * @summary Take somebody off the team
+ */
+export const staffControllerDisablePathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const StaffControllerDisableParams = zod.object({
+  "id": zod.uuid().regex(staffControllerDisablePathIdRegExp).describe('The staff member this is about, as `GET /staff` lists them.')
+})
+
+export const staffControllerDisableResponseSessionsEndedMin = 0;
+export const staffControllerDisableResponseSessionsEndedMax = 9007199254740991;
+
+
+
+export const StaffControllerDisableResponse = zod.object({
+  "sessionsEnded": zod.int().min(staffControllerDisableResponseSessionsEndedMin).max(staffControllerDisableResponseSessionsEndedMax).describe('How many live sessions were signed out, which is the criterion in one number.')
+})
+
+
+/**
+ * Every role with its grid, how many people hold it, and whether it is built in. `sections` says what each of the sixteen parts of the admin **can** be granted, which is read from the permission catalogue rather than assumed to be 1–3 everywhere: a level that no action needs means nothing, and offering it would let somebody store a grid that reads back as something else. Most sections are empty today and fill in as each module lands.
+ * @summary List the roles and what they reach
+ */
+export const rolesControllerListResponseRolesItemIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const rolesControllerListResponseRolesItemStaffCountMin = 0;
+export const rolesControllerListResponseRolesItemStaffCountMax = 9007199254740991;
+
+
+
+export const RolesControllerListResponse = zod.object({
+  "roles": zod.array(zod.object({
+  "id": zod.uuid().regex(rolesControllerListResponseRolesItemIdRegExp).describe('The role id, which the permissions route takes.'),
+  "code": zod.string().describe('The stable name rules are written against. Never renamed.'),
+  "name": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What the role is called, for a person to read.'),
+  "system": zod.boolean().describe('A built-in role. The owner is one, and a system role cannot be edited or deleted.'),
+  "canExport": zod.boolean().describe('Whether this role may download data.'),
+  "canSeeContacts": zod.boolean().describe('Whether it may see customers\' phone numbers and addresses.'),
+  "levels": zod.object({
+  "agents": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "bookings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "broadcasts": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "content": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "customers": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "deals": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "invoices": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "marketing": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "messages": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "overview": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "payments": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "programmes": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "reports": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "reviews": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "settings": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.'),
+  "team": zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('What a role may do in a section: 1 view, 2 edit, 3 full.')
+}).describe('1 view, 2 edit, 3 full, per section. Absent means hidden.'),
+  "staffCount": zod.int().min(rolesControllerListResponseRolesItemStaffCountMin).max(rolesControllerListResponseRolesItemStaffCountMax).describe('How many people hold it, so an editor knows who a change affects.')
+})).describe('Every role, by code.'),
+  "sections": zod.array(zod.object({
+  "section": zod.string().describe('One of the sixteen parts of the admin.'),
+  "levels": zod.array(zod.union([zod.literal(1),zod.literal(2),zod.literal(3)]).describe('What a role may do in a section: 1 view, 2 edit, 3 full.')).describe('The levels this section can be granted, highest first. Empty means nothing can be.')
+})).describe('What each section can be granted, for the editor.')
+})
+
+
+/**
+ * The body is the **whole** grid: a section left out, or sent as `0`, is hidden. A merge would make "take this away" impossible to say. Three refusals: a built-in role cannot be edited at all, a level no action in that section needs cannot be granted, and **nobody may grant a level above their own** — which is the rule that stops the editor being a way to promote yourself, and it is the prototype’s own `aclWithin`. Every change is in the audit log with the grid before and after it.
+ * @summary Replace a role's permissions
+ */
+export const rolesControllerReplacePermissionsPathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const RolesControllerReplacePermissionsParams = zod.object({
+  "id": zod.uuid().regex(rolesControllerReplacePermissionsPathIdRegExp).describe('The role this is about, as `GET /roles` lists them.')
+})
+
+export const RolesControllerReplacePermissionsBody = zod.object({
+  "levels": zod.object({
+  "agents": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "bookings": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "broadcasts": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "content": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "customers": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "deals": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "invoices": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "marketing": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "messages": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "overview": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "payments": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "programmes": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "reports": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "reviews": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "settings": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.'),
+  "team": zod.union([zod.literal(0),zod.literal(1),zod.literal(2),zod.literal(3)]).optional().describe('A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full.')
+}).describe('0 hidden, 1 view, 2 edit, 3 full. A section left out is hidden too.')
+})
+
+export const RolesControllerReplacePermissionsResponse = zod.void()

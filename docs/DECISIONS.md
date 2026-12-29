@@ -80,6 +80,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D60 | The website is server-rendered per request, so a client component may read the search | Decided |
 | D61 | A payment difference is an audit row, and the provider's figure is what was paid | Decided |
 | D62 | A staff sign-in is two steps, the TOTP secret is really encrypted, and five wrong passwords lock the account | Decided |
+| D63 | Nobody may grant a role that reaches further than their own, and an invitation is the only way in | Decided |
 
 ---
 
@@ -3098,7 +3099,11 @@ in"*, which is true of a long random token and false of six digits.
 
 ### Follow-ups
 
-- [ ] `TP-72`: enrolment, and clearing a lock.
+- [x] `TP-72`: clearing a lock — `PATCH /staff/:id` with `unlock: true`, done 2026-12-29.
+- [ ] `TP-72` enrolled a **new** staff member at the moment they accept their invitation, and an
+      existing account with `twoFactorOn: false` still cannot turn it on: `enable-2fa.command.ts`
+      is unbuilt. Every seeded row is in that state, so every seeded account signs in on its
+      password alone. See `D63` ruling 4.
 - [ ] `TP-75`: the audit screen reads the rows this writes (`staff.sign-in`, `staff.sign-in-failed`,
       `staff.lock`, `staff.two-factor-failed`).
 - [ ] A staff member who loses their authenticator has no self-service way back in, by design. The
@@ -3106,9 +3111,90 @@ in"*, which is true of a long random token and false of six digits.
 
 ---
 
+## D63 — Nobody may grant a role that reaches further than their own, and an invitation is the only way in
+
+**Status:** Decided — 2026-12-29, while building `TP-72`.
+**Decision owner:** engineering, except ruling 4, which is the founder's (it is how a colleague gets in).
+
+### Context
+
+`UC-S20` is *"manage staff and roles"*, and `D37` had already settled the hard half: the business
+thinks in sections and levels, the API thinks in named actions, and a role's grid is **rebuilt from
+its grants** rather than stored. What `TP-72` had to decide is what an editor may do with that grid,
+and how somebody who is not in the database yet becomes somebody who is. The prototype answers the
+second with `emCreate`, which makes a temporary password out of the person's own name, email and
+phone — a demo shortcut of exactly the kind `CLAUDE.md` lists.
+
+### Decision
+
+1. **The editor offers only the levels the catalogue can store.** `grantableLevels(section)` reads
+   the permission catalogue, so `team` offers `[3, 2, 1]`, `settings` offers `[3, 1]` and fourteen
+   of the sixteen sections offer **nothing at all** — each module fills its own in as it lands. Four
+   buttons everywhere would let an owner grant a level the database cannot hold, which reads back as
+   something else the next time the role is opened. `GET /roles` publishes the lists, so the screen
+   never guesses.
+2. **A grant carries the permission's own level, not the section's.** Granting `team: 3` stores
+   `team.view` at *view* and `team.roles.edit` at *full*, because that is what each code is worth;
+   stamping 3 on every row would make `levelsOf(grantsFor(grid))` disagree with the grid it came
+   from. The round trip is asserted in `role-grid.spec.ts`, and asking for a level nothing in a
+   section needs settles **down** — `settings: 2` stores and reads back as 1, because no settings
+   permission is an edit.
+3. **Nobody may grant a role that reaches further than their own.** `gridWithin` is the prototype's
+   own `aclWithin`, and it closed a real privilege escalation found by an integration test:
+   `team.edit` is level 2, so a manager could `PATCH` **their own id** onto the owner role and the
+   domain allowed it, because editing your own row is otherwise legitimate — changing your own name
+   is. The refusal is `role_above_your_own`, 403, and it is checked against the **effective** grid
+   the actor's role reaches rather than against a role name, so a custom role that happens to hold
+   everything is treated as what it is.
+4. **An invitation is the only way a staff account is created, and the person chooses their own
+   password.** The row exists as `invited` with `passwordHash: '!'` — the same value the seed writes
+   for all 25 customers, which nothing argon2 produces can match — so an invited account cannot sign
+   in before it is accepted, and a lock cannot be spent against it. Accepting takes the link, a
+   password and the **first authenticator code** together, so 2FA is enrolled before the account is
+   ever active. The prototype's generated temporary password is not ported: a password the system
+   knows, derived from values on the same screen, is a password somebody else can work out.
+5. **The last active owner may be neither disabled nor demoted**, counted inside the transaction
+   that would do it. Disabling ends every session that person holds, in the same transaction, which
+   is the point of the action — a disabled account still holding a cookie is a disabled account
+   somebody is still using.
+6. **A built-in role cannot be edited, and a per-person override is not ported.** The nine roles
+   `seed-db.json` carries are the business's own vocabulary; `tourpass-admin.html` has per-person
+   permission overrides and `staff` has **no column for them**, so building them would mean a
+   migration and a second place a person's access is decided. One place is the role.
+7. **`team.edit` is its own permission code.** Reusing `team.invite` for editing a row would mean
+   anybody who can invite can also change what a colleague reaches, which is not the same decision.
+
+### Consequences
+
+- `staff_invites` is a new table and `invited` a new `staff_status`; `staff_invite` is the ninth
+  `outbox_template`. The invitation link is built from `PUBLIC_ADMIN_URL` (`D62`), and the lock
+  alert's address is corrected from `/staff` to **`/team`** — `menuFor` builds every menu entry as
+  `/<section>`, so the guessed one would have linked to a route nothing answers.
+- Enrolment for an account that already exists with `twoFactorOn: false` is still unbuilt
+  (`enable-2fa.command.ts`), so **every seeded staff account signs in on its password alone**.
+- The grid is published with one named `SectionLevel` and one named `GridLevel`: without the ids
+  zod inlines each union and orval wrote a model per section per schema — ninety-one files in
+  `generated/admin/models` for what is two concepts.
+- `TP-75` reads the rows this writes: `staff.invite`, `staff.accept-invite`, `staff.update`,
+  `staff.unlock`, `staff.disable` and `role.permissions`.
+
+### Follow-ups
+
+- [ ] `enable-2fa.command.ts`: an existing staff member turning their own second factor on, and an
+      owner clearing somebody's lost authenticator. `D62`'s last follow-up — what happens when the
+      **owner** loses theirs — is still undecided.
+- [ ] A role an owner creates is `create-role.command.ts`, which is unbuilt: today the nine seeded
+      roles are the only roles, and `PUT /roles/:id/permissions` refuses all of them as built in.
+      So the grid editor can be opened and, until a custom role exists, saved for nothing.
+- [ ] `UC-S21` is the screen that turns a staff member's own profile and password over to them.
+
+---
+
 ## Changelog
 
 | Date | Change |
+|---|---|
+| 2026-12-29 | D63 decided while building `TP-72`: **nobody may grant a role that reaches further than their own, and an invitation is the only way in**. The editor offers only the levels the permission catalogue can store — `team` `[3,2,1]`, `settings` `[3,1]`, and nothing at all for fourteen of the sixteen sections — because a grid holding a level the database cannot hold reads back as something else. A grant carries each permission's **own** level rather than the section's, so `levelsOf(grantsFor(grid))` is the grid it came from and `settings: 2` honestly settles to 1. `gridWithin` — the prototype's own `aclWithin` — closed a **real privilege escalation an integration test found**: `team.edit` is level 2, so a manager could `PATCH` their own id onto the owner role, because editing your own row is otherwise legitimate. A staff account is created **only** by invitation, as `invited` with `passwordHash '!'`, and accepting takes the link, a password and the first authenticator code together; the prototype's temporary password made out of the person's own name, email and phone is not ported. The last active owner may be neither disabled nor demoted, and disabling ends every session that person holds in the same transaction. Built-in roles cannot be edited and per-person overrides are not ported — `staff` has no column for them, and one place a person's access is decided is the point. |
 | 2026-12-26 | D58 decided while building `TP-50`: a balance is paid **from the account that owes it** and **all of it at once**. The prototype's third amount — *"Pay part now, choose any amount from the deposit up to the full price"* — is not built: `booking_payment_status` has no member for *partly paid*, so a part-payment would sit at `deposit_paid` for ever with `send-balance-reminders` still chasing it, and the option lives in one of the nine files `D45` records as a version behind the artifact. The balance issues **no second document** — `D56`'s one invoice already carries the whole trip, so it is the final invoice and the balance earns a receipt. The anonymous website checkout now takes a **first payment only** (`D38` buys anonymity for the deposit and nothing else) and the new `POST /api/v1/client/trips/:ref/payments` carries **no body at all**. Two things were found and fixed inside the story: nothing anywhere checked the booking's status, so a **cancelled booking would have been handed a working checkout page**; and the return notice believes nothing the provider's redirect says. |
 |---|---|
 | 2026-12-26 | D57 decided while building `TP-51`, inside `D56`: **a credit note is its own `TPC` series**, because `TPI-2026-0145` is the hundred and forty-fifth *sale* and a shared series makes it the hundred and forty-fifth *document* — an auditor counting sales from the sequence would count refunds among them. `invoice_counters` is keyed by series precisely so this is a row and not a migration. The issuing command is **built with no caller**, like `TP-370`, `TP-99` and `TP-100` before it, because the criterion is this story's and `UC-S15` is unbuilt. The PDF is **rendered on demand and stored nowhere** — every figure is frozen in `invoice_lines`, so `invoices.pdf_id` stays null and `regenerate-pdf.command.ts` stays unbuilt. The document is drawn as HTML **as well as** offered as a PDF, with one `inline` link the browser's own viewer both shows and saves. And two things that were measured rather than assumed: `@react-pdf/renderer` draws Arabic as boxes with no embedded font, so **Cairo ships here under its OFL licence**; and `direction: 'rtl'`, which the library declares in its own style types, **changes no layout at all** — the Arabic page is mirrored with `row-reverse` and `start`/`end`, asserted in a spec because nothing about a rendered page would catch it coming back. |

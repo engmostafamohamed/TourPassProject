@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 
 import { ConfigService } from '../config/config.service.js';
 import { PrismaService } from '../database/prisma.service.js';
+import type { PrismaTransaction } from '../database/transaction.js';
 import type { Actor } from './current-actor.js';
 import { ANONYMOUS } from './current-actor.js';
 import { levelsOf } from './role-levels.js';
@@ -253,18 +254,27 @@ export class SessionService {
    * Called when a password changes, when a staff member is disabled, and by "sign out of other
    * devices". Revoking rather than deleting, so the audit trail keeps the fact that a session
    * existed and when it ended.
+   *
+   * **It takes a transaction**, because `TP-72`'s criterion 3 is that disabling somebody and
+   * ending their sessions are one event: a colleague whose cookie still works for the width of
+   * two statements is a colleague who was not disabled. Callers with nothing to be atomic with
+   * leave it out and get the service's own client.
    */
-  async revokeAllFor(audience: SessionAudience, subjectId: string): Promise<number> {
+  async revokeAllFor(
+    audience: SessionAudience,
+    subjectId: string,
+    db: PrismaTransaction = this.prisma,
+  ): Promise<number> {
     const revokedAt = new Date();
     if (audience === 'customer') {
-      const { count } = await this.prisma.customerSession.updateMany({
+      const { count } = await db.customerSession.updateMany({
         where: { customerId: subjectId, revokedAt: null },
         data: { revokedAt },
       });
       return count;
     }
     if (audience === 'staff') {
-      const { count } = await this.prisma.staffSession.updateMany({
+      const { count } = await db.staffSession.updateMany({
         where: { staffId: subjectId, revokedAt: null },
         data: { revokedAt },
       });
