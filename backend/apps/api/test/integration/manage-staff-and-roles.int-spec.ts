@@ -1,6 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { AcceptInviteCommand, INVITE_DAYS, newTotpSecret, totpCodeFor } from '../../src/modules/iam/index.js';
+import {
+  AcceptInviteCommand,
+  INVITE_DAYS,
+  newTotpSecret,
+  TOTP_PERIOD_SECONDS,
+  totpCodeFor,
+} from '../../src/modules/iam/index.js';
 import { hashPassword, SecretBox } from '../../src/platform/crypto/index.js';
 import { startApi, type Browser, type TestApi } from '../setup/test-app.js';
 
@@ -110,10 +116,16 @@ afterAll(async () => {
 });
 
 /** A staff member who can sign in, written the way an accepted invitation leaves one. */
+/**
+ * One staff member with a second factor, already signed in on one device.
+ *
+ * The secret comes back because a second device needs it: `signInOn` is how a test gets two live
+ * sessions for one person, which is the only way to claim that disabling ends **all** of them.
+ */
 async function signedIn(
   name: string,
   roleId: string,
-): Promise<{ browser: Browser; id: string; email: string }> {
+): Promise<{ browser: Browser; id: string; email: string; secret: string }> {
   const secret = newTotpSecret();
   const email = addressFor(name);
 
@@ -129,6 +141,19 @@ async function signedIn(
     },
   });
 
+  return { browser: await signInOn(email, secret), id: row.id, email, secret };
+}
+
+/**
+ * Another device for somebody who already exists.
+ *
+ * `at` is why this takes a time at all. A code is spent the moment it is used (`lastTotpStep`), so
+ * a second device signing in inside the same thirty seconds is refused by the replay guard — which
+ * is correct, and makes "two devices" untestable without either a sleep or the next step's code.
+ * The tolerance is one period, so the code a real authenticator would show half a minute later is
+ * accepted now, and the test needs no wall clock.
+ */
+async function signInOn(email: string, secret: string, at?: Date): Promise<Browser> {
   const browser = api.browser();
   const started = await browser.call<{ challengeToken: string }>(SIGN_IN, {
     method: 'POST',
@@ -138,11 +163,17 @@ async function signedIn(
   await browser.call(VERIFY, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ challengeToken: started.body.challengeToken, code: totpCodeFor(secret) }),
+    body: JSON.stringify({
+      challengeToken: started.body.challengeToken,
+      code: totpCodeFor(secret, at),
+    }),
   });
 
-  return { browser, id: row.id, email };
+  return browser;
 }
+
+/** The code a real authenticator would show one period from now. @see signInOn */
+const nextPeriod = () => new Date(Date.now() + TOTP_PERIOD_SECONDS * 1000);
 
 const post = <T>(browser: Browser, path: string, body?: unknown) =>
   browser.call<T>(path, {
@@ -555,19 +586,25 @@ describe('TP-72 changing what somebody is', () => {
 });
 
 describe('TP-72 disabling somebody ends every session they hold', () => {
-  it('signs them out while they are still holding the cookie', async () => {
+  it('signs out every device while they are all still holding their cookies', async () => {
     const owner = await signedIn('disabler', ownerRoleId);
     const leaving = await signedIn('leaving', plainRoleId);
+    // Two devices, because the criterion says **all** their sessions: one proves nothing about
+    // that, and a command that revoked only the newest would pass with a single browser.
+    const laptop = await signInOn(leaving.email, leaving.secret, nextPeriod());
 
     expect((await leaving.browser.call(ME)).status).toBe(200);
+    expect((await laptop.call(ME)).status).toBe(200);
 
     const reply = await post<{ sessionsEnded: number }>(owner.browser, `${STAFF}/${leaving.id}/disable`);
 
     expect(reply.status).toBe(201);
-    expect(reply.body.sessionsEnded).toBe(1);
-    // The criterion, and the only place it can be made: the browser still has its cookie.
+    expect(reply.body.sessionsEnded).toBe(2);
+    // The criterion, and the only place it can be made: both browsers still have their cookies.
     expect(leaving.browser.holds('tp_staff')).toBe(true);
+    expect(laptop.holds('tp_staff')).toBe(true);
     expect((await leaving.browser.call(ME)).status).toBe(401);
+    expect((await laptop.call(ME)).status).toBe(401);
     expect(await api.prisma.staffSession.count({ where: { staffId: leaving.id, revokedAt: null } })).toBe(0);
   });
 

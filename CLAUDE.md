@@ -4213,7 +4213,12 @@ across 116 files, 443 integration tests, 708 frontend tests.** The seven rulings
 - **The last active owner may be neither disabled nor demoted**, counted inside the transaction
   that would do it. Disabling ends **every session that person holds**, in the same transaction,
   which is the point of the action — seen running as `{"sessionsEnded": 1}`, with her cookie still
-  in the jar and `/auth/me` answering 401.
+  in the jar and `/auth/me` answering 401. **The test signs the same person in on two devices**,
+  because the criterion says *all* their sessions and one browser proves nothing about that: a
+  command that revoked only the newest passed the one-device version and fails this one with
+  `expected 1 to be 2`, watched both ways. Getting a second live session needed the **next period's
+  code** — a code is spent the moment it is used, so a second device inside the same thirty seconds
+  is refused by the replay guard, which is correct and is what makes a sleep the only other way.
 - **A built-in role cannot be edited and a per-person override is not ported.** The nine roles
   `seed-db.json` carries are the business's own vocabulary; `tourpass-admin.html` has per-person
   overrides and `staff` has **no column for them**, so building them would mean a migration and a
