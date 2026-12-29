@@ -121,12 +121,20 @@ describe('the published contracts', () => {
   // reaches the contract with no body at all, and a generated client takes `unknown` for the
   // one argument that matters. Written from the zod schema that validates it, so the two
   // cannot drift.
+  //
+  // **Any content type, not only JSON** (`TP-56`). The photograph upload takes the image as the
+  // whole body with its format in `Content-Type`, so it is described under `image/jpeg` and the
+  // rest; asking only for `application/json` failed a described body for not being JSON, which is
+  // the check being narrower than the contract — the same correction `TP-48` made when this spec
+  // asked every operation for a 200 and the first `POST` answered 201.
   it.each(operations())('$where describes the body it takes, if it takes one', ({ operation }) => {
     if (!operation.requestBody) return;
-    expect(
-      operation.requestBody.content?.['application/json']?.schema,
-      'a request body with no schema',
-    ).toBeDefined();
+
+    const described = Object.values(operation.requestBody.content ?? {}).filter(
+      (media) => media?.schema !== undefined,
+    );
+
+    expect(described.length, 'a request body with no schema under any content type').toBeGreaterThan(0);
   });
 
   it.each(operations())('$where is written for someone to read', ({ operation }) => {

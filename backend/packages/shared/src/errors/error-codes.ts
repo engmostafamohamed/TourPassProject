@@ -166,6 +166,18 @@ export const ERROR_CODES = {
   // ---- not the caller's fault -------------------------------------------------
   /** A payment provider, email provider or other outside service failed or timed out. */
   UPSTREAM_FAILED: 502,
+  /**
+   * There is nowhere to put a file: no bucket is configured.
+   *
+   * Added 2026-12-29 with `TP-56`, the first code to accept one. **Not `VALIDATION_FAILED`** —
+   * nothing about the request is wrong and choosing a different photograph will not help — and
+   * not `INTERNAL`, because this is a known, named state of the environment rather than something
+   * unplanned. 503, because it is a thing that can start working without the caller doing
+   * anything. Reading a photograph stays inert when the bucket is missing (`/health` says
+   * `skipped`, a card renders its tint); **writing one has to say so**, because a save that
+   * stored nothing and reported success is a programme published with a missing picture.
+   */
+  STORAGE_UNAVAILABLE: 503,
   /** Anything unplanned. The detail is logged, never returned. */
   INTERNAL: 500,
 } as const;

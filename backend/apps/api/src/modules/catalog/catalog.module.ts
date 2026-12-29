@@ -2,9 +2,13 @@ import { Module } from '@nestjs/common';
 
 import { StorageModule } from '../../platform/storage/index.js';
 import { AuditModule } from '../audit/index.js';
+import { MediaModule } from '../media/index.js';
 import { ReviewsModule } from '../reviews/index.js';
 import { SettingsModule } from '../settings/index.js';
 import { CreateProgrammeCommand } from './application/commands/create-programme.command.js';
+import { SaveItineraryCommand } from './application/commands/save-itinerary.command.js';
+import { SavePoliciesCommand } from './application/commands/save-policies.command.js';
+import { SetProgrammePhotosCommand } from './application/commands/set-programme-photos.command.js';
 import { UpdateProgrammeCommand } from './application/commands/update-programme.command.js';
 import { AdminProgrammeListQuery, AdminProgrammeQuery } from './application/queries/admin-programme.query.js';
 import { GetProgrammeQuery } from './application/queries/get-programme.query.js';
@@ -31,10 +35,15 @@ import { ListProgrammesQuery } from './application/queries/list-programmes.query
   // `AuditModule` because every save records its own row inside its own transaction (`TP-55`),
   // and `SettingsModule` because a new programme is priced in the default currency (`D50`).
   // Both import nothing from here, which is the only direction that cannot make a cycle.
-  imports: [AuditModule, ReviewsModule, SettingsModule, StorageModule],
+  // `MediaModule` since `TP-56`: a photograph on a programme is a `media_assets` row, which
+  // `modules/media` owns, and `programme_media` — the link and its order — is the catalogue's.
+  imports: [AuditModule, MediaModule, ReviewsModule, SettingsModule, StorageModule],
   providers: [
     CreateProgrammeCommand,
     UpdateProgrammeCommand,
+    SaveItineraryCommand,
+    SavePoliciesCommand,
+    SetProgrammePhotosCommand,
     AdminProgrammeQuery,
     AdminProgrammeListQuery,
     ProgrammeTypesQuery,
@@ -48,6 +57,9 @@ import { ListProgrammesQuery } from './application/queries/list-programmes.query
   exports: [
     CreateProgrammeCommand,
     UpdateProgrammeCommand,
+    SaveItineraryCommand,
+    SavePoliciesCommand,
+    SetProgrammePhotosCommand,
     AdminProgrammeQuery,
     AdminProgrammeListQuery,
     ProgrammeTypesQuery,

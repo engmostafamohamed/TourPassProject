@@ -6,6 +6,9 @@ import type {
   ProgrammeTypeOption,
 } from '../../../../modules/catalog/index.js';
 import { translated } from '../../../../platform/http/index.js';
+import { DAY_DESCRIPTION, DAY_EXAMPLE, dayFields } from './itinerary.dto.js';
+import { POLICY_DESCRIPTION, POLICY_EXAMPLE, policyFields } from './policies.dto.js';
+import { programmeCategorySchema } from './upsert-programme.dto.js';
 
 /**
  * A programme as the back office reads it (`UC-S02`).
@@ -30,12 +33,6 @@ export const bilingualList = z
     ar: z.array(z.string()).describe('In Arabic. May be empty while a draft is being written.'),
   })
   .meta({ id: 'BilingualList' });
-
-/** Which bracket a programme is sold in. Shared with the save body, for the reason above. */
-export const programmeCategorySchema = z
-  .enum(['economy', 'standard', 'luxury'])
-  .describe('Which bracket it is sold in, which the site shows as a label.')
-  .meta({ id: 'ProgrammeCategory' });
 
 export const programmeStatusSchema = z
   .enum(['draft', 'scheduled', 'published', 'archived'])
@@ -102,6 +99,62 @@ export const programmeListResponseSchema = z
   })
   .meta({ id: 'AdminProgrammeList' });
 
+/**
+ * One day of the plan, as the editor loads it.
+ *
+ * The same fields the save sends, under a second id and referencing `Translated` — a named model
+ * cannot be shared between a request and a response, and `dayFields` is what stops that being two
+ * copies of twelve descriptions. The one field only a read has is the day number, which the
+ * server owns: a save sends the days in order and the server numbers them from 1.
+ *
+ * **`AdminProgrammeDay` and not `ProgrammeDay`, because model ids are global to the API** and the
+ * website already answers with one of that name — three fields of a published day, which is a
+ * different thing from the twelve an editor writes. Swagger builds one document over every
+ * controller and the portals are cut out of it afterwards, so two portals naming one id is caught
+ * by the duplicate-id guard whichever portal reads it.
+ */
+export const programmeDayResponseSchema = z
+  .object({
+    dayNo: z
+      .number()
+      .int()
+      .describe('Which day it is, from 1. The server assigns it from the order the days were sent in.'),
+    ...dayFields(translated, bilingualList),
+  })
+  .describe(DAY_DESCRIPTION)
+  .meta({ id: 'AdminProgrammeDay', example: { dayNo: 1, ...DAY_EXAMPLE } });
+
+/**
+ * What the programme promises, as the editor loads it.
+ *
+ * Read through `policyOf`, so a programme nobody has saved a policy for opens on the default
+ * rather than on an empty form — which is also what `bookingTermsOf` has always done with the
+ * same column, so the editor and the booking agree about an unwritten policy.
+ */
+export const programmePolicyResponseSchema = z
+  .object(policyFields(translated))
+  .describe(POLICY_DESCRIPTION)
+  .meta({ id: 'AdminProgrammePolicy', example: POLICY_EXAMPLE });
+
+/** One photograph on the programme, in the order it is shown. */
+export const programmePhotoResponseSchema = z
+  .object({
+    mediaId: z.uuid().describe('The stored asset. This is what a save sends back.'),
+    url: z
+      .string()
+      .nullable()
+      .describe(
+        'The whole address it is served from, built from `STORAGE_PUBLIC_URL`. **Null when no ' +
+          'bucket is configured** — CI runs that way, and the editor has to be able to list a ' +
+          'photograph it cannot show rather than failing to load.',
+      ),
+    alt: translated.nullable().describe('What it shows, written once on the asset itself.'),
+    caption: translated.nullable().describe('What to print under it on this programme, or null.'),
+    width: z.number().int().nullable().describe('Measured on the stored file, so a page can reserve space.'),
+    height: z.number().int().nullable().describe('The same.'),
+  })
+  .meta({ id: 'AdminProgrammePhoto' });
+
 export const programmeResponseSchema = z
   .object({
     ...listItem,
@@ -116,7 +169,18 @@ export const programmeResponseSchema = z
     cities: z
       .array(z.string())
       .describe('City slugs, in the order they are visited — which is part of what the trip is.'),
+    itinerary: z
+      .array(programmeDayResponseSchema)
+      .describe('The plan, day 1 first. Empty on a programme nobody has written one for.'),
+    policy: programmePolicyResponseSchema,
+    photos: z.array(programmePhotoResponseSchema).describe('The photographs, in the order they are shown.'),
   })
+  .describe(
+    'The whole of what the editor loads: the basics, the plan, the policy and the photographs. ' +
+      '**One read and one version number for all four forms** — the editor has four tabs and the ' +
+      'row has one `version`, so a person who edits the basics and then the days is refused the ' +
+      'second save unless both tabs were loaded from the same read.',
+  )
   .meta({ id: 'AdminProgramme' });
 
 export type ProgrammeListResponseDto = z.infer<typeof programmeListResponseSchema>;
@@ -143,6 +207,9 @@ export const programmeBody = (programme: AdminProgramme): ProgrammeResponseDto =
   balanceDueDays: programme.balanceDueDays,
   reminderDays: programme.reminderDays,
   cities: programme.cities,
+  itinerary: programme.itinerary,
+  policy: programme.policy,
+  photos: programme.photos,
 });
 
 /**

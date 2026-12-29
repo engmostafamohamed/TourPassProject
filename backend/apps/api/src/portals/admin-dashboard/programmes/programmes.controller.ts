@@ -1,5 +1,12 @@
-import { Body, Controller, Get, Param, Patch, Post, Req } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Patch, Post, Put, Query, Req } from '@nestjs/common';
+import {
+  ApiBody,
+  ApiConsumes,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
 import { z } from 'zod';
 
@@ -10,16 +17,45 @@ import {
   AdminProgrammeQuery,
   CreateProgrammeCommand,
   ProgrammeTypesQuery,
+  SaveItineraryCommand,
+  SavePoliciesCommand,
+  SetProgrammePhotosCommand,
   UpdateProgrammeCommand,
 } from '../../../modules/catalog/index.js';
+import { MAX_UPLOAD_BYTES, UploadImageCommand } from '../../../modules/media/index.js';
 import { RequirePermission, StaffId } from '../../../platform/auth/index.js';
 import {
   ApiBodyFrom,
   ApiParamFrom,
   ApiProblemResponses,
+  ApiQueriesFrom,
   jsonSchema,
+  readRequestBytes,
   ZodValidationPipe,
 } from '../../../platform/http/index.js';
+import {
+  savedItineraryResponseSchema,
+  saveItineraryBodySchema,
+  type SavedItineraryResponseDto,
+  type SaveItineraryBodyDto,
+} from './dto/itinerary.dto.js';
+import {
+  savedPhotosResponseSchema,
+  setProgrammePhotosBodySchema,
+  uploadAltQuerySchema,
+  uploadedPhotoResponseSchema,
+  UPLOAD_LIMITS,
+  type SavedPhotosResponseDto,
+  type SetProgrammePhotosBodyDto,
+  type UploadAltQueryDto,
+  type UploadedPhotoResponseDto,
+} from './dto/photos.dto.js';
+import {
+  savedPoliciesResponseSchema,
+  savePoliciesBodySchema,
+  type SavedPoliciesResponseDto,
+  type SavePoliciesBodyDto,
+} from './dto/policies.dto.js';
 import {
   programmeBody,
   programmeListBody,
@@ -71,6 +107,10 @@ export class ProgrammesController {
     private readonly createProgramme: CreateProgrammeCommand,
     private readonly updateProgramme: UpdateProgrammeCommand,
     private readonly programmeTypes: ProgrammeTypesQuery,
+    private readonly saveItinerary: SaveItineraryCommand,
+    private readonly savePolicies: SavePoliciesCommand,
+    private readonly setPhotos: SetProgrammePhotosCommand,
+    private readonly uploadImage: UploadImageCommand,
   ) {}
 
   @Get()
@@ -202,5 +242,165 @@ export class ProgrammesController {
     const { version, ...edits } = body;
 
     return this.updateProgramme.run(id, version, edits, { id: actorId, ip: req.ip ?? null });
+  }
+  @Put(':id/itinerary')
+  @RequirePermission('programmes.edit')
+  @ApiOperation({
+    summary: 'Save the day-by-day plan',
+    description:
+      'The whole plan, in order, every time — `UC-S03` criterion 1. **A day has no number**: its ' +
+      'position in the list is its day number and the server renumbers from 1, so reordering is ' +
+      'sending the same days differently and removing one is sending the list without it. A card ' +
+      'with nothing written in it is dropped rather than refused, because a planner who adds a ' +
+      'row and then changes their mind should not have to find a delete button. The day count is ' +
+      "**not** held to the programme's own `days`: the prototype does not hold it either, and a " +
+      'five-day trip is often written three days at a time.',
+  })
+  @ApiParamFrom('id', programmeIdParam)
+  @ApiBodyFrom(saveItineraryBodySchema)
+  @ApiOkResponse({ description: 'Saved.', schema: jsonSchema(savedItineraryResponseSchema) })
+  @ApiProblemResponses({
+    notFound: '`NOT_FOUND`. No programme with that id.',
+    unauthorized: 'No session, or one that has expired or been revoked.',
+    forbidden: '`FORBIDDEN`. Saving needs edit on the programmes section.',
+    conflict:
+      '`VERSION_CONFLICT` when somebody saved first — the body carries `sentVersion` and ' +
+      '`currentVersion`, and nothing is written. `PROGRAMME_STATE_INVALID` on an archived ' +
+      'programme.',
+  })
+  async itinerary(
+    @Param('id', new ZodValidationPipe(programmeIdParam)) id: string,
+    @Body(new ZodValidationPipe(saveItineraryBodySchema)) body: SaveItineraryBodyDto,
+    @StaffId() actorId: string,
+    @Req() req: Request,
+  ): Promise<SavedItineraryResponseDto> {
+    return this.saveItinerary.run(id, body.version, body.days, { id: actorId, ip: req.ip ?? null });
+  }
+
+  @Put(':id/policies')
+  @RequirePermission('programmes.edit')
+  @ApiOperation({
+    summary: 'Save what the programme promises',
+    description:
+      'The cancellation terms, where it meets and ends, what to bring, the questions and the ' +
+      'rest — `UC-S03` criterion 3, and the screen `booking-terms.ts` has been waiting for. ' +
+      '**The free window and the refund steps are alternatives, not layers** (`D59`): a window of ' +
+      'any length answers every step, so a programme that sells on steps sets `freeH` to 0. Two ' +
+      'steps at the same number of days are refused, because the refund would then depend on ' +
+      'which was typed first. A pickup for a city the programme does not visit is refused too.',
+  })
+  @ApiParamFrom('id', programmeIdParam)
+  @ApiBodyFrom(savePoliciesBodySchema)
+  @ApiOkResponse({ description: 'Saved.', schema: jsonSchema(savedPoliciesResponseSchema) })
+  @ApiProblemResponses({
+    notFound: '`NOT_FOUND`. No programme with that id.',
+    unauthorized: 'No session, or one that has expired or been revoked.',
+    forbidden: '`FORBIDDEN`. Saving needs edit on the programmes section.',
+    conflict: '`VERSION_CONFLICT` when somebody saved first. `PROGRAMME_STATE_INVALID` on an archived one.',
+  })
+  async policies(
+    @Param('id', new ZodValidationPipe(programmeIdParam)) id: string,
+    @Body(new ZodValidationPipe(savePoliciesBodySchema)) body: SavePoliciesBodyDto,
+    @StaffId() actorId: string,
+    @Req() req: Request,
+  ): Promise<SavedPoliciesResponseDto> {
+    return this.savePolicies.run(id, body.version, body.policy, { id: actorId, ip: req.ip ?? null });
+  }
+
+  /**
+   * The file is the whole body, and the programme row is **not** touched.
+   *
+   * Uploading fills the form; saving writes the row. That is `D65`'s "a whole form, not a patch"
+   * applied to this tab: an upload that appended to the gallery by itself would bump the version
+   * under the three other tabs the editor has open, and a person who then saved the basics would
+   * be refused for something they did not do. So this answers an id and an address, and the
+   * gallery is written by `PUT :id/photos` with the version in it.
+   *
+   * The id in the path names the folder the object goes in and nothing else, so a programme's
+   * files are grouped. It is deliberately not checked against a row: an upload against an id that
+   * does not exist is a few kilobytes nobody can reach — `cleanup-orphans.job.ts` is planned for
+   * exactly that — while listing it on a programme would be refused by the save anyway.
+   */
+  @Post(':id/photos')
+  @RequirePermission('programmes.edit')
+  @ApiOperation({
+    summary: 'Upload a photograph',
+    description:
+      'The bytes are the whole body, with the format in `Content-Type` — JPEG, PNG or WebP. ' +
+      '**The declared type is a hint and the magic bytes are the truth**, so a `.jpg` that is ' +
+      'really a PDF is refused whatever it says it is. The file is re-encoded to at most ' +
+      `${String(UPLOAD_LIMITS.maxEdge)} pixels on its longest edge and **never enlarged**, and ` +
+      'every piece of metadata is dropped — a phone photograph carries where it was taken, and a ' +
+      'public catalogue is no place for it (Law 151 of 2020). It is in the bucket when this ' +
+      'answers and on no programme until a save lists it.',
+  })
+  @ApiParamFrom('id', programmeIdParam)
+  @ApiQueriesFrom(uploadAltQuerySchema)
+  @ApiConsumes('image/jpeg', 'image/png', 'image/webp')
+  @ApiBody({
+    required: true,
+    description: `The image itself, at most ${String(UPLOAD_LIMITS.maxMegabytes)} MB.`,
+    schema: { type: 'string', format: 'binary' },
+  })
+  @ApiCreatedResponse({ description: 'Stored.', schema: jsonSchema(uploadedPhotoResponseSchema) })
+  @ApiProblemResponses({
+    unauthorized: 'No session, or one that has expired or been revoked.',
+    forbidden: '`FORBIDDEN`. Uploading needs edit on the programmes section.',
+    conflict:
+      '`STORAGE_UNAVAILABLE` when no bucket is configured. A write cannot report `skipped` the ' +
+      'way a read does: a save that stored nothing and said it succeeded is a published ' +
+      'programme with a missing picture and nobody with a reason to look.',
+  })
+  async upload(
+    @Param('id', new ZodValidationPipe(programmeIdParam)) id: string,
+    @Query(new ZodValidationPipe(uploadAltQuerySchema)) alt: UploadAltQueryDto,
+    @StaffId() actorId: string,
+    @Req() req: Request,
+  ): Promise<UploadedPhotoResponseDto> {
+    const bytes = await readRequestBytes(req, MAX_UPLOAD_BYTES);
+    const stored = await this.uploadImage.run({
+      bytes,
+      folder: `catalog/programmes/${id}`,
+      alt: { en: alt.altEn, ar: alt.altAr },
+      uploadedBy: actorId,
+    });
+
+    return {
+      mediaId: stored.id,
+      url: stored.url,
+      alt: stored.alt,
+      width: stored.width,
+      height: stored.height,
+      bytes: stored.bytes,
+    };
+  }
+
+  @Put(':id/photos')
+  @RequirePermission('programmes.edit')
+  @ApiOperation({
+    summary: 'Set the photographs and their order',
+    description:
+      'Every photograph on the programme, in the order it is shown, every time — `UC-S03` ' +
+      'criterion 2. **The position is the order**, so reordering is sending the same ids ' +
+      'differently and removing one is sending the list without it. Removing it here does not ' +
+      'delete the file: a city tile or a place card may point at the same photograph, and a save ' +
+      'on one programme has no business deleting another screen’s picture.',
+  })
+  @ApiParamFrom('id', programmeIdParam)
+  @ApiBodyFrom(setProgrammePhotosBodySchema)
+  @ApiOkResponse({ description: 'Saved.', schema: jsonSchema(savedPhotosResponseSchema) })
+  @ApiProblemResponses({
+    notFound: '`NOT_FOUND`. No programme with that id.',
+    unauthorized: 'No session, or one that has expired or been revoked.',
+    forbidden: '`FORBIDDEN`. Saving needs edit on the programmes section.',
+    conflict: '`VERSION_CONFLICT` when somebody saved first. `PROGRAMME_STATE_INVALID` on an archived one.',
+  })
+  async photos(
+    @Param('id', new ZodValidationPipe(programmeIdParam)) id: string,
+    @Body(new ZodValidationPipe(setProgrammePhotosBodySchema)) body: SetProgrammePhotosBodyDto,
+    @StaffId() actorId: string,
+    @Req() req: Request,
+  ): Promise<SavedPhotosResponseDto> {
+    return this.setPhotos.run(id, body.version, body.photos, { id: actorId, ip: req.ip ?? null });
   }
 }
