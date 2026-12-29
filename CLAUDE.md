@@ -4479,6 +4479,11 @@ which address, and the before and after with the masked fields marked. **2,125 a
   `TP-103` the task underneath it. Its first criterion's *"with the invoice"* is open and is
   `TP-371`; its third asks that staff see a bounce, which is recorded and has no screen until
   `TP-11`.
+- **`TP-10` is finished, and it is the first epic of the back office.** `TP-54` the staff sign-in,
+  `TP-72` staff and roles, and `TP-75` the activity log, all on 2026-12-29 — plus `TP-461`, which
+  was raised and built the day before because two of those three criteria had nowhere to write to.
+  Nothing is left in it but **three QA-on-staging sub-tasks** (`TP-345`, `TP-360`, `TP-368`), which
+  is where every closed epic's sixth layer has been since `TP-85`.
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
 **Open decisions — 12, and one of them blocks work now**
