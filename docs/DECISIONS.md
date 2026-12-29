@@ -84,6 +84,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D64 | The activity log is paged by cursor and has no total, and its filters live in the address | Decided |
 | D65 | A programme saves as a whole form against its own version, and records its own audit row | Decided |
 | D66 | A day is numbered by its position, a photograph is uploaded before it is listed, and the policy keeps the prototype's own field names | Decided |
+| D67 | A departure carries its own version, a seat floor is read inside the transaction, and the waitlist is a queue nobody is given a number in | Decided |
 
 ---
 
@@ -3497,14 +3498,153 @@ these bounds on the way in"* since `TP-34`, describing something that did not ex
 
 ### Follow-ups
 
-- [ ] `TP-57` and `TP-58` are the remaining editor tabs. Each sends a whole form against the same
-      version and records its own audit row.
+- [x] `TP-57` is built (2026-12-30, `D67`): the schedule sends a whole form against the programme's
+      version and records its own audit row, and a **departure** turned out to need a version of its
+      own. `TP-58` is still to come.
 - [ ] `TP-59` is what may publish, and the publish checklist is where *"a programme with no days"*
       and *"a programme with no photograph"* become refusals rather than warnings.
 - [ ] `cleanup-orphans.job.ts` sweeps an object in the bucket that no row references. Nothing
       creates one yet except an upload nobody saves, so it is not urgent and it is not nothing.
 - [ ] `media.controller.ts`, the media **library**, needs a section decision of its own: `media` is
       not one of the sixteen, and a library is not "editing a programme".
+
+## D67 — A departure carries its own version, a seat floor is read inside the transaction, and the waitlist is a queue nobody is given a number in
+
+**Status:** Decided — 2026-12-30, while building `TP-57`.
+**Decision owner:** engineering.
+
+### Context
+
+`UC-S04` is the editor's fifth tab, and the first one where two resources meet on one screen: a
+**schedule**, which belongs to the programme and decides which dates come into being, and the
+**departures** themselves, which are rows with bookings, seats and a waitlist against them.
+`D65` settled how a programme saves and `D66` applied that to three more tabs; neither answers what
+happens when the thing being edited is not the programme.
+
+What the prototype has is a `dates` tab (`peTabs`, `tourpass-admin.html:16758`) with four mode
+chips, weekday chips in the order `[6,0,1,2,3,4,5]`, seats, a cut-off, min and max pax, blackout
+rows, and a `next` list of generated dates with a manifest panel and a waitlist panel per row
+(`:17319`–`:17345`). Its validation is `peErrors` (`:17023`). What our schema has is `schedules`
+(**no version column**), `departures` (**with** one, unread since `TP-88`), `blackout_periods`
+(a table with an index and, until `TP-97`, no reader at all) and `waitlist_entries`.
+
+Three things had to be decided before a line of it could be written, and a fourth came out of
+running it.
+
+### Decision
+
+1. **A departure carries its own version; the schedule is checked against the programme's.**
+   `schedules` has no version column and gets none. The schedule is the editor's fifth tab and
+   `D66` already made every tab share one read and one number, so saving it bumps
+   `programmes.version` exactly as the itinerary and the policy do, and somebody whose form is
+   behind gets `D65`'s conflict screen here too. A **departure** is the opposite case: two planners
+   editing two dates must not collide, and editing one date must not make the schedule form stale.
+   So `PATCH /departures/:id` is checked against `departures.version`, which `TP-88` created and
+   nothing had ever read.
+
+2. **The seat floor is read inside the saving transaction, and nothing locks the row.**
+   Criterion 3 — *"given seats are reduced below those sold, the change is refused"* — is a claim
+   about a number that only ever moves inside the booking transaction with the row locked
+   (`TP-99`). So the figure compared against is read **inside** this command's own transaction and
+   never taken from the request: a booking taken while the form was open would otherwise slip under
+   a check made against the figure the screen was rendered with. It does **not** take `FOR UPDATE`:
+   `updateMany({ where: { id, version } })` is one statement, so two planners cannot both win, and
+   a lock here would make a planner's save hold the row the checkout wants — the opposite trade
+   from the one `TP-99` made. The window it leaves cannot oversell, because `TakeSeatsCommand`
+   locks the row and reads `seats` itself, so a count lowered under it is seen by the booking
+   rather than missed by it.
+
+3. **Closing a departure that has bookings is allowed, and there is no table of status moves.**
+   `booking.ts` and `payment.ts` each declare one (`TP-370`) because a booking and a payment move
+   through their statuses in an order the business depends on. A departure does not: `open`,
+   `guaranteed` and `closed` are three things a manager says about a date, and every move between
+   them happens — it reaches its minimum and is guaranteed, a guide falls ill and it is closed, the
+   guide recovers and it is open again. A table here would be inventing a rule nobody asked for and
+   then having to break it. `closed` stops a date being **sold**; the travellers who already booked
+   still travel, which is what somebody means when a coach is full to the driver's satisfaction
+   rather than to its seat count.
+
+4. **A date is only ever added, and a save generates at once.** `GenerateDeparturesCommand` runs
+   **after** the save commits rather than inside it, and the save answers how many dates it created.
+   `roll-departure-horizon` runs once a day (`TP-97`), so without this a planner saves a weekly
+   schedule, looks at the list, sees nothing, and cannot tell that from a save that failed — the
+   failure mode `TP-97` describes, where *"a programme with no dates looks exactly like one that is
+   fully booked"*. Generation **only adds**: a date that exists may carry seats, a guide, a price or
+   a status somebody chose, so a narrowed schedule leaves it standing and `isBookable` simply stops
+   offering it. Blackouts are **replaced rather than diffed**, because a blackout has no identity a
+   form can send back — two ranges over the same days are the same range.
+
+5. **Nothing on the schedule form is hidden on the strength of the mode.** `weekly` is the only
+   mode that reads `weekdays` and `request` generates nothing at all, but a form that disabled the
+   rest would be a browser deciding what the server decides, and a planner who looked at `daily`
+   would find their weekdays cleared. They are kept, so switching back restores the choice. The
+   prototype's own dates-mode rule — *"add at least one date"* — is deliberately **not** ported:
+   its dates live in the schedule object, ours are rows added one at a time on the same screen, so
+   refusing the save would refuse the only save that can precede adding one.
+
+6. **The waitlist publishes no position.** Entries are read oldest first, which is the order
+   `planOffers` works down — and it **skips** a party larger than the seats left rather than
+   stopping at it (`TP-78`, ported from `pxRemind`). So a party of six is not third in line behind
+   two couples; they are not in that line at all, and a number would be a promise nothing keeps.
+   The list carries the address and the telephone number, which no public read does: ringing the
+   next party is the whole point of being able to see it.
+
+7. **Removing an entry marks it `removed` and clears its offer.** `@@unique([departureId, email])`
+   means one row per person per departure, ever, and `JoinWaitlistCommand` revives a `removed` or
+   `expired` entry rather than inserting a second (`TP-47`). Deleting it would undo both halves:
+   the same person could be added twice, and the fact that they had been taken off would be gone
+   with the row. An entry **holding an offer** may be removed, and that is the urgent case — an
+   offer holds seats, so this is what gives them back at once instead of waiting a day for
+   `expire-waitlist-offers`. A `booked` entry is refused: those seats are a booking now, and
+   cancelling one is `UC-B13` with a refund attached.
+
+8. **These routes ask for `programmes.view` and `programmes.edit`.** `structure.txt` plans
+   `availability/permissions.ts` with `departures.view`, `departures.edit` and `waitlist.manage`,
+   and **none of the three can be declared**: `D37`'s catalogue has sixteen sections, `departures`
+   is not one of them, and `sectionOf` refuses a code that does not begin with a section — at
+   import, which is how `TP-461` found the same thing out about `audit.view`. Managing a
+   programme's dates **is** editing the programme. Same reading as `D66` ruling 7 for
+   `media.upload`.
+
+### Why
+
+- **A version per resource is what makes two planners on one screen safe.** The alternative — one
+  number for the programme and everything hanging off it — means a content editor saving the Arabic
+  bumps the version under a planner who is editing next Monday's seat count, and the planner is
+  refused for something that has nothing to do with their row.
+- **Criterion 3 is about a guide at an airport.** The failure is not a wrong number in a database;
+  it is twelve heads counted for a coach of ten. That is why the count is read where it cannot be
+  stale, and why the refusal names the figure rather than saying "too few" — a planner told "too
+  few" has to guess.
+- **Criterion 1 is the only criterion a planner cannot check for themselves.** Dates are generated
+  by a job on a horizon counted from today; nothing on the screen says whether the save worked.
+  Answering the count is the cheapest possible honesty.
+
+### Alternatives rejected
+
+- **A version column on `schedules`.** Two numbers on one screen, and a conflict a planner could
+  resolve on one tab while another stayed stale.
+- **`FOR UPDATE` on the departure while a planner edits it.** Ruling 2: it makes an admin form
+  hold the row a paying customer's checkout is waiting for.
+- **A `departures` permission section.** Ruling 8: it cannot be declared, and inventing a
+  seventeenth section for one tab would put a code in the catalogue that no seeded role grants.
+- **Deleting a waitlist entry.** Ruling 7: it breaks the one-row-per-address guarantee the unique
+  index exists for.
+- **A queue position on each row.** Ruling 6: the job does not work that way, so the number would
+  be wrong for exactly the parties who most want to know.
+- **A transition table for departure statuses.** Ruling 3.
+
+### Follow-ups
+
+- [ ] `TP-58` is the last editor tab planned before publishing. It sends a whole form against the
+      programme's version and records its own audit row.
+- [ ] `TP-59` is the publish checklist, and *"a programme with no departures"* belongs in it —
+      `save-schedule` deliberately does not refuse a schedule that generates nothing, because
+      `request` mode is a real answer.
+- [ ] `UC-S06`, the departure manifest, is what reads a **past** departure. This list starts at
+      today, so the history has no screen yet.
+- [ ] The waitlist panel reads one departure at a time. If a planner ever needs the whole
+      programme's queue at once, that is a second query and not a parameter on this one.
 
 ## Changelog
 
@@ -3559,3 +3699,4 @@ these bounds on the way in"* since `TP-34`, describing something that did not ex
 | 2026-12-29 | D61 decided while building `TP-80`: a payment difference is **a row in `audit_log`**, written by `RecordAuditCommand` in the payment's own transaction — not a `payment_status` member, not a column, and **not a `payment_events` row**, which would have made the provider's real callback a duplicate and suppressed it. `paid_minor` is credited with **the provider's** figure, because it means money received; **nothing** is credited when the currency differs, since converting would be a command inventing a rate (`D26`); and a success reporting **no usable amount** is credited with our own figure, because both adapters fall back to nought when they cannot read one, so nought against a success is a parse failure and believing it would leave somebody who has paid still owing the money. That last ruling came from running the job, not from reading the code — a two-way comparison would have shipped the opposite. An unanswerable provider stays **not a difference** (`D47`), and the reverse direction is deliberately not found, because `PaymentGateway` has no list-transactions operation. |
 | 2026-12-29 | D65 decided while building `TP-55`: a programme **saves as a whole form against its own version**, and **records its own audit row** — so `D64`'s follow-up that `TP-55` is where `AuditInterceptor` lands is read rather than obeyed, because an interceptor runs outside the handler and can record `after` and never `before`, and *nothing is overwritten* is a claim only before-and-after supports. The version is deliberately **not a field**: nobody types one, and a form refused for a missing version would have no control to put the message beside. A conflict is **refused rather than queued** — `updateMany({ where: { id, version } })` is one statement, the loser gets both versions with nothing written, and the browser answers with a notice and a reload they press on purpose. A draft is created `draft` and the status is not a parameter, because publishing has a checklist in front of it; the slug is asked for, refused by the unique index, and **proposed but never corrected silently**, since it ends up in every link anybody has shared. The kinds come from `programme_types` rather than from the browser, declared before `GET /:id` so the literal wins. `programmes.view` and `programmes.edit` join the one permission list at the levels the prototype's own grid gives them; `programmes.publish` waits for `TP-59`. Found on the way: a named schema **cannot** be shared between a request and a response, because `z.toJSONSchema` drops `additionalProperties` on an input and keeps it on an output. |
 | 2026-12-29 | D66 decided while building `TP-56`: **a day is numbered by its position**, so reordering is sending the same days in a different order and an empty card is dropped rather than refused — and a day's place is a **`Place`**, not the city the prototype offers, because `programme_days.place_id` has referenced `places` since `TP-88`. There is **no length unit for days** and no migration to add one: a `ProgrammeDay` *is* one day and a stop spanning several is a `RouteStop`, which already has `days` and `nights`. A photograph's **bytes come through the API**, not a presigned URL — all three of the criterion's verbs are things only the server can do, and with a presigned URL the file is public before any of them is known — and the declared content type is a hint while the **magic bytes are the truth**. **Uploading fills the form and saving writes the row**: an upload touches the programme not at all, because appending by itself would bump the version under the three other tabs the editor has open (`D65` applied to a gallery). Metadata is stripped on the way in (Law 151 of 2020) and **one** size is stored, which is recorded rather than quietly done against `D29`'s *"several sizes plus WebP"*. `modules/media` is the eleventh domain module and owns `media_assets`, with **no `permissions.ts`** — `media` is not one of the sixteen sections, so a photograph on a programme is `programmes.edit`. And the policy **keeps the prototype's own `freeH` and `rules`**, which `bookingTermsOf` has read since `TP-34` with no screen ever writing them: a nicer spelling would type-check, pass its tests and silently refund nobody. `STORAGE_UNAVAILABLE` (503) is new, because a write cannot report `skipped` the way a read does. |
+| 2026-12-30 | D67 decided while building `TP-57`: **a departure carries its own version** and the schedule is checked against the programme's — `schedules` has no version column and needs none, because the schedule is the editor's fifth tab and `D66` already made every tab share one number, while two planners editing two dates must not collide. **The seat floor is read inside the saving transaction** and never taken from the request: `seatsSold` only moves inside the booking transaction with the row locked (`TP-99`), so a booking taken while the form was open would slip under a check made against the figure the screen was rendered with — and the refusal names the number, because a planner told "too few" has to guess. It takes **no `FOR UPDATE`**: one `updateMany` cannot be split, and a lock here would make an admin form hold the row a checkout is waiting for. **There is no table of status moves** and closing a departure with bookings is allowed: `open`, `guaranteed` and `closed` are three things a manager says about a date and every move between them happens; `closed` stops it being *sold*. A save **generates at once** and answers how many dates it created, because the nightly job is a day away and an empty list looks exactly like a failed save (`TP-97`); generation **only adds**, and blackouts are replaced rather than diffed. Nothing on the form is hidden on the strength of the mode, and the prototype's dates-mode rule is deliberately not ported. **The waitlist publishes no position** — `planOffers` skips a party too large rather than stopping at it, so a number would be wrong for exactly the parties who most want one — and removing an entry marks it `removed` and **clears its offer**, which is what gives the held seats back at once. The routes ask for `programmes.view` and `programmes.edit`, because `departures` is not one of `D37`'s sixteen sections, the same reading as `D66` ruling 7. |

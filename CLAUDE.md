@@ -89,7 +89,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 105 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
 | `docs/structure/` | `structure.txt` (source of the planned file tree), `render.mjs`, `snapshot.mjs`, `BUILT.md` (what exists today, generated from git) and the searchable page. | Edit `structure.txt`, then run `render.mjs`, then `snapshot.mjs`. |
-| `docs/DECISIONS.md` | The decision register, `D1`–`D66`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
+| `docs/DECISIONS.md` | The decision register, `D1`–`D67`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
 | `docs/DATA-MODEL.md` | Every prototype collection with its fields. | Input; the ERDs in `docs/diagrams/` supersede it. |
 | `docs/SCREENS.md` | Every prototype screen and the file that holds it. | Map of the screens. |
 | `docs/PLAN.md` | The build plan: two tracks (legal and technical), 5 phases over ~13 sprints, mapped onto the Jira epics, with the launch gate. | Rewritten 2026-11-27 as vertical slices. Start here to know what to build next. |
@@ -302,7 +302,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D66**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D67**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
@@ -331,7 +331,9 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   whole form, the version is not a field on it, and a conflict is answered with a screen) and
   **`D66` the same day** (`TP-56`: a day's place is a place and not a city, the bytes come
   through the API rather than a presigned link, and one stored size with every other piece of
-  metadata stripped),
+  metadata stripped) and **`D67` on 2026-12-30** (`TP-57`: a departure carries its own version,
+  the seats already sold are read inside the saving transaction, and the waitlist is a queue
+  nobody is given a number in),
   plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
@@ -4728,9 +4730,154 @@ The eight rulings are `D66`.
   `cleanup-orphans.job.ts` is planned for. Worth knowing before reading a bucket listing as
   evidence of anything.
 
+**`TP-57` the dates, the seats and the waitlist (2026-12-30) — the editor's fifth tab, and the
+first screen where two resources meet on one page**
+
+`UC-S04`, the third story of `TP-11`. `PUT /programmes/:id/schedule`, `GET :id/departures`,
+`POST :id/departures`, `PATCH /departures/:id`, `GET /departures/:id/waitlist` and
+`DELETE /departures/:id/waitlist/:entryId`, with the fifth tab behind them. A saved schedule
+generates its own dates at once, a date's seats can never go under what is sold, and the queue
+behind a date can be read and rung. **2,351 api tests, 500 integration tests, 934 frontend tests.**
+The eight rulings are `D67`.
+
+- **A departure carries its own version and the schedule is checked against the programme's.**
+  `departures.version` has existed since `TP-88` and nothing had ever read it; `schedules` has no
+  such column and gets none, because the schedule is one of five tabs that share one read of one
+  programme (`D66`) and a second number on the same page is a conflict somebody could resolve on
+  one tab while another stayed stale. Two planners editing two different dates must not collide,
+  which one number cannot express.
+- **The seat floor is read inside the saving transaction and never taken from the request.**
+  Criterion 3 is a claim about a figure that only moves inside the booking transaction with the row
+  locked (`TP-99`), so a booking taken while the form was open would otherwise slip under a check
+  made against the number the screen was rendered with. It deliberately does **not** take
+  `FOR UPDATE`: `updateMany({ where: { id, version } })` is one statement, so two planners cannot
+  both win, and a lock here would make an admin form hold the row a paying customer's checkout is
+  waiting for — the opposite trade from the one `TP-99` made.
+- **There is no table of allowed status moves, and that is a decision rather than an omission.**
+  `booking.ts` and `payment.ts` each declare one (`TP-370`); a departure does not, because `open`,
+  `guaranteed` and `closed` are three things a manager says about a date and every move between
+  them happens — it reaches its minimum, a guide falls ill, the guide recovers. **Closing a date
+  that has bookings is allowed**: `closed` stops it being sold, and the travellers who already
+  booked still travel. Seen running: nine seats sold, the count saved **down to exactly nine**, and
+  the date closed with all nine still on it.
+- **A save generates at once, and only ever adds.** `roll-departure-horizon` runs once a day
+  (`TP-97`), so without this a planner saves a weekly schedule, looks at the list, sees nothing,
+  and cannot tell that from a save that failed — `TP-97`'s own failure mode, where *"a programme
+  with no dates looks exactly like one that is fully booked"*. So `GenerateDeparturesCommand` runs
+  **after** the transaction commits and the save answers how many dates it made. A date that
+  already exists is left standing whatever the schedule now says, because it may carry seats, a
+  guide, a price or a status somebody chose; one that has fallen inside a blackout keeps its row
+  and stops being offered, which is `isBookable`'s answer.
+- **`blackout_periods` is replaced rather than diffed**, because a blackout has no identity a form
+  can send back — two ranges over the same days are the same range.
+- **Nothing on the schedule form is hidden on the strength of the mode.** `weekly` is the only mode
+  that reads the weekdays and `request` generates nothing at all, but a form that cleared the rest
+  would be a browser deciding what the server decides, and a planner who looked at `daily` would
+  find their weekdays gone. The prototype's own dates-mode rule — *"add at least one date"* — is
+  deliberately not ported: its dates live inside the schedule object and ours are rows added one at
+  a time on the same screen, so refusing that save would refuse the only save that can precede
+  adding one.
+- **The waitlist publishes no position.** Entries are read oldest first, which is the order
+  `planOffers` works down — and it **skips** a party larger than the seats left rather than
+  stopping at it (`TP-78`, ported from `pxRemind`), so a party of six is not third in line behind
+  two couples, it is not in that line at all. The list carries the address and the telephone
+  number, which no public read does: ringing the next party is the whole point of seeing it.
+- **An offer holds its seats against the public count, and removing the party gives them back at
+  once.** Seen running: a date with **16 seats, none sold and `seatsLeft` 14**, because two sat
+  under a live offer; removing that party answered 204 and the free seats read 16 again, with the
+  entry `removed` and its token cleared. A `booked` entry is refused — those seats are a booking
+  now, and cancelling one is `UC-B13` with a refund attached.
+- **These routes ask for `programmes.view` and `programmes.edit`, and `availability/permissions.ts`
+  cannot exist.** `structure.txt` plans it with `departures.view`, `departures.edit` and
+  `waitlist.manage`, and **none of the three can be declared**: `D37`'s catalogue has sixteen
+  sections, `departures` is not one of them, and `sectionOf` refuses the code at import — which is
+  how `TP-461` found the same thing out about `audit.view` and `TP-56` about `media.upload`.
+  Managing a programme's dates *is* editing the programme.
+- **Watched failing, ten times.** `seats_below_sold` deleted → 2 integration tests red; the sold
+  count taken from the request instead of the row → 2; the blackout ignored when generating → 1;
+  a live offer no longer holding seats → 1; the queue read newest first → 1; the schedule route
+  guarding `programmes.view` → 1; a removed entry going on holding its seats → 1; the blackout
+  check removed from the hand-added date → 1; a departure status the database has dropped from the
+  list → 1 unit test; a schedule mode dropped → 1 unit test. All ten restored, all green.
+- Checked: **2,351 api tests (+37)** across 127 files, 64 shared, **500 integration (+15)** across
+  37 files, **934 frontend (+34)** — 50 shared, 32 ui, 243 website, **609 dashboards (was 575)** —
+  `depcruise` clean (**564 modules, 2,196 dependencies**), `typecheck` 5/5 both sides, `lint` and
+  `format:check` clean, `next build` and all three `vite build`s passing, and both contract halves
+  regenerated: `admin.json` went from 18 paths and 52 schemas to **23 and 67**.
+- **`D34` holds for the code, and `TP-463` is measurable here too.** The admin bundle is 689 KB and
+  carries `departuresController` 15 times; the client (590 KB) and the agent (220 KB) carry it
+  **not once**. The client does carry the tab's *words* — `seatsPerDeparture` appears in it four
+  times, which is the two message files being one pair for the whole app (`TP-463`, raised by
+  `TP-55` and measured again by `TP-56`).
+- **`TP-362`, QA on staging, stays To Do**, because there is no staging server.
+
+**`TP-57` found five things, and the first was found by doing it rather than by testing it**
+
+- **A date inside a blackout could be added by hand, and the row would have sold to nobody with
+  nothing saying why.** Generation has skipped blackouts since `TP-97` and `AddDepartureCommand`
+  never read them, so `POST /programmes/:id/departures` on the blacked-out Monday answered **201**
+  against a running API. The row would sit in the planner's own list and `isBookable` would refuse
+  it to every visitor for ever. Fixed in the task rather than filed: `isBlocked` is the rule and
+  this is the hand-written door into it, the refusal is `date_blacked_out` so a planner knows to
+  shorten the blackout, and the season window comes with it — a date outside `runsFrom`–`runsUntil`
+  is blocked by the same function. Watched failing, then seen refusing on the rebuilt API.
+- **The departures table printed the date as the API sends it, which puts Latin digits beside
+  Arabic-Indic counts in the same row.** `formatDay` in `@tourpass/shared` is the one reader of a
+  trip date on the frontend and its own comment says it *"replaced five copies of itself"*; this
+  cell was the sixth place deciding how a date reads, by not deciding. Found by reading the Arabic
+  render, not by a test — `2027-01-04` has no spaces, so the bidi algorithm keeps it in one piece
+  and nothing looked broken. It reads `4 Jan 2027` and `٤ يناير ٢٠٢٧` now, and the spec asserts
+  `formatDay('2027-01-16', 'en')` rather than the ISO string.
+- **The integration suite left eleven audit rows behind, and its own header promised it would
+  not.** It deleted `audit_log` by `entityId` over its programmes and departures, and a
+  `waitlist-entry.remove` row's entity id is the **entry's** — neither of those — while `audit_log`
+  deliberately has no foreign key to anything, so nothing cascaded them away. Four runs, eleven
+  rows, all in the development database and all invisible until a walk-through counted what was
+  there. It deletes by **actor** now, which is the one handle that catches everything a suite
+  writes, and the proof is the only one worth having: the table was emptied, the suite run, and it
+  held **0 rows** afterwards. Fifth time this repository has learnt that *a suite cleans up what it
+  creates* (`TP-53`, `TP-371`, `TP-459`, `TP-54`).
+- **A fetch in an effect is the pattern this app keeps having to undo.** `react-hooks/
+  set-state-in-effect` refused the waitlist read, exactly as it refused three pages in `TP-72`.
+  Opening a row **is** an event, so the read moved to the click — with a request counter, because a
+  planner who opens one row, closes it and opens another has two answers coming and the first to
+  arrive is not the one on the screen. That is the overtaken reply the booking page's quote had to
+  learn to drop (`#45`).
+- **Eight copies of the same Prisma error check had grown, in five modules and
+  `platform/idempotency`.** Each was written by somebody looking at the error in front of them, and
+  Prisma 7 reports a unique-index violation through a driver adapter rather than through
+  `meta.target` — so one of them already disagreed with the others about where the index name is.
+  `platform/database/prisma-errors.ts` is the one reader now, and `version-conflict.ts` moved out
+  of `update-programme.command.ts` beside it on its second use, because `departures` is the second
+  table with a `version` and a copy of that refusal would be two sentences for one event.
+  **Eleventh time** for this fault (`seatsFor`, `DEFAULT_CHILD_PCT`, the photo maps,
+  `travellers-text`, `scheduleFrom`, `translatedOf`, `seatsLeft`, `bookLink`, the programme kinds,
+  `translatedPair`).
+
+**And three smaller ones, two of them in the tools rather than the code**
+
+- **`DepartureStatus` and `ScheduleMode` were hand-written unions with nothing holding them to the
+  database.** `seat-capacity.ts` wrote the three statuses out and `departure-edit.ts` wrote them
+  again; `schedule.ts` had the four modes as a bare union with no list to assert against. Both are
+  one list now, each with the guard `booking.spec.ts` has carried since `TP-370` — the spec asserts
+  it **equals** `Object.values(PrismaEnum)` — and dropping a member from either turned a unit test
+  red.
+- **`waitlist_entry` is not a legal audit entity, and the catalogue said so at the first request
+  that tried it.** `AUDIT_ENTITY` allows no underscore and the action must begin with the entity,
+  so `DELETE …/waitlist/:entryId` answered 422 until it was `waitlist-entry.remove` on
+  `waitlist-entry`. That is `assertAuditEntry`'s own comment working as written, found the same way
+  `TP-461` found `audit.view` and `TP-56` found `media.upload`: by a guard refusing a name at the
+  moment it was first used.
+- **A break whose replacement is empty cannot be put back by the same mechanism, and it deleted a
+  rule for fifteen minutes.** The script that watches a break fail swaps one exact string for
+  another and insists on exactly one match each way; the first break deleted a line, so restoring
+  it asked for `''`, which matches 5,508 times in a 5,507-character file. It exited, leaving
+  `seats_below_sold` **out of the source**. Comment the line out rather than delete it, and assert
+  both needles are non-empty — which the script now does.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,434 files in the repository of a planned 2,147**, regenerated 2026-12-29 after `TP-56`. It had said 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,478 files in the repository of a planned 2,162**, regenerated 2026-12-30 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -4987,12 +5134,24 @@ the prototype's own `freeH` and `rules` keys** although they read badly: `bookin
 that silently refunds nobody. It also corrected `D29`'s promise of several sizes and WebP to the
 one size a plain `<img>` actually reads.
 
-The next thing is **`TP-57`** (`UC-S04`, manage departures, seats and the waitlist). The order, **verified in
+**`TP-57` was done on 2026-12-30** — the dates, the seats and the waitlist, which gave the editor
+its fifth tab and read `departures.version` for the first time since `TP-88` created it. Three
+things to carry forward. **A version belongs to the resource being edited**, so the schedule is
+checked against the programme's and a date against its own: one number for the whole programme
+means a content editor saving the Arabic refuses a planner editing next Monday's seat count
+(`D67`). **A save generates its dates at once**, because the horizon job runs nightly and a planner
+who saves a schedule and sees an empty list cannot tell that from a save that failed. And **the
+waitlist is a queue nobody is given a number in** — `planOffers` skips a party too large rather
+than stopping at it, so a position would be wrong for exactly the people who most want to know.
+It also found, by doing it rather than by testing it, that **a date inside a blackout could be
+added by hand** and would then have sold to nobody with nothing saying why.
+
+The next thing is **`TP-58`** (`UC-S05`, set prices, seasons and deals). The order, **verified in
 Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → ~~`TP-56`~~ → `TP-57` → `TP-58` → `TP-59` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → ~~`TP-56`~~ → ~~`TP-57`~~ → `TP-58` → `TP-59` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the
