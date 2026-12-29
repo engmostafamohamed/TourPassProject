@@ -1,19 +1,36 @@
 import { ApiError } from '@tourpass/api-client';
 import {
   programmesControllerCreate,
+  programmesControllerItinerary,
   programmesControllerList,
   programmesControllerOne,
+  programmesControllerPhotos,
+  programmesControllerPolicies,
   programmesControllerSave,
   programmesControllerTypes,
+  programmesControllerUpload,
 } from '@tourpass/api-client/admin';
 import type {
   AdminProgramme,
+  AdminProgrammeDay,
   AdminProgrammeListItem,
+  AdminProgrammePhoto,
+  AdminProgrammePolicy,
   NewProgramme,
   ProgrammeTypeOption,
+  SaveItinerary,
+  SavePolicies,
   SaveProgramme,
+  SetProgrammePhotos,
+  UploadedPhoto,
 } from '@tourpass/api-client/admin/models';
-import { ProgrammesControllerCreateBody, ProgrammesControllerSaveBody } from '@tourpass/api-client/admin/zod';
+import {
+  ProgrammesControllerCreateBody,
+  ProgrammesControllerItineraryBody,
+  ProgrammesControllerPhotosBody,
+  ProgrammesControllerPoliciesBody,
+  ProgrammesControllerSaveBody,
+} from '@tourpass/api-client/admin/zod';
 
 /**
  * What the programme screens ask of the API (`UC-S02`).
@@ -131,3 +148,61 @@ export function conflictIn(error: unknown): Conflict | null {
 
   return { sentVersion, currentVersion };
 }
+
+/* ------------------------------------------------------------------ *
+ * The other three tabs of the editor (`UC-S03`, `TP-56`).
+ *
+ * Each is a **whole form** with the version on it, exactly as the basics are, and each is its own
+ * route — so no two forms write the same column and a planner on the days cannot overwrite what a
+ * content editor just wrote in the Arabic. They share one `version`, because they share one row:
+ * saving one tab makes the others stale, which is why every save answers the new number and the
+ * page hands it back down.
+ * ------------------------------------------------------------------ */
+
+export type {
+  AdminProgrammeDay,
+  AdminProgrammePhoto,
+  AdminProgrammePolicy,
+  SaveItinerary,
+  SavePolicies,
+  SetProgrammePhotos,
+  UploadedPhoto,
+};
+
+/** The itinerary form: the days, without the version (the reason is `programmeEditsSchema`'s). */
+export const itineraryEditsSchema = ProgrammesControllerItineraryBody.omit({ version: true });
+export type ItineraryEdits = Omit<SaveItinerary, 'version'>;
+
+/** The policies form, the same way. */
+export const policiesEditsSchema = ProgrammesControllerPoliciesBody.omit({ version: true });
+export type PoliciesEdits = Omit<SavePolicies, 'version'>;
+
+/** The gallery form, the same way. */
+export const photosEditsSchema = ProgrammesControllerPhotosBody.omit({ version: true });
+export type PhotosEdits = Omit<SetProgrammePhotos, 'version'>;
+
+export const saveItinerary = async (id: string, version: number, edits: ItineraryEdits): Promise<number> =>
+  (await programmesControllerItinerary(id, { version, ...edits })).version;
+
+export const savePolicies = async (id: string, version: number, edits: PoliciesEdits): Promise<number> =>
+  (await programmesControllerPolicies(id, { version, ...edits })).version;
+
+export const savePhotos = async (id: string, version: number, edits: PhotosEdits): Promise<number> =>
+  (await programmesControllerPhotos(id, { version, ...edits })).version;
+
+/**
+ * Uploading one photograph. It is in the bucket when this answers and on no programme yet.
+ *
+ * **The content type has to be passed, and the generated client is why.** `@ApiConsumes` lists
+ * three and orval writes the first of them into the request as a literal, so a PNG sent without
+ * this override arrives declaring itself a JPEG. The server reads the magic bytes and would store
+ * it correctly anyway (`uploadProblem`), but a request that lies about itself is a request that
+ * stops working the day something in front of it believes the header.
+ */
+export const uploadPhoto = async (id: string, file: File, alt: { en: string; ar: string }) =>
+  programmesControllerUpload(
+    id,
+    file,
+    { altEn: alt.en, altAr: alt.ar },
+    { headers: { 'Content-Type': file.type } },
+  );

@@ -14,7 +14,7 @@ import type { ProgrammeCategory } from './programmeCategory';
  */
 export interface SaveProgramme {
   /**
-     * The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is criterion 2.
+     * The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2.
      * @minimum 1
      * @maximum 9007199254740991
      */

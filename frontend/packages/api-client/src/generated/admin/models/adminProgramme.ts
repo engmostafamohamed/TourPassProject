@@ -5,11 +5,17 @@
  * Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.
  * OpenAPI spec version: v1
  */
+import type { AdminProgrammeDay } from './adminProgrammeDay';
+import type { AdminProgrammePhoto } from './adminProgrammePhoto';
+import type { AdminProgrammePolicy } from './adminProgrammePolicy';
 import type { BilingualList } from './bilingualList';
 import type { ProgrammeCategory } from './programmeCategory';
 import type { ProgrammeStatus } from './programmeStatus';
 import type { Translated } from './translated';
 
+/**
+ * The whole of what the editor loads: the basics, the plan, the policy and the photographs. **One read and one version number for all four forms** — the editor has four tabs and the row has one `version`, so a person who edits the basics and then the days is refused the second save unless both tabs were loaded from the same read.
+ */
 export interface AdminProgramme {
   /**
      * The programme id, which every other programme route takes.
@@ -84,4 +90,9 @@ export interface AdminProgramme {
   reminderDays: number;
   /** City slugs, in the order they are visited — which is part of what the trip is. */
   cities: string[];
+  /** The plan, day 1 first. Empty on a programme nobody has written one for. */
+  itinerary: AdminProgrammeDay[];
+  policy: AdminProgrammePolicy;
+  /** The photographs, in the order they are shown. */
+  photos: AdminProgrammePhoto[];
 }
