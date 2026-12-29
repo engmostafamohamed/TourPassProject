@@ -8,6 +8,7 @@ export {
   DEFAULT_SEATS_PER_DEPARTURE,
   MIN_HORIZON_DAYS,
   SCHEDULE_DEFAULTS,
+  SCHEDULE_MODES,
   bookingClosesAt,
   isBlocked,
   isBookable,
@@ -16,6 +17,7 @@ export {
   startOfUtcDay,
   type Blackout,
   type Schedule,
+  type ScheduleMode,
   type ScheduleRow,
 } from './domain/schedule.js';
 export { availabilityOf, seatsLeft, waitlistAvailable } from './domain/seat-capacity.js';
@@ -56,3 +58,41 @@ export {
   type PlannedOffer,
   type WaitingEntry,
 } from './domain/waitlist-offer.js';
+export {
+  AdminDeparturesQuery,
+  type AdminDeparture,
+  type AdminDepartures,
+  type GuideOption,
+} from './application/queries/admin-departures.query.js';
+export {
+  DepartureWaitlistQuery,
+  type DepartureWaitlist,
+  type WaitlistRow,
+} from './application/queries/departure-waitlist.query.js';
+export { SaveScheduleCommand, type SavedSchedule } from './application/commands/save-schedule.command.js';
+export { SetDepartureCommand, type SavedDeparture } from './application/commands/set-departure.command.js';
+export { AddDepartureCommand, type AddedDeparture } from './application/commands/add-departure.command.js';
+export { RemoveWaitlistEntryCommand } from './application/commands/remove-waitlist-entry.command.js';
+export {
+  DEPARTURE_STATUSES,
+  MAX_SEATS_PER_DEPARTURE,
+  departureFieldProblem,
+  departureMessage,
+  departureProblem,
+  type DepartureEdits,
+  type DepartureProblem,
+  type DepartureStatus,
+} from './domain/departure-edit.js';
+export {
+  MAX_BLACKOUTS,
+  MAX_CUTOFF_HOURS,
+  MAX_GROUP_SIZE,
+  MAX_HORIZON_DAYS,
+  scheduleFieldProblem,
+  scheduleProblem,
+  tidySchedule,
+  type BlackoutEdits,
+  type ScheduleEdits,
+  type ScheduleFault,
+  type ScheduleProblem,
+} from './domain/schedule-edit.js';
