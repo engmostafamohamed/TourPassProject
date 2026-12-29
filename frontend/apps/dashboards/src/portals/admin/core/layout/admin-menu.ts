@@ -82,8 +82,20 @@ export const MENU_ORDER = [
 export function menuFor(levels: StaffLevels): MenuItem[] {
   return MENU_ORDER.filter((section) => (levels[section] ?? 0) > 0).map((section) => ({
     section,
-    // One address per section, and only `overview` has a page behind it today. The rest are
-    // written as `TP-55` onward build them; a menu that linked nowhere would be worse.
-    path: section === 'overview' ? '/' : `/${section}`,
+    path: sectionPath(section),
   }));
 }
+
+/**
+ * Where a section's own page lives.
+ *
+ * **The menu decides the address space**, so this is the one place that says what a section's
+ * path is — and every page inside a section builds its own from it. `TP-72` found the cost of
+ * guessing: a page written at `/staff` for the `team` section was linked to by nothing, because
+ * the menu had always pointed at `/team`.
+ *
+ * Only `overview` and `settings` have a page behind them today; the rest arrive as `TP-55`
+ * onward build them, and a menu that linked nowhere would be worse than one that linked to a
+ * page saying the section is not built.
+ */
+export const sectionPath = (section: Section): string => (section === 'overview' ? '/' : `/${section}`);

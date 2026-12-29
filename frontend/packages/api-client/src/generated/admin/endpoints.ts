@@ -26,6 +26,8 @@ import type {
 
 import type {
   AcceptInvite,
+  AuditLogControllerListParams,
+  AuditPage,
   DisabledStaff,
   InviteStaff,
   InvitedStaff,
@@ -1147,3 +1149,118 @@ export const useRolesControllerReplacePermissions = <TError = ProblemDetails,
       > => {
       return useMutation(getRolesControllerReplacePermissionsMutationOptions(options), queryClient);
     }
+
+export const getAuditLogControllerListUrl = (params?: AuditLogControllerListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/audit-log?${stringifiedParams}` : `/audit-log`
+}
+
+/**
+ * Newest first, filtered by who, what, which thing and when, and paged by a cursor. Every filter is an indexed column: there is none over `before` or `after`, because those are `jsonb` holding whole rows and searching them would be a sequential scan of the largest table in the database dressed as a feature.
+ * @summary Read the activity log
+ */
+export const auditLogControllerList = async (params?: AuditLogControllerListParams, options?: Parameters<typeof apiFetch>[1]): Promise<AuditPage> => {
+
+  return apiFetch<AuditPage>(getAuditLogControllerListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAuditLogControllerListQueryKey = (params?: AuditLogControllerListParams,) => {
+    return [
+    `/audit-log`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAuditLogControllerListQueryOptions = <TData = Awaited<ReturnType<typeof auditLogControllerList>>, TError = ProblemDetails>(params?: AuditLogControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAuditLogControllerListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof auditLogControllerList>>> = ({ signal }) => auditLogControllerList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof auditLogControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AuditLogControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof auditLogControllerList>>>
+export type AuditLogControllerListQueryError = ProblemDetails
+
+
+/**
+ * Newest first, filtered by who, what, which thing and when, and paged by a cursor. Every filter is an indexed column: there is none over `before` or `after`, because those are `jsonb` holding whole rows and searching them would be a sequential scan of the largest table in the database dressed as a feature.
+ * @summary Read the activity log
+ */
+export function useAuditLogControllerList<TData = Awaited<ReturnType<typeof auditLogControllerList>>, TError = ProblemDetails>(
+ params: undefined |  AuditLogControllerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof auditLogControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof auditLogControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Newest first, filtered by who, what, which thing and when, and paged by a cursor. Every filter is an indexed column: there is none over `before` or `after`, because those are `jsonb` holding whole rows and searching them would be a sequential scan of the largest table in the database dressed as a feature.
+ * @summary Read the activity log
+ */
+export function useAuditLogControllerList<TData = Awaited<ReturnType<typeof auditLogControllerList>>, TError = ProblemDetails>(
+ params?: AuditLogControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof auditLogControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof auditLogControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Newest first, filtered by who, what, which thing and when, and paged by a cursor. Every filter is an indexed column: there is none over `before` or `after`, because those are `jsonb` holding whole rows and searching them would be a sequential scan of the largest table in the database dressed as a feature.
+ * @summary Read the activity log
+ */
+export function useAuditLogControllerList<TData = Awaited<ReturnType<typeof auditLogControllerList>>, TError = ProblemDetails>(
+ params?: AuditLogControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Newest first, filtered by who, what, which thing and when, and paged by a cursor. Every filter is an indexed column: there is none over `before` or `after`, because those are `jsonb` holding whole rows and searching them would be a sequential scan of the largest table in the database dressed as a feature.
+ * @summary Read the activity log
+ */
+export function useAuditLogControllerList<TData = Awaited<ReturnType<typeof auditLogControllerList>>, TError = ProblemDetails>(
+ params?: AuditLogControllerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAuditLogControllerListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

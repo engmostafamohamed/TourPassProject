@@ -150,6 +150,14 @@ describe('the published contracts', () => {
     }
   });
 
+  // **There is deliberately no test that an operation has any parameters at all**, although an
+  // operation with none passes both tests above while publishing nothing — which is how
+  // `GET /audit` reached the contract with eight filters in its DTO and an empty list. The rule
+  // cannot be written here: `GET /cities` and `GET /settings` take no input and are right not
+  // to, and every operation declares a 422 because `ApiProblemResponses` adds one. A first
+  // attempt at "a `GET` that declares a 422 names its parameters" failed twenty operations that
+  // were all correct. The guard is in `ApiQueriesFrom`, which throws when it is handed a schema
+  // it cannot read — at the point of the mistake, where it can also say what to do about it.
   it('keeps the error body in every contract, including the portals with no paths yet', () => {
     for (const { portal, document } of DOCUMENTS) {
       const schemas = (document as unknown as { components?: { schemas?: Record<string, unknown> } })

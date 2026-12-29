@@ -81,6 +81,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D61 | A payment difference is an audit row, and the provider's figure is what was paid | Decided |
 | D62 | A staff sign-in is two steps, the TOTP secret is really encrypted, and five wrong passwords lock the account | Decided |
 | D63 | Nobody may grant a role that reaches further than their own, and an invitation is the only way in | Decided |
+| D64 | The activity log is paged by cursor and has no total, and its filters live in the address | Decided |
 
 ---
 
@@ -3190,10 +3191,98 @@ phone — a demo shortcut of exactly the kind `CLAUDE.md` lists.
 
 ---
 
+---
+
+## D64 — The activity log is paged by cursor and has no total, and its filters live in the address
+
+**Status:** Decided — 2026-12-29, while building `TP-75`.
+**Decision owner:** engineering.
+
+### Context
+
+`UC-S23` is *"view the audit log"*, and `TP-461` had already built the writer: `RecordAuditCommand`
+takes the caller's transaction, masks on the way in, and `audit_log` has three indexes it has
+carried since `TP-88`. What `TP-75` had to decide is how a table that is **written to while it is
+being read** is read at all.
+
+The prototype answers part of it and not the hard part. `tourpass-admin.html` has an activity-log
+panel inside the Settings hub (`data-tp="st-audit"`): a reverse-chronological list of
+`{who, what, target, at}` with an avatar initial and `TpPager` at ten a page. It has **no filters
+and no before/after at all**, so both acceptance criteria are ours to design, and the copy —
+*"Who changed what, and when."* — is the prototype's own.
+
+### Decision
+
+1. **Keyset paging, and no total.** A page carries an opaque cursor of `(createdAt, id)`, and the
+   next page asks for rows older than it. Not `OFFSET`: rows arrive at the top while somebody is
+   reading, so page 2 of an offset reader repeats and skips rows, and `OFFSET 20000` reads twenty
+   thousand rows to throw them away. No total and no page count either, because `count(*)` is a
+   scan of the largest table in the database, re-run for every page, to print a number that is
+   stale before it renders. `id` breaks the tie, because `created_at` is millisecond precision and
+   two rows written in one transaction share it.
+2. **The filters live in the query string.** A `method="get"` form, so a reader can keep a view,
+   send it to a colleague and use the browser's own back button — which is what somebody tracing a
+   change actually does — and so the whole screen is a function of its address. A cursor is dropped
+   whenever anything else changes: it is a position in **one** filtered list and means nothing in
+   another.
+3. **A Cairo day in, two instants out.** A `date` input holds a day and no time zone; the endpoint
+   takes an instant. The offset is **read** (`Intl`, `Africa/Cairo`) rather than written down —
+   Egypt is `+02:00` in winter and `+03:00` since summer time came back in 2023, so a hard-coded
+   offset quietly misses an hour of rows at each end for half the year (`D12`). The window is
+   **inclusive at both ends**, so "the 3rd to the 3rd" is a day and not an empty answer.
+4. **Only staff names are resolved, in one second query.** `actorId` is deliberately not a foreign
+   key (the log outlives the account), so Prisma has no relation and the endpoint looks the names
+   up itself. A customer's or an agent's name is **not** resolved: it is their own personal data,
+   and this screen is about what staff did (Law 151 of 2020). Their id is still in the row for
+   anybody who needs to follow it. A staff actor with no name is an account that has since been
+   deleted, and the screen says so rather than rendering a blank.
+5. **The staff filter falls back rather than failing.** Its list of people comes from `GET /staff`,
+   which needs `team.view` — a different permission from `settings.audit`. When that is refused the
+   filter offers the actors already on the page instead, because a 403 there would turn criterion 1
+   into a broken screen for a role that is entitled to read the log.
+6. **`audit-log`, not `audit`**, in the route and in the folder on both sides: it is the name
+   `structure.txt` has always given the feature, the name of the table, and the thing itself.
+   `modules/audit` is the module that owns it — the same arrangement as `TP-72`'s `/staff` and
+   `/roles` inside the `team` section.
+7. **The log is a panel of the Settings hub, and the hub is a page.** The permission is
+   `settings.audit` (`TP-461`), `menuFor` builds one address per section, so the menu's Settings row
+   had to lead somewhere: `/settings` is the hub and `/settings/audit-log` is the panel. The list of
+   panels lives beside the menu in `core/layout/settings-panels.ts`, not in either feature, because
+   the hub links to each panel and each panel links back.
+8. **The interceptor stays provided and unapplied.** `audit.interceptor.ts` has existed since
+   `TP-461` and is still registered nowhere: applied globally it would record the website's and the
+   client dashboard's request bodies — a booking, a password reset — which is not *"every admin
+   write"* but *"every request body anybody ever sent"*. `TP-55` is the first admin write that wants
+   a net.
+
+### Consequences
+
+- `GET /api/v1/admin/audit-log` is the admin portal's fifth route group; `admin.json` goes from 11
+  paths and 21 schemas to **12 and 23**, with `AuditRow` and `AuditPage` in it.
+- `audit-cursor.ts` refuses anything that is not one of ours with `D51`'s one field shape, so a
+  hand-edited address is a 422 naming `cursor` and never a page of somebody else's rows.
+- **Measured, not assumed** (`TP-152` asks for it): 20,000 rows, `ANALYZE`, every filter explained,
+  then deleted. The three existing indexes are enough — an unfiltered read, a date window and a
+  cursor are all an `Index Scan Backward using audit_log_created_at_idx` at 0.1–0.2 ms, and a
+  selective actor uses `audit_log_actor_type_actor_id_idx`. Composite `(actor_id, created_at DESC)`
+  and `(entity, created_at DESC)` indexes were created, measured and dropped: **the planner used
+  neither**. No migration on that evidence.
+- `entity-history.query.ts`, which the plan has, is **not** built: one record's history is this
+  query with `entity` and `entityId`, which is the filter the criterion already asks for.
+
+### Follow-ups
+
+- [ ] `TP-55`: apply `AuditInterceptor` to the admin portal, which is ruling 8's condition.
+- [ ] Take the plan measurement again when the log is millions of rows: walking the date index
+      backward for a filter that matches nothing recent is linear in the table.
+
+---
+
 ## Changelog
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | D64 decided while building `TP-75`: **the activity log is paged by cursor and has no total, and its filters live in the address**. `audit_log` is written to while it is read, so an offset reader repeats and skips rows as new ones arrive, and `count(*)` would scan the largest table in the database for every page to print a number that is stale before it renders. The filters are a `method="get"` form, which makes a view shareable, the back button work and the whole screen a function of its address; a cursor is dropped whenever a filter changes, because it is a position in one filtered list. A `date` input gives a Cairo **day** and the endpoint takes an instant, so the offset is read from `Intl` rather than written down — Egypt is `+02:00` in winter and `+03:00` in summer — and the window is inclusive at both ends. **Only staff names are resolved**: a customer's or an agent's is their own personal data (Law 151 of 2020), and the staff filter falls back to the actors on the page when `GET /staff` is refused, because `team.view` is a different permission from `settings.audit`. The feature is **`audit-log`** in the route and the folder on both sides, the name `structure.txt` has always given it; `/settings` became a real page because `menuFor` points the menu there, and the panel list lives beside the menu so the hub and the panel do not import each other. The three indexes were **measured on 20,000 rows and are enough** — composite ones were created, measured and dropped, because the planner used neither. |
 | 2026-12-29 | D63 decided while building `TP-72`: **nobody may grant a role that reaches further than their own, and an invitation is the only way in**. The editor offers only the levels the permission catalogue can store — `team` `[3,2,1]`, `settings` `[3,1]`, and nothing at all for fourteen of the sixteen sections — because a grid holding a level the database cannot hold reads back as something else. A grant carries each permission's **own** level rather than the section's, so `levelsOf(grantsFor(grid))` is the grid it came from and `settings: 2` honestly settles to 1. `gridWithin` — the prototype's own `aclWithin` — closed a **real privilege escalation an integration test found**: `team.edit` is level 2, so a manager could `PATCH` their own id onto the owner role, because editing your own row is otherwise legitimate. A staff account is created **only** by invitation, as `invited` with `passwordHash '!'`, and accepting takes the link, a password and the first authenticator code together; the prototype's temporary password made out of the person's own name, email and phone is not ported. The last active owner may be neither disabled nor demoted, and disabling ends every session that person holds in the same transaction. Built-in roles cannot be edited and per-person overrides are not ported — `staff` has no column for them, and one place a person's access is decided is the point. |
 | 2026-12-26 | D58 decided while building `TP-50`: a balance is paid **from the account that owes it** and **all of it at once**. The prototype's third amount — *"Pay part now, choose any amount from the deposit up to the full price"* — is not built: `booking_payment_status` has no member for *partly paid*, so a part-payment would sit at `deposit_paid` for ever with `send-balance-reminders` still chasing it, and the option lives in one of the nine files `D45` records as a version behind the artifact. The balance issues **no second document** — `D56`'s one invoice already carries the whole trip, so it is the final invoice and the balance earns a receipt. The anonymous website checkout now takes a **first payment only** (`D38` buys anonymity for the deposit and nothing else) and the new `POST /api/v1/client/trips/:ref/payments` carries **no body at all**. Two things were found and fixed inside the story: nothing anywhere checked the booking's status, so a **cancelled booking would have been handed a working checkout page**; and the return notice believes nothing the provider's redirect says. |
 |---|---|

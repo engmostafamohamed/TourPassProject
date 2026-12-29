@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { RecordAuditCommand } from './application/commands/record-audit.command.js';
+import { AuditLogQuery } from './application/queries/audit-log.query.js';
 import { AuditInterceptor } from './infrastructure/audit.interceptor.js';
 
 /**
@@ -11,16 +12,16 @@ import { AuditInterceptor } from './infrastructure/audit.interceptor.js';
  * also wanted to read the log would be a cycle. The log takes what it is given and knows nothing
  * about the thing being logged.
  *
- * `AuditInterceptor` is **provided and not applied**. Applying it globally would record the
- * website's and the client dashboard's writes as well, which is a different thing from *"every
- * admin write"* and a privacy problem besides; the admin portal's own module applies it
- * (`TP-54`). Nothing applies it today, because that portal does not exist yet.
- *
- * `UC-S23`'s read side — the filters and the entity history — is `TP-75`, and it adds its
- * queries here. This task is the writer, which three stories were waiting on.
+ * `AuditInterceptor` is **provided and not applied**, and still is after `TP-75`. Applying it
+ * globally would record the website's and the client dashboard's writes as well, which is a
+ * different thing from *"every admin write"* and a privacy problem besides. The admin portal's
+ * writes each record their own row **inside the transaction that does the work**, which is the
+ * only way to get a row that cannot disagree with the thing it describes, so there is nothing
+ * for a net outside the handler to catch yet. `TP-55` is the first screen that saves something
+ * big enough to want one.
  */
 @Module({
-  providers: [RecordAuditCommand, AuditInterceptor],
-  exports: [RecordAuditCommand, AuditInterceptor],
+  providers: [RecordAuditCommand, AuditLogQuery, AuditInterceptor],
+  exports: [RecordAuditCommand, AuditLogQuery, AuditInterceptor],
 })
 export class AuditModule {}

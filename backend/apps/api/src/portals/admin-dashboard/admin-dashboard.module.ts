@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 
+import { AuditModule } from '../../modules/audit/index.js';
 import { IamModule } from '../../modules/iam/index.js';
 import { RateLimitModule } from '../../platform/http/index.js';
+import { AuditLogController } from './audit-log/audit-log.controller.js';
 import { AuthController } from './auth/auth.controller.js';
 import { InviteController } from './auth/invite.controller.js';
 import { RolesController } from './team/roles.controller.js';
@@ -12,8 +14,8 @@ import { StaffController } from './team/staff.controller.js';
  *
  * **The fourth portal**, and the first one where every route beyond signing in checks a
  * permission. It imports only the domain modules it uses, so what the admin can reach is one
- * list rather than something inherited: today that is `iam`, and each screen `TP-55` onward adds
- * brings its own module with it.
+ * list rather than something inherited: today that is `iam` and `audit`, and each screen `TP-55`
+ * onward brings its own module with it.
  *
  * **`InviteController` is the one route here that nobody is signed in for.** Accepting an
  * invitation finishes a staff account, so it belongs to this portal; the person doing it has no
@@ -31,7 +33,7 @@ import { StaffController } from './team/staff.controller.js';
  * that never happened, which an interceptor outside the handler cannot avoid.
  */
 @Module({
-  imports: [IamModule, RateLimitModule],
-  controllers: [AuthController, InviteController, StaffController, RolesController],
+  imports: [AuditModule, IamModule, RateLimitModule],
+  controllers: [AuthController, InviteController, StaffController, RolesController, AuditLogController],
 })
 export class AdminDashboardModule {}

@@ -936,6 +936,174 @@
           "staff"
         ]
       }
+    },
+    "/audit-log": {
+      "get": {
+        "description": "Newest first, filtered by who, what, which thing and when, and paged by a cursor. Every filter is an indexed column: there is none over `before` or `after`, because those are `jsonb` holding whole rows and searching them would be a sequential scan of the largest table in the database dressed as a feature.",
+        "operationId": "AuditLogController_list",
+        "parameters": [
+          {
+            "name": "actorType",
+            "required": false,
+            "in": "query",
+            "description": "Who did it: `staff`, `customer`, `agent` or `system` (a job).",
+            "schema": {
+              "example": "staff",
+              "type": "string",
+              "enum": [
+                "staff",
+                "customer",
+                "agent",
+                "system"
+              ]
+            }
+          },
+          {
+            "name": "actorId",
+            "required": false,
+            "in": "query",
+            "description": "One person, by id — the criterion's \"filter by staff member\". Use with `actorType`.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "Exactly one action, as a row reports it.",
+            "schema": {
+              "example": "staff.disable",
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*(?:\\.[a-z0-9-]+)+$"
+            }
+          },
+          {
+            "name": "entity",
+            "required": false,
+            "in": "query",
+            "description": "What the action was about, in the singular.",
+            "schema": {
+              "example": "staff",
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": false,
+            "in": "query",
+            "description": "One thing, by its id: with `entity`, this is that thing's own history.",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Only rows from this instant onwards, inclusive. ISO 8601, with its offset.",
+            "schema": {
+              "example": "2026-12-01T00:00:00+02:00",
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Only rows up to this instant, inclusive.",
+            "schema": {
+              "example": "2026-12-31T23:59:59+02:00",
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "How many rows, at most 200. Default 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Where to carry on from: the `nextCursor` of the page before. It is opaque — hand back what this endpoint gave you and nothing else. There is no page number, because the log is written to while it is being read: offset paging would show the same row twice as new ones arrive.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the log, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Only a role granted `settings.audit` may read the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read the activity log",
+        "tags": [
+          "audit-log"
+        ]
+      }
     }
   },
   "info": {
@@ -1803,6 +1971,123 @@
           }
         ],
         "description": "A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full."
+      },
+      "AuditPage": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditRow"
+            },
+            "description": "Newest first."
+          },
+          "nextCursor": {
+            "description": "Pass this back as `cursor` for the next, older page. Null at the end of the log.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "AuditRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The row."
+          },
+          "actorType": {
+            "type": "string",
+            "enum": [
+              "staff",
+              "customer",
+              "agent",
+              "system"
+            ],
+            "description": "Who did it. `system` is a job and has no id."
+          },
+          "actorId": {
+            "description": "Which one. Null for a job.",
+            "nullable": true,
+            "type": "string"
+          },
+          "actorName": {
+            "description": "What to call them, for a staff actor we still hold. **Null is a real answer**: the log keeps no foreign key to the actor on purpose, so it survives the account being deleted and a row can name somebody who is no longer here. A customer or an agent is never named, because their name is their own personal data and this log is about what staff did.",
+            "nullable": true,
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "description": "What happened, as `<entity>.<verb>`.",
+            "example": "staff.disable"
+          },
+          "entity": {
+            "type": "string",
+            "description": "What it was about.",
+            "example": "staff"
+          },
+          "entityId": {
+            "description": "Which one, where there is one.",
+            "nullable": true,
+            "type": "string"
+          },
+          "before": {
+            "nullable": true,
+            "description": "The values, as they were stored. Any secret was replaced with `[redacted]` **when the row was written**, never on the way out — a log that holds a secret has already leaked it to everyone with database access. A key reading `[redacted]` was there; a key that is absent was not sent."
+          },
+          "after": {
+            "nullable": true,
+            "description": "The values, as they were stored. Any secret was replaced with `[redacted]` **when the row was written**, never on the way out — a log that holds a secret has already leaked it to everyone with database access. A key reading `[redacted]` was there; a key that is absent was not sent."
+          },
+          "ip": {
+            "description": "The address the request came from. Null for a job, which has none.",
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When, in UTC. Cairo is for reading (`D12`)."
+          }
+        },
+        "required": [
+          "id",
+          "actorType",
+          "actorId",
+          "actorName",
+          "action",
+          "entity",
+          "entityId",
+          "before",
+          "after",
+          "ip",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "019396aa-0000-7000-8000-00000000a0d1",
+          "actorType": "staff",
+          "actorId": "019396aa-0000-7000-8000-000000000001",
+          "actorName": "Omar Hassan",
+          "action": "staff.disable",
+          "entity": "staff",
+          "entityId": "019396aa-0000-7000-8000-000000000007",
+          "before": {
+            "status": "active"
+          },
+          "after": {
+            "status": "disabled",
+            "sessionsEnded": 2
+          },
+          "ip": "41.33.12.9",
+          "createdAt": "2026-12-29T09:15:42.123Z"
+        }
       },
       "ProblemDetails": {
         "type": "object",

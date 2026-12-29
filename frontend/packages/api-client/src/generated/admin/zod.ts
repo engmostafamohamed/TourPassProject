@@ -385,3 +385,54 @@ export const RolesControllerReplacePermissionsBody = zod.object({
 })
 
 export const RolesControllerReplacePermissionsResponse = zod.void()
+
+
+/**
+ * Newest first, filtered by who, what, which thing and when, and paged by a cursor. Every filter is an indexed column: there is none over `before` or `after`, because those are `jsonb` holding whole rows and searching them would be a sequential scan of the largest table in the database dressed as a feature.
+ * @summary Read the activity log
+ */
+export const auditLogControllerListQueryActorIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const auditLogControllerListQueryActionRegExp = new RegExp('^[a-z][a-z0-9-]*(?:\\.[a-z0-9-]+)+$');
+export const auditLogControllerListQueryEntityRegExp = new RegExp('^[a-z][a-z0-9-]*$');
+export const auditLogControllerListQueryEntityIdMax = 64;
+
+export const auditLogControllerListQueryFromRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$');
+export const auditLogControllerListQueryToRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$');
+export const auditLogControllerListQueryLimitMin = 1;
+export const auditLogControllerListQueryLimitMax = 200;
+
+export const auditLogControllerListQueryCursorMax = 200;
+
+
+
+export const AuditLogControllerListQueryParams = zod.object({
+  "actorType": zod.enum(['staff', 'customer', 'agent', 'system']).optional().describe('Who did it: `staff`, `customer`, `agent` or `system` (a job).'),
+  "actorId": zod.uuid().regex(auditLogControllerListQueryActorIdRegExp).optional().describe('One person, by id — the criterion\'s "filter by staff member". Use with `actorType`.'),
+  "action": zod.string().regex(auditLogControllerListQueryActionRegExp).optional().describe('Exactly one action, as a row reports it.'),
+  "entity": zod.string().regex(auditLogControllerListQueryEntityRegExp).optional().describe('What the action was about, in the singular.'),
+  "entityId": zod.string().max(auditLogControllerListQueryEntityIdMax).optional().describe('One thing, by its id: with `entity`, this is that thing\'s own history.'),
+  "from": zod.iso.datetime({"offset":true}).regex(auditLogControllerListQueryFromRegExp).optional().describe('Only rows from this instant onwards, inclusive. ISO 8601, with its offset.'),
+  "to": zod.iso.datetime({"offset":true}).regex(auditLogControllerListQueryToRegExp).optional().describe('Only rows up to this instant, inclusive.'),
+  "limit": zod.int().min(auditLogControllerListQueryLimitMin).max(auditLogControllerListQueryLimitMax).optional().describe('How many rows, at most 200. Default 50.'),
+  "cursor": zod.string().max(auditLogControllerListQueryCursorMax).optional().describe('Where to carry on from: the `nextCursor` of the page before. It is opaque — hand back what this endpoint gave you and nothing else. There is no page number, because the log is written to while it is being read: offset paging would show the same row twice as new ones arrive.')
+})
+
+export const auditLogControllerListResponseRowsItemIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const AuditLogControllerListResponse = zod.object({
+  "rows": zod.array(zod.object({
+  "id": zod.uuid().regex(auditLogControllerListResponseRowsItemIdRegExp).describe('The row.'),
+  "actorType": zod.enum(['staff', 'customer', 'agent', 'system']).describe('Who did it. `system` is a job and has no id.'),
+  "actorId": zod.string().nullable().describe('Which one. Null for a job.'),
+  "actorName": zod.string().nullable().describe('What to call them, for a staff actor we still hold. **Null is a real answer**: the log keeps no foreign key to the actor on purpose, so it survives the account being deleted and a row can name somebody who is no longer here. A customer or an agent is never named, because their name is their own personal data and this log is about what staff did.'),
+  "action": zod.string().describe('What happened, as `<entity>.<verb>`.'),
+  "entity": zod.string().describe('What it was about.'),
+  "entityId": zod.string().nullable().describe('Which one, where there is one.'),
+  "before": zod.unknown().describe('The values, as they were stored. Any secret was replaced with `[redacted]` **when the row was written**, never on the way out — a log that holds a secret has already leaked it to everyone with database access. A key reading `[redacted]` was there; a key that is absent was not sent.'),
+  "after": zod.unknown().describe('The values, as they were stored. Any secret was replaced with `[redacted]` **when the row was written**, never on the way out — a log that holds a secret has already leaked it to everyone with database access. A key reading `[redacted]` was there; a key that is absent was not sent.'),
+  "ip": zod.string().nullable().describe('The address the request came from. Null for a job, which has none.'),
+  "createdAt": zod.string().describe('When, in UTC. Cairo is for reading (`D12`).')
+})).describe('Newest first.'),
+  "nextCursor": zod.string().nullable().describe('Pass this back as `cursor` for the next, older page. Null at the end of the log.')
+})

@@ -498,7 +498,12 @@ describe('TP-72 an invitation sets a password and a second factor before first a
     await new Promise((resolve) => setTimeout(resolve, 250));
     release();
 
-    expect(await Promise.all([first, second])).toEqual([1, 0]);
+    // **Exactly one of them, and never which one.** Nothing orders two transactions on a shared
+    // pool, so the one that was asked to hold can be the one that gets there second — which is
+    // how this read `[0, 1]` in a full run after passing on its own. One spends the invite and
+    // the other updates nothing, whichever way round they arrive, and that is the guarantee the
+    // filtered update makes; a read-then-write gives `[1, 1]`, which neither order can produce.
+    expect((await Promise.all([first, second])).sort()).toEqual([0, 1]);
   });
 });
 

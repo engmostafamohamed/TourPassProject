@@ -302,7 +302,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D63**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D64**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
@@ -324,9 +324,10 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   is an `audit_log` row, and the provider's figure is what was paid — except when it reports none,
   which is a parse failure and not a refund) and **`D62` on 2026-12-29** (`TP-54`: the password
   step answers a challenge and not a session, the TOTP secret is really encrypted, and the menu
-  comes from the signer's own section levels) and **`D63` the same day** (`TP-72`: nobody may grant
+  comes from the signer's own section levels), **`D63` the same day** (`TP-72`: nobody may grant
   a role that reaches further than their own, and an invitation is the only way a staff account is
-  created),
+  created) and **`D64` the same day** (`TP-75`: the activity log is paged by cursor and has no
+  total, and its filters live in the address),
   plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
@@ -4301,9 +4302,124 @@ across 116 files, 443 integration tests, 708 frontend tests.** The seven rulings
   portal's `loadTrip` already does.
 
 
+**`TP-75` view the activity log (2026-12-29) — the table `TP-461` filled, with a screen to read it**
+
+`UC-S23`, the last story of `TP-10`. `GET /api/v1/admin/audit-log` and the two screens behind it:
+the log filtered by staff member, action, record and date, each entry opening on who, when, from
+which address, and the before and after with the masked fields marked. **2,125 api tests across
+118 files, 458 integration tests across 34 files, 763 frontend tests.** The eight rulings are `D64`.
+
+- **A table written to while it is being read cannot be paged by number**, and that is the whole of
+  the design. Rows arrive at the top while somebody reads, so page 2 of an `OFFSET` reader repeats
+  and skips rows — and `OFFSET 20000` reads twenty thousand rows to throw them away. The cursor is
+  an opaque `(createdAt, id)` and the next page asks for rows older than it. **There is no total and
+  no page count**: `count(*)` would scan the largest table in the database for every page to print a
+  number that is stale before it renders. `id` breaks the tie, because `created_at` is millisecond
+  precision and two rows written in one transaction share it.
+- **The whole screen is a function of its address.** A plain `method="get"` form, so a view can be
+  kept, sent to a colleague and gone back to with the browser's own button — which is what somebody
+  tracing a change actually does — and so the spec reads the page by rendering a URL. A **cursor is
+  dropped whenever a filter changes**: it is a position in one filtered list and means nothing in
+  another.
+- **A `date` input holds a day and no zone, and the Cairo offset is read rather than written down.**
+  Egypt is `+02:00` in winter and `+03:00` since summer time came back in 2023, so a hard-coded
+  offset quietly misses an hour of rows at each end for half the year — the `balanceDueOn` fault
+  (`TP-36`) and the voucher test that was green for twenty-two hours a day (`TP-51`), a third time.
+  `cairo-day.ts` holds both directions, because a filter read out of the address has to go back into
+  it the same way or a shared link means a different window.
+- **The window is inclusive at both ends**, so "the 3rd to the 3rd" is a day and not an empty answer
+  that reads as nothing having happened. Watched failing: `gt`/`lt` instead of `gte`/`lte` → 1
+  integration test red.
+- **Only staff names are resolved, and in one second query.** `actorId` is deliberately not a
+  foreign key — the log outlives the account — so Prisma has no relation and the endpoint looks them
+  up itself. A customer's or an agent's name is **not** resolved: it is their own personal data and
+  this screen is about what staff did (Law 151 of 2020); the id is still in the row for anybody who
+  needs to follow it. A staff actor with **no** name is an account that has since been deleted, and
+  the screen says so rather than rendering a blank.
+- **The staff filter falls back instead of failing.** Its list comes from `GET /staff`, which needs
+  `team.view` — a different permission from `settings.audit`. Refused, it offers the actors already
+  on the page, because a 403 there would turn criterion 1 into a broken screen for a role that is
+  entitled to read the log.
+- **`audit-log`, not `audit`, on both sides and in the route**, which is `structure.txt`'s own name
+  for this feature, the name of the table, and the thing itself. `modules/audit` is the module that
+  owns it — the arrangement `TP-72` already uses for `/staff` and `/roles` inside the `team` section.
+  The folders were renamed to it rather than the plan bent to them.
+- **`/settings` is a real page now, because the menu points there.** `menuFor` builds one address per
+  section, so the Settings row would otherwise have led to the catch-all — the defect `TP-72` found
+  one section over. The hub lists its panels from `core/layout/settings-panels.ts`, **beside the
+  menu and in neither feature**, because the hub links to each panel and each panel links back:
+  either feature holding the list would make the two import each other. `sectionPath` now lives
+  where `/${section}` was already decided.
+- **The interceptor is still provided and applied nowhere**, and that is said on the issue again.
+  Globally it would record the website's and the client dashboard's request bodies — a booking, a
+  password reset — which is not *"every admin write"* but *"every request body anybody ever sent"*.
+  `TP-55` is the first admin write that wants a net.
+- **Measured, not assumed**, which is what `TP-152` asks for: 20,000 rows loaded, `ANALYZE`d, every
+  filter explained, then deleted. The three indexes `audit.prisma` has carried since `TP-88` are
+  enough — unfiltered, a date window and a cursor are all an `Index Scan Backward using
+  audit_log_created_at_idx` at 0.1–0.2 ms, and a selective actor uses
+  `audit_log_actor_type_actor_id_idx` and sorts what it found. Composite `(actor_id, created_at
+  DESC)` and `(entity, created_at DESC)` indexes were created, measured and **dropped: the planner
+  used neither**, so they would be two indexes to write on every insert and nothing to read them.
+  No migration on that evidence; the case to watch is a filter matching nothing recent on a far
+  larger table.
+- **Watched failing, eight times.** On the backend: an exclusive window → 1 integration test red;
+  the name resolution dropped → 1 red; `take: limit` instead of `limit + 1` → 1 red, the paging one;
+  `@RequirePermission` removed → **2** red, and the second is the finding — the 401 went too, so the
+  decorator is what demands a signed-in actor on this route at all; `decodeCursor`'s shape check
+  neutered → 2 unit tests red. On the frontend: an undeclared design token → 1 red; an Arabic key
+  deleted → **3** red across two specs and the catalogue guard; the masking branch removed → **4**
+  red, two of them asserting the page prints no `[redacted]`; reading the day as UTC → 3 red. All
+  restored, all green.
+- **Seen running**, the API built and started on the host against the Docker PostgreSQL. An owner was
+  created with a real encrypted secret and signed in **with 2FA** — which wrote the log's first row
+  — then invited a colleague, which wrote its second. `GET /audit-log` answered both newest first
+  with the name resolved, the IP and the before/after; then every filter in turn: **by staff member**
+  2 rows, by a staff member who has done nothing **0**, **by action** 1, **by record** 1, **by
+  today in Cairo** 2, **by yesterday** 0, and **one at a time** with a cursor that walked to the
+  second row and then said `null`. A cursor that was not ours → **422 naming `cursor`**; `action=
+  Cancelled the booking` → **422 naming `action`**; a staff member on the `support` role → **403**;
+  signed out → **401**. Then the page was rendered **from that live response** in both languages: the
+  staff filter carrying all nine colleagues with the chosen one `selected`, the action and record
+  datalists built from the page, `Tue, 29 Dec 2026, 09:36` beside «الثلاثاء، ٢٩ ديسمبر ٢٠٢٦، ٠٩:٣٦ ص»,
+  the address `dir="ltr"` inside the Arabic page, and the diff table reading `twoFactor` with an
+  empty *before* and `false` *after*. Cleaned up afterwards: 0 audit rows, 0 outbox rows, 6 staff,
+  0 invites, and the API stopped.
+- Checked: **2,125 api tests (+28)** across 118 files, 64 shared, **458 integration (+15)** across
+  34 files, **763 frontend (+55)** — 50 shared, 32 ui, 243 website, **438 dashboards (was 383)** —
+  `depcruise` clean (**516 modules, 1,948 dependencies**), `typecheck` 5/5 both sides, `lint` and
+  `format:check` clean, `next build` and all three `vite build`s passing, and both contract halves
+  regenerated: `admin.json` went from 11 paths and 21 schemas to **12 and 23**, with `AuditRow` and
+  `AuditPage` in it.
+- **`TP-345`, QA on staging, stays To Do**, because there is no staging server. **`TP-10` is finished with it** — admin sign-in, staff and roles, and the log that records them.
+
+**`TP-75` found three things, and one of them had been green for twenty-two hours a day**
+
+- **`ApiQueriesFrom` published an operation with no parameters at all, and said nothing.** The
+  contract carried `/audit-log` with `parameters: []` while the DTO had nine filters — because the
+  query schema carried `.meta({ id: 'AuditFilter' })`, and a named schema comes back from
+  `jsonSchema` as a **`$ref`**, so the decorator saw no `properties` and dutifully added nothing.
+  Two fixes, and the second is the one that matters: the id is gone, **and `ApiQueriesFrom` now
+  throws**, naming the path and the usual cause. A decorator that quietly publishes nothing is the
+  `TP-439` fault — a contract that is decorative — and this is the guard for the next one. Watched:
+  with the id back, the application refuses to start.
+- **`TP-72`'s own barrier test was order-dependent and the full suite caught it.** *"Two overlapping
+  transactions cannot both spend one invite"* asserted `[1, 0]` and the full run answered `[0, 1]`:
+  **exactly one** spent it, which is the entire guarantee, but the test pinned *which* one — and
+  nothing orders two transactions on a shared pool, so the one asked to hold can arrive second. It
+  asserts the multiset now, with the reason written in: a read-then-write gives `[1, 1]`, which
+  neither order can produce. Fixed here rather than filed, because it is one line in a file this
+  session merged.
+- **A contract-level rule for "a `GET` names its parameters" cannot exist**, and the attempt is
+  recorded as a comment where the test would have gone: it failed twenty correct operations —
+  `GET /cities`, `GET /settings` and every `POST` — because an endpoint with nothing to filter by is
+  not a defect. The guard belongs in the decorator, which knows it was *given* a schema, and that is
+  where it now is.
+
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,285 files in the repository of a planned 2,086**, regenerated 2026-12-29 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,319 files in the repository of a planned 2,109**, regenerated 2026-12-29 after `TP-75`. It had said 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -4363,6 +4479,11 @@ across 116 files, 443 integration tests, 708 frontend tests.** The seven rulings
   `TP-103` the task underneath it. Its first criterion's *"with the invoice"* is open and is
   `TP-371`; its third asks that staff see a bounce, which is recorded and has no screen until
   `TP-11`.
+- **`TP-10` is finished, and it is the first epic of the back office.** `TP-54` the staff sign-in,
+  `TP-72` staff and roles, and `TP-75` the activity log, all on 2026-12-29 — plus `TP-461`, which
+  was raised and built the day before because two of those three criteria had nowhere to write to.
+  Nothing is left in it but **three QA-on-staging sub-tasks** (`TP-345`, `TP-360`, `TP-368`), which
+  is where every closed epic's sixth layer has been since `TP-85`.
 - `docs/ARCHITECTURE.md`, `docs/SRS.md`, `docs/CLEAN-CODE.md`.
 
 **Open decisions — 12, and one of them blocks work now**
@@ -4527,12 +4648,20 @@ row is otherwise legitimate. The other thing to carry forward is smaller and kee
 admin menu builds every entry as `/<section>`, so a page for the `team` section has to live at
 `/team`, and `TP-54`'s guessed `/staff` would have linked to nothing.
 
-The next thing is **`TP-75`**. The order, **verified in Jira by
-`ORDER BY Rank ASC` and not inferred**, is:
+**`TP-75` was done on 2026-12-29** — the activity log, which `TP-461` had been filling since the
+day before with nothing able to read it. The thing to carry forward is the paging: `audit_log` is
+**written to while it is being read**, so a page number repeats and skips rows as new ones arrive
+and a total would be stale before it rendered — the cursor and the absent count are `D64`'s first
+ruling, and the three indexes behind them were **measured on 20,000 rows** rather than guessed at.
+It also closes **`TP-10`**, the epic that holds admin sign-in, staff and roles.
+
+The next thing is **`TP-55`** (`UC-S02`, create or edit a programme), which is also where `D64`'s
+one follow-up lands: it is the first admin **write**, so it is where `AuditInterceptor` is finally
+applied. The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → `TP-75` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → `TP-55` → `TP-56` → `TP-57` → `TP-58` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the
