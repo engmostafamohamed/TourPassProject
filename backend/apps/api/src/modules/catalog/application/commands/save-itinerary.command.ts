@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DomainError, fieldProblem } from '@tourpass/shared';
 
 import { Prisma } from '../../../../generated/prisma/client.js';
+import { versionConflict } from '../../../../platform/database/index.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { RecordAuditCommand } from '../../../audit/index.js';
 import {
@@ -13,7 +14,6 @@ import {
   type PlannedDay,
 } from '../../domain/itinerary.js';
 import { assertProgrammeEditable, type ProgrammeStatus } from '../../domain/programme.js';
-import { versionConflict } from './update-programme.command.js';
 
 export interface SavedItinerary {
   version: number;
@@ -116,7 +116,7 @@ export class SaveItineraryCommand {
         data: { version: { increment: 1 } },
       });
 
-      if (saved.count === 0) throw versionConflict(version, before.version);
+      if (saved.count === 0) throw versionConflict('programme', version, before.version);
 
       await tx.programmeDay.deleteMany({ where: { programmeId: id } });
 

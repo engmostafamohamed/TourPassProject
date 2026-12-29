@@ -1777,6 +1777,578 @@
         ]
       }
     },
+    "/programmes/{id}/departures": {
+      "get": {
+        "description": "Today onwards, soonest first, **whatever its status** — the one person who must see a closed date is the one who closed it. Past departures are left out: a programme that has run for a year has hundreds and none of them can be edited to any purpose. The schedule the dates come from and the guides a row may offer come in the same answer, so the tab is one request.",
+        "operationId": "DeparturesController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The programme whose dates these are.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The dates.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDepartures"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. This role does not reach the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No programme with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read the schedule and every departure",
+        "tags": [
+          "departures"
+        ]
+      },
+      "post": {
+        "description": "What `dates` mode is for, and what every mode needs for the one-off: a charter, a date outside the season, a trip somebody asked for. The seats come from the schedule, so a date added here matches the generated ones and a planner is not asked a number the screen already knows. A date in the past is refused, and so is one the programme already has — by the unique index, which is the check rather than a query in front of it.",
+        "operationId": "DeparturesController_add",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The programme whose dates these are.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddDeparture"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "It exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddedDeparture"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Adding a date needs edit on the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No programme with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`PROGRAMME_STATE_INVALID` on an archived programme, which has to be restored first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add one date by hand",
+        "tags": [
+          "departures"
+        ]
+      }
+    },
+    "/programmes/{id}/schedule": {
+      "put": {
+        "description": "The whole schedule, with the blackout dates, and the programme `version` the editor was loaded at — criterion 1. **It generates the dates straight away** and answers how many it created, because the nightly job would otherwise leave a planner looking at an empty list with no way to tell that from a save that failed. Generation only ever adds: a date that already exists may carry seats, a guide or a price, so a narrowed schedule leaves it standing and it simply stops being offered.",
+        "operationId": "DeparturesController_schedule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The programme whose dates these are.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSchedule"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedSchedule"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Saving needs edit on the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No programme with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`VERSION_CONFLICT` when somebody saved first — the body carries `sentVersion` and `currentVersion`, and nothing is written. `PROGRAMME_STATE_INVALID` on an archived one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save when the programme departs",
+        "tags": [
+          "departures"
+        ]
+      }
+    },
+    "/departures/{id}": {
+      "patch": {
+        "description": "Its seats, its price, its status and its guide, as a whole form — criterion 2. **Seats below the number already sold are refused** (criterion 3), and the count they are compared against is read inside the saving transaction rather than taken from the form: a booking taken while the screen was open would otherwise slip under the check, and the failure is a guide at an airport counting more heads than the coach has seats. Closing a departure that has bookings is allowed — those travellers still travel; `closed` stops it being sold.",
+        "operationId": "DeparturesController_save",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The departure, as `GET /programmes/:id/departures` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDeparture"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedDeparture"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Saving needs edit on the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No departure with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`VERSION_CONFLICT` when somebody saved this departure first — the body carries `sentVersion` and `currentVersion`, and nothing is written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save one departure",
+        "tags": [
+          "departures"
+        ]
+      }
+    },
+    "/departures/{id}/waitlist": {
+      "get": {
+        "description": "In the order it was joined — criterion 4, and the order the offer job works down, which skips a party too large for the seats left rather than stopping at it. Entries that were removed or whose offer lapsed are in the list, because one of them is the row a re-join revives. It carries the address and the number, which no public read does: ringing the next party is the point of being able to see the list at all.",
+        "operationId": "DeparturesController_entries",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The departure, as `GET /programmes/:id/departures` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The queue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartureWaitlist"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. This role does not reach the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No departure with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read a departure's waitlist",
+        "tags": [
+          "departures"
+        ]
+      }
+    },
+    "/departures/{id}/waitlist/{entryId}": {
+      "delete": {
+        "description": "It marks the entry **removed** rather than deleting it: there is one row per address per departure, ever, and a re-join revives that row — so deleting it would let the same person be added twice and lose the fact that they had been taken off. An entry holding an offer may be removed, and that is the urgent case: an offer holds seats, so this is what gives them back when somebody stops answering. A `booked` entry is refused — those seats are a booking now, and cancelling one is `UC-B13` with a refund attached, so that one answers `VALIDATION_FAILED` naming `entryId` with the reason `entry_booked`.",
+        "operationId": "DeparturesController_remove",
+        "parameters": [
+          {
+            "name": "entryId",
+            "required": true,
+            "in": "path",
+            "description": "The waitlist entry, as `GET /departures/:id/waitlist` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The departure, as `GET /programmes/:id/departures` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "They are off the list."
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Removing an entry needs edit on the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No waitlist entry with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Take somebody off the waitlist",
+        "tags": [
+          "departures"
+        ]
+      }
+    },
     "/audit-log": {
       "get": {
         "description": "Newest first, filtered by who, what, which thing and when, and paged by a cursor. Every filter is an indexed column: there is none over `before` or `after`, because those are `jsonb` holding whole rows and searching them would be a sequential scan of the largest table in the database dressed as a feature.",
@@ -4572,6 +5144,668 @@
           "photos"
         ],
         "additionalProperties": false
+      },
+      "AdminDepartures": {
+        "type": "object",
+        "properties": {
+          "seatsPerDeparture": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the schedule gives a new date, so the two halves of the screen agree."
+          },
+          "departures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminDeparture"
+            },
+            "description": "Today onwards, soonest first."
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/ProgrammeSchedule"
+          },
+          "guides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuideOption"
+            },
+            "description": "Every active guide, so the row can offer them by name. Carried in this one read rather than asked for separately, the way the editor loads its four tabs at once (`D66`)."
+          }
+        },
+        "required": [
+          "seatsPerDeparture",
+          "departures",
+          "schedule",
+          "guides"
+        ],
+        "additionalProperties": false
+      },
+      "AdminDeparture": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "The day it leaves, as YYYY-MM-DD."
+          },
+          "seats": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many seats this date carries."
+          },
+          "seatsSold": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many are sold. Seats may not be set below it (criterion 3)."
+          },
+          "seatsLeft": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What is actually free: the seats, less those sold, less those a live waitlist offer is holding (`TP-78`). It is the one definition of free and the page never computes it."
+          },
+          "status": {
+            "$ref": "#/components/schemas/DepartureStatus"
+          },
+          "priceOverrideMinor": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What one seat costs on this date, in minor units, or null for the programme's own price."
+          },
+          "guideId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "guideName": {
+            "description": "Resolved here so the table needs no second request.",
+            "nullable": true,
+            "type": "string"
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many parties are waiting or holding an offer, which is what the waitlist button shows."
+          },
+          "bookingClosesAt": {
+            "type": "string",
+            "description": "When the cut-off falls, so a near date that is not selling explains itself."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Sent back with a save. Each departure has its own, independent of the programme."
+          }
+        },
+        "required": [
+          "id",
+          "startDate",
+          "seats",
+          "seatsSold",
+          "seatsLeft",
+          "status",
+          "priceOverrideMinor",
+          "guideId",
+          "guideName",
+          "waiting",
+          "bookingClosesAt",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "DepartureStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "guaranteed",
+          "closed"
+        ],
+        "description": "`open` sells, `guaranteed` sells and promises the trip runs, `closed` stops it being sold while the travellers who already booked still travel."
+      },
+      "ProgrammeSchedule": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "dates",
+              "weekly",
+              "daily",
+              "request"
+            ],
+            "description": "`weekly` runs on the chosen weekdays, `daily` every day, `dates` only the dates entered one by one on this screen, and `request` generates nothing at all — the programme is sold by asking."
+          },
+          "weekdays": {
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "description": "Which days of the week it runs, 0 for Sunday. Read in `weekly` mode and kept in the others."
+          },
+          "seatsPerDeparture": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "How many seats a newly generated date carries. It does not change a date that exists."
+          },
+          "cutoffHours": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 720,
+            "description": "How long before departure booking closes."
+          },
+          "runsFrom": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The season opens on this day."
+          },
+          "runsUntil": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The season closes on this day."
+          },
+          "horizonDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 730,
+            "description": "How far ahead dates are generated, counted from today — so it refills every night."
+          },
+          "minPax": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "The smallest party that may book."
+          },
+          "maxPax": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "The largest party that may book one date."
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "Stops new dates being generated without closing the ones that exist or hiding the programme."
+          },
+          "blackouts": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fromDate": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "description": "The first day it does not run, inclusive."
+                },
+                "toDate": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "description": "The last day it does not run, inclusive. The same day as `fromDate` is one day."
+                },
+                "reason": {
+                  "nullable": true,
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "Why, for the planner who reads it in a year — Ramadan, a closure, a festival."
+                }
+              },
+              "required": [
+                "fromDate",
+                "toDate",
+                "reason"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Stretches it does not run. A date already generated inside one keeps its row and stops selling."
+          }
+        },
+        "required": [
+          "mode",
+          "weekdays",
+          "seatsPerDeparture",
+          "cutoffHours",
+          "runsFrom",
+          "runsUntil",
+          "horizonDays",
+          "minPax",
+          "maxPax",
+          "paused",
+          "blackouts"
+        ],
+        "additionalProperties": false,
+        "description": "When the programme departs, in the shape the save takes back.",
+        "example": {
+          "mode": "weekly",
+          "weekdays": [
+            0,
+            2,
+            4
+          ],
+          "seatsPerDeparture": 16,
+          "cutoffHours": 12,
+          "runsFrom": null,
+          "runsUntil": null,
+          "horizonDays": 180,
+          "minPax": 1,
+          "maxPax": 12,
+          "paused": false,
+          "blackouts": [
+            {
+              "fromDate": "2027-03-10",
+              "toDate": "2027-03-12",
+              "reason": "Guide unavailable"
+            }
+          ]
+        }
+      },
+      "GuideOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "description": "As the team writes it."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "AddDeparture": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The day it leaves. It must not be in the past, and the programme must not already have it."
+          }
+        },
+        "required": [
+          "startDate"
+        ],
+        "example": {
+          "startDate": "2027-03-14"
+        }
+      },
+      "AddedDeparture": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "seats": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "From the schedule, so a date added by hand matches the generated ones."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "startDate",
+          "seats",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "SaveSchedule": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2."
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/ScheduleEdits"
+          }
+        },
+        "required": [
+          "version",
+          "schedule"
+        ]
+      },
+      "ScheduleEdits": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "dates",
+              "weekly",
+              "daily",
+              "request"
+            ],
+            "description": "`weekly` runs on the chosen weekdays, `daily` every day, `dates` only the dates entered one by one on this screen, and `request` generates nothing at all — the programme is sold by asking."
+          },
+          "weekdays": {
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "description": "Which days of the week it runs, 0 for Sunday. Read in `weekly` mode and kept in the others."
+          },
+          "seatsPerDeparture": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "How many seats a newly generated date carries. It does not change a date that exists."
+          },
+          "cutoffHours": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 720,
+            "description": "How long before departure booking closes."
+          },
+          "runsFrom": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The season opens on this day."
+          },
+          "runsUntil": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The season closes on this day."
+          },
+          "horizonDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 730,
+            "description": "How far ahead dates are generated, counted from today — so it refills every night."
+          },
+          "minPax": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "The smallest party that may book."
+          },
+          "maxPax": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "The largest party that may book one date."
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "Stops new dates being generated without closing the ones that exist or hiding the programme."
+          },
+          "blackouts": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fromDate": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "description": "The first day it does not run, inclusive."
+                },
+                "toDate": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "description": "The last day it does not run, inclusive. The same day as `fromDate` is one day."
+                },
+                "reason": {
+                  "nullable": true,
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "Why, for the planner who reads it in a year — Ramadan, a closure, a festival."
+                }
+              },
+              "required": [
+                "fromDate",
+                "toDate",
+                "reason"
+              ]
+            },
+            "description": "Stretches it does not run. A date already generated inside one keeps its row and stops selling."
+          }
+        },
+        "required": [
+          "mode",
+          "weekdays",
+          "seatsPerDeparture",
+          "cutoffHours",
+          "runsFrom",
+          "runsUntil",
+          "horizonDays",
+          "minPax",
+          "maxPax",
+          "paused",
+          "blackouts"
+        ],
+        "example": {
+          "mode": "weekly",
+          "weekdays": [
+            0,
+            2,
+            4
+          ],
+          "seatsPerDeparture": 16,
+          "cutoffHours": 12,
+          "runsFrom": null,
+          "runsUntil": null,
+          "horizonDays": 180,
+          "minPax": 1,
+          "maxPax": 12,
+          "paused": false,
+          "blackouts": [
+            {
+              "fromDate": "2027-03-10",
+              "toDate": "2027-03-12",
+              "reason": "Guide unavailable"
+            }
+          ]
+        }
+      },
+      "SavedSchedule": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The version the programme row now holds."
+          },
+          "departuresCreated": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many dates this save brought into existence, so the planner is told rather than left to count. Generation only ever adds (`TP-97`), so a narrowed schedule reports 0 and the dates it no longer calls for keep their rows and stop selling."
+          }
+        },
+        "required": [
+          "version",
+          "departuresCreated"
+        ],
+        "additionalProperties": false
+      },
+      "SaveDeparture": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "The version this row was read at. If somebody else has saved it since, the request is refused `VERSION_CONFLICT` and **nothing is written**."
+          },
+          "seats": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "The whole seat count, not a change to it."
+          },
+          "status": {
+            "$ref": "#/components/schemas/DepartureStatus"
+          },
+          "priceOverrideMinor": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Minor units, or null to charge the programme's own price."
+          },
+          "guideId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Who is leading it, or null for nobody yet."
+          }
+        },
+        "required": [
+          "version",
+          "seats",
+          "status",
+          "priceOverrideMinor",
+          "guideId"
+        ]
+      },
+      "SavedDeparture": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The version the row now holds."
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "DepartureWaitlist": {
+        "type": "object",
+        "properties": {
+          "departureId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaitlistRow"
+            },
+            "description": "Oldest first — the order the offer job works down (criterion 4). Entries that were removed or whose offer lapsed stay in it, because one of them is the row a re-join revives: there is one entry per address per departure, ever."
+          }
+        },
+        "required": [
+          "departureId",
+          "startDate",
+          "entries"
+        ],
+        "additionalProperties": false
+      },
+      "WaitlistRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "description": "Carried here and on no public read: ringing the next party is the point."
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "pax": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many are travelling, which is what decides whether they fit."
+          },
+          "locale": {
+            "type": "string",
+            "description": "The language they joined in, which is the language they are offered a seat in."
+          },
+          "status": {
+            "$ref": "#/components/schemas/WaitlistStatus"
+          },
+          "joinedAt": {
+            "type": "string",
+            "description": "When they joined. The list is in this order, and so is the offer job."
+          },
+          "offerExpiresAt": {
+            "description": "When their held seats go back, or null if nothing is held.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "phone",
+          "pax",
+          "locale",
+          "status",
+          "joinedAt",
+          "offerExpiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "WaitlistStatus": {
+        "type": "string",
+        "enum": [
+          "waiting",
+          "offered",
+          "booked",
+          "expired",
+          "removed"
+        ]
       },
       "AuditPage": {
         "type": "object",

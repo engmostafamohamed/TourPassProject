@@ -6,7 +6,8 @@
  * also the half that changes while somebody is looking at the page.
  */
 
-export type DepartureStatus = 'open' | 'guaranteed' | 'closed';
+export type { DepartureStatus } from './departure-edit.js';
+import type { DepartureStatus } from './departure-edit.js';
 
 export interface DepartureSeats {
   seats: number;

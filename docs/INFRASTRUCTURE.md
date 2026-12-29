@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,147 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,162 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -605,7 +605,9 @@ tourpass/
 │  │     │  │  │  ├─ database.module.ts
 │  │     │  │  │  ├─ translated-column.spec.ts                 # Reads the source: nobody writes a second reader for a jsonb { en, ar } column, after four had grown and two disagreed (TP-49)
 │  │     │  │  │  ├─ prisma.service.ts
-│  │     │  │  │  └─ transaction.ts                            # One transaction across several modules
+│  │     │  │  │  ├─ transaction.ts                            # One transaction across several modules
+│  │     │  │  │  ├─ prisma-errors.ts                          # The one reader of a Prisma error: is this a unique-index violation, and which index was it. Eight copies had grown across five modules and platform/idempotency, each written by somebody looking at the error in front of them, and Prisma 7 reports the shape through a driver adapter rather than through meta.target (TP-57)
+│  │     │  │  │  └─ version-conflict.ts                       # The refusal a stale save earns, for whichever table carries a version. It was written inside update-programme.command.ts first; departures is the second table with one, and a copy of it there would be two sentences for one event (TP-57)
 │  │     │  │  ├─ events/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ events.module.ts
@@ -893,7 +895,7 @@ tourpass/
 │  │     │  │  │  ├─ programmes/
 │  │     │  │  │  │  ├─ programmes.controller.ts               # GET /programmes, GET /programmes/types, GET /programmes/:id, POST, PATCH (TP-55). `types` is declared before `:id`, or the literal reaches the parameter route and is refused as a uuid. AuditInterceptor is deliberately not applied: both writes record their own row inside their own transaction, with before and after (D65)
 │  │     │  │  │  │  ├─ publishing.controller.ts               # Publish, schedule, checklist, revisions, restore
-│  │     │  │  │  │  ├─ departures.controller.ts               # Schedule, blackout, departures, waitlist
+│  │     │  │  │  │  ├─ departures.controller.ts               # The schedule, a date's seats, price, status and guide, and the waitlist behind a date (UC-S04, TP-57). It carries no @Controller prefix on purpose: it answers for two resources, and a departure and its waitlist are addressed by the departure's own id rather than under the programme that owns it
 │  │     │  │  │  │  ├─ pricing.controller.ts                  # Pricing rules, quote preview
 │  │     │  │  │  │  ├─ route.controller.ts
 │  │     │  │  │  │  └─ dto/
@@ -902,7 +904,8 @@ tourpass/
 │  │     │  │  │  │     ├─ policies.dto.ts                     # The policy block, the same way
 │  │     │  │  │  │     ├─ photos.dto.ts                       # The gallery, and the alt text an upload carries in its query string. Its schema deliberately has no id: a named schema comes back from zod as a $ref, and ApiQueriesFrom then publishes an operation with no parameters at all (TP-75)
 │  │     │  │  │  │     ├─ publish-programme.dto.ts
-│  │     │  │  │  │     ├─ schedule.dto.ts
+│  │     │  │  │  │     ├─ schedule.dto.ts                     # The schedule as it is sent and as it is read back, from one factory. scheduleFields() is called twice because a named schema cannot be shared between a request and a response (TP-55), so the same fields publish ScheduleEdits and ProgrammeSchedule (TP-57)
+│  │     │  │  │  │     ├─ departures.dto.ts                   # A date as the admin reads it and as it is saved, the guides a date may be given, and a waiting party. DepartureStatus, GuideOption and WaitlistStatus are named schemas: an inline union generates one model file per field, which is how 91 models came out of two concepts (TP-57, TP-72)
 │  │     │  │  │  │     ├─ pricing-rules.dto.ts
 │  │     │  │  │  │     └─ programme.response.dto.ts           # The list, one programme and the kinds, as zod, tied to the catalogue's own types by a compile-time check (TP-55)
 │  │     │  │  │  ├─ deals-vouchers/
@@ -1058,20 +1061,23 @@ tourpass/
 │  │     │     ├─ availability/
 │  │     │     │  ├─ availability.module.ts
 │  │     │     │  ├─ index.ts
-│  │     │     │  ├─ permissions.ts                            # departures.view, departures.edit, waitlist.manage
+│  │     │     │  ├─ permissions.ts                            # Deliberately not built, and it cannot be: there is no departures and no waitlist among D37's sixteen sections, so sectionOf refuses either code at import. Managing a date is part of editing the programme it belongs to, and programmes.view and programmes.edit are what every route here asks for (TP-57)
 │  │     │     │  ├─ listeners.ts                              # BookingCancelled -> offer the seat to the waitlist. Deliberately not built: TP-92 made @Job(eventQueue(...)) the one way anything consumes an event, and TP-78 then made the whole thing a scheduled pass instead, because criterion 2 needs one anyway to lapse an offer and seats also come free in ways that publish no event at all (a manager raising the count, UC-S04). See offer-waitlist-seats.job.ts
 │  │     │     │  ├─ domain/
-│  │     │     │  │  ├─ schedule.ts +spec                      # dates | weekly | daily | request, the cut-off, blackout and paused, and the dates a schedule produces (TP-35). scheduleFrom is the one reader of the defaults: three places had grown their own and they disagreed (TP-97)
+│  │     │     │  │  ├─ departure-edit.ts +spec                # What a planner may change about one date: the seats, the price, the status and the guide. There is deliberately no table of allowed status moves, unlike booking.ts and payment.ts - every move between open, guaranteed and closed is one somebody is entitled to make, and the rule that matters is the seats already sold. +spec asserts the status list equals the Prisma enum (TP-57)
+│  │     │     │  │  ├─ schedule-edit.ts +spec                 # What a planner may change about the schedule, ported from peErrors in design/tourpass-admin.html: the horizon, the cut-off, the group size and the blackout ranges, each with the ceiling the prototype gives it. tidySchedule keeps a mode's unused fields rather than clearing them, because switching from daily back to weekly must not lose the weekdays. +spec reads the prototype as text (TP-57)
+│  │     │     │  │  ├─ schedule.ts +spec                      # dates | weekly | daily | request, the cut-off, blackout and paused, and the dates a schedule produces (TP-35). scheduleFrom is the one reader of the defaults: three places had grown their own and they disagreed (TP-97). SCHEDULE_MODES is where the four modes are written down, and +spec asserts it equals the Prisma enum - it had been a hand-written union with nothing holding it to the database (TP-57)
 │  │     │     │  │  ├─ schedule-defaults.spec.ts              # Keeps the defaults equal to pxSched in design/tp-store.js, read as text, and to availability.prisma's own column defaults (TP-97)
-│  │     │     │  │  ├─ seat-capacity.ts +spec                 # Seats left, full, guaranteed, and when the waitlist is offered (TP-35)
+│  │     │     │  │  ├─ seat-capacity.ts +spec                 # Seats left, full, guaranteed, and when the waitlist is offered (TP-35). DepartureStatus is re-exported from departure-edit.ts rather than written out again: it had been two hand-written unions of the same three words (TP-57)
 │  │     │     │  │  ├─ waitlist-offer.ts +spec                # Which waiting parties get the freed seats: oldest first, a party too large skipped rather than stopping the list, and each seat promised once. Ported from pxRemind in design/tp-store.js, which returns past an entry that does not fit (TP-78)
 │  │     │     │  │  └─ waitlist.ts +spec                      # Who may wait and who is already waiting: a date is waitable when the party cannot book it and it is still open, which is wider than the prototype's literally-full test. +spec asserts the status list equals the database's own (TP-47)
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
-│  │     │     │  │  │  ├─ update-schedule.command.ts
-│  │     │     │  │  │  ├─ add-blackout.command.ts
-│  │     │     │  │  │  ├─ remove-blackout.command.ts
-│  │     │     │  │  │  ├─ set-departure.command.ts            # Seats, price, status and guide
+│  │     │     │  │  │  ├─ save-schedule.command.ts            # Planned as update-schedule.command.ts. The whole schedule in one write, blackouts and all, checked against the programme's own version and followed - after the transaction commits - by GenerateDeparturesCommand, so a saved schedule shows its dates at once (TP-57)
+│  │     │     │  │  │  ├─ add-blackout.command.ts             # Deliberately not built, with remove-blackout.command.ts below it: a blackout has no identity a form can send back, so the screen sends the list and the save replaces it (TP-57)
+│  │     │     │  │  │  ├─ remove-blackout.command.ts          # Deliberately not built. See add-blackout.command.ts
+│  │     │     │  │  │  ├─ set-departure.command.ts            # Seats, price, status and guide (UC-S04, TP-57), checked against the departure's own version and refused when somebody else saved first. The seats are measured against the row as it is now, read under the same transaction - never against the count the form was opened with
+│  │     │     │  │  │  ├─ add-departure.command.ts            # One date somebody asks for by hand, for a programme whose schedule would never produce it. It refuses a date in the past and leans on the unique index for a date that already exists (TP-57)
 │  │     │     │  │  │  ├─ generate-departures.command.ts      # Creates the rows a schedule calls for and does not have. It only ever adds: an existing date may carry seats, a guide or a price (TP-97)
 │  │     │     │  │  │  ├─ hold-seats.command.ts               # SELECT … FOR UPDATE
 │  │     │     │  │  │  ├─ release-seats.command.ts
@@ -1079,11 +1085,12 @@ tourpass/
 │  │     │     │  │  │  ├─ offer-waitlist-seats.command.ts     # Locks the departure, counts what live offers already hold, and writes an offer and its email in one transaction. The token is 32 random bytes, stored as a SHA-256 hash, exactly as customer_sessions stores a session (TP-78)
 │  │     │     │  │  │  ├─ expire-waitlist-offers.command.ts   # Marks a lapsed offer expired and clears its token. Planned as expire-waitlist-offers.job.ts: it is a command the one waitlist job calls, because lapsing and offering are two halves of criterion 2 and a second schedule would leave a freed seat unoffered for five minutes (TP-78)
 │  │     │     │  │  │  ├─ claim-waitlist-offer.command.ts     # Takes the seats an offer is holding, inside the booking's own transaction and before TakeSeatsCommand reads the count — without it the party holding an offer would be refused by their own hold (TP-78)
-│  │     │     │  │  │  └─ remove-waitlist-entry.command.ts
+│  │     │     │  │  │  └─ remove-waitlist-entry.command.ts    # Takes a party off the list and clears the offer it was holding, or the seats would read as held for somebody who is no longer waiting. A party that has booked is refused: cancel the booking instead (TP-57)
 │  │     │     │  │  └─ queries/
-│  │     │     │  │     ├─ open-departures.query.ts
-│  │     │     │  │     ├─ departure-calendar.query.ts
-│  │     │     │  │     ├─ waitlist-for-departure.query.ts     # For the admin screen (TP-80). The job does not use it: the entries for one departure are read inside offer-waitlist-seats.command.ts, under the departure's lock, and reading them through a query would read them outside it
+│  │     │     │  │     ├─ open-departures.query.ts            # Deliberately not built: list-departures.query.ts answers the public list and admin-departures.query.ts the planner's, and a third reader of the same table would be a third opinion about which dates count (TP-57)
+│  │     │     │  │     ├─ list-departures.query.ts            # The dates a visitor may book, with the seats left and whether this party fits (TP-42)
+│  │     │     │  │     ├─ admin-departures.query.ts           # Planned as departure-calendar.query.ts. Every date from today on, whatever its status - a planner has to see the closed ones to reopen them - with the schedule, the guides a date may be given and how many are waiting behind it (UC-S04, TP-57)
+│  │     │     │  │     ├─ departure-waitlist.query.ts         # Planned as waitlist-for-departure.query.ts. The queue behind one date, oldest first, carrying the address and the number, so a manager can ring a party the email did not reach. The plan credited TP-80, which is the reconciliation job and not this screen (TP-57). The waitlist job does not use it: the entries for one departure are read inside offer-waitlist-seats.command.ts, under the departure's lock, and reading them through a query would read them outside it
 │  │     │     │  │     ├─ waitlist-offer.query.ts             # What the token in an email's link is worth, so the booking page can open on a date that reads full to everybody else. 404 for a spent or invented token and OFFER_EXPIRED for a lapsed one, which are different facts (TP-78)
 │  │     │     │  │     └─ departures-with-waiting.query.ts    # Every bookable departure with a seat going begging and somebody waiting for it. Filters in SQL as far as it can and leaves the cut-off to isBookable, which a where clause cannot express (TP-78)
 │  │     │     │  ├─ infrastructure/
@@ -1778,6 +1785,7 @@ tourpass/
 │  │        │  ├─ stored-quote.int-spec.ts                     # TP-369: the price a visitor saw is the price they are charged, or they are refused (D49)
 │  │        │  ├─ photographs.int-spec.ts                      # TP-452: a city and a place carry a photograph, and moving one variable moves every address
 │  │        │  ├─ edit-days-photos-and-policies.int-spec.ts    # UC-S03: the days, the gallery and the policy each save against the version they were opened on, an upload is refused by what the file is, and a photograph nobody has stored cannot be shown (TP-56)
+│  │        │  ├─ manage-departures-and-seats.int-spec.ts      # UC-S04: a saved schedule generates its own dates and never one inside a blackout, the seats cannot go under what is sold, a live offer holds its seats against the public count, and a viewer may read all of it and write none of it (TP-57, TP-327)
 │  │        │  ├─ field-problems.int-spec.ts                   # TP-454: a pipe, a domain rule and a unique index all answer the same details.fields
 │  │        │  ├─ apply-a-voucher.int-spec.ts                  # UC-B06: the discount is shown, each refusal says why, the last use is taken once however many bookings race for it, and a cancellation gives it back (TP-46)
 │  │        │  ├─ departures-group-size.int-spec.ts            # UC-B02: a date with room for the coach but not for this party (TP-42)
@@ -2537,18 +2545,20 @@ tourpass/
 │  │     │           │  │  ├─ new-programme-form.tsx +spec     # The wizard's three questions. A draft needs its English title and nothing more, which is the prototype's own peErrors(f, full) rule
 │  │     │           │  │  ├─ conflict-notice.tsx +spec        # Somebody else saved first (TP-55 criterion 2, as the person sees it). Its own component so the one thing nobody can reach by loading a page can still be rendered and read in both languages
 │  │     │           │  │  ├─ form-values.ts                   # The programme as the form holds it. Its own file because a helper exported from a component module breaks fast refresh (TP-425)
-│  │     │           │  │  ├─ editor-tabs.tsx +spec            # The tab bar itself: buttons and not links, because the four tabs are one read of one programme and a tab is not an address somebody arrives at (TP-56)
+│  │     │           │  │  ├─ editor-tabs.tsx +spec            # The tab bar itself: buttons and not links, because the five tabs are one read of one programme and a tab is not an address somebody arrives at (TP-56)
 │  │     │           │  │  ├─ tabs.ts                          # Which tabs there are. Its own file for form-values.ts's reason: a constant exported from a component module breaks fast refresh (TP-56)
 │  │     │           │  │  ├─ itinerary-form.tsx +spec         # Planned as editor-tabs/day-by-day.tsx. Add, remove and move a day, each card carrying its own place, start, length and things to do — the day-editor.tsx the plan has beside it, inline, because a card that is only ever used here is not a second component (TP-56)
 │  │     │           │  │  ├─ photos-form.tsx +spec            # Planned as editor-tabs/photos.tsx. Not a form: uploading fills the gallery and only the save writes the row, so the one button that is not a submit is the one that sends a file (TP-56, D66)
 │  │     │           │  │  ├─ policies-form.tsx +spec          # Planned as editor-tabs/policies-info.tsx
-│  │     │           │  │  └─ bilingual-lines.ts +spec         # A list of lines as a textarea and back. Its own file because three fields on two tabs ask the same question (TP-56)
+│  │     │           │  │  ├─ bilingual-lines.ts +spec         # A list of lines as a textarea and back. Its own file because three fields on two tabs ask the same question (TP-56)
+│  │     │           │  │  ├─ schedule-form.tsx +spec          # Planned as components/schedule-dialog.tsx. The mode, the horizon, the cut-off, the group size and the blackout ranges. Nothing is hidden by the mode: a field the mode does not read still holds what was typed in it, and hiding it is how somebody loses the weekdays of a programme they are moving to daily (TP-57)
+│  │     │           │  │  └─ departures-table.tsx +spec       # Planned as editor-tabs/departures-seats.tsx. Every date with its seats, its status and its guide, one row open at a time. Each row's form is uncontrolled and keyed by the date's own version, so a save somebody else made replaces the row rather than leaving a stale number in it (TP-57)
 │  │     │           │  ├─ editor-tabs/
 │  │     │           │  │  ├─ basics.tsx                       # Built as components/programme-form.tsx (TP-55)
 │  │     │           │  │  ├─ content.tsx
 │  │     │           │  │  ├─ day-by-day.tsx                   # Built as components/itinerary-form.tsx (TP-56)
 │  │     │           │  │  ├─ photos.tsx                       # Built as components/photos-form.tsx (TP-56)
-│  │     │           │  │  ├─ departures-seats.tsx
+│  │     │           │  │  ├─ departures-seats.tsx             # Built as components/departures-table.tsx (TP-57)
 │  │     │           │  │  ├─ price-deal.tsx
 │  │     │           │  │  ├─ add-ons.tsx
 │  │     │           │  │  ├─ route.tsx
@@ -2559,12 +2569,12 @@ tourpass/
 │  │     │           │  │  └─ history.tsx
 │  │     │           │  └─ components/
 │  │     │           │     ├─ publish-checklist.tsx
-│  │     │           │     ├─ schedule-dialog.tsx
+│  │     │           │     ├─ schedule-dialog.tsx              # Built as components/schedule-form.tsx (TP-57). Not a dialog: the schedule is what the tab is for, and a dialog over it would cover the dates it changes
 │  │     │           │     ├─ day-editor.tsx                   # Built inside components/itinerary-form.tsx (TP-56)
 │  │     │           │     ├─ revision-diff.tsx
 │  │     │           │     ├─ pricing-rules-form.tsx
 │  │     │           │     ├─ quote-preview.tsx                # Try the price before saving
-│  │     │           │     └─ waitlist-panel.tsx
+│  │     │           │     └─ waitlist-panel.tsx +spec         # The queue behind one date (TP-57), with the address and the number in dir="ltr" and no position column - TP-78 offers a freed seat to whoever still fits, so a number here would be a promise nothing keeps. It is pure: departures-table.tsx does the reading, or renderToStaticMarkup could only ever render "loading"
 │  │     │           ├─ deals-vouchers/
 │  │     │           │  ├─ index.ts
 │  │     │           │  ├─ resources.ts

@@ -1172,6 +1172,318 @@ export const ProgrammesControllerPhotosResponse = zod.object({
 
 
 /**
+ * Today onwards, soonest first, **whatever its status** — the one person who must see a closed date is the one who closed it. Past departures are left out: a programme that has run for a year has hundreds and none of them can be edited to any purpose. The schedule the dates come from and the guides a row may offer come in the same answer, so the tab is one request.
+ * @summary Read the schedule and every departure
+ */
+export const departuresControllerListPathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const DeparturesControllerListParams = zod.object({
+  "id": zod.uuid().regex(departuresControllerListPathIdRegExp).describe('The programme whose dates these are.')
+})
+
+export const departuresControllerListResponseSeatsPerDepartureMin = -9007199254740991;
+export const departuresControllerListResponseSeatsPerDepartureMax = 9007199254740991;
+
+export const departuresControllerListResponseDeparturesItemIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const departuresControllerListResponseDeparturesItemSeatsMin = -9007199254740991;
+export const departuresControllerListResponseDeparturesItemSeatsMax = 9007199254740991;
+
+export const departuresControllerListResponseDeparturesItemSeatsSoldMin = -9007199254740991;
+export const departuresControllerListResponseDeparturesItemSeatsSoldMax = 9007199254740991;
+
+export const departuresControllerListResponseDeparturesItemSeatsLeftMin = -9007199254740991;
+export const departuresControllerListResponseDeparturesItemSeatsLeftMax = 9007199254740991;
+
+export const departuresControllerListResponseDeparturesItemPriceOverrideMinorMin = -9007199254740991;
+export const departuresControllerListResponseDeparturesItemPriceOverrideMinorMax = 9007199254740991;
+
+export const departuresControllerListResponseDeparturesItemGuideIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const departuresControllerListResponseDeparturesItemWaitingMin = -9007199254740991;
+export const departuresControllerListResponseDeparturesItemWaitingMax = 9007199254740991;
+
+export const departuresControllerListResponseDeparturesItemVersionMin = -9007199254740991;
+export const departuresControllerListResponseDeparturesItemVersionMax = 9007199254740991;
+
+export const departuresControllerListResponseScheduleWeekdaysItemMin = 0;
+export const departuresControllerListResponseScheduleWeekdaysItemMax = 6;
+
+export const departuresControllerListResponseScheduleWeekdaysMax = 7;
+
+export const departuresControllerListResponseScheduleSeatsPerDepartureMin = 1;
+export const departuresControllerListResponseScheduleSeatsPerDepartureMax = 500;
+
+export const departuresControllerListResponseScheduleCutoffHoursMin = 0;
+export const departuresControllerListResponseScheduleCutoffHoursMax = 720;
+
+export const departuresControllerListResponseScheduleRunsFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const departuresControllerListResponseScheduleRunsUntilRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const departuresControllerListResponseScheduleHorizonDaysMin = 1;
+export const departuresControllerListResponseScheduleHorizonDaysMax = 730;
+
+export const departuresControllerListResponseScheduleMinPaxMin = 1;
+export const departuresControllerListResponseScheduleMinPaxMax = 200;
+
+export const departuresControllerListResponseScheduleMaxPaxMin = 1;
+export const departuresControllerListResponseScheduleMaxPaxMax = 200;
+
+export const departuresControllerListResponseScheduleBlackoutsItemFromDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const departuresControllerListResponseScheduleBlackoutsItemToDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const departuresControllerListResponseScheduleBlackoutsItemReasonMax = 200;
+
+export const departuresControllerListResponseScheduleBlackoutsMax = 40;
+
+export const departuresControllerListResponseGuidesItemIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const DeparturesControllerListResponse = zod.object({
+  "seatsPerDeparture": zod.int().min(departuresControllerListResponseSeatsPerDepartureMin).max(departuresControllerListResponseSeatsPerDepartureMax).describe('What the schedule gives a new date, so the two halves of the screen agree.'),
+  "departures": zod.array(zod.object({
+  "id": zod.uuid().regex(departuresControllerListResponseDeparturesItemIdRegExp),
+  "startDate": zod.string().describe('The day it leaves, as YYYY-MM-DD.'),
+  "seats": zod.int().min(departuresControllerListResponseDeparturesItemSeatsMin).max(departuresControllerListResponseDeparturesItemSeatsMax).describe('How many seats this date carries.'),
+  "seatsSold": zod.int().min(departuresControllerListResponseDeparturesItemSeatsSoldMin).max(departuresControllerListResponseDeparturesItemSeatsSoldMax).describe('How many are sold. Seats may not be set below it (criterion 3).'),
+  "seatsLeft": zod.int().min(departuresControllerListResponseDeparturesItemSeatsLeftMin).max(departuresControllerListResponseDeparturesItemSeatsLeftMax).describe('What is actually free: the seats, less those sold, less those a live waitlist offer is holding (`TP-78`). It is the one definition of free and the page never computes it.'),
+  "status": zod.enum(['open', 'guaranteed', 'closed']).describe('`open` sells, `guaranteed` sells and promises the trip runs, `closed` stops it being sold while the travellers who already booked still travel.'),
+  "priceOverrideMinor": zod.int().min(departuresControllerListResponseDeparturesItemPriceOverrideMinorMin).max(departuresControllerListResponseDeparturesItemPriceOverrideMinorMax).nullable().describe('What one seat costs on this date, in minor units, or null for the programme\'s own price.'),
+  "guideId": zod.uuid().regex(departuresControllerListResponseDeparturesItemGuideIdRegExp).nullable(),
+  "guideName": zod.string().nullable().describe('Resolved here so the table needs no second request.'),
+  "waiting": zod.int().min(departuresControllerListResponseDeparturesItemWaitingMin).max(departuresControllerListResponseDeparturesItemWaitingMax).describe('How many parties are waiting or holding an offer, which is what the waitlist button shows.'),
+  "bookingClosesAt": zod.string().describe('When the cut-off falls, so a near date that is not selling explains itself.'),
+  "version": zod.int().min(departuresControllerListResponseDeparturesItemVersionMin).max(departuresControllerListResponseDeparturesItemVersionMax).describe('Sent back with a save. Each departure has its own, independent of the programme.')
+})).describe('Today onwards, soonest first.'),
+  "schedule": zod.object({
+  "mode": zod.enum(['dates', 'weekly', 'daily', 'request']).describe('`weekly` runs on the chosen weekdays, `daily` every day, `dates` only the dates entered one by one on this screen, and `request` generates nothing at all — the programme is sold by asking.'),
+  "weekdays": zod.array(zod.int().min(departuresControllerListResponseScheduleWeekdaysItemMin).max(departuresControllerListResponseScheduleWeekdaysItemMax)).max(departuresControllerListResponseScheduleWeekdaysMax).describe('Which days of the week it runs, 0 for Sunday. Read in `weekly` mode and kept in the others.'),
+  "seatsPerDeparture": zod.int().min(departuresControllerListResponseScheduleSeatsPerDepartureMin).max(departuresControllerListResponseScheduleSeatsPerDepartureMax).describe('How many seats a newly generated date carries. It does not change a date that exists.'),
+  "cutoffHours": zod.int().min(departuresControllerListResponseScheduleCutoffHoursMin).max(departuresControllerListResponseScheduleCutoffHoursMax).describe('How long before departure booking closes.'),
+  "runsFrom": zod.string().regex(departuresControllerListResponseScheduleRunsFromRegExp).nullable().describe('The season opens on this day.'),
+  "runsUntil": zod.string().regex(departuresControllerListResponseScheduleRunsUntilRegExp).nullable().describe('The season closes on this day.'),
+  "horizonDays": zod.int().min(departuresControllerListResponseScheduleHorizonDaysMin).max(departuresControllerListResponseScheduleHorizonDaysMax).describe('How far ahead dates are generated, counted from today — so it refills every night.'),
+  "minPax": zod.int().min(departuresControllerListResponseScheduleMinPaxMin).max(departuresControllerListResponseScheduleMinPaxMax).describe('The smallest party that may book.'),
+  "maxPax": zod.int().min(departuresControllerListResponseScheduleMaxPaxMin).max(departuresControllerListResponseScheduleMaxPaxMax).describe('The largest party that may book one date.'),
+  "paused": zod.boolean().describe('Stops new dates being generated without closing the ones that exist or hiding the programme.'),
+  "blackouts": zod.array(zod.object({
+  "fromDate": zod.string().regex(departuresControllerListResponseScheduleBlackoutsItemFromDateRegExp).describe('The first day it does not run, inclusive.'),
+  "toDate": zod.string().regex(departuresControllerListResponseScheduleBlackoutsItemToDateRegExp).describe('The last day it does not run, inclusive. The same day as `fromDate` is one day.'),
+  "reason": zod.string().max(departuresControllerListResponseScheduleBlackoutsItemReasonMax).nullable().describe('Why, for the planner who reads it in a year — Ramadan, a closure, a festival.')
+})).max(departuresControllerListResponseScheduleBlackoutsMax).describe('Stretches it does not run. A date already generated inside one keeps its row and stops selling.')
+}).describe('When the programme departs, in the shape the save takes back.'),
+  "guides": zod.array(zod.object({
+  "id": zod.uuid().regex(departuresControllerListResponseGuidesItemIdRegExp),
+  "name": zod.string().describe('As the team writes it.')
+})).describe('Every active guide, so the row can offer them by name. Carried in this one read rather than asked for separately, the way the editor loads its four tabs at once (`D66`).')
+})
+
+
+/**
+ * What `dates` mode is for, and what every mode needs for the one-off: a charter, a date outside the season, a trip somebody asked for. The seats come from the schedule, so a date added here matches the generated ones and a planner is not asked a number the screen already knows. A date in the past is refused, and so is one the programme already has — by the unique index, which is the check rather than a query in front of it.
+ * @summary Add one date by hand
+ */
+export const departuresControllerAddPathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const DeparturesControllerAddParams = zod.object({
+  "id": zod.uuid().regex(departuresControllerAddPathIdRegExp).describe('The programme whose dates these are.')
+})
+
+export const departuresControllerAddBodyStartDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const DeparturesControllerAddBody = zod.object({
+  "startDate": zod.string().regex(departuresControllerAddBodyStartDateRegExp).describe('The day it leaves. It must not be in the past, and the programme must not already have it.')
+})
+
+export const departuresControllerAddResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const departuresControllerAddResponseSeatsMin = -9007199254740991;
+export const departuresControllerAddResponseSeatsMax = 9007199254740991;
+
+export const departuresControllerAddResponseVersionMin = -9007199254740991;
+export const departuresControllerAddResponseVersionMax = 9007199254740991;
+
+
+
+export const DeparturesControllerAddResponse = zod.object({
+  "id": zod.uuid().regex(departuresControllerAddResponseIdRegExp),
+  "startDate": zod.string(),
+  "seats": zod.int().min(departuresControllerAddResponseSeatsMin).max(departuresControllerAddResponseSeatsMax).describe('From the schedule, so a date added by hand matches the generated ones.'),
+  "version": zod.int().min(departuresControllerAddResponseVersionMin).max(departuresControllerAddResponseVersionMax)
+})
+
+
+/**
+ * The whole schedule, with the blackout dates, and the programme `version` the editor was loaded at — criterion 1. **It generates the dates straight away** and answers how many it created, because the nightly job would otherwise leave a planner looking at an empty list with no way to tell that from a save that failed. Generation only ever adds: a date that already exists may carry seats, a guide or a price, so a narrowed schedule leaves it standing and it simply stops being offered.
+ * @summary Save when the programme departs
+ */
+export const departuresControllerSchedulePathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const DeparturesControllerScheduleParams = zod.object({
+  "id": zod.uuid().regex(departuresControllerSchedulePathIdRegExp).describe('The programme whose dates these are.')
+})
+
+export const departuresControllerScheduleBodyVersionMin = 1;
+export const departuresControllerScheduleBodyVersionMax = 9007199254740991;
+
+export const departuresControllerScheduleBodyScheduleWeekdaysItemMin = 0;
+export const departuresControllerScheduleBodyScheduleWeekdaysItemMax = 6;
+
+export const departuresControllerScheduleBodyScheduleWeekdaysMax = 7;
+
+export const departuresControllerScheduleBodyScheduleSeatsPerDepartureMin = 1;
+export const departuresControllerScheduleBodyScheduleSeatsPerDepartureMax = 500;
+
+export const departuresControllerScheduleBodyScheduleCutoffHoursMin = 0;
+export const departuresControllerScheduleBodyScheduleCutoffHoursMax = 720;
+
+export const departuresControllerScheduleBodyScheduleRunsFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const departuresControllerScheduleBodyScheduleRunsUntilRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const departuresControllerScheduleBodyScheduleHorizonDaysMin = 1;
+export const departuresControllerScheduleBodyScheduleHorizonDaysMax = 730;
+
+export const departuresControllerScheduleBodyScheduleMinPaxMin = 1;
+export const departuresControllerScheduleBodyScheduleMinPaxMax = 200;
+
+export const departuresControllerScheduleBodyScheduleMaxPaxMin = 1;
+export const departuresControllerScheduleBodyScheduleMaxPaxMax = 200;
+
+export const departuresControllerScheduleBodyScheduleBlackoutsItemFromDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const departuresControllerScheduleBodyScheduleBlackoutsItemToDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const departuresControllerScheduleBodyScheduleBlackoutsItemReasonMax = 200;
+
+export const departuresControllerScheduleBodyScheduleBlackoutsMax = 40;
+
+
+
+export const DeparturesControllerScheduleBody = zod.object({
+  "version": zod.int().min(departuresControllerScheduleBodyVersionMin).max(departuresControllerScheduleBodyVersionMax).describe('The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2.'),
+  "schedule": zod.object({
+  "mode": zod.enum(['dates', 'weekly', 'daily', 'request']).describe('`weekly` runs on the chosen weekdays, `daily` every day, `dates` only the dates entered one by one on this screen, and `request` generates nothing at all — the programme is sold by asking.'),
+  "weekdays": zod.array(zod.int().min(departuresControllerScheduleBodyScheduleWeekdaysItemMin).max(departuresControllerScheduleBodyScheduleWeekdaysItemMax)).max(departuresControllerScheduleBodyScheduleWeekdaysMax).describe('Which days of the week it runs, 0 for Sunday. Read in `weekly` mode and kept in the others.'),
+  "seatsPerDeparture": zod.int().min(departuresControllerScheduleBodyScheduleSeatsPerDepartureMin).max(departuresControllerScheduleBodyScheduleSeatsPerDepartureMax).describe('How many seats a newly generated date carries. It does not change a date that exists.'),
+  "cutoffHours": zod.int().min(departuresControllerScheduleBodyScheduleCutoffHoursMin).max(departuresControllerScheduleBodyScheduleCutoffHoursMax).describe('How long before departure booking closes.'),
+  "runsFrom": zod.string().regex(departuresControllerScheduleBodyScheduleRunsFromRegExp).nullable().describe('The season opens on this day.'),
+  "runsUntil": zod.string().regex(departuresControllerScheduleBodyScheduleRunsUntilRegExp).nullable().describe('The season closes on this day.'),
+  "horizonDays": zod.int().min(departuresControllerScheduleBodyScheduleHorizonDaysMin).max(departuresControllerScheduleBodyScheduleHorizonDaysMax).describe('How far ahead dates are generated, counted from today — so it refills every night.'),
+  "minPax": zod.int().min(departuresControllerScheduleBodyScheduleMinPaxMin).max(departuresControllerScheduleBodyScheduleMinPaxMax).describe('The smallest party that may book.'),
+  "maxPax": zod.int().min(departuresControllerScheduleBodyScheduleMaxPaxMin).max(departuresControllerScheduleBodyScheduleMaxPaxMax).describe('The largest party that may book one date.'),
+  "paused": zod.boolean().describe('Stops new dates being generated without closing the ones that exist or hiding the programme.'),
+  "blackouts": zod.array(zod.object({
+  "fromDate": zod.string().regex(departuresControllerScheduleBodyScheduleBlackoutsItemFromDateRegExp).describe('The first day it does not run, inclusive.'),
+  "toDate": zod.string().regex(departuresControllerScheduleBodyScheduleBlackoutsItemToDateRegExp).describe('The last day it does not run, inclusive. The same day as `fromDate` is one day.'),
+  "reason": zod.string().max(departuresControllerScheduleBodyScheduleBlackoutsItemReasonMax).nullable().describe('Why, for the planner who reads it in a year — Ramadan, a closure, a festival.')
+})).max(departuresControllerScheduleBodyScheduleBlackoutsMax).describe('Stretches it does not run. A date already generated inside one keeps its row and stops selling.')
+})
+})
+
+export const departuresControllerScheduleResponseVersionMin = -9007199254740991;
+export const departuresControllerScheduleResponseVersionMax = 9007199254740991;
+
+export const departuresControllerScheduleResponseDeparturesCreatedMin = -9007199254740991;
+export const departuresControllerScheduleResponseDeparturesCreatedMax = 9007199254740991;
+
+
+
+export const DeparturesControllerScheduleResponse = zod.object({
+  "version": zod.int().min(departuresControllerScheduleResponseVersionMin).max(departuresControllerScheduleResponseVersionMax).describe('The version the programme row now holds.'),
+  "departuresCreated": zod.int().min(departuresControllerScheduleResponseDeparturesCreatedMin).max(departuresControllerScheduleResponseDeparturesCreatedMax).describe('How many dates this save brought into existence, so the planner is told rather than left to count. Generation only ever adds (`TP-97`), so a narrowed schedule reports 0 and the dates it no longer calls for keep their rows and stop selling.')
+})
+
+
+/**
+ * Its seats, its price, its status and its guide, as a whole form — criterion 2. **Seats below the number already sold are refused** (criterion 3), and the count they are compared against is read inside the saving transaction rather than taken from the form: a booking taken while the screen was open would otherwise slip under the check, and the failure is a guide at an airport counting more heads than the coach has seats. Closing a departure that has bookings is allowed — those travellers still travel; `closed` stops it being sold.
+ * @summary Save one departure
+ */
+export const departuresControllerSavePathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const DeparturesControllerSaveParams = zod.object({
+  "id": zod.uuid().regex(departuresControllerSavePathIdRegExp).describe('The departure, as `GET /programmes/:id/departures` lists them.')
+})
+
+export const departuresControllerSaveBodyVersionMin = 1;
+export const departuresControllerSaveBodyVersionMax = 9007199254740991;
+
+export const departuresControllerSaveBodySeatsMin = 1;
+export const departuresControllerSaveBodySeatsMax = 500;
+
+export const departuresControllerSaveBodyPriceOverrideMinorMin = 1;
+export const departuresControllerSaveBodyPriceOverrideMinorMax = 9007199254740991;
+
+export const departuresControllerSaveBodyGuideIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const DeparturesControllerSaveBody = zod.object({
+  "version": zod.int().min(departuresControllerSaveBodyVersionMin).max(departuresControllerSaveBodyVersionMax).describe('The version this row was read at. If somebody else has saved it since, the request is refused `VERSION_CONFLICT` and **nothing is written**.'),
+  "seats": zod.int().min(departuresControllerSaveBodySeatsMin).max(departuresControllerSaveBodySeatsMax).describe('The whole seat count, not a change to it.'),
+  "status": zod.enum(['open', 'guaranteed', 'closed']).describe('`open` sells, `guaranteed` sells and promises the trip runs, `closed` stops it being sold while the travellers who already booked still travel.'),
+  "priceOverrideMinor": zod.int().min(departuresControllerSaveBodyPriceOverrideMinorMin).max(departuresControllerSaveBodyPriceOverrideMinorMax).nullable().describe('Minor units, or null to charge the programme\'s own price.'),
+  "guideId": zod.uuid().regex(departuresControllerSaveBodyGuideIdRegExp).nullable().describe('Who is leading it, or null for nobody yet.')
+})
+
+export const departuresControllerSaveResponseVersionMin = -9007199254740991;
+export const departuresControllerSaveResponseVersionMax = 9007199254740991;
+
+
+
+export const DeparturesControllerSaveResponse = zod.object({
+  "version": zod.int().min(departuresControllerSaveResponseVersionMin).max(departuresControllerSaveResponseVersionMax).describe('The version the row now holds.')
+})
+
+
+/**
+ * In the order it was joined — criterion 4, and the order the offer job works down, which skips a party too large for the seats left rather than stopping at it. Entries that were removed or whose offer lapsed are in the list, because one of them is the row a re-join revives. It carries the address and the number, which no public read does: ringing the next party is the point of being able to see the list at all.
+ * @summary Read a departure's waitlist
+ */
+export const departuresControllerEntriesPathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const DeparturesControllerEntriesParams = zod.object({
+  "id": zod.uuid().regex(departuresControllerEntriesPathIdRegExp).describe('The departure, as `GET /programmes/:id/departures` lists them.')
+})
+
+export const departuresControllerEntriesResponseDepartureIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const departuresControllerEntriesResponseEntriesItemIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const departuresControllerEntriesResponseEntriesItemEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+export const departuresControllerEntriesResponseEntriesItemPaxMin = -9007199254740991;
+export const departuresControllerEntriesResponseEntriesItemPaxMax = 9007199254740991;
+
+
+
+export const DeparturesControllerEntriesResponse = zod.object({
+  "departureId": zod.uuid().regex(departuresControllerEntriesResponseDepartureIdRegExp),
+  "startDate": zod.string(),
+  "entries": zod.array(zod.object({
+  "id": zod.uuid().regex(departuresControllerEntriesResponseEntriesItemIdRegExp),
+  "name": zod.string(),
+  "email": zod.email().regex(departuresControllerEntriesResponseEntriesItemEmailRegExp).describe('Carried here and on no public read: ringing the next party is the point.'),
+  "phone": zod.string().nullable(),
+  "pax": zod.int().min(departuresControllerEntriesResponseEntriesItemPaxMin).max(departuresControllerEntriesResponseEntriesItemPaxMax).describe('How many are travelling, which is what decides whether they fit.'),
+  "locale": zod.string().describe('The language they joined in, which is the language they are offered a seat in.'),
+  "status": zod.enum(['waiting', 'offered', 'booked', 'expired', 'removed']),
+  "joinedAt": zod.string().describe('When they joined. The list is in this order, and so is the offer job.'),
+  "offerExpiresAt": zod.string().nullable().describe('When their held seats go back, or null if nothing is held.')
+})).describe('Oldest first — the order the offer job works down (criterion 4). Entries that were removed or whose offer lapsed stay in it, because one of them is the row a re-join revives: there is one entry per address per departure, ever.')
+})
+
+
+/**
+ * It marks the entry **removed** rather than deleting it: there is one row per address per departure, ever, and a re-join revives that row — so deleting it would let the same person be added twice and lose the fact that they had been taken off. An entry holding an offer may be removed, and that is the urgent case: an offer holds seats, so this is what gives them back when somebody stops answering. A `booked` entry is refused — those seats are a booking now, and cancelling one is `UC-B13` with a refund attached, so that one answers `VALIDATION_FAILED` naming `entryId` with the reason `entry_booked`.
+ * @summary Take somebody off the waitlist
+ */
+export const departuresControllerRemovePathEntryIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const departuresControllerRemovePathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const DeparturesControllerRemoveParams = zod.object({
+  "entryId": zod.uuid().regex(departuresControllerRemovePathEntryIdRegExp).describe('The waitlist entry, as `GET /departures/:id/waitlist` lists them.'),
+  "id": zod.uuid().regex(departuresControllerRemovePathIdRegExp).describe('The departure, as `GET /programmes/:id/departures` lists them.')
+})
+
+export const DeparturesControllerRemoveResponse = zod.void()
+
+
+/**
  * Newest first, filtered by who, what, which thing and when, and paged by a cursor. Every filter is an indexed column: there is none over `before` or `after`, because those are `jsonb` holding whole rows and searching them would be a sequential scan of the largest table in the database dressed as a feature.
  * @summary Read the activity log
  */

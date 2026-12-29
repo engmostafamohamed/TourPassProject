@@ -24,3 +24,10 @@
   font-size: var(--tp-text-sm);
   margin: var(--tp-space-1) 0 0;
 }
+
+/* The dates tab is two things at once: what generates the dates, and the dates themselves. */
+.dates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-7);
+}

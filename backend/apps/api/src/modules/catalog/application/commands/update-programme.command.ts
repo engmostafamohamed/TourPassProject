@@ -5,6 +5,7 @@ import { DomainError, fieldProblem } from '@tourpass/shared';
 // `Prisma.JsonNull`, which stores the JSON value and reads back the same through Prisma while a
 // `WHERE blurb IS NULL` misses it).
 import { Prisma } from '../../../../generated/prisma/client.js';
+import { isUniqueViolation, versionConflict } from '../../../../platform/database/index.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { RecordAuditCommand } from '../../../audit/index.js';
 import { basicsProblem, basicsRefusal } from '../../domain/programme-basics.js';
@@ -180,7 +181,7 @@ export class UpdateProgrammeCommand {
 
       // The row is there — it was read a moment ago in this transaction — so nought rows changed
       // can only mean the version did not match.
-      if (saved.count === 0) throw versionConflict(version, before.version);
+      if (saved.count === 0) throw versionConflict('programme', version, before.version);
 
       // The cities are rewritten rather than diffed: the list is short, the order is part of it,
       // and working out which links to add and which to drop would be more code with more ways to
@@ -273,21 +274,4 @@ async function citiesInOrder(
 
   // `!` is sound: every slug is in the map, because `missing` is empty.
   return slugs.map((slug) => bySlug.get(slug) as { id: string; slug: string });
-}
-
-/**
- * Somebody saved first.
- *
- * It carries **both** versions, so the page can say how far behind the form is rather than only
- * that it is behind — one save ago is a glance at what changed, six is a reload.
- */
-export const versionConflict = (sent: number, current: number): DomainError =>
-  new DomainError('VERSION_CONFLICT', 'Somebody else saved this programme while you were editing it.', {
-    sentVersion: sent,
-    currentVersion: current,
-  });
-
-/** As in `create-programme.command.ts`: the code alone, never the constraint name. */
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
 }

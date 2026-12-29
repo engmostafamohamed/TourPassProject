@@ -11,7 +11,15 @@
  * against dates rather than against a running page.
  */
 
-export type ScheduleMode = 'dates' | 'weekly' | 'daily' | 'request';
+/**
+ * The four ways a programme's dates come into being. Equal to the `schedule_mode` enum, asserted
+ * in the spec — it was a hand-written union with nothing tying it to the database until `TP-57`
+ * needed a list to put on a form, and a fifth mode added to the schema would have been accepted
+ * by Prisma and refused by every reader here.
+ */
+export const SCHEDULE_MODES = ['dates', 'weekly', 'daily', 'request'] as const;
+
+export type ScheduleMode = (typeof SCHEDULE_MODES)[number];
 
 export interface Schedule {
   mode: ScheduleMode;

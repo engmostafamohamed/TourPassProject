@@ -9,7 +9,7 @@ import ar from '@/platform/i18n/ar.json';
 import en from '@/platform/i18n/en.json';
 
 import type { ProgrammeData } from '../api';
-import { PROGRAMME, TYPES } from '../fixtures';
+import { DEPARTURES, PROGRAMME, TYPES } from '../fixtures';
 import { PROGRAMME_PATH, programmePathFor, PROGRAMMES_PATH } from '../paths';
 import { ProgrammePage } from './programme-page';
 
@@ -20,7 +20,7 @@ import { ProgrammePage } from './programme-page';
  * was never wired, so the route is real here and only the fetch is not.
  */
 
-const data: ProgrammeData = { programme: PROGRAMME, types: TYPES };
+const data: ProgrammeData = { programme: PROGRAMME, types: TYPES, dates: DEPARTURES };
 
 function render(language: Language): string {
   void i18next.changeLanguage(language);

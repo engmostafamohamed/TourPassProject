@@ -3,7 +3,7 @@ import { DomainError } from '@tourpass/shared';
 
 import { visibleToVisitorsWhere } from '../../../catalog/index.js';
 import { normalizeEmail, normalizePhone } from '../../../customers/index.js';
-import { PrismaService } from '../../../../platform/database/index.js';
+import { isUniqueViolation, PrismaService } from '../../../../platform/database/index.js';
 import { groupFieldProblem, groupLimitsOf, groupSizeProblem } from '../../domain/group-size.js';
 import { isBookable, scheduleFrom } from '../../domain/schedule.js';
 import { seatsLeft } from '../../domain/seat-capacity.js';
@@ -195,15 +195,4 @@ function refusal(problem: WaitlistProblem, date: string): DomainError {
   return new DomainError('WAITLIST_NOT_NEEDED', 'There is room on that date, so book it.', {
     date,
   });
-}
-
-/**
- * `P2002` is the code whatever the driver is. What this deliberately does **not** do is read
- * which field collided: Prisma 7 reports the database's own constraint name under
- * `meta.driverAdapterError`, not the `meta.target` the old query engine used, and reading the
- * wrong one is how a duplicate email answered 500 for four days (`CLAUDE.md`, 2026-12-15). There
- * is exactly one unique index on this table, so the code alone says what happened.
- */
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
 }

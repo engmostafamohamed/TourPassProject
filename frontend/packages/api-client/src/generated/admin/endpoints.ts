@@ -26,11 +26,15 @@ import type {
 
 import type {
   AcceptInvite,
+  AddDeparture,
+  AddedDeparture,
+  AdminDepartures,
   AdminProgramme,
   AdminProgrammeList,
   AuditLogControllerListParams,
   AuditPage,
   CreatedProgramme,
+  DepartureWaitlist,
   DisabledStaff,
   InviteStaff,
   InvitedStaff,
@@ -41,13 +45,17 @@ import type {
   ProgrammesControllerUploadParams,
   RoleLevels,
   RoleList,
+  SaveDeparture,
   SaveItinerary,
   SavePolicies,
   SaveProgramme,
+  SaveSchedule,
+  SavedDeparture,
   SavedItinerary,
   SavedPhotos,
   SavedPolicies,
   SavedProgramme,
+  SavedSchedule,
   SetProgrammePhotos,
   Staff,
   StaffList,
@@ -1975,6 +1983,543 @@ export const useProgrammesControllerPhotos = <TError = ProblemDetails,
         TContext
       > => {
       return useMutation(getProgrammesControllerPhotosMutationOptions(options), queryClient);
+    }
+
+export const getDeparturesControllerListUrl = (id: string,) => {
+
+
+
+
+  return `/programmes/${id}/departures`
+}
+
+/**
+ * Today onwards, soonest first, **whatever its status** — the one person who must see a closed date is the one who closed it. Past departures are left out: a programme that has run for a year has hundreds and none of them can be edited to any purpose. The schedule the dates come from and the guides a row may offer come in the same answer, so the tab is one request.
+ * @summary Read the schedule and every departure
+ */
+export const departuresControllerList = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminDepartures> => {
+
+  return apiFetch<AdminDepartures>(getDeparturesControllerListUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeparturesControllerListQueryKey = (id: string,) => {
+    return [
+    `/programmes/${id}/departures`
+    ] as const;
+    }
+
+
+export const getDeparturesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDeparturesControllerListQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof departuresControllerList>>> = ({ signal }) => departuresControllerList(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DeparturesControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof departuresControllerList>>>
+export type DeparturesControllerListQueryError = ProblemDetails
+
+
+/**
+ * Today onwards, soonest first, **whatever its status** — the one person who must see a closed date is the one who closed it. Past departures are left out: a programme that has run for a year has hundreds and none of them can be edited to any purpose. The schedule the dates come from and the guides a row may offer come in the same answer, so the tab is one request.
+ * @summary Read the schedule and every departure
+ */
+export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof departuresControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof departuresControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Today onwards, soonest first, **whatever its status** — the one person who must see a closed date is the one who closed it. Past departures are left out: a programme that has run for a year has hundreds and none of them can be edited to any purpose. The schedule the dates come from and the guides a row may offer come in the same answer, so the tab is one request.
+ * @summary Read the schedule and every departure
+ */
+export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof departuresControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof departuresControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Today onwards, soonest first, **whatever its status** — the one person who must see a closed date is the one who closed it. Past departures are left out: a programme that has run for a year has hundreds and none of them can be edited to any purpose. The schedule the dates come from and the guides a row may offer come in the same answer, so the tab is one request.
+ * @summary Read the schedule and every departure
+ */
+export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Today onwards, soonest first, **whatever its status** — the one person who must see a closed date is the one who closed it. Past departures are left out: a programme that has run for a year has hundreds and none of them can be edited to any purpose. The schedule the dates come from and the guides a row may offer come in the same answer, so the tab is one request.
+ * @summary Read the schedule and every departure
+ */
+export function useDeparturesControllerList<TData = Awaited<ReturnType<typeof departuresControllerList>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDeparturesControllerListQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDeparturesControllerAddUrl = (id: string,) => {
+
+
+
+
+  return `/programmes/${id}/departures`
+}
+
+/**
+ * What `dates` mode is for, and what every mode needs for the one-off: a charter, a date outside the season, a trip somebody asked for. The seats come from the schedule, so a date added here matches the generated ones and a planner is not asked a number the screen already knows. A date in the past is refused, and so is one the programme already has — by the unique index, which is the check rather than a query in front of it.
+ * @summary Add one date by hand
+ */
+export const departuresControllerAdd = async (id: string,
+    addDeparture: AddDeparture, options?: Parameters<typeof apiFetch>[1]): Promise<AddedDeparture> => {
+
+  return apiFetch<AddedDeparture>(getDeparturesControllerAddUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(addDeparture)
+  }
+);}
+
+
+
+
+
+export const getDeparturesControllerAddMutationKey = () => ['departuresControllerAdd'] as const;
+
+export const getDeparturesControllerAddMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof departuresControllerAdd>>, TError,DeparturesControllerAddMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof departuresControllerAdd>>, TError,DeparturesControllerAddMutationVariables, TContext> => {
+
+const mutationKey = getDeparturesControllerAddMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof departuresControllerAdd>>, DeparturesControllerAddMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  departuresControllerAdd(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeparturesControllerAddMutationResult = NonNullable<Awaited<ReturnType<typeof departuresControllerAdd>>>
+    export type DeparturesControllerAddMutationBody = AddDeparture
+    export type DeparturesControllerAddMutationError = ProblemDetails
+    export type DeparturesControllerAddMutationVariables = {id: string;data: AddDeparture}
+
+    /**
+ * What `dates` mode is for, and what every mode needs for the one-off: a charter, a date outside the season, a trip somebody asked for. The seats come from the schedule, so a date added here matches the generated ones and a planner is not asked a number the screen already knows. A date in the past is refused, and so is one the programme already has — by the unique index, which is the check rather than a query in front of it.
+ * @summary Add one date by hand
+ */
+export const useDeparturesControllerAdd = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof departuresControllerAdd>>, TError,DeparturesControllerAddMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof departuresControllerAdd>>,
+        TError,
+        DeparturesControllerAddMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeparturesControllerAddMutationOptions(options), queryClient);
+    }
+
+export const getDeparturesControllerScheduleUrl = (id: string,) => {
+
+
+
+
+  return `/programmes/${id}/schedule`
+}
+
+/**
+ * The whole schedule, with the blackout dates, and the programme `version` the editor was loaded at — criterion 1. **It generates the dates straight away** and answers how many it created, because the nightly job would otherwise leave a planner looking at an empty list with no way to tell that from a save that failed. Generation only ever adds: a date that already exists may carry seats, a guide or a price, so a narrowed schedule leaves it standing and it simply stops being offered.
+ * @summary Save when the programme departs
+ */
+export const departuresControllerSchedule = async (id: string,
+    saveSchedule: SaveSchedule, options?: Parameters<typeof apiFetch>[1]): Promise<SavedSchedule> => {
+
+  return apiFetch<SavedSchedule>(getDeparturesControllerScheduleUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveSchedule)
+  }
+);}
+
+
+
+
+
+export const getDeparturesControllerScheduleMutationKey = () => ['departuresControllerSchedule'] as const;
+
+export const getDeparturesControllerScheduleMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof departuresControllerSchedule>>, TError,DeparturesControllerScheduleMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof departuresControllerSchedule>>, TError,DeparturesControllerScheduleMutationVariables, TContext> => {
+
+const mutationKey = getDeparturesControllerScheduleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof departuresControllerSchedule>>, DeparturesControllerScheduleMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  departuresControllerSchedule(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeparturesControllerScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof departuresControllerSchedule>>>
+    export type DeparturesControllerScheduleMutationBody = SaveSchedule
+    export type DeparturesControllerScheduleMutationError = ProblemDetails
+    export type DeparturesControllerScheduleMutationVariables = {id: string;data: SaveSchedule}
+
+    /**
+ * The whole schedule, with the blackout dates, and the programme `version` the editor was loaded at — criterion 1. **It generates the dates straight away** and answers how many it created, because the nightly job would otherwise leave a planner looking at an empty list with no way to tell that from a save that failed. Generation only ever adds: a date that already exists may carry seats, a guide or a price, so a narrowed schedule leaves it standing and it simply stops being offered.
+ * @summary Save when the programme departs
+ */
+export const useDeparturesControllerSchedule = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof departuresControllerSchedule>>, TError,DeparturesControllerScheduleMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof departuresControllerSchedule>>,
+        TError,
+        DeparturesControllerScheduleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeparturesControllerScheduleMutationOptions(options), queryClient);
+    }
+
+export const getDeparturesControllerSaveUrl = (id: string,) => {
+
+
+
+
+  return `/departures/${id}`
+}
+
+/**
+ * Its seats, its price, its status and its guide, as a whole form — criterion 2. **Seats below the number already sold are refused** (criterion 3), and the count they are compared against is read inside the saving transaction rather than taken from the form: a booking taken while the screen was open would otherwise slip under the check, and the failure is a guide at an airport counting more heads than the coach has seats. Closing a departure that has bookings is allowed — those travellers still travel; `closed` stops it being sold.
+ * @summary Save one departure
+ */
+export const departuresControllerSave = async (id: string,
+    saveDeparture: SaveDeparture, options?: Parameters<typeof apiFetch>[1]): Promise<SavedDeparture> => {
+
+  return apiFetch<SavedDeparture>(getDeparturesControllerSaveUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveDeparture)
+  }
+);}
+
+
+
+
+
+export const getDeparturesControllerSaveMutationKey = () => ['departuresControllerSave'] as const;
+
+export const getDeparturesControllerSaveMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof departuresControllerSave>>, TError,DeparturesControllerSaveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof departuresControllerSave>>, TError,DeparturesControllerSaveMutationVariables, TContext> => {
+
+const mutationKey = getDeparturesControllerSaveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof departuresControllerSave>>, DeparturesControllerSaveMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  departuresControllerSave(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeparturesControllerSaveMutationResult = NonNullable<Awaited<ReturnType<typeof departuresControllerSave>>>
+    export type DeparturesControllerSaveMutationBody = SaveDeparture
+    export type DeparturesControllerSaveMutationError = ProblemDetails
+    export type DeparturesControllerSaveMutationVariables = {id: string;data: SaveDeparture}
+
+    /**
+ * Its seats, its price, its status and its guide, as a whole form — criterion 2. **Seats below the number already sold are refused** (criterion 3), and the count they are compared against is read inside the saving transaction rather than taken from the form: a booking taken while the screen was open would otherwise slip under the check, and the failure is a guide at an airport counting more heads than the coach has seats. Closing a departure that has bookings is allowed — those travellers still travel; `closed` stops it being sold.
+ * @summary Save one departure
+ */
+export const useDeparturesControllerSave = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof departuresControllerSave>>, TError,DeparturesControllerSaveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof departuresControllerSave>>,
+        TError,
+        DeparturesControllerSaveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeparturesControllerSaveMutationOptions(options), queryClient);
+    }
+
+export const getDeparturesControllerEntriesUrl = (id: string,) => {
+
+
+
+
+  return `/departures/${id}/waitlist`
+}
+
+/**
+ * In the order it was joined — criterion 4, and the order the offer job works down, which skips a party too large for the seats left rather than stopping at it. Entries that were removed or whose offer lapsed are in the list, because one of them is the row a re-join revives. It carries the address and the number, which no public read does: ringing the next party is the point of being able to see the list at all.
+ * @summary Read a departure's waitlist
+ */
+export const departuresControllerEntries = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<DepartureWaitlist> => {
+
+  return apiFetch<DepartureWaitlist>(getDeparturesControllerEntriesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeparturesControllerEntriesQueryKey = (id: string,) => {
+    return [
+    `/departures/${id}/waitlist`
+    ] as const;
+    }
+
+
+export const getDeparturesControllerEntriesQueryOptions = <TData = Awaited<ReturnType<typeof departuresControllerEntries>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerEntries>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDeparturesControllerEntriesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof departuresControllerEntries>>> = ({ signal }) => departuresControllerEntries(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof departuresControllerEntries>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DeparturesControllerEntriesQueryResult = NonNullable<Awaited<ReturnType<typeof departuresControllerEntries>>>
+export type DeparturesControllerEntriesQueryError = ProblemDetails
+
+
+/**
+ * In the order it was joined — criterion 4, and the order the offer job works down, which skips a party too large for the seats left rather than stopping at it. Entries that were removed or whose offer lapsed are in the list, because one of them is the row a re-join revives. It carries the address and the number, which no public read does: ringing the next party is the point of being able to see the list at all.
+ * @summary Read a departure's waitlist
+ */
+export function useDeparturesControllerEntries<TData = Awaited<ReturnType<typeof departuresControllerEntries>>, TError = ProblemDetails>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerEntries>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof departuresControllerEntries>>,
+          TError,
+          Awaited<ReturnType<typeof departuresControllerEntries>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * In the order it was joined — criterion 4, and the order the offer job works down, which skips a party too large for the seats left rather than stopping at it. Entries that were removed or whose offer lapsed are in the list, because one of them is the row a re-join revives. It carries the address and the number, which no public read does: ringing the next party is the point of being able to see the list at all.
+ * @summary Read a departure's waitlist
+ */
+export function useDeparturesControllerEntries<TData = Awaited<ReturnType<typeof departuresControllerEntries>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerEntries>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof departuresControllerEntries>>,
+          TError,
+          Awaited<ReturnType<typeof departuresControllerEntries>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * In the order it was joined — criterion 4, and the order the offer job works down, which skips a party too large for the seats left rather than stopping at it. Entries that were removed or whose offer lapsed are in the list, because one of them is the row a re-join revives. It carries the address and the number, which no public read does: ringing the next party is the point of being able to see the list at all.
+ * @summary Read a departure's waitlist
+ */
+export function useDeparturesControllerEntries<TData = Awaited<ReturnType<typeof departuresControllerEntries>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerEntries>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * In the order it was joined — criterion 4, and the order the offer job works down, which skips a party too large for the seats left rather than stopping at it. Entries that were removed or whose offer lapsed are in the list, because one of them is the row a re-join revives. It carries the address and the number, which no public read does: ringing the next party is the point of being able to see the list at all.
+ * @summary Read a departure's waitlist
+ */
+export function useDeparturesControllerEntries<TData = Awaited<ReturnType<typeof departuresControllerEntries>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof departuresControllerEntries>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDeparturesControllerEntriesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDeparturesControllerRemoveUrl = (id: string,
+    entryId: string,) => {
+
+
+
+
+  return `/departures/${id}/waitlist/${entryId}`
+}
+
+/**
+ * It marks the entry **removed** rather than deleting it: there is one row per address per departure, ever, and a re-join revives that row — so deleting it would let the same person be added twice and lose the fact that they had been taken off. An entry holding an offer may be removed, and that is the urgent case: an offer holds seats, so this is what gives them back when somebody stops answering. A `booked` entry is refused — those seats are a booking now, and cancelling one is `UC-B13` with a refund attached, so that one answers `VALIDATION_FAILED` naming `entryId` with the reason `entry_booked`.
+ * @summary Take somebody off the waitlist
+ */
+export const departuresControllerRemove = async (id: string,
+    entryId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeparturesControllerRemoveUrl(id,entryId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeparturesControllerRemoveMutationKey = () => ['departuresControllerRemove'] as const;
+
+export const getDeparturesControllerRemoveMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof departuresControllerRemove>>, TError,DeparturesControllerRemoveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof departuresControllerRemove>>, TError,DeparturesControllerRemoveMutationVariables, TContext> => {
+
+const mutationKey = getDeparturesControllerRemoveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof departuresControllerRemove>>, DeparturesControllerRemoveMutationVariables> = (props) => {
+          const {id,entryId} = props ?? {};
+
+          return  departuresControllerRemove(id,entryId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeparturesControllerRemoveMutationResult = NonNullable<Awaited<ReturnType<typeof departuresControllerRemove>>>
+
+    export type DeparturesControllerRemoveMutationError = ProblemDetails
+    export type DeparturesControllerRemoveMutationVariables = {id: string;entryId: string}
+
+    /**
+ * It marks the entry **removed** rather than deleting it: there is one row per address per departure, ever, and a re-join revives that row — so deleting it would let the same person be added twice and lose the fact that they had been taken off. An entry holding an offer may be removed, and that is the urgent case: an offer holds seats, so this is what gives them back when somebody stops answering. A `booked` entry is refused — those seats are a booking now, and cancelling one is `UC-B13` with a refund attached, so that one answers `VALIDATION_FAILED` naming `entryId` with the reason `entry_booked`.
+ * @summary Take somebody off the waitlist
+ */
+export const useDeparturesControllerRemove = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof departuresControllerRemove>>, TError,DeparturesControllerRemoveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof departuresControllerRemove>>,
+        TError,
+        DeparturesControllerRemoveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeparturesControllerRemoveMutationOptions(options), queryClient);
     }
 
 export const getAuditLogControllerListUrl = (params?: AuditLogControllerListParams,) => {

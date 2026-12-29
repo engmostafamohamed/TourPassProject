@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
-import type { PrismaTransaction } from '../../../../platform/database/index.js';
+import { isUniqueViolation, type PrismaTransaction } from '../../../../platform/database/index.js';
 import { assertBookingMove, SendPaymentEmailCommand, type BookingStatus } from '../../../booking/index.js';
 import { IssueInvoiceCommand } from '../../../invoicing/index.js';
 import { RecordAuditCommand } from '../../../audit/index.js';
@@ -391,6 +391,5 @@ function sentenceFor(mismatch: Mismatch): string {
   }
 }
 
-function isDuplicateEvent(error: unknown): boolean {
-  return (error as { code?: string }).code === 'P2002';
-}
+/** A unique violation on `payment_events.provider_event_id`: we have handled this one already. */
+const isDuplicateEvent = isUniqueViolation;

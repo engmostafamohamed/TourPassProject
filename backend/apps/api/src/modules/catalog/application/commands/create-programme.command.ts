@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DomainError, fieldProblem } from '@tourpass/shared';
 
+import { isUniqueViolation } from '../../../../platform/database/index.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { RecordAuditCommand } from '../../../audit/index.js';
 import { EnabledCurrenciesQuery } from '../../../settings/index.js';
@@ -153,16 +154,3 @@ export const slugTaken = (): DomainError =>
     'Another programme already uses that web address.',
     fieldProblem('slug', 'taken', 'Another programme already uses that web address.'),
   );
-
-/**
- * `P2002` is the code whatever the driver is.
- *
- * It deliberately does **not** read which index collided: Prisma 7 reports the database's own
- * constraint name under `meta.driverAdapterError`, not the `meta.target` the old query engine
- * used, and reading the wrong one is how a duplicate email answered 500 for four days
- * (`CLAUDE.md`, 2026-12-15). `programmes` has one unique index besides its primary key, and the
- * key is a uuid7 this process generates, so the code alone says what happened.
- */
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
-}

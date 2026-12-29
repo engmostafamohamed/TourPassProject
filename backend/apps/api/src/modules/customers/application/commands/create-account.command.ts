@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DomainError, fieldProblem } from '@tourpass/shared';
 
 import { hashPassword } from '../../../../platform/crypto/index.js';
+import { uniqueIndexOf } from '../../../../platform/database/index.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { normalizeEmail } from '../../domain/email.js';
 import { assertPasswordAllowed } from '../../domain/password.js';
@@ -120,30 +121,4 @@ function alreadyTaken(error: unknown): DomainError | undefined {
   // A unique index we did not expect to hit. Saying EMAIL_TAKEN here would send the person to
   // the sign-in page for a reason that is not true.
   return undefined;
-}
-
-/**
- * The name of the unique index a `P2002` failed on, or undefined if this is not one.
- *
- * **Prisma 7 does not fill in `meta.target`.** It talks to PostgreSQL through a driver adapter
- * (`@prisma/adapter-pg`, which it refuses to run without), and the adapter reports the database's
- * own constraint name instead:
- *
- *     meta.driverAdapterError.cause.constraint.index === 'customers_email_key'
- *
- * The first version of this read `meta.target`, which is the shape the old query engine used. It
- * type-checked, it passed eight unit tests written against a hand-made error of that shape, and
- * a duplicate email answered **500** on the running API. A test double is only worth having if
- * it is wrong in the same places the real thing is, so the one in `create-account.command.spec.ts`
- * is now a copy of what a real PostgreSQL violation actually looks like.
- */
-function uniqueIndexOf(error: unknown): string | undefined {
-  const failure = error as {
-    code?: unknown;
-    meta?: { driverAdapterError?: { cause?: { constraint?: { index?: unknown } } } };
-  };
-  if (failure.code !== 'P2002') return undefined;
-
-  const index = failure.meta?.driverAdapterError?.cause?.constraint?.index;
-  return typeof index === 'string' ? index : undefined;
 }

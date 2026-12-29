@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 1286 |
-| Files in the repository | 1434 |
-| Files in the plan | 2,147 |
+| Files shown below | 1330 |
+| Files in the repository | 1478 |
+| Files in the plan | 2,162 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -138,20 +138,30 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ availability/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ add-departure.command.ts
 │  │     │  │  │  │  │  ├─ claim-waitlist-offer.command.ts
 │  │     │  │  │  │  │  ├─ expire-waitlist-offers.command.ts
 │  │     │  │  │  │  │  ├─ generate-departures.command.ts
 │  │     │  │  │  │  │  ├─ join-waitlist.command.ts
 │  │     │  │  │  │  │  ├─ offer-waitlist-seats.command.ts
+│  │     │  │  │  │  │  ├─ remove-waitlist-entry.command.ts
+│  │     │  │  │  │  │  ├─ save-schedule.command.ts
+│  │     │  │  │  │  │  ├─ set-departure.command.ts
 │  │     │  │  │  │  │  └─ take-seats.command.ts
 │  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     ├─ admin-departures.query.ts
+│  │     │  │  │  │     ├─ departure-waitlist.query.ts
 │  │     │  │  │  │     ├─ departures-with-waiting.query.ts
 │  │     │  │  │  │     ├─ list-departures.query.ts
 │  │     │  │  │  │     └─ waitlist-offer.query.ts
 │  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ departure-edit.spec.ts
+│  │     │  │  │  │  ├─ departure-edit.ts
 │  │     │  │  │  │  ├─ group-size.spec.ts
 │  │     │  │  │  │  ├─ group-size.ts
 │  │     │  │  │  │  ├─ schedule-defaults.spec.ts
+│  │     │  │  │  │  ├─ schedule-edit.spec.ts
+│  │     │  │  │  │  ├─ schedule-edit.ts
 │  │     │  │  │  │  ├─ schedule.spec.ts
 │  │     │  │  │  │  ├─ schedule.ts
 │  │     │  │  │  │  ├─ seat-capacity.spec.ts
@@ -539,9 +549,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ database/
 │  │     │  │  │  ├─ database.module.ts
 │  │     │  │  │  ├─ index.ts
+│  │     │  │  │  ├─ prisma-errors.ts
 │  │     │  │  │  ├─ prisma.service.ts
 │  │     │  │  │  ├─ transaction.ts
-│  │     │  │  │  └─ translated-column.spec.ts
+│  │     │  │  │  ├─ translated-column.spec.ts
+│  │     │  │  │  └─ version-conflict.ts
 │  │     │  │  ├─ events/
 │  │     │  │  │  ├─ event-bus.spec.ts
 │  │     │  │  │  ├─ event-bus.ts
@@ -635,11 +647,14 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ invite.controller.ts
 │  │     │  │  │  ├─ programmes/
 │  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ departures.dto.ts
 │  │     │  │  │  │  │  ├─ itinerary.dto.ts
 │  │     │  │  │  │  │  ├─ photos.dto.ts
 │  │     │  │  │  │  │  ├─ policies.dto.ts
 │  │     │  │  │  │  │  ├─ programme.response.dto.ts
+│  │     │  │  │  │  │  ├─ schedule.dto.ts
 │  │     │  │  │  │  │  └─ upsert-programme.dto.ts
+│  │     │  │  │  │  ├─ departures.controller.ts
 │  │     │  │  │  │  └─ programmes.controller.ts
 │  │     │  │  │  ├─ shared/
 │  │     │  │  │  │  └─ levels.dto.ts
@@ -794,6 +809,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ field-problems.int-spec.ts
 │  │     │  │  ├─ issue-an-invoice.int-spec.ts
 │  │     │  │  ├─ join-the-waitlist.int-spec.ts
+│  │     │  │  ├─ manage-departures-and-seats.int-spec.ts
 │  │     │  │  ├─ manage-staff-and-roles.int-spec.ts
 │  │     │  │  ├─ offer-freed-seats.int-spec.ts
 │  │     │  │  ├─ open-my-trip.int-spec.ts
@@ -986,6 +1002,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │  │  │  ├─ conflict-notice.module.css
 │  │  │  │     │  │  │  │  ├─ conflict-notice.spec.tsx
 │  │  │  │     │  │  │  │  ├─ conflict-notice.tsx
+│  │  │  │     │  │  │  │  ├─ departures-table.module.css
+│  │  │  │     │  │  │  │  ├─ departures-table.spec.tsx
+│  │  │  │     │  │  │  │  ├─ departures-table.tsx
 │  │  │  │     │  │  │  │  ├─ editor-tabs.module.css
 │  │  │  │     │  │  │  │  ├─ editor-tabs.spec.tsx
 │  │  │  │     │  │  │  │  ├─ editor-tabs.tsx
@@ -1007,7 +1026,13 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │  │  │  ├─ programme-table.module.css
 │  │  │  │     │  │  │  │  ├─ programme-table.spec.tsx
 │  │  │  │     │  │  │  │  ├─ programme-table.tsx
-│  │  │  │     │  │  │  │  └─ tabs.ts
+│  │  │  │     │  │  │  │  ├─ schedule-form.module.css
+│  │  │  │     │  │  │  │  ├─ schedule-form.spec.tsx
+│  │  │  │     │  │  │  │  ├─ schedule-form.tsx
+│  │  │  │     │  │  │  │  ├─ tabs.ts
+│  │  │  │     │  │  │  │  ├─ waitlist-panel.module.css
+│  │  │  │     │  │  │  │  ├─ waitlist-panel.spec.tsx
+│  │  │  │     │  │  │  │  └─ waitlist-panel.tsx
 │  │  │  │     │  │  │  ├─ pages/
 │  │  │  │     │  │  │  │  ├─ new-programme-page.module.css
 │  │  │  │     │  │  │  │  ├─ new-programme-page.tsx
@@ -1320,6 +1345,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  ├─ admin/
 │  │  │  │  │  │  ├─ models/
 │  │  │  │  │  │  │  ├─ acceptInvite.ts
+│  │  │  │  │  │  │  ├─ addDeparture.ts
+│  │  │  │  │  │  │  ├─ addedDeparture.ts
+│  │  │  │  │  │  │  ├─ adminDeparture.ts
+│  │  │  │  │  │  │  ├─ adminDepartures.ts
 │  │  │  │  │  │  │  ├─ adminProgramme.ts
 │  │  │  │  │  │  │  ├─ adminProgrammeDay.ts
 │  │  │  │  │  │  │  ├─ adminProgrammeList.ts
@@ -1339,9 +1368,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ bilingualTextList.ts
 │  │  │  │  │  │  │  ├─ createdProgramme.ts
 │  │  │  │  │  │  │  ├─ dayLengthUnit.ts
+│  │  │  │  │  │  │  ├─ departureStatus.ts
+│  │  │  │  │  │  │  ├─ departureWaitlist.ts
 │  │  │  │  │  │  │  ├─ disabledStaff.ts
 │  │  │  │  │  │  │  ├─ fieldProblem.ts
 │  │  │  │  │  │  │  ├─ gridLevel.ts
+│  │  │  │  │  │  │  ├─ guideOption.ts
 │  │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  │  ├─ invitedStaff.ts
 │  │  │  │  │  │  │  ├─ inviteStaff.ts
@@ -1357,6 +1389,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ programmePolicyEditsFaqItem.ts
 │  │  │  │  │  │  │  ├─ programmePolicyEditsPickupsItem.ts
 │  │  │  │  │  │  │  ├─ programmePolicyEditsRulesItem.ts
+│  │  │  │  │  │  │  ├─ programmeSchedule.ts
+│  │  │  │  │  │  │  ├─ programmeScheduleBlackoutsItem.ts
+│  │  │  │  │  │  │  ├─ programmeScheduleMode.ts
 │  │  │  │  │  │  │  ├─ programmesControllerUploadParams.ts
 │  │  │  │  │  │  │  ├─ programmeStatus.ts
 │  │  │  │  │  │  │  ├─ programmeTypeOption.ts
@@ -1366,13 +1401,20 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ roleLevelsLevels.ts
 │  │  │  │  │  │  │  ├─ roleLevelsProperty.ts
 │  │  │  │  │  │  │  ├─ roleList.ts
+│  │  │  │  │  │  │  ├─ savedDeparture.ts
+│  │  │  │  │  │  │  ├─ saveDeparture.ts
 │  │  │  │  │  │  │  ├─ savedItinerary.ts
 │  │  │  │  │  │  │  ├─ savedPhotos.ts
 │  │  │  │  │  │  │  ├─ savedPolicies.ts
 │  │  │  │  │  │  │  ├─ savedProgramme.ts
+│  │  │  │  │  │  │  ├─ savedSchedule.ts
 │  │  │  │  │  │  │  ├─ saveItinerary.ts
 │  │  │  │  │  │  │  ├─ savePolicies.ts
 │  │  │  │  │  │  │  ├─ saveProgramme.ts
+│  │  │  │  │  │  │  ├─ saveSchedule.ts
+│  │  │  │  │  │  │  ├─ scheduleEdits.ts
+│  │  │  │  │  │  │  ├─ scheduleEditsBlackoutsItem.ts
+│  │  │  │  │  │  │  ├─ scheduleEditsMode.ts
 │  │  │  │  │  │  │  ├─ sectionLevel.ts
 │  │  │  │  │  │  │  ├─ sectionLevels.ts
 │  │  │  │  │  │  │  ├─ setProgrammePhotos.ts
@@ -1391,7 +1433,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ tripLevel.ts
 │  │  │  │  │  │  │  ├─ tripStyle.ts
 │  │  │  │  │  │  │  ├─ updateStaff.ts
-│  │  │  │  │  │  │  └─ uploadedPhoto.ts
+│  │  │  │  │  │  │  ├─ uploadedPhoto.ts
+│  │  │  │  │  │  │  ├─ waitlistRow.ts
+│  │  │  │  │  │  │  └─ waitlistStatus.ts
 │  │  │  │  │  │  ├─ endpoints.ts
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  ├─ agent/
