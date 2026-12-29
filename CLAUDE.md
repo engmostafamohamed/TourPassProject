@@ -5056,7 +5056,7 @@ client. Two stories depend on that writer and **neither owns it**.
 migration for it, beside the seven that exist. That is inside `TP-54`, so it gets no issue of its
 own, but it is not a line of code either.
 
-**`TP-459` was done on 2026-12-28** — the `hold_expired` email, which closes `UC-J01`'s last
+**`TP-459` was done on 2026-12-28, PR #88** — the `hold_expired` email, which closes `UC-J01`'s last
 acceptance criterion, open on a Done issue since 2026-12-21. **The paragraph that stood here was
 wrong on the one thing that mattered**: it said *"the handler has to read the reason"*, and there
 is no handler. It is a call inside the transaction that cancels, for `D53`'s own reason — pg-boss
@@ -5066,12 +5066,12 @@ have had to re-read a booking that by then says `cancelled` whoever cancelled it
 to tell a lapsed hold from a customer's own cancellation (`D59` sends no email for the second) is
 a second opinion about a rule the command already knows.
 
-**`TP-460` was done on 2026-12-28** — the language switch, and the decision it was raised for
+**`TP-460` was done on 2026-12-28, PR #89** — the language switch, and the decision it was raised for
 turned out to be a measurement: `next build` reports **every route of this site as dynamic**, so
 `useSearchParams()` in the header costs nothing, no `Suspense` boundary is needed and no page has
 to thread its `searchParams` into the layout (`D60`).
 
-**`TP-461` was done on 2026-12-28** — the audit log writer, which was ranked ahead of `TP-80`
+**`TP-461` was done on 2026-12-28, PR #90** — the audit log writer, which was ranked ahead of `TP-80`
 rather than behind it for the reason the paragraph that stood here gave: `TP-80`'s criterion 2
 flags a mismatched payment and `AuditLog` is the only place in the schema a flag can go, so the
 dependency ran the other way. Two things it settled: the permission is **`settings.audit`**, not
@@ -5079,7 +5079,7 @@ an invented `audit` section — the prototype puts the log in the Settings hub, 
 is the owner alone, which is what `UC-S23` already said — and the row is written **inside the
 caller's transaction**, never as an event handler, which is `D53`'s ruling for the third time.
 
-**`TP-80` was done on 2026-12-29** — reconciling payments with Paymob, the last of `TP-8`'s
+**`TP-80` was done on 2026-12-29, PR #91** — reconciling payments with Paymob, the last of `TP-8`'s
 planned work. **The epic is still not finished**: `TP-462`, the booking-lock finding raised by
 `TP-459`, is a child of it and is To Do — ranked at the head of `TP-14` on purpose, because it
 costs nothing until a second worker exists. It found that **nothing in this product had ever compared our figure with the provider's**:
@@ -5089,7 +5089,7 @@ and its fourth ruling came from **running** the job rather than reading the code
 reports no amount is a parse failure, not a refund, and crediting the nought both adapters fall
 back to would leave somebody who has paid still owing the money.
 
-**`TP-54` was done on 2026-12-29** — signing in with 2FA, the fourth portal and the first screen
+**`TP-54` was done on 2026-12-29, PR #92** — signing in with 2FA, the fourth portal and the first screen
 behind a staff password. The two things it settled that reach beyond it: the password step answers
 a **challenge** and not a session, because a cookie written before the second factor is a door
 somebody holds with one of the two things we asked for; and the secret box **refuses to start**
@@ -5098,7 +5098,7 @@ and right, because a secret stored in the clear is not a feature switched off. I
 `toOpenApi30` had been silently dropping `propertyNames`, so the one contract that used a record
 published a model no client could read.
 
-**`TP-72` was done on 2026-12-29** — managing staff and roles, which is what made a staff account
+**`TP-72` was done on 2026-12-29, PR #93** — managing staff and roles, which is what made a staff account
 creatable at all: `TP-54` could sign one in and nothing could make one. `D63` is what it decided,
 and its third ruling closed **a real privilege escalation an integration test found** — `team.edit`
 is level 2, so a manager could `PATCH` their own id onto the owner role, because editing your own
@@ -5106,14 +5106,14 @@ row is otherwise legitimate. The other thing to carry forward is smaller and kee
 admin menu builds every entry as `/<section>`, so a page for the `team` section has to live at
 `/team`, and `TP-54`'s guessed `/staff` would have linked to nothing.
 
-**`TP-75` was done on 2026-12-29** — the activity log, which `TP-461` had been filling since the
+**`TP-75` was done on 2026-12-29, PR #94** — the activity log, which `TP-461` had been filling since the
 day before with nothing able to read it. The thing to carry forward is the paging: `audit_log` is
 **written to while it is being read**, so a page number repeats and skips rows as new ones arrive
 and a total would be stale before it rendered — the cursor and the absent count are `D64`'s first
 ruling, and the three indexes behind them were **measured on 20,000 rows** rather than guessed at.
 It also closes **`TP-10`**, the epic that holds admin sign-in, staff and roles.
 
-**`TP-55` was done on 2026-12-29** — creating and editing a programme, the first admin **write** and
+**`TP-55` was done on 2026-12-29, PR #95** — creating and editing a programme, the first admin **write** and
 the first write several people reach for at once. `D64`'s one follow-up said it is where
 `AuditInterceptor` is finally applied, and **building it showed why not**: an interceptor runs
 outside the handler and has only the request body, so it can record `after` and never `before` —
@@ -5122,7 +5122,7 @@ its own row inside its own transaction (`D65`). The other thing to carry forward
 a **whole form, not a patch**, and the version it is checked against is **not a field on it**, so a
 conflict is refused with nothing written and answered with a screen rather than "try again".
 
-**`TP-56` was done on 2026-12-29** — the days, the photographs and the policies, which gave the
+**`TP-56` was done on 2026-12-29, PR #96** — the days, the photographs and the policies, which gave the
 editor its other three tabs and the product its **eleventh domain module**, `modules/media`. Three
 things to carry forward. **The bytes come through the API and the magic bytes are the truth**: a
 presigned upload would let the browser decide what lands in a bucket anybody can read, and a text
@@ -5134,7 +5134,7 @@ the prototype's own `freeH` and `rules` keys** although they read badly: `bookin
 that silently refunds nobody. It also corrected `D29`'s promise of several sizes and WebP to the
 one size a plain `<img>` actually reads.
 
-**`TP-57` was done on 2026-12-30** — the dates, the seats and the waitlist, which gave the editor
+**`TP-57` was done on 2026-12-30, PR #97** — the dates, the seats and the waitlist, which gave the editor
 its fifth tab and read `departures.version` for the first time since `TP-88` created it. Three
 things to carry forward. **A version belongs to the resource being edited**, so the schedule is
 checked against the programme's and a date against its own: one number for the whole programme
