@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,086 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,109 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -987,7 +987,10 @@ tourpass/
 │  │     │  │  │  ├─ media/
 │  │     │  │  │  │  └─ media.controller.ts                    # Library, upload links, alt text
 │  │     │  │  │  └─ audit-log/
-│  │     │  │  │     └─ audit-log.controller.ts
+│  │     │  │  │     ├─ audit-log.controller.ts                # GET /audit-log, guarded by settings.audit. The resource is the log, which is why the route is audit-log while the module is audit (TP-75)
+│  │     │  │  │     └─ dto/
+│  │     │  │  │        ├─ audit-log.query.dto.ts              # The nine filters, each with the sentence the contract publishes; action and entity are validated against the writer's own patterns (TP-75)
+│  │     │  │  │        └─ audit-log.response.dto.ts           # AuditRow and AuditPage. No total and no page count: audit_log is written to while it is read (TP-75)
 │  │     │  │  └─ webhooks/                                    # /api/v1/webhooks/...: signed calls from providers
 │  │     │  │     ├─ webhooks.module.ts
 │  │     │  │     ├─ paymob/
@@ -1666,13 +1669,14 @@ tourpass/
 │  │     │     │  ├─ permissions.ts                            # Deliberately not built: the permission is settings.audit and it lives in packages/shared access/catalog.ts with every other one, because a code is part of the API contract and one list is what stops two modules claiming it. The prototype puts the audit log in the Settings hub, so it needs no seventeenth section; sectionOf refused the invented audit.view at import. modules/settings has no permissions.ts either, for the same reason (TP-461)
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ audit-entry.ts +spec
-│  │     │     │  │  └─ redaction.ts +spec                     # Masks sensitive fields in the log
+│  │     │     │  │  ├─ redaction.ts +spec                     # Masks sensitive fields in the log
+│  │     │     │  │  └─ audit-cursor.ts +spec                  # The opaque cursor a page carries: base64url of createdAt and id. Refuses anything that is not one of ours, as D51's one field shape (TP-75)
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
 │  │     │     │  │  │  └─ record-audit.command.ts +spec       # Takes the caller's transaction, so the row commits with the change it describes (D36). Masks on the way in
 │  │     │     │  │  └─ queries/
-│  │     │     │  │     ├─ audit-log.query.ts
-│  │     │     │  │     └─ entity-history.query.ts
+│  │     │     │  │     ├─ audit-log.query.ts +spec            # Keyset paging by (createdAt, id), newest first, limit + 1 to find the next page without counting. Resolves staff names in one second query, because actorId is not a foreign key (TP-75)
+│  │     │     │  │     └─ entity-history.query.ts             # Deliberately not built: one record's history is audit-log.query.ts with entity and entityId, which is the filter UC-S23 already asks for. A second query would be a second opinion about the same rows (TP-75)
 │  │     │     │  ├─ infrastructure/
 │  │     │     │  │  ├─ prisma-audit.repository.ts             # Deliberately not built: no module in this codebase uses a repository, and one here would be a layer between a command and a single insert (TP-461)
 │  │     │     │  │  └─ audit.interceptor.ts +spec             # Records every admin write automatically. Provided by AuditModule and applied by the admin portal, never globally (TP-54): globally it would record the website's and the client dashboard's bodies too
@@ -1778,6 +1782,7 @@ tourpass/
 │  │        │  ├─ open-my-trip.int-spec.ts                     # UC-B10: the trip opens from the link in its own confirmation email, and another customer's reference is refused exactly as one that does not exist (TP-49, TP-273)
 │  │        │  ├─ download-an-invoice.int-spec.ts              # UC-B12: the list, the document, the PDF in each language, a credit note under its invoice, and somebody else's number answered exactly as one that does not exist (TP-51)
 │  │        │  ├─ issue-an-invoice.int-spec.ts                 # D31 §3: one numbered invoice per booking whatever the payments, no two the same number however many are issued at once, no hole in the sequence when one rolls back, and every one handed to the port exactly once (TP-371)
+│  │        │  ├─ view-the-audit-log.int-spec.ts               # TP-75: the reading half. Every filter narrows, the window is inclusive at both ends, the cursor walks with no row twice, a masked field comes back masked, and only settings.audit may read it
 │  │        │  ├─ audit-log.int-spec.ts                        # TP-461: the first rows ever written to audit_log. The column takes every actor type the domain declares, a secret is read back out of the jsonb masked, and a row for a change that rolled back is not there
 │  │        │  ├─ catalog-publish.int-spec.ts
 │  │        │  ├─ seat-locking.int-spec.ts                     # Planned as seat-lock.int-spec.ts. Two bookings for the last seat at the same moment, run twelve times: two racers passed a command with no lock in it (TP-99)
@@ -2433,6 +2438,7 @@ tourpass/
 │  │     │        │  │  ├─ admin-shell.tsx +spec               # Planned as admin-layout.tsx + sidebar.tsx + topbar.tsx. One file while it is a header and a list; it splits when either grows (TP-54)
 │  │     │        │  │  ├─ admin-shell.module.css
 │  │     │        │  │  ├─ admin-menu.ts +spec                 # Which sections this role's menu shows, in the prototype's own NAV order. The sixteen come from the contract, because the frontend's shared package has no access module (TP-54)
+│  │     │        │  │  ├─ settings-panels.ts                  # The panels inside the Settings section. Beside the menu rather than in either feature, because the hub links to each panel and each panel links back (TP-75)
 │  │     │        │  │  └─ global-search.tsx
 │  │     │        │  ├─ components/
 │  │     │        │  │  ├─ data-table.tsx
@@ -2726,6 +2732,8 @@ tourpass/
 │  │     │           │  ├─ resources.ts
 │  │     │           │  ├─ api.ts
 │  │     │           │  └─ pages/
+│  │     │           │     ├─ settings-page.tsx +spec          # The hub the menu's Settings row opens, and the panels this person reaches. One of them today, the activity log (TP-75)
+│  │     │           │     ├─ settings-page.module.css
 │  │     │           │     ├─ company.tsx
 │  │     │           │     ├─ booking-payments.tsx             # Deposit, due days, resident price and payment methods
 │  │     │           │     ├─ languages.tsx
@@ -2752,10 +2760,21 @@ tourpass/
 │  │     │           │     └─ media-picker.tsx
 │  │     │           └─ audit-log/
 │  │     │              ├─ index.ts
-│  │     │              ├─ resources.ts
-│  │     │              ├─ api.ts
+│  │     │              ├─ resources.ts                        # Deliberately not built: Refine's resource descriptor, and D29 chose react-router for these apps. The route lives in router.tsx and the data in a loader (TP-75)
+│  │     │              ├─ api.ts +spec                        # listAudit, and loadAudit which reads the filters off the address. Falls back to the actors on the page when GET /staff is refused, because team.view is a different permission (TP-75)
+│  │     │              ├─ cairo-day.ts                        # A date input holds a day and no zone; the endpoint takes an instant. The Cairo offset is read, never written down: Egypt is +02:00 in winter and +03:00 in summer (D12, TP-75)
+│  │     │              ├─ audit-row.ts +spec                  # How one row reads: who did it, and the before/after table. Pure, and in its own file because a helper exported from a component module breaks fast refresh (TP-75)
+│  │     │              ├─ paths.ts
+│  │     │              ├─ components/
+│  │     │              │  ├─ audit-filters.tsx                # A plain method="get" form, so a view can be kept, sent and gone back to
+│  │     │              │  ├─ audit-filters.module.css
+│  │     │              │  ├─ audit-list.tsx                   # One <details> per entry: who, when, from which address, and what changed
+│  │     │              │  ├─ audit-list.module.css
+│  │     │              │  ├─ audit-diff.tsx                   # The before and after side by side, with a masked value marked rather than printed
+│  │     │              │  └─ audit-diff.module.css
 │  │     │              └─ pages/
-│  │     │                 └─ audit-log.tsx
+│  │     │                 ├─ audit-page.tsx +spec
+│  │     │                 └─ audit-page.module.css
 │  │     └─ tests/                                             # Playwright, one folder per portal
 │  │        ├─ client/
 │  │        │  └─ e2e/

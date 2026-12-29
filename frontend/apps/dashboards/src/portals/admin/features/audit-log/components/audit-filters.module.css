@@ -1,0 +1,37 @@
+.form {
+  display: grid;
+  gap: var(--tp-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+  margin-bottom: var(--tp-space-5);
+  padding: var(--tp-space-4);
+  border: 1px solid var(--tp-border);
+  border-radius: var(--tp-radius-md);
+  background: var(--tp-surface);
+}
+
+.row {
+  display: grid;
+  gap: var(--tp-space-1);
+  margin: 0;
+}
+
+.label {
+  font-size: var(--tp-text-sm);
+  font-weight: 600;
+  color: var(--tp-text-muted);
+}
+
+.control {
+  width: 100%;
+  padding: var(--tp-space-2);
+  border: 1px solid var(--tp-border);
+  border-radius: var(--tp-radius-sm);
+  background: var(--tp-surface);
+  color: var(--tp-text);
+  font: inherit;
+}
+
+.actions {
+  margin: 0;
+}

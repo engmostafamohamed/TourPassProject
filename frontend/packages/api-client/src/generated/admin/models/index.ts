@@ -7,6 +7,11 @@
  */
 
 export * from './acceptInvite';
+export * from './auditLogControllerListActorType';
+export * from './auditLogControllerListParams';
+export * from './auditPage';
+export * from './auditRow';
+export * from './auditRowActorType';
 export * from './disabledStaff';
 export * from './fieldProblem';
 export * from './gridLevel';

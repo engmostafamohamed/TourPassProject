@@ -158,6 +158,22 @@ export function ApiQueriesFrom(schema: ZodType): MethodDecorator {
   const properties = (root['properties'] ?? {}) as Record<string, Schema>;
   const required = new Set((root['required'] ?? []) as string[]);
 
+  // A schema this decorator cannot read publishes **no parameters at all**, silently, and the
+  // operation still looks finished: `TP-75`'s `GET /audit` reached the contract with eight
+  // filters in its DTO and an empty `parameters` list, because the schema carried
+  // `.meta({ id: 'AuditFilter' })` and `jsonSchema` answers a named schema with a `$ref`.
+  // Throwing is the same call as `toOpenApi30` refusing `propertyNames` (`TP-54`): a translator
+  // that quietly drops what it was given publishes a document nothing downstream can tell is
+  // wrong. A query string is a list of parameters, never a model, so the id has no use here.
+  if (Object.keys(properties).length === 0) {
+    throw new Error(
+      'ApiQueriesFrom was given a schema with no readable properties, so it would publish no ' +
+        'query parameters. A `.meta({ id })` on the object is the usual cause: it makes ' +
+        'jsonSchema answer with a $ref. Take the id off — a query string is parameters, not a ' +
+        'model.',
+    );
+  }
+
   return applyDecorators(
     ...Object.entries(properties).map(([name, property]) => {
       const { description, ...rest } = property;

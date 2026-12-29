@@ -3,7 +3,9 @@ import { createBrowserRouter } from 'react-router';
 import { SESSION_ROUTE_ID, sessionGuard } from '@/platform/routing/require-session';
 import { HOME_PATH, SIGN_IN_PATH } from '@/platform/routing/return-to';
 
-import { AdminShell } from './core/layout';
+import { AdminShell, SETTINGS_PATH } from './core/layout';
+import { AUDIT_PATH, AuditLogPage, loadAudit } from './features/audit-log';
+import { SettingsPage } from './features/settings';
 import { StaffSignInPage, TwoFactorPage, VERIFY_PATH, currentStaffSession } from './features/auth';
 import { AdminNotFoundPage } from './features/not-found';
 import { OverviewPage } from './features/overview';
@@ -55,6 +57,9 @@ export const router = createBrowserRouter([
       // `/team/roles` before `/team`, so the more specific address wins.
       { path: ROLES_PATH.slice(1), Component: RolesPage, loader: loadRoles },
       { path: TEAM_PATH.slice(1), Component: TeamPage, loader: loadTeam },
+      // `/settings/audit-log` before `/settings`, for the same reason as the two above it.
+      { path: AUDIT_PATH.slice(1), Component: AuditLogPage, loader: loadAudit },
+      { path: SETTINGS_PATH.slice(1), Component: SettingsPage },
       { path: '*', Component: AdminNotFoundPage },
     ],
   },

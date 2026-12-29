@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 1137 |
-| Files in the repository | 1285 |
-| Files in the plan | 2,086 |
+| Files shown below | 1171 |
+| Files in the repository | 1319 |
+| Files in the plan | 2,109 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -117,10 +117,15 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  ├─ modules/
 │  │     │  │  ├─ audit/
 │  │     │  │  │  ├─ application/
-│  │     │  │  │  │  └─ commands/
-│  │     │  │  │  │     ├─ record-audit.command.spec.ts
-│  │     │  │  │  │     └─ record-audit.command.ts
+│  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ record-audit.command.spec.ts
+│  │     │  │  │  │  │  └─ record-audit.command.ts
+│  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     ├─ audit-log.query.spec.ts
+│  │     │  │  │  │     └─ audit-log.query.ts
 │  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ audit-cursor.spec.ts
+│  │     │  │  │  │  ├─ audit-cursor.ts
 │  │     │  │  │  │  ├─ audit-entry.spec.ts
 │  │     │  │  │  │  ├─ audit-entry.ts
 │  │     │  │  │  │  ├─ redaction.spec.ts
@@ -581,6 +586,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │     └─ storage.settings.ts
 │  │     │  ├─ portals/
 │  │     │  │  ├─ admin-dashboard/
+│  │     │  │  │  ├─ audit-log/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ audit-log.query.dto.ts
+│  │     │  │  │  │  │  └─ audit-log.response.dto.ts
+│  │     │  │  │  │  └─ audit-log.controller.ts
 │  │     │  │  │  ├─ auth/
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ sign-in.body.dto.ts
@@ -754,7 +764,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ seat-locking.int-spec.ts
 │  │     │  │  ├─ sign-in-rate-limit.int-spec.ts
 │  │     │  │  ├─ staff-sign-in.int-spec.ts
-│  │     │  │  └─ stored-quote.int-spec.ts
+│  │     │  │  ├─ stored-quote.int-spec.ts
+│  │     │  │  └─ view-the-audit-log.int-spec.ts
 │  │     │  └─ setup/
 │  │     │     ├─ quote.ts
 │  │     │     └─ test-app.ts
@@ -877,8 +888,28 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │     ├─ admin-shell.module.css
 │  │  │  │     │  │     ├─ admin-shell.spec.tsx
 │  │  │  │     │  │     ├─ admin-shell.tsx
-│  │  │  │     │  │     └─ index.ts
+│  │  │  │     │  │     ├─ index.ts
+│  │  │  │     │  │     └─ settings-panels.ts
 │  │  │  │     │  ├─ features/
+│  │  │  │     │  │  ├─ audit-log/
+│  │  │  │     │  │  │  ├─ components/
+│  │  │  │     │  │  │  │  ├─ audit-diff.module.css
+│  │  │  │     │  │  │  │  ├─ audit-diff.tsx
+│  │  │  │     │  │  │  │  ├─ audit-filters.module.css
+│  │  │  │     │  │  │  │  ├─ audit-filters.tsx
+│  │  │  │     │  │  │  │  ├─ audit-list.module.css
+│  │  │  │     │  │  │  │  └─ audit-list.tsx
+│  │  │  │     │  │  │  ├─ pages/
+│  │  │  │     │  │  │  │  ├─ audit-page.module.css
+│  │  │  │     │  │  │  │  ├─ audit-page.spec.tsx
+│  │  │  │     │  │  │  │  └─ audit-page.tsx
+│  │  │  │     │  │  │  ├─ api.spec.ts
+│  │  │  │     │  │  │  ├─ api.ts
+│  │  │  │     │  │  │  ├─ audit-row.spec.ts
+│  │  │  │     │  │  │  ├─ audit-row.ts
+│  │  │  │     │  │  │  ├─ cairo-day.ts
+│  │  │  │     │  │  │  ├─ index.ts
+│  │  │  │     │  │  │  └─ paths.ts
 │  │  │  │     │  │  ├─ auth/
 │  │  │  │     │  │  │  ├─ components/
 │  │  │  │     │  │  │  │  ├─ staff-sign-in-form.tsx
@@ -903,6 +934,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │  ├─ overview/
 │  │  │  │     │  │  │  ├─ pages/
 │  │  │  │     │  │  │  │  └─ overview-page.tsx
+│  │  │  │     │  │  │  └─ index.ts
+│  │  │  │     │  │  ├─ settings/
+│  │  │  │     │  │  │  ├─ pages/
+│  │  │  │     │  │  │  │  ├─ settings-page.module.css
+│  │  │  │     │  │  │  │  ├─ settings-page.spec.tsx
+│  │  │  │     │  │  │  │  └─ settings-page.tsx
 │  │  │  │     │  │  │  └─ index.ts
 │  │  │  │     │  │  └─ team/
 │  │  │  │     │  │     ├─ components/
@@ -1193,6 +1230,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  ├─ admin/
 │  │  │  │  │  │  ├─ models/
 │  │  │  │  │  │  │  ├─ acceptInvite.ts
+│  │  │  │  │  │  │  ├─ auditLogControllerListActorType.ts
+│  │  │  │  │  │  │  ├─ auditLogControllerListParams.ts
+│  │  │  │  │  │  │  ├─ auditPage.ts
+│  │  │  │  │  │  │  ├─ auditRow.ts
+│  │  │  │  │  │  │  ├─ auditRowActorType.ts
 │  │  │  │  │  │  │  ├─ disabledStaff.ts
 │  │  │  │  │  │  │  ├─ fieldProblem.ts
 │  │  │  │  │  │  │  ├─ gridLevel.ts

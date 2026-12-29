@@ -289,5 +289,41 @@
     "toSignIn": "Go to sign in",
     "goneTitle": "This link no longer opens an invitation",
     "goneBody": "It may have been used already, or it may have run out. Ask whoever invited you to send another."
+  },
+  "settings": {
+    "title": "Settings",
+    "note": "The panels you may open."
+  },
+  "audit": {
+    "title": "Activity log",
+    "note": "Who changed what, and when.",
+    "toSettings": "Back to settings",
+    "none": "Nothing matches those filters.",
+    "more": "Show older entries",
+    "filters": {
+      "staff": "Staff member",
+      "anyone": "Anyone",
+      "action": "Action",
+      "entity": "Record",
+      "from": "From",
+      "to": "To",
+      "apply": "Filter"
+    },
+    "actor": {
+      "staff": "A deleted staff account",
+      "customer": "A customer",
+      "agent": "An agent",
+      "system": "TourPass itself"
+    },
+    "detail": {
+      "entity": "Record",
+      "ip": "From",
+      "noIp": "No address recorded",
+      "field": "Field",
+      "before": "Before",
+      "after": "After",
+      "masked": "Hidden",
+      "noValues": "This entry records no values."
+    }
   }
 }

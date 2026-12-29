@@ -2,6 +2,15 @@
 export { AuditModule } from './audit.module.js';
 export { RecordAuditCommand } from './application/commands/record-audit.command.js';
 export {
+  AUDIT_MAX_PAGE_SIZE,
+  AUDIT_PAGE_SIZE,
+  AuditLogQuery,
+  type AuditFilter,
+  type AuditLogPage,
+  type AuditLogRow,
+} from './application/queries/audit-log.query.js';
+export { decodeCursor, encodeCursor, type AuditCursor } from './domain/audit-cursor.js';
+export {
   AUDIT_ACTION,
   AUDIT_ACTOR_TYPES,
   AUDIT_ENTITY,
