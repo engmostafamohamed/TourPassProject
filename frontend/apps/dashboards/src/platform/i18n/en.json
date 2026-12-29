@@ -325,5 +325,80 @@
       "masked": "Hidden",
       "noValues": "This entry records no values."
     }
+  },
+  "programmes": {
+    "title": "Programmes",
+    "note": "Every programme, whatever its status. A draft is here and nowhere else — the website does not list it, does not serve its page and will not quote it.",
+    "start": "Start a programme",
+    "backToList": "Back to the catalogue",
+    "none": "No programme has been written yet.",
+    "tableCaption": "Every programme, the most recently saved first.",
+    "live": "On the site",
+    "notLive": "Not on the site",
+    "savedAt": "Last saved {{at}}",
+    "columns": {
+      "title": "Programme",
+      "status": "Status",
+      "days": "Days",
+      "nights": "Nights",
+      "price": "From",
+      "live": "Visible"
+    },
+    "status": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "published": "Published",
+      "archived": "Archived"
+    },
+    "new": {
+      "title": "Start a programme",
+      "titleEn": "Its English title",
+      "titleEnHint": "The only thing a draft needs. Everything else can wait for whoever knows it.",
+      "titleEnInvalid": "Write a title.",
+      "slug": "Its web address",
+      "slugHint": "Proposed from the title, and yours to change. Lower-case letters, numbers and single hyphens — it ends up in every link anybody shares, so it is never corrected for you.",
+      "slugInvalid": "Three or more lower-case letters, numbers and single hyphens.",
+      "type": "What kind it is",
+      "note": "It is created as a draft. Nobody outside the back office can see it until somebody publishes it.",
+      "submit": "Create the draft",
+      "creating": "Creating…"
+    },
+    "form": {
+      "saved": "Saved.",
+      "identity": "What it is",
+      "shape": "How long it runs",
+      "terms": "What it costs and when",
+      "titleEn": "Its English title",
+      "titleEnInvalid": "Write a title.",
+      "titleAr": "Its Arabic title",
+      "titleArHint": "May be left for later. The site shows the English title until it is written.",
+      "type": "What kind it is",
+      "slug": "Its web address",
+      "slugHint": "Lower-case letters, numbers and single hyphens. Changing it breaks every link already shared.",
+      "slugInvalid": "Three or more lower-case letters, numbers and single hyphens.",
+      "days": "Days",
+      "daysInvalid": "One day or more.",
+      "nights": "Nights",
+      "nightsHint": "The same as the days, or one fewer. A trip that ends on the day it starts has none.",
+      "nightsInvalid": "The same as the days, or one fewer.",
+      "price": "From, per adult ({{currency}})",
+      "priceHint": "In minor units, so 100 is one unit of the currency. {{amount}} as it stands. The rules that change it per date, per age and per group are on the pricing screen.",
+      "priceInvalid": "Nought or more.",
+      "deposit": "Deposit, as a percentage",
+      "depositInvalid": "Between nought and a hundred.",
+      "balance": "The rest falls due, in days before the start",
+      "balanceInvalid": "Nought or more.",
+      "reminder": "Remind the traveller, in days before that",
+      "reminderHint": "It cannot be longer than the line above, or the reminder would go out before the balance exists.",
+      "reminderInvalid": "Not longer than the line above.",
+      "save": "Save",
+      "saving": "Saving…"
+    },
+    "conflict": {
+      "title": "Somebody else saved first",
+      "body": "This form was opened at version {{sent}} and the programme is now at version {{current}}. Nothing has been written.",
+      "keep": "Your work is still here. Copy out anything you want to keep, then reload to see what they changed.",
+      "reload": "Reload the programme"
+    }
   }
 }

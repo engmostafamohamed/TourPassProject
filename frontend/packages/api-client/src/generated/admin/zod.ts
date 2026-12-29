@@ -388,6 +388,302 @@ export const RolesControllerReplacePermissionsResponse = zod.void()
 
 
 /**
+ * Whatever its status, the most recently saved first — so a draft somebody started this morning is at the top, and the website still shows nobody. `liveOnSite` is the website's own answer about each row rather than a reading of the status, because a `scheduled` programme whose moment has passed is live and a status alone cannot say so.
+ * @summary List every programme
+ */
+export const programmesControllerListResponseProgrammesItemIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const programmesControllerListResponseProgrammesItemDaysMin = -9007199254740991;
+export const programmesControllerListResponseProgrammesItemDaysMax = 9007199254740991;
+
+export const programmesControllerListResponseProgrammesItemNightsMin = -9007199254740991;
+export const programmesControllerListResponseProgrammesItemNightsMax = 9007199254740991;
+
+export const programmesControllerListResponseProgrammesItemBasePriceMinorMin = -9007199254740991;
+export const programmesControllerListResponseProgrammesItemBasePriceMinorMax = 9007199254740991;
+
+export const programmesControllerListResponseProgrammesItemVersionMin = -9007199254740991;
+export const programmesControllerListResponseProgrammesItemVersionMax = 9007199254740991;
+
+
+
+export const ProgrammesControllerListResponse = zod.object({
+  "programmes": zod.array(zod.object({
+  "id": zod.uuid().regex(programmesControllerListResponseProgrammesItemIdRegExp).describe('The programme id, which every other programme route takes.'),
+  "slug": zod.string().describe('Its web address on the site: `/programs/<slug>`.'),
+  "title": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What it is called, in both languages.'),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'archived']).describe('draft: nobody outside the back office can see it. scheduled: it becomes visible at its publish time. published: live. archived: withdrawn, and its links are dead.'),
+  "type": zod.string().describe('The type code it is sold as.'),
+  "days": zod.int().min(programmesControllerListResponseProgrammesItemDaysMin).max(programmesControllerListResponseProgrammesItemDaysMax).describe('How many days it lasts.'),
+  "nights": zod.int().min(programmesControllerListResponseProgrammesItemNightsMin).max(programmesControllerListResponseProgrammesItemNightsMax).describe('How many nights, which is days or days minus one.'),
+  "basePriceMinor": zod.int().min(programmesControllerListResponseProgrammesItemBasePriceMinorMin).max(programmesControllerListResponseProgrammesItemBasePriceMinorMax).describe('The "from" price per adult, in minor units of `currency`. 0 on a new draft.'),
+  "currency": zod.string().describe('What the price is held in. Set when the programme is created.'),
+  "featured": zod.boolean().describe('Whether the site puts it forward on the home page.'),
+  "liveOnSite": zod.boolean().describe('Whether a visitor can see it **right now** — asked of the same rule the website asks, so a scheduled programme whose moment has passed reads as live, which it is.'),
+  "version": zod.int().min(programmesControllerListResponseProgrammesItemVersionMin).max(programmesControllerListResponseProgrammesItemVersionMax).describe('What the next save must send back. A save carrying an older one is refused.'),
+  "updatedAt": zod.string().describe('When it was last saved.')
+})).describe('Every programme, whatever its status, the most recently saved first.')
+})
+
+
+/**
+ * Creates it **draft**, which is criterion 1: the website does not list it, does not serve its page and will not quote it. The status is not a parameter — publishing is its own decision with a checklist in front of it. Almost nothing is asked for, because a draft needs its English title and nothing more: that is the prototype's own rule, and a wizard that demanded the price and the itinerary first is a wizard whose work lives in a spreadsheet until it is finished. The currency comes from settings, never from the request.
+ * @summary Start a programme
+ */
+export const programmesControllerCreateBodySlugMin = 3;
+export const programmesControllerCreateBodySlugMax = 60;
+
+
+export const programmesControllerCreateBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const programmesControllerCreateBodyTypeMin = 1;
+export const programmesControllerCreateBodyTypeMax = 40;
+
+export const programmesControllerCreateBodyTitleEnMax = 2000;
+
+export const programmesControllerCreateBodyTitleArMax = 2000;
+
+
+
+export const ProgrammesControllerCreateBody = zod.object({
+  "slug": zod.string().min(programmesControllerCreateBodySlugMin).max(programmesControllerCreateBodySlugMax).regex(programmesControllerCreateBodySlugRegExp).describe('Its web address on the site: `/programs/<slug>`. Lower-case letters, numbers and single hyphens. It is **not** corrected silently — a slug is in every link anybody has shared.'),
+  "type": zod.string().min(programmesControllerCreateBodyTypeMin).max(programmesControllerCreateBodyTypeMax).describe('The type code it is sold as, as `programme_types` holds them.'),
+  "title": zod.object({
+  "en": zod.string().max(programmesControllerCreateBodyTitleEnMax).describe('In English.'),
+  "ar": zod.string().max(programmesControllerCreateBodyTitleArMax).describe('In Arabic. May be empty while the programme is being written.')
+}).describe('What it is called, in both languages. The English half is required.')
+}).describe('Everything the wizard asks for, which is deliberately almost nothing: the price, the cities, the itinerary and the Arabic arrive later, from whoever knows them. The programme is created **draft** and the status cannot be asked for.')
+
+export const programmesControllerCreateResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const programmesControllerCreateResponseVersionMin = -9007199254740991;
+export const programmesControllerCreateResponseVersionMax = 9007199254740991;
+
+
+
+export const ProgrammesControllerCreateResponse = zod.object({
+  "id": zod.uuid().regex(programmesControllerCreateResponseIdRegExp).describe('The new programme, which `GET /programmes/{id}` now answers about.'),
+  "slug": zod.string().describe('Its web address, lower-cased.'),
+  "version": zod.int().min(programmesControllerCreateResponseVersionMin).max(programmesControllerCreateResponseVersionMax).describe('What the first save must send back. A new programme is 1.')
+})
+
+
+/**
+ * What the editor and the wizard offer, because `programme_types` is a table and not a list in the browser. Writing the three codes into a form would be two copies of one list: a fourth kind added to the database could not be offered, and its English and Arabic names would have to be written again beside the ones already in the row.
+ * @summary List the kinds of programme
+ */
+export const ProgrammesControllerTypesResponse = zod.object({
+  "types": zod.array(zod.object({
+  "code": zod.string().describe('What a save sends for this kind: `package`, `route`, `day`.'),
+  "name": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What it is called, in both languages.')
+})).describe('Every kind there is, by code.')
+})
+
+
+/**
+ * The editor loads this and sends `version` back with the save. Everything the basics screen holds, and nothing it does not: the itinerary, the photographs, the pricing rules and the departures belong to their own screens, so no two forms save the same column.
+ * @summary Read one programme, to edit it
+ */
+export const programmesControllerOnePathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const ProgrammesControllerOneParams = zod.object({
+  "id": zod.uuid().regex(programmesControllerOnePathIdRegExp).describe('The programme this is about, as `GET /programmes` lists them.')
+})
+
+export const programmesControllerOneResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+export const programmesControllerOneResponseDaysMin = -9007199254740991;
+export const programmesControllerOneResponseDaysMax = 9007199254740991;
+
+export const programmesControllerOneResponseNightsMin = -9007199254740991;
+export const programmesControllerOneResponseNightsMax = 9007199254740991;
+
+export const programmesControllerOneResponseBasePriceMinorMin = -9007199254740991;
+export const programmesControllerOneResponseBasePriceMinorMax = 9007199254740991;
+
+export const programmesControllerOneResponseVersionMin = -9007199254740991;
+export const programmesControllerOneResponseVersionMax = 9007199254740991;
+
+export const programmesControllerOneResponseDepositPctMin = -9007199254740991;
+export const programmesControllerOneResponseDepositPctMax = 9007199254740991;
+
+export const programmesControllerOneResponseBalanceDueDaysMin = -9007199254740991;
+export const programmesControllerOneResponseBalanceDueDaysMax = 9007199254740991;
+
+export const programmesControllerOneResponseReminderDaysMin = -9007199254740991;
+export const programmesControllerOneResponseReminderDaysMax = 9007199254740991;
+
+
+
+export const ProgrammesControllerOneResponse = zod.object({
+  "id": zod.uuid().regex(programmesControllerOneResponseIdRegExp).describe('The programme id, which every other programme route takes.'),
+  "slug": zod.string().describe('Its web address on the site: `/programs/<slug>`.'),
+  "title": zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}).describe('What it is called, in both languages.'),
+  "status": zod.enum(['draft', 'scheduled', 'published', 'archived']).describe('draft: nobody outside the back office can see it. scheduled: it becomes visible at its publish time. published: live. archived: withdrawn, and its links are dead.'),
+  "type": zod.string().describe('The type code it is sold as.'),
+  "days": zod.int().min(programmesControllerOneResponseDaysMin).max(programmesControllerOneResponseDaysMax).describe('How many days it lasts.'),
+  "nights": zod.int().min(programmesControllerOneResponseNightsMin).max(programmesControllerOneResponseNightsMax).describe('How many nights, which is days or days minus one.'),
+  "basePriceMinor": zod.int().min(programmesControllerOneResponseBasePriceMinorMin).max(programmesControllerOneResponseBasePriceMinorMax).describe('The "from" price per adult, in minor units of `currency`. 0 on a new draft.'),
+  "currency": zod.string().describe('What the price is held in. Set when the programme is created.'),
+  "featured": zod.boolean().describe('Whether the site puts it forward on the home page.'),
+  "liveOnSite": zod.boolean().describe('Whether a visitor can see it **right now** — asked of the same rule the website asks, so a scheduled programme whose moment has passed reads as live, which it is.'),
+  "version": zod.int().min(programmesControllerOneResponseVersionMin).max(programmesControllerOneResponseVersionMax).describe('What the next save must send back. A save carrying an older one is refused.'),
+  "updatedAt": zod.string().describe('When it was last saved.'),
+  "category": zod.enum(['economy', 'standard', 'luxury']).describe('Which bracket it is sold in, which the site shows as a label.'),
+  "blurb": zod.union([zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+}),zod.null()]).describe('The paragraph under the title. Null until somebody writes one.'),
+  "highlights": zod.object({
+  "en": zod.array(zod.string()).describe('In English.'),
+  "ar": zod.array(zod.string()).describe('In Arabic. May be empty while a draft is being written.')
+}).describe('The short selling points.'),
+  "includes": zod.object({
+  "en": zod.array(zod.string()).describe('In English.'),
+  "ar": zod.array(zod.string()).describe('In Arabic. May be empty while a draft is being written.')
+}).describe('What the price covers.'),
+  "excludes": zod.object({
+  "en": zod.array(zod.string()).describe('In English.'),
+  "ar": zod.array(zod.string()).describe('In Arabic. May be empty while a draft is being written.')
+}).describe('What it does not.'),
+  "depositPct": zod.int().min(programmesControllerOneResponseDepositPctMin).max(programmesControllerOneResponseDepositPctMax).describe('What share of the total is taken to confirm a booking.'),
+  "balanceDueDays": zod.int().min(programmesControllerOneResponseBalanceDueDaysMin).max(programmesControllerOneResponseBalanceDueDaysMax).describe('How many days before the start date the rest falls due.'),
+  "reminderDays": zod.int().min(programmesControllerOneResponseReminderDaysMin).max(programmesControllerOneResponseReminderDaysMax).describe('How many days before that the traveller is reminded.'),
+  "cities": zod.array(zod.string()).describe('City slugs, in the order they are visited — which is part of what the trip is.')
+})
+
+
+/**
+ * The whole of the basics, with the `version` the form was loaded at. If somebody else has saved since, this answers `VERSION_CONFLICT` carrying both versions and **writes nothing** — criterion 2. It is refused rather than made to wait: the form was filled in against a programme that no longer exists in that shape, so letting it wait and then win is exactly how one person's afternoon disappears. Every save is in the audit log with what the row held before and after it (criterion 3).
+ * @summary Save a programme
+ */
+export const programmesControllerSavePathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const ProgrammesControllerSaveParams = zod.object({
+  "id": zod.uuid().regex(programmesControllerSavePathIdRegExp).describe('The programme this is about, as `GET /programmes` lists them.')
+})
+
+export const programmesControllerSaveBodyVersionMin = 1;
+export const programmesControllerSaveBodyVersionMax = 9007199254740991;
+
+export const programmesControllerSaveBodySlugMin = 3;
+export const programmesControllerSaveBodySlugMax = 60;
+
+
+export const programmesControllerSaveBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+export const programmesControllerSaveBodyTypeMin = 1;
+export const programmesControllerSaveBodyTypeMax = 40;
+
+export const programmesControllerSaveBodyTitleEnMax = 2000;
+
+export const programmesControllerSaveBodyTitleArMax = 2000;
+
+export const programmesControllerSaveBodyBlurbOneEnMax = 2000;
+
+export const programmesControllerSaveBodyBlurbOneArMax = 2000;
+
+export const programmesControllerSaveBodyHighlightsEnItemMax = 400;
+
+export const programmesControllerSaveBodyHighlightsEnMax = 30;
+
+export const programmesControllerSaveBodyHighlightsArItemMax = 400;
+
+export const programmesControllerSaveBodyHighlightsArMax = 30;
+
+export const programmesControllerSaveBodyIncludesEnItemMax = 400;
+
+export const programmesControllerSaveBodyIncludesEnMax = 30;
+
+export const programmesControllerSaveBodyIncludesArItemMax = 400;
+
+export const programmesControllerSaveBodyIncludesArMax = 30;
+
+export const programmesControllerSaveBodyExcludesEnItemMax = 400;
+
+export const programmesControllerSaveBodyExcludesEnMax = 30;
+
+export const programmesControllerSaveBodyExcludesArItemMax = 400;
+
+export const programmesControllerSaveBodyExcludesArMax = 30;
+
+export const programmesControllerSaveBodyDaysMin = 1;
+export const programmesControllerSaveBodyDaysMax = 365;
+
+export const programmesControllerSaveBodyNightsMin = 0;
+export const programmesControllerSaveBodyNightsMax = 365;
+
+export const programmesControllerSaveBodyBasePriceMinorMin = 0;
+export const programmesControllerSaveBodyBasePriceMinorMax = 9007199254740991;
+
+export const programmesControllerSaveBodyDepositPctMin = 0;
+export const programmesControllerSaveBodyDepositPctMax = 100;
+
+export const programmesControllerSaveBodyBalanceDueDaysMin = 0;
+export const programmesControllerSaveBodyBalanceDueDaysMax = 365;
+
+export const programmesControllerSaveBodyReminderDaysMin = 0;
+export const programmesControllerSaveBodyReminderDaysMax = 365;
+
+export const programmesControllerSaveBodyCitiesItemMin = 1;
+export const programmesControllerSaveBodyCitiesItemMax = 80;
+
+export const programmesControllerSaveBodyCitiesMax = 20;
+
+
+
+export const ProgrammesControllerSaveBody = zod.object({
+  "version": zod.int().min(programmesControllerSaveBodyVersionMin).max(programmesControllerSaveBodyVersionMax).describe('The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is criterion 2.'),
+  "slug": zod.string().min(programmesControllerSaveBodySlugMin).max(programmesControllerSaveBodySlugMax).regex(programmesControllerSaveBodySlugRegExp).describe('Its web address on the site: `/programs/<slug>`. Lower-case letters, numbers and single hyphens. It is **not** corrected silently — a slug is in every link anybody has shared.'),
+  "type": zod.string().min(programmesControllerSaveBodyTypeMin).max(programmesControllerSaveBodyTypeMax).describe('The type code it is sold as, as `programme_types` holds them.'),
+  "title": zod.object({
+  "en": zod.string().max(programmesControllerSaveBodyTitleEnMax).describe('In English.'),
+  "ar": zod.string().max(programmesControllerSaveBodyTitleArMax).describe('In Arabic. May be empty while the programme is being written.')
+}).describe('What it is called, in both languages. The English half is required.'),
+  "blurb": zod.union([zod.object({
+  "en": zod.string().max(programmesControllerSaveBodyBlurbOneEnMax).describe('In English.'),
+  "ar": zod.string().max(programmesControllerSaveBodyBlurbOneArMax).describe('In Arabic. May be empty while the programme is being written.')
+}),zod.null()]).describe('The paragraph under the title. Null while nobody has written one.'),
+  "highlights": zod.object({
+  "en": zod.array(zod.string().max(programmesControllerSaveBodyHighlightsEnItemMax)).max(programmesControllerSaveBodyHighlightsEnMax).describe('In English.'),
+  "ar": zod.array(zod.string().max(programmesControllerSaveBodyHighlightsArItemMax)).max(programmesControllerSaveBodyHighlightsArMax).describe('In Arabic.')
+}).describe('The short selling points.'),
+  "includes": zod.object({
+  "en": zod.array(zod.string().max(programmesControllerSaveBodyIncludesEnItemMax)).max(programmesControllerSaveBodyIncludesEnMax).describe('In English.'),
+  "ar": zod.array(zod.string().max(programmesControllerSaveBodyIncludesArItemMax)).max(programmesControllerSaveBodyIncludesArMax).describe('In Arabic.')
+}).describe('What the price covers.'),
+  "excludes": zod.object({
+  "en": zod.array(zod.string().max(programmesControllerSaveBodyExcludesEnItemMax)).max(programmesControllerSaveBodyExcludesEnMax).describe('In English.'),
+  "ar": zod.array(zod.string().max(programmesControllerSaveBodyExcludesArItemMax)).max(programmesControllerSaveBodyExcludesArMax).describe('In Arabic.')
+}).describe('What it does not.'),
+  "days": zod.int().min(programmesControllerSaveBodyDaysMin).max(programmesControllerSaveBodyDaysMax).describe('How many days it lasts.'),
+  "nights": zod.int().min(programmesControllerSaveBodyNightsMin).max(programmesControllerSaveBodyNightsMax).describe('How many nights. It must be `days` or `days - 1`; anything else is refused.'),
+  "basePriceMinor": zod.int().min(programmesControllerSaveBodyBasePriceMinorMin).max(programmesControllerSaveBodyBasePriceMinorMax).describe('The "from" price per adult, in minor units of the programme\'s own currency.'),
+  "depositPct": zod.int().min(programmesControllerSaveBodyDepositPctMin).max(programmesControllerSaveBodyDepositPctMax).describe('What share of the total confirms a booking. The business uses 20.'),
+  "balanceDueDays": zod.int().min(programmesControllerSaveBodyBalanceDueDaysMin).max(programmesControllerSaveBodyBalanceDueDaysMax).describe('How many days before the start date the rest falls due. The business uses 14.'),
+  "reminderDays": zod.int().min(programmesControllerSaveBodyReminderDaysMin).max(programmesControllerSaveBodyReminderDaysMax).describe('How many days before that the traveller is reminded. It cannot exceed the line above.'),
+  "featured": zod.boolean().describe('Whether the site puts it forward on the home page.'),
+  "category": zod.enum(['economy', 'standard', 'luxury']).describe('Which bracket it is sold in, which the site shows as a label.'),
+  "cities": zod.array(zod.string().min(programmesControllerSaveBodyCitiesItemMin).max(programmesControllerSaveBodyCitiesItemMax)).max(programmesControllerSaveBodyCitiesMax).describe('City slugs, in the order they are visited. The order is part of what the trip is.')
+}).describe('The whole of the basics, every time. A form and not a patch: sending only what changed would mean deciding what "changed" means against a copy of the row read minutes ago, which is the same stale read the version exists to refuse.')
+
+export const programmesControllerSaveResponseVersionMin = -9007199254740991;
+export const programmesControllerSaveResponseVersionMax = 9007199254740991;
+
+
+
+export const ProgrammesControllerSaveResponse = zod.object({
+  "version": zod.int().min(programmesControllerSaveResponseVersionMin).max(programmesControllerSaveResponseVersionMax).describe('The version the row now holds, which the form must send with its next save.')
+})
+
+
+/**
  * Newest first, filtered by who, what, which thing and when, and paged by a cursor. Every filter is an indexed column: there is none over `before` or `after`, because those are `jsonb` holding whole rows and searching them would be a sequential scan of the largest table in the database dressed as a feature.
  * @summary Read the activity log
  */

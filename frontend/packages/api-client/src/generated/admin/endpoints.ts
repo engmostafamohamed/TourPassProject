@@ -26,15 +26,22 @@ import type {
 
 import type {
   AcceptInvite,
+  AdminProgramme,
+  AdminProgrammeList,
   AuditLogControllerListParams,
   AuditPage,
+  CreatedProgramme,
   DisabledStaff,
   InviteStaff,
   InvitedStaff,
+  NewProgramme,
   OpenInvite,
   ProblemDetails,
+  ProgrammeTypes,
   RoleLevels,
   RoleList,
+  SaveProgramme,
+  SavedProgramme,
   Staff,
   StaffList,
   StaffSignIn,
@@ -1148,6 +1155,501 @@ export const useRolesControllerReplacePermissions = <TError = ProblemDetails,
         TContext
       > => {
       return useMutation(getRolesControllerReplacePermissionsMutationOptions(options), queryClient);
+    }
+
+export const getProgrammesControllerListUrl = () => {
+
+
+
+
+  return `/programmes`
+}
+
+/**
+ * Whatever its status, the most recently saved first — so a draft somebody started this morning is at the top, and the website still shows nobody. `liveOnSite` is the website's own answer about each row rather than a reading of the status, because a `scheduled` programme whose moment has passed is live and a status alone cannot say so.
+ * @summary List every programme
+ */
+export const programmesControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<AdminProgrammeList> => {
+
+  return apiFetch<AdminProgrammeList>(getProgrammesControllerListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getProgrammesControllerListQueryKey = () => {
+    return [
+    `/programmes`
+    ] as const;
+    }
+
+
+export const getProgrammesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getProgrammesControllerListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof programmesControllerList>>> = ({ signal }) => programmesControllerList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ProgrammesControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof programmesControllerList>>>
+export type ProgrammesControllerListQueryError = ProblemDetails
+
+
+/**
+ * Whatever its status, the most recently saved first — so a draft somebody started this morning is at the top, and the website still shows nobody. `liveOnSite` is the website's own answer about each row rather than a reading of the status, because a `scheduled` programme whose moment has passed is live and a status alone cannot say so.
+ * @summary List every programme
+ */
+export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof programmesControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof programmesControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Whatever its status, the most recently saved first — so a draft somebody started this morning is at the top, and the website still shows nobody. `liveOnSite` is the website's own answer about each row rather than a reading of the status, because a `scheduled` programme whose moment has passed is live and a status alone cannot say so.
+ * @summary List every programme
+ */
+export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof programmesControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof programmesControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Whatever its status, the most recently saved first — so a draft somebody started this morning is at the top, and the website still shows nobody. `liveOnSite` is the website's own answer about each row rather than a reading of the status, because a `scheduled` programme whose moment has passed is live and a status alone cannot say so.
+ * @summary List every programme
+ */
+export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Whatever its status, the most recently saved first — so a draft somebody started this morning is at the top, and the website still shows nobody. `liveOnSite` is the website's own answer about each row rather than a reading of the status, because a `scheduled` programme whose moment has passed is live and a status alone cannot say so.
+ * @summary List every programme
+ */
+export function useProgrammesControllerList<TData = Awaited<ReturnType<typeof programmesControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getProgrammesControllerListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getProgrammesControllerCreateUrl = () => {
+
+
+
+
+  return `/programmes`
+}
+
+/**
+ * Creates it **draft**, which is criterion 1: the website does not list it, does not serve its page and will not quote it. The status is not a parameter — publishing is its own decision with a checklist in front of it. Almost nothing is asked for, because a draft needs its English title and nothing more: that is the prototype's own rule, and a wizard that demanded the price and the itinerary first is a wizard whose work lives in a spreadsheet until it is finished. The currency comes from settings, never from the request.
+ * @summary Start a programme
+ */
+export const programmesControllerCreate = async (newProgramme: NewProgramme, options?: Parameters<typeof apiFetch>[1]): Promise<CreatedProgramme> => {
+
+  return apiFetch<CreatedProgramme>(getProgrammesControllerCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(newProgramme)
+  }
+);}
+
+
+
+
+
+export const getProgrammesControllerCreateMutationKey = () => ['programmesControllerCreate'] as const;
+
+export const getProgrammesControllerCreateMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof programmesControllerCreate>>, TError,ProgrammesControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof programmesControllerCreate>>, TError,ProgrammesControllerCreateMutationVariables, TContext> => {
+
+const mutationKey = getProgrammesControllerCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof programmesControllerCreate>>, ProgrammesControllerCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  programmesControllerCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProgrammesControllerCreateMutationResult = NonNullable<Awaited<ReturnType<typeof programmesControllerCreate>>>
+    export type ProgrammesControllerCreateMutationBody = NewProgramme
+    export type ProgrammesControllerCreateMutationError = ProblemDetails
+    export type ProgrammesControllerCreateMutationVariables = {data: NewProgramme}
+
+    /**
+ * Creates it **draft**, which is criterion 1: the website does not list it, does not serve its page and will not quote it. The status is not a parameter — publishing is its own decision with a checklist in front of it. Almost nothing is asked for, because a draft needs its English title and nothing more: that is the prototype's own rule, and a wizard that demanded the price and the itinerary first is a wizard whose work lives in a spreadsheet until it is finished. The currency comes from settings, never from the request.
+ * @summary Start a programme
+ */
+export const useProgrammesControllerCreate = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof programmesControllerCreate>>, TError,ProgrammesControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof programmesControllerCreate>>,
+        TError,
+        ProgrammesControllerCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getProgrammesControllerCreateMutationOptions(options), queryClient);
+    }
+
+export const getProgrammesControllerTypesUrl = () => {
+
+
+
+
+  return `/programmes/types`
+}
+
+/**
+ * What the editor and the wizard offer, because `programme_types` is a table and not a list in the browser. Writing the three codes into a form would be two copies of one list: a fourth kind added to the database could not be offered, and its English and Arabic names would have to be written again beside the ones already in the row.
+ * @summary List the kinds of programme
+ */
+export const programmesControllerTypes = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ProgrammeTypes> => {
+
+  return apiFetch<ProgrammeTypes>(getProgrammesControllerTypesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getProgrammesControllerTypesQueryKey = () => {
+    return [
+    `/programmes/types`
+    ] as const;
+    }
+
+
+export const getProgrammesControllerTypesQueryOptions = <TData = Awaited<ReturnType<typeof programmesControllerTypes>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerTypes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getProgrammesControllerTypesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof programmesControllerTypes>>> = ({ signal }) => programmesControllerTypes({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof programmesControllerTypes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ProgrammesControllerTypesQueryResult = NonNullable<Awaited<ReturnType<typeof programmesControllerTypes>>>
+export type ProgrammesControllerTypesQueryError = ProblemDetails
+
+
+/**
+ * What the editor and the wizard offer, because `programme_types` is a table and not a list in the browser. Writing the three codes into a form would be two copies of one list: a fourth kind added to the database could not be offered, and its English and Arabic names would have to be written again beside the ones already in the row.
+ * @summary List the kinds of programme
+ */
+export function useProgrammesControllerTypes<TData = Awaited<ReturnType<typeof programmesControllerTypes>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerTypes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof programmesControllerTypes>>,
+          TError,
+          Awaited<ReturnType<typeof programmesControllerTypes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * What the editor and the wizard offer, because `programme_types` is a table and not a list in the browser. Writing the three codes into a form would be two copies of one list: a fourth kind added to the database could not be offered, and its English and Arabic names would have to be written again beside the ones already in the row.
+ * @summary List the kinds of programme
+ */
+export function useProgrammesControllerTypes<TData = Awaited<ReturnType<typeof programmesControllerTypes>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerTypes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof programmesControllerTypes>>,
+          TError,
+          Awaited<ReturnType<typeof programmesControllerTypes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * What the editor and the wizard offer, because `programme_types` is a table and not a list in the browser. Writing the three codes into a form would be two copies of one list: a fourth kind added to the database could not be offered, and its English and Arabic names would have to be written again beside the ones already in the row.
+ * @summary List the kinds of programme
+ */
+export function useProgrammesControllerTypes<TData = Awaited<ReturnType<typeof programmesControllerTypes>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerTypes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * What the editor and the wizard offer, because `programme_types` is a table and not a list in the browser. Writing the three codes into a form would be two copies of one list: a fourth kind added to the database could not be offered, and its English and Arabic names would have to be written again beside the ones already in the row.
+ * @summary List the kinds of programme
+ */
+export function useProgrammesControllerTypes<TData = Awaited<ReturnType<typeof programmesControllerTypes>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerTypes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getProgrammesControllerTypesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getProgrammesControllerOneUrl = (id: string,) => {
+
+
+
+
+  return `/programmes/${id}`
+}
+
+/**
+ * The editor loads this and sends `version` back with the save. Everything the basics screen holds, and nothing it does not: the itinerary, the photographs, the pricing rules and the departures belong to their own screens, so no two forms save the same column.
+ * @summary Read one programme, to edit it
+ */
+export const programmesControllerOne = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<AdminProgramme> => {
+
+  return apiFetch<AdminProgramme>(getProgrammesControllerOneUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getProgrammesControllerOneQueryKey = (id: string,) => {
+    return [
+    `/programmes/${id}`
+    ] as const;
+    }
+
+
+export const getProgrammesControllerOneQueryOptions = <TData = Awaited<ReturnType<typeof programmesControllerOne>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerOne>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getProgrammesControllerOneQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof programmesControllerOne>>> = ({ signal }) => programmesControllerOne(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof programmesControllerOne>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ProgrammesControllerOneQueryResult = NonNullable<Awaited<ReturnType<typeof programmesControllerOne>>>
+export type ProgrammesControllerOneQueryError = ProblemDetails
+
+
+/**
+ * The editor loads this and sends `version` back with the save. Everything the basics screen holds, and nothing it does not: the itinerary, the photographs, the pricing rules and the departures belong to their own screens, so no two forms save the same column.
+ * @summary Read one programme, to edit it
+ */
+export function useProgrammesControllerOne<TData = Awaited<ReturnType<typeof programmesControllerOne>>, TError = ProblemDetails>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerOne>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof programmesControllerOne>>,
+          TError,
+          Awaited<ReturnType<typeof programmesControllerOne>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The editor loads this and sends `version` back with the save. Everything the basics screen holds, and nothing it does not: the itinerary, the photographs, the pricing rules and the departures belong to their own screens, so no two forms save the same column.
+ * @summary Read one programme, to edit it
+ */
+export function useProgrammesControllerOne<TData = Awaited<ReturnType<typeof programmesControllerOne>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerOne>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof programmesControllerOne>>,
+          TError,
+          Awaited<ReturnType<typeof programmesControllerOne>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The editor loads this and sends `version` back with the save. Everything the basics screen holds, and nothing it does not: the itinerary, the photographs, the pricing rules and the departures belong to their own screens, so no two forms save the same column.
+ * @summary Read one programme, to edit it
+ */
+export function useProgrammesControllerOne<TData = Awaited<ReturnType<typeof programmesControllerOne>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerOne>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The editor loads this and sends `version` back with the save. Everything the basics screen holds, and nothing it does not: the itinerary, the photographs, the pricing rules and the departures belong to their own screens, so no two forms save the same column.
+ * @summary Read one programme, to edit it
+ */
+export function useProgrammesControllerOne<TData = Awaited<ReturnType<typeof programmesControllerOne>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof programmesControllerOne>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getProgrammesControllerOneQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getProgrammesControllerSaveUrl = (id: string,) => {
+
+
+
+
+  return `/programmes/${id}`
+}
+
+/**
+ * The whole of the basics, with the `version` the form was loaded at. If somebody else has saved since, this answers `VERSION_CONFLICT` carrying both versions and **writes nothing** — criterion 2. It is refused rather than made to wait: the form was filled in against a programme that no longer exists in that shape, so letting it wait and then win is exactly how one person's afternoon disappears. Every save is in the audit log with what the row held before and after it (criterion 3).
+ * @summary Save a programme
+ */
+export const programmesControllerSave = async (id: string,
+    saveProgramme: SaveProgramme, options?: Parameters<typeof apiFetch>[1]): Promise<SavedProgramme> => {
+
+  return apiFetch<SavedProgramme>(getProgrammesControllerSaveUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveProgramme)
+  }
+);}
+
+
+
+
+
+export const getProgrammesControllerSaveMutationKey = () => ['programmesControllerSave'] as const;
+
+export const getProgrammesControllerSaveMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof programmesControllerSave>>, TError,ProgrammesControllerSaveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof programmesControllerSave>>, TError,ProgrammesControllerSaveMutationVariables, TContext> => {
+
+const mutationKey = getProgrammesControllerSaveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof programmesControllerSave>>, ProgrammesControllerSaveMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  programmesControllerSave(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProgrammesControllerSaveMutationResult = NonNullable<Awaited<ReturnType<typeof programmesControllerSave>>>
+    export type ProgrammesControllerSaveMutationBody = SaveProgramme
+    export type ProgrammesControllerSaveMutationError = ProblemDetails
+    export type ProgrammesControllerSaveMutationVariables = {id: string;data: SaveProgramme}
+
+    /**
+ * The whole of the basics, with the `version` the form was loaded at. If somebody else has saved since, this answers `VERSION_CONFLICT` carrying both versions and **writes nothing** — criterion 2. It is refused rather than made to wait: the form was filled in against a programme that no longer exists in that shape, so letting it wait and then win is exactly how one person's afternoon disappears. Every save is in the audit log with what the row held before and after it (criterion 3).
+ * @summary Save a programme
+ */
+export const useProgrammesControllerSave = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof programmesControllerSave>>, TError,ProgrammesControllerSaveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof programmesControllerSave>>,
+        TError,
+        ProgrammesControllerSaveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getProgrammesControllerSaveMutationOptions(options), queryClient);
     }
 
 export const getAuditLogControllerListUrl = (params?: AuditLogControllerListParams,) => {
