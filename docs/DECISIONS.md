@@ -82,6 +82,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D62 | A staff sign-in is two steps, the TOTP secret is really encrypted, and five wrong passwords lock the account | Decided |
 | D63 | Nobody may grant a role that reaches further than their own, and an invitation is the only way in | Decided |
 | D64 | The activity log is paged by cursor and has no total, and its filters live in the address | Decided |
+| D65 | A programme saves as a whole form against its own version, and records its own audit row | Decided |
 
 ---
 
@@ -3278,6 +3279,110 @@ and no before/after at all**, so both acceptance criteria are ours to design, an
 
 ---
 
+## D65 — A programme saves as a whole form against its own version, and records its own audit row
+
+**Status:** Decided — 2026-12-29, while building `TP-55`.
+**Decision owner:** engineering.
+
+### Context
+
+`UC-S02` is the first **write** in this product that several people reach for at once on purpose:
+a planner on the itinerary, a content editor on the Arabic, a manager on the price. Its three
+acceptance criteria are a draft the website does not show, a second save refused with nothing
+overwritten, and every save in the audit log.
+
+Two things had been decided elsewhere and both turned out to need re-reading.
+
+`D64`'s one follow-up says `TP-55` is *"the first admin write, so it is where `AuditInterceptor` is
+finally applied"* — the interceptor `TP-461` built, provided and applied nowhere.
+
+And `programmes.version` has been in `catalog.prisma` since `TP-88` with **nothing reading it**, and
+`structure.txt` has planned `update-programme.command.ts` as *"With version, so one staff member
+cannot overwrite another's edit"* since the plan was written. What neither says is what happens to
+the person who loses.
+
+The prototype answers the easy halves and not these. `peErrors(f, full)` says in its own comment
+what a draft needs *"by tab: a draft only needs its English title"*, and the fuller list — cities,
+duration, seats, blurb, plan, price — is what **publishing** asks for, which is `TP-60`. It has
+**no slug and no version at all**: a new programme's id is `'new' + Date.now().toString(36)` and a
+save overwrites whatever is there.
+
+### Decision
+
+1. **The save is a whole form, not a patch.** `PATCH /programmes/:id` carries every field of the
+   basics every time. A patch would mean deciding what "changed" means against a copy of the row
+   read minutes ago — which is the same stale read the version exists to refuse — and a screen that
+   edits the title would quietly delete whatever somebody had written in the blurb. The screens
+   that edit the other fields (`TP-56`, `TP-58`) send the whole form too, so no two forms own one
+   column.
+2. **The version is not a field.** It arrives with the programme, goes back with the save and
+   comes back as the new one. The browser never shows it, never validates it and holds no control
+   for it — not even a hidden one: nobody types a version, and a form refused for a missing one
+   would have **no control to put the message beside**, which is the worst failure a form has.
+   `programmeEditsSchema` is the contract's own save schema with `version` omitted.
+3. **A conflict is a screen, and it is refused rather than queued.** `updateMany({ where: { id,
+   version } })` is one statement — the read and the write cannot be separated, so two saves of the
+   same version cannot both win — and the loser gets `VERSION_CONFLICT` carrying `sentVersion` and
+   `currentVersion` with **nothing written**. The browser answers it with a notice saying what
+   happened, how far behind they are, and a reload they press **on purpose**: a sentence reading
+   "conflict, try again" sends somebody to retype an afternoon, and a page that reloaded itself
+   would throw that away without asking. Making the loser wait and then win is the one option that
+   is actually wrong — their form describes a programme that no longer exists in that shape.
+4. **Each write records its own audit row, so `AuditInterceptor` is deliberately not applied**, and
+   `D64`'s follow-up is read rather than obeyed. An interceptor runs **outside** the handler and has
+   only the request body, so it can record `after` and never `before` — and "nothing is
+   overwritten" is a claim only before-and-after supports. Both commands call `RecordAuditCommand`
+   **inside their own transaction** (`D53`, `D61`), so the row commits with the change or not at
+   all. Applying the interceptor on top would write a second, worse row for every save; skipping
+   the routes that already record would be a list of paths somebody has to keep in step. The
+   interceptor stays for a write that has no before — a bulk action, an import — and `TP-56`
+   onwards each record their own.
+5. **A draft is created `draft` and the status is not a parameter.** `POST /programmes` asks for a
+   slug, a kind and an English title, which is the prototype's own rule, and sets the status itself.
+   Publishing is its own decision with a checklist in front of it (`TP-59`, `TP-60`), so a create
+   that could ask for `published` would be a way round the checklist.
+6. **The web address is ours and is never corrected silently.** `slug` is asked for, validated
+   against one pattern on both sides, and refused as `SLUG_TAKEN` by the unique index rather than by
+   a query in front of it. The wizard **proposes** one from the English title and stops proposing
+   the moment somebody edits it: a slug ends up in every link anybody has shared, so forgiving a
+   typo into an address nobody chose is the one thing this must not do. The prototype has no slug,
+   so this is designed and not ported.
+7. **The kinds come from the table.** `GET /programmes/types` answers `programme_types` by code
+   with its translated name, because writing the three codes into the editor would be the same list
+   twice — a fourth kind added to the database could not be offered, and its English and Arabic
+   names would have to be written again beside the ones already in the row. It is declared
+   **before** `GET /:id`, or the literal reaches the parameter route and is refused as a uuid.
+8. **`programmes.view` and `programmes.edit`, and no `programmes.publish` yet.** The two codes go in
+   `packages/shared/src/access/catalog.ts`, which `TP-461` made the one list; the levels are read
+   out of the prototype's own grid, where owner and manager hold 3, planner and content hold 2 and
+   viewer holds 1 — which is exactly `UC-S02`'s actors. `programmes.publish` arrives with `TP-59`,
+   because a permission no route can ask for is a permission nobody can test.
+
+### Consequences
+
+- `catalog` is the second module with named actions, after `iam` and `audit`. The role editor
+  offers `[3, 2, 1]`… and `programmes` now offers `[2, 1]`, which broke a `TP-72` test that had
+  asserted the section offers nothing. That test asserts the **property** now — a section with an
+  empty list has no permission in the catalogue — rather than naming a section the catalogue was
+  about to grow into.
+- `PROGRAMME_STATE_INVALID` and `SLUG_TAKEN` are two new error codes, both `409`.
+- A named schema **cannot** be shared between a request body and a response. `z.toJSONSchema` drops
+  `additionalProperties: false` on an input schema and keeps it on an output one, so `Translated`
+  and `BilingualText` are two ids for one shape, and the contract builder refuses two shapes under
+  one id. Recorded here because the next task to write a request DTO will hit it.
+- `programme.ts` holds the status list, the starting status and "may this be edited at all", and
+  **not** the table of allowed moves. `TP-59` and `TP-61` are the two issues that move a programme,
+  and a transition table written before either would be a guess with a spec behind it.
+
+### Follow-ups
+
+- [ ] `TP-59` adds `programmes.publish` and the transition table, and is the first thing that may
+      set a status.
+- [ ] `TP-56` and `TP-58` each send the whole form and record their own audit row, as ruling 1 and
+      ruling 4 require.
+- [ ] `AuditInterceptor` is still provided and applied nowhere. The first write with no `before` to
+      record is what applies it.
+
 ## Changelog
 
 | Date | Change |
@@ -3329,3 +3434,4 @@ and no before/after at all**, so both acceptance criteria are ours to design, an
 | 2026-12-27 | D59 decided while building `TP-52`: a refund is **the free window or a tier, never both**, because the prototype publishes two cancellation rules that cannot both apply — *"free cancellation up to 24 hours before departure"* would answer every row of its own *"{d}+ days before: {p}% back"* table — and `tp-store.js` and the admin's validation both show them as two settings on one programme, with `freeH: 0` switching the window off. It is taken out of the **newest succeeded payment first**, one `Payment` row of kind `refund` per slice and one credit note for the whole of it (`D57`); the booking is **cancelled at once and the refund follows**, so a provider that will not answer leaves money owed rather than seats held — `D47` the other way round, because the seats are the traveller's own to give back. The reason is shown and saved **always**, not only when nothing comes back, and the refund is capped at what was actually paid. Two things in the prototype are recorded as demo shortcuts rather than ported: its client app gates cancelling on twenty-four hours **from booking** and refunds to a wallet, ignoring the policy it displays. **No cancellation email** — the credit note under the invoice it corrects is the durable record. |
 | 2026-12-29 | D62 decided while building `TP-54`: a staff sign-in is **two steps**, the password answering a short-lived challenge rather than a session, and a staff member with **no** second factor signs in on the password alone — the criterion is conditional, enrolment is unbuilt, and every seeded account has it off. The TOTP secret is **really encrypted** by a new `platform/crypto/secret-box.ts` (AES-256-GCM over `node:crypto`), which is deliberately **not inert** when the key is missing: storing the secret in the clear and signing somebody in without checking their code are the two ways of degrading here, and neither is a mode. Two refusals for the code, `TWO_FACTOR_INVALID` to stay on the field and `TWO_FACTOR_EXPIRED` to go back to the password, with the code verified **before** the challenge's state is read (`D54`'s ruling again). Five wrong **passwords** lock the account and email the oldest active owner, read from the table; a wrong code never counts against them. The menu comes from the section levels and the role's **name is data**, out of `roles.name`. And the grid is published as an object with a property per section, because 3.0 cannot describe a map's keys — `toOpenApi30` now refuses a record rather than publishing a model of the wrong shape. |
 | 2026-12-29 | D61 decided while building `TP-80`: a payment difference is **a row in `audit_log`**, written by `RecordAuditCommand` in the payment's own transaction — not a `payment_status` member, not a column, and **not a `payment_events` row**, which would have made the provider's real callback a duplicate and suppressed it. `paid_minor` is credited with **the provider's** figure, because it means money received; **nothing** is credited when the currency differs, since converting would be a command inventing a rate (`D26`); and a success reporting **no usable amount** is credited with our own figure, because both adapters fall back to nought when they cannot read one, so nought against a success is a parse failure and believing it would leave somebody who has paid still owing the money. That last ruling came from running the job, not from reading the code — a two-way comparison would have shipped the opposite. An unanswerable provider stays **not a difference** (`D47`), and the reverse direction is deliberately not found, because `PaymentGateway` has no list-transactions operation. |
+| 2026-12-29 | D65 decided while building `TP-55`: a programme **saves as a whole form against its own version**, and **records its own audit row** — so `D64`'s follow-up that `TP-55` is where `AuditInterceptor` lands is read rather than obeyed, because an interceptor runs outside the handler and can record `after` and never `before`, and *nothing is overwritten* is a claim only before-and-after supports. The version is deliberately **not a field**: nobody types one, and a form refused for a missing version would have no control to put the message beside. A conflict is **refused rather than queued** — `updateMany({ where: { id, version } })` is one statement, the loser gets both versions with nothing written, and the browser answers with a notice and a reload they press on purpose. A draft is created `draft` and the status is not a parameter, because publishing has a checklist in front of it; the slug is asked for, refused by the unique index, and **proposed but never corrected silently**, since it ends up in every link anybody has shared. The kinds come from `programme_types` rather than from the browser, declared before `GET /:id` so the literal wins. `programmes.view` and `programmes.edit` join the one permission list at the levels the prototype's own grid gives them; `programmes.publish` waits for `TP-59`. Found on the way: a named schema **cannot** be shared between a request and a response, because `z.toJSONSchema` drops `additionalProperties` on an input and keeps it on an output. |

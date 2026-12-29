@@ -11,7 +11,7 @@ import { LEVELS, type Level, type Permission, toPermissions } from './levels.js'
  * level a role must hold in that section to be allowed the action — `bookings: 2` reaches
  * `bookings.view` and `bookings.edit`, and not `bookings.refund`.
  *
- * Each module adds its block as it is built; `iam` and `audit` have actions so far.
+ * Each module adds its block as it is built; `iam`, `catalog` and `audit` have actions so far.
  */
 const DECLARATIONS: Readonly<Record<string, Readonly<Record<string, Level>>>> = {
   iam: {
@@ -35,6 +35,35 @@ const DECLARATIONS: Readonly<Record<string, Readonly<Record<string, Level>>>> = 
     // What the product does, as opposed to what is in it.
     'settings.view': LEVELS.view,
     'settings.edit': LEVELS.full,
+  },
+
+  catalog: {
+    /**
+     * What TourPass sells: the programmes, and the cities, places, guides and add-ons they are
+     * made of.
+     *
+     * **The levels are read out of the prototype's own grid, not chosen.** `seed/seed-db.json`
+     * gives `programmes: 3` to the owner and the manager, `2` to the planner and the content
+     * editor, `1` to the viewer, and nothing at all to finance, support, marketing and the agent
+     * manager — which is `UC-S02`'s actor list (*Planner, Content editor, Manager*) exactly. So
+     * viewing is `view` and saving is `edit`, and nobody had to decide it.
+     *
+     * **There is deliberately no `programmes.publish` yet.** It is the obvious third code and it
+     * would belong at `full`, which in that grid is the owner and the manager alone — but
+     * `TP-59` is the story with a route to ask for it, and a permission no route can ask for is a
+     * permission nobody can test (`D37`). Each module adds its block as it is built, and so does
+     * each action inside a block.
+     */
+    'programmes.view': LEVELS.view,
+    /**
+     * Creating a programme and saving one.
+     *
+     * One code for both, because they are one form: the new-programme wizard and the editor
+     * differ in whether the row exists yet, which is not a different thing to be allowed. What
+     * stops a save is not a level — it is the version the editor sent (`UC-S02` criterion 2),
+     * which no permission can express.
+     */
+    'programmes.edit': LEVELS.edit,
   },
 
   audit: {

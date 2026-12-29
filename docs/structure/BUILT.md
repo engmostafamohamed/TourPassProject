@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 1171 |
-| Files in the repository | 1319 |
-| Files in the plan | 2,109 |
+| Files shown below | 1229 |
+| Files in the repository | 1377 |
+| Files in the plan | 2,128 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -199,7 +199,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ catalog/
 │  │     │  │  │  ├─ application/
+│  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ create-programme.command.ts
+│  │     │  │  │  │  │  └─ update-programme.command.ts
 │  │     │  │  │  │  ├─ queries/
+│  │     │  │  │  │  │  ├─ admin-programme.query.ts
 │  │     │  │  │  │  │  ├─ get-programme.query.ts
 │  │     │  │  │  │  │  ├─ list-cities.query.spec.ts
 │  │     │  │  │  │  │  ├─ list-cities.query.ts
@@ -207,7 +211,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ list-places.query.ts
 │  │     │  │  │  │  │  ├─ list-programme-addons.query.ts
 │  │     │  │  │  │  │  ├─ list-programmes.query.ts
-│  │     │  │  │  │  │  └─ programme-reviews.query.ts
+│  │     │  │  │  │  │  ├─ programme-reviews.query.ts
+│  │     │  │  │  │  │  ├─ programme-types.query.spec.ts
+│  │     │  │  │  │  │  └─ programme-types.query.ts
 │  │     │  │  │  │  └─ photo.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ addon-nights.spec.ts
@@ -216,6 +222,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ book-link.ts
 │  │     │  │  │  │  ├─ booking-terms.spec.ts
 │  │     │  │  │  │  ├─ booking-terms.ts
+│  │     │  │  │  │  ├─ programme-basics.spec.ts
+│  │     │  │  │  │  ├─ programme-basics.ts
+│  │     │  │  │  │  ├─ programme.spec.ts
+│  │     │  │  │  │  ├─ programme.ts
+│  │     │  │  │  │  ├─ slug.spec.ts
+│  │     │  │  │  │  ├─ slug.ts
 │  │     │  │  │  │  ├─ visibility.spec.ts
 │  │     │  │  │  │  └─ visibility.ts
 │  │     │  │  │  ├─ catalog.module.ts
@@ -600,6 +612,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  └─ two-factor.body.dto.ts
 │  │     │  │  │  │  ├─ auth.controller.ts
 │  │     │  │  │  │  └─ invite.controller.ts
+│  │     │  │  │  ├─ programmes/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ programme.response.dto.ts
+│  │     │  │  │  │  │  └─ upsert-programme.dto.ts
+│  │     │  │  │  │  └─ programmes.controller.ts
 │  │     │  │  │  ├─ shared/
 │  │     │  │  │  │  └─ levels.dto.ts
 │  │     │  │  │  ├─ team/
@@ -738,6 +755,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ cancellation-refund.int-spec.ts
 │  │     │  │  ├─ child-takes-a-seat.int-spec.ts
 │  │     │  │  ├─ confirmations-and-reminders.int-spec.ts
+│  │     │  │  ├─ create-or-edit-a-programme.int-spec.ts
 │  │     │  │  ├─ currency-switch.int-spec.ts
 │  │     │  │  ├─ customer-match.int-spec.ts
 │  │     │  │  ├─ customer-register.int-spec.ts
@@ -859,6 +877,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  ├─ auth/
 │  │  │  │  │  │  └─ use-session.ts
 │  │  │  │  │  ├─ forms/
+│  │  │  │  │  │  ├─ zod-resolver.spec.ts
 │  │  │  │  │  │  └─ zod-resolver.ts
 │  │  │  │  │  ├─ i18n/
 │  │  │  │  │  │  ├─ ar.json
@@ -935,6 +954,37 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │  │  ├─ pages/
 │  │  │  │     │  │  │  │  └─ overview-page.tsx
 │  │  │  │     │  │  │  └─ index.ts
+│  │  │  │     │  │  ├─ programmes/
+│  │  │  │     │  │  │  ├─ components/
+│  │  │  │     │  │  │  │  ├─ conflict-notice.module.css
+│  │  │  │     │  │  │  │  ├─ conflict-notice.spec.tsx
+│  │  │  │     │  │  │  │  ├─ conflict-notice.tsx
+│  │  │  │     │  │  │  │  ├─ form-values.ts
+│  │  │  │     │  │  │  │  ├─ new-programme-form.module.css
+│  │  │  │     │  │  │  │  ├─ new-programme-form.spec.tsx
+│  │  │  │     │  │  │  │  ├─ new-programme-form.tsx
+│  │  │  │     │  │  │  │  ├─ programme-form.module.css
+│  │  │  │     │  │  │  │  ├─ programme-form.tsx
+│  │  │  │     │  │  │  │  ├─ programme-table.module.css
+│  │  │  │     │  │  │  │  ├─ programme-table.spec.tsx
+│  │  │  │     │  │  │  │  └─ programme-table.tsx
+│  │  │  │     │  │  │  ├─ pages/
+│  │  │  │     │  │  │  │  ├─ new-programme-page.module.css
+│  │  │  │     │  │  │  │  ├─ new-programme-page.tsx
+│  │  │  │     │  │  │  │  ├─ programme-page.module.css
+│  │  │  │     │  │  │  │  ├─ programme-page.spec.tsx
+│  │  │  │     │  │  │  │  ├─ programme-page.tsx
+│  │  │  │     │  │  │  │  ├─ programmes-page.module.css
+│  │  │  │     │  │  │  │  ├─ programmes-page.spec.tsx
+│  │  │  │     │  │  │  │  └─ programmes-page.tsx
+│  │  │  │     │  │  │  ├─ api.spec.ts
+│  │  │  │     │  │  │  ├─ api.ts
+│  │  │  │     │  │  │  ├─ fixtures.ts
+│  │  │  │     │  │  │  ├─ index.ts
+│  │  │  │     │  │  │  ├─ paths.spec.ts
+│  │  │  │     │  │  │  ├─ paths.ts
+│  │  │  │     │  │  │  ├─ slug.spec.ts
+│  │  │  │     │  │  │  └─ slug.ts
 │  │  │  │     │  │  ├─ settings/
 │  │  │  │     │  │  │  ├─ pages/
 │  │  │  │     │  │  │  │  ├─ settings-page.module.css
@@ -1230,27 +1280,41 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  ├─ admin/
 │  │  │  │  │  │  ├─ models/
 │  │  │  │  │  │  │  ├─ acceptInvite.ts
+│  │  │  │  │  │  │  ├─ adminProgramme.ts
+│  │  │  │  │  │  │  ├─ adminProgrammeList.ts
+│  │  │  │  │  │  │  ├─ adminProgrammeListItem.ts
 │  │  │  │  │  │  │  ├─ auditLogControllerListActorType.ts
 │  │  │  │  │  │  │  ├─ auditLogControllerListParams.ts
 │  │  │  │  │  │  │  ├─ auditPage.ts
 │  │  │  │  │  │  │  ├─ auditRow.ts
 │  │  │  │  │  │  │  ├─ auditRowActorType.ts
+│  │  │  │  │  │  │  ├─ bilingualList.ts
+│  │  │  │  │  │  │  ├─ bilingualText.ts
+│  │  │  │  │  │  │  ├─ bilingualTextList.ts
+│  │  │  │  │  │  │  ├─ createdProgramme.ts
 │  │  │  │  │  │  │  ├─ disabledStaff.ts
 │  │  │  │  │  │  │  ├─ fieldProblem.ts
 │  │  │  │  │  │  │  ├─ gridLevel.ts
 │  │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  │  ├─ invitedStaff.ts
 │  │  │  │  │  │  │  ├─ inviteStaff.ts
+│  │  │  │  │  │  │  ├─ newProgramme.ts
 │  │  │  │  │  │  │  ├─ openInvite.ts
 │  │  │  │  │  │  │  ├─ openInviteRoleName.ts
 │  │  │  │  │  │  │  ├─ problemDetails.ts
 │  │  │  │  │  │  │  ├─ problemDetailsCode.ts
 │  │  │  │  │  │  │  ├─ problemDetailsDetails.ts
+│  │  │  │  │  │  │  ├─ programmeCategory.ts
+│  │  │  │  │  │  │  ├─ programmeStatus.ts
+│  │  │  │  │  │  │  ├─ programmeTypeOption.ts
+│  │  │  │  │  │  │  ├─ programmeTypes.ts
 │  │  │  │  │  │  │  ├─ role.ts
 │  │  │  │  │  │  │  ├─ roleLevels.ts
 │  │  │  │  │  │  │  ├─ roleLevelsLevels.ts
 │  │  │  │  │  │  │  ├─ roleLevelsProperty.ts
 │  │  │  │  │  │  │  ├─ roleList.ts
+│  │  │  │  │  │  │  ├─ savedProgramme.ts
+│  │  │  │  │  │  │  ├─ saveProgramme.ts
 │  │  │  │  │  │  │  ├─ sectionLevel.ts
 │  │  │  │  │  │  │  ├─ sectionLevels.ts
 │  │  │  │  │  │  │  ├─ staff.ts

@@ -4417,9 +4417,148 @@ which address, and the before and after with the masked fields marked. **2,125 a
   where it now is.
 
 
+**`TP-55` create or edit a programme (2026-12-29) — the back office can write, and the first write
+several people reach for at once**
+
+`UC-S02`, the first story of `TP-11`. `GET /programmes`, `GET /programmes/types`,
+`GET /programmes/:id`, `POST /programmes`, `PATCH /programmes/:id`, and the three screens behind
+them: the catalogue with every status in it, a wizard that asks three questions, and an editor
+whose save is refused — with nothing written — when somebody else got there first. **2,191 api
+tests across 122 files, 473 integration tests across 35 files, 866 frontend tests.** The eight
+rulings are `D65`.
+
+- **A draft is created `draft` and the status is not a parameter**, which is criterion 1, and it
+  was shown three ways: the website's list does not hold it, its page answers 404 and a quote for
+  it answers 404 — while the admin's own list has it at the top with `liveOnSite: false`. The
+  wizard asks for an English title, a web address and a kind, because `peErrors(f, full)` says in
+  the prototype's own comment that *"a draft only needs its English title"* and the fuller list is
+  what **publishing** asks for (`TP-60`).
+- **The save is a whole form and not a patch.** A patch would mean deciding what "changed" means
+  against a copy of the row read minutes ago — the same stale read the version exists to refuse —
+  and a screen that edits the title would quietly delete whatever somebody had written in the
+  blurb. `TP-56` and `TP-58` send the whole form too, so no two forms own one column.
+- **The version is not a field, and that is the strongest form of `D7` here.** It arrives with the
+  programme and goes back with the save; the browser has **no control for it at all**, not even a
+  hidden one. A form refused for a missing version would have nothing to put the message beside,
+  which is the worst failure a form has — so `programmeEditsSchema` is the contract's own save
+  schema with `version` omitted and the page puts the number back on.
+- **A conflict is refused rather than queued, and answered with a screen.**
+  `updateMany({ where: { id, version } })` is one statement, so the read and the write cannot be
+  separated and two saves of the same version cannot both win. The loser gets `VERSION_CONFLICT`
+  carrying `sentVersion` and `currentVersion` with **nothing written** — seen running as
+  `{"sentVersion": 1, "currentVersion": 2}` against a row that still held the first save's values
+  — and the browser answers with a notice saying what happened, how far behind they are, and a
+  reload they press **on purpose**. "Conflict, try again" would send somebody to retype an
+  afternoon; a page that reloaded itself would throw it away without asking.
+- **Each write records its own audit row, so `AuditInterceptor` is still not applied — and `D64`'s
+  follow-up is read rather than obeyed.** It said `TP-55` is *"the first admin write, so it is
+  where `AuditInterceptor` is finally applied"*. Building the write showed why not: an interceptor
+  runs **outside** the handler and has only the request body, so it can record `after` and never
+  `before` — and *"nothing is overwritten"* is a claim only before-and-after supports. Both
+  commands call `RecordAuditCommand` **inside their own transaction** (`D53`, `D61`). Seen running:
+  four rows for four writes, `programme.create` with **no before** and three `programme.update`
+  carrying both sides, the first of them reading `days 1 → 5, type package → route`. The two
+  refused saves wrote nothing at all.
+- **The web address is ours, and is never corrected silently.** The prototype has **no slug**: its
+  new id is `'new' + Date.now().toString(36)` and a save overwrites whatever is there. So `slug` is
+  designed — one pattern enforced on both sides, `SLUG_TAKEN` from the unique index rather than a
+  query in front of it (the insert *is* the check, as `payment_events` and `waitlist_entries`
+  already are), and the wizard **proposes** one from the English title and stops the moment
+  somebody edits it. A slug ends up in every link anybody has shared, so forgiving a typo into an
+  address nobody chose is the one thing this must not do.
+- **The kinds come from the table, and that is a route rather than a list in the browser.**
+  `GET /programmes/types` answers `programme_types` by code with its translated name. Writing the
+  three codes into the editor would be the same list twice — a fourth kind added to the database
+  could not be offered, and its English and Arabic names would have to be written again beside the
+  ones already in the row. **Ninth time** for that fault in this repository (`seatsFor`,
+  `DEFAULT_CHILD_PCT`, the photo maps, `travellers-text`, `scheduleFrom`, `translatedOf`,
+  `seatsLeft`, `bookLink`). It is declared **before** `GET /:id`, or the literal reaches the
+  parameter route and is refused as a uuid.
+- **`programmes.view` and `programmes.edit` join the one permission list**, at the levels the
+  prototype's own grid gives them — owner and manager 3, planner and content 2, viewer 1, which is
+  exactly `UC-S02`'s actors. Verified by seeding and reading the grants back: `programmes.edit` to
+  owner, manager, planner and content; `programmes.view` to those four and viewer. 10 permissions
+  and 22 role grants where there were 8 and 13. `programmes.publish` arrives with `TP-59`, because
+  a permission no route can ask for is a permission nobody can test.
+- **Watched failing, eleven times.** On the backend: the version dropped from the `where` → **3
+  integration tests** red; `INITIAL_PROGRAMME_STATUS = 'published'` → 1 unit and **3 integration**
+  red, criterion 1 among them; the nights rule neutered → **5 unit** and 1 integration red;
+  `audit.run` removed from the save → 1 red, criterion 3; `@RequirePermission('programmes.edit')`
+  removed → 1 red; `isUniqueViolation` forced false → 1 red; and `@Get('types')` moved **below**
+  `@Get(':id')` → **2 integration** red, which is the only way to know the declaration order is
+  load-bearing. On the frontend: raw numbers into Arabic prose → 1 red; the table filtered to
+  `liveOnSite` → **10** red across two specs; a renamed stylesheet class → 1 red; the nested field
+  path dropped from the resolver → 2 red. All eleven restored, all green.
+- **Seen running**, the API built with `nest build` and started on the host against the Docker
+  PostgreSQL and MinIO. An owner was created with a real encrypted secret and signed in **with
+  2FA**; `GET /programmes/types` answered the three seeded kinds with their names; a draft was
+  created, refused by the website three ways, listed by the admin, saved at version 1 → 2, refused
+  at version 1 with both versions and nothing written, refused `SLUG_TAKEN` for `cairo4`'s address
+  and `VALIDATION_FAILED` for *"A 5-day programme has 4 or 5 nights."* — both in `D51`'s one shape.
+  A **viewer** read the list and the kinds (200, 200) and was refused the save (403); an anonymous
+  caller got 401. Then the three screens were rendered **from those live responses** in both
+  languages: the catalogue with the draft at the top reading `Draft · 5 · 4 · $1,380 · Not on the
+  site` and «مسودة · ٥ · ٤ · ‏١٬٣٨٠ US$ · ليس على الموقع»; the wizard with its three questions and
+  the kinds by name; the editor headed «جولة النيل · مسودة · ليس على الموقع · آخر حفظ الثلاثاء،
+  ٢٩ ديسمبر ٢٠٢٦»; and the conflict notice reading «فُتِح هذا النموذج على النسخة ١ والبرنامج الآن
+  على النسخة ٤. لم يُكتب أي شيء.» — no leaked key anywhere. Cleaned up afterwards: the walk-through
+  programme, its cities, both staff accounts, their sessions, challenges and audit rows all
+  deleted, leaving 12 programmes, 6 staff and 0 audit rows, and the API stopped.
+- Checked: **2,191 api tests (+66)** across 122 files, 64 shared, **473 integration (+15)** across
+  35 files, **866 frontend (+103)** — 50 shared, 32 ui, 243 website, **541 dashboards (was 438)** —
+  `depcruise` clean (**530 modules, 2,017 dependencies**), `typecheck` 5/5 both sides, `lint` and
+  `format:check` clean, `next build` and all three `vite build`s passing, and both contract halves
+  regenerated: `admin.json` went from 12 paths and 23 schemas to **15 and 37**, with
+  `AdminProgramme`, `AdminProgrammeListItem`, `NewProgramme`, `SaveProgramme`, `BilingualList`,
+  `BilingualText`, `BilingualTextList`, `ProgrammeCategory`, `ProgrammeStatus`,
+  `ProgrammeTypeOption`, `CreatedProgramme` and `SavedProgramme` in it.
+- **`D34` holds, measured on the built bundles.** The admin bundle is 589 KB and carries the
+  wizard and the conflict screen; the client bundle is 561 KB and the agent bundle 214 KB, and
+  **neither carries `programmesController` or the wizard's own fields**.
+- **`TP-361`, QA on staging, stays To Do**, because there is no staging server.
+
+**`TP-55` found five things, and one of them means every portal ships every portal's words**
+
+- **The message catalogue is not split per portal, so `D34` is half true — `TP-463`, created
+  2026-12-29 and ranked after `TP-462`.** The code
+  really is built once per portal and nothing of the admin's *code* is in the client bundle. The
+  **copy** is a different matter: `platform/i18n/en.json` and `ar.json` are one pair for the whole
+  app, imported statically by `i18n.ts`, so the client bundle carries *"Guides & team"*,
+  *"Who changed what, and when."* and *"Somebody else saved first"* — 38.8 KB of JSON, all of it,
+  in all three bundles. Measured by grepping the built files, not reasoned. It is **not a two-line
+  fix**: `i18n.ts` imports both files by name and forty specs import them directly, so splitting
+  them means a per-portal resource module, a per-portal catalogue guard and every spec updated.
+  Raised rather than done here.
+- **`zodResolver` could not report a nested field, and the programme editor is its second use.**
+  Its own comment said nested fields were *"an abstraction before its second use"* — correct when
+  every form in this app was flat. `title.en` is a `jsonb { en, ar }` column, so zod reports
+  `path: ['title', 'en']`, and keeping only `path[0]` put the message on `title` itself, where
+  react-hook-form looks for it under `errors.title.message` while the field reads
+  `errors.title?.en` — so **the English title could be refused and the form would say nothing at
+  all**, which is worse than saying the wrong thing. It walks the path now, and the file has its
+  **first spec**: six tests, two of which go red against the old version.
+- **A named schema cannot be shared between a request body and a response**, and the contract
+  builder is what said so — `Two different schemas are both called Translated.` Reproduced with
+  `z.toJSONSchema(..., { io: 'input' })`: an **input** schema drops `additionalProperties: false`
+  while an **output** keeps it, so the two are genuinely different shapes and one id cannot carry
+  both. `BilingualText` and `BilingualTextList` are the request side's own names;
+  `ProgrammeCategory`, being an enum, is shared safely. Worth knowing before the next request DTO.
+- **"1 days, 0 nights" cannot be fixed in this app's message files, so the table has two columns
+  instead.** i18next pluralises on `count` and Arabic needs six forms to English's two — and
+  `messages.spec.ts` asserts the two files hold **the same keys**, which plurals break by design.
+  One sentence with two counts could not be pluralised on either, so the length is two columns
+  under two headings, which needs no plural at all. Recorded rather than worked around in the copy.
+- **A Git Bash heredoc mangles Arabic on the way in *and* a piped `python` mangles it on the way
+  out.** `TP-459` recorded the first half; this found the second. Arabic written into a heredoc
+  arrives double-encoded, **and** reading a correct response through `curl | python` decodes UTF-8
+  as cp1252, so `جولة النيل` prints as `Ø¬ÙˆÙ„Ø©` and looks like a storage fault that is not there.
+  Write the body from escapes (`\u062c…`) and read the response **from a file opened as UTF-8**;
+  the stored code points were `0x62c 0x648 0x644 0x629 …`, which is correct, and three readings
+  before that said otherwise.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,319 files in the repository of a planned 2,109**, regenerated 2026-12-29 after `TP-75`. It had said 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,377 files in the repository of a planned 2,128**, regenerated 2026-12-29 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -4655,13 +4794,21 @@ and a total would be stale before it rendered — the cursor and the absent coun
 ruling, and the three indexes behind them were **measured on 20,000 rows** rather than guessed at.
 It also closes **`TP-10`**, the epic that holds admin sign-in, staff and roles.
 
-The next thing is **`TP-55`** (`UC-S02`, create or edit a programme), which is also where `D64`'s
-one follow-up lands: it is the first admin **write**, so it is where `AuditInterceptor` is finally
-applied. The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
+**`TP-55` was done on 2026-12-29** — creating and editing a programme, the first admin **write** and
+the first write several people reach for at once. `D64`'s one follow-up said it is where
+`AuditInterceptor` is finally applied, and **building it showed why not**: an interceptor runs
+outside the handler and has only the request body, so it can record `after` and never `before` —
+and *"nothing is overwritten"* is a claim only before-and-after supports, so each command records
+its own row inside its own transaction (`D65`). The other thing to carry forward is the save: it is
+a **whole form, not a patch**, and the version it is checked against is **not a field on it**, so a
+conflict is refused with nothing written and answered with a screen rather than "try again".
+
+The next thing is **`TP-56`** (`UC-S03`, edit days, photos and policies). The order, **verified in
+Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → `TP-55` → `TP-56` → `TP-57` → `TP-58` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → `TP-56` → `TP-57` → `TP-58` → `TP-59` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

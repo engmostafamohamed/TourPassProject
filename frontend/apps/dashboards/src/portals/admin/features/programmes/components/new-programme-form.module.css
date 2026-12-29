@@ -1,0 +1,32 @@
+.form {
+  display: grid;
+  gap: var(--tp-space-3);
+  max-width: 520px;
+  padding: var(--tp-space-4);
+  background: var(--tp-surface-raised);
+  border: 1px solid var(--tp-border-subtle);
+  border-radius: var(--tp-radius-md);
+}
+
+.label {
+  display: block;
+  font-size: var(--tp-text-sm);
+  color: var(--tp-text-muted);
+  margin-bottom: var(--tp-space-1);
+}
+
+.select {
+  width: 100%;
+  border: 1px solid var(--tp-border);
+  border-radius: var(--tp-radius-sm);
+  padding: var(--tp-space-2);
+  font: inherit;
+  background: var(--tp-surface);
+  color: var(--tp-text);
+}
+
+.note {
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-sm);
+  margin: 0;
+}

@@ -937,6 +937,401 @@
         ]
       }
     },
+    "/programmes": {
+      "get": {
+        "description": "Whatever its status, the most recently saved first — so a draft somebody started this morning is at the top, and the website still shows nobody. `liveOnSite` is the website's own answer about each row rather than a reading of the status, because a `scheduled` programme whose moment has passed is live and a status alone cannot say so.",
+        "operationId": "ProgrammesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The catalogue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProgrammeList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. This role does not reach the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List every programme",
+        "tags": [
+          "programmes"
+        ]
+      },
+      "post": {
+        "description": "Creates it **draft**, which is criterion 1: the website does not list it, does not serve its page and will not quote it. The status is not a parameter — publishing is its own decision with a checklist in front of it. Almost nothing is asked for, because a draft needs its English title and nothing more: that is the prototype's own rule, and a wizard that demanded the price and the itinerary first is a wizard whose work lives in a spreadsheet until it is finished. The currency comes from settings, never from the request.",
+        "operationId": "ProgrammesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewProgramme"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The draft exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedProgramme"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Creating a programme needs edit on the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`SLUG_TAKEN`. Another programme already uses that web address.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start a programme",
+        "tags": [
+          "programmes"
+        ]
+      }
+    },
+    "/programmes/types": {
+      "get": {
+        "description": "What the editor and the wizard offer, because `programme_types` is a table and not a list in the browser. Writing the three codes into a form would be two copies of one list: a fourth kind added to the database could not be offered, and its English and Arabic names would have to be written again beside the ones already in the row.",
+        "operationId": "ProgrammesController_types",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Every kind.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgrammeTypes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. This role does not reach the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the kinds of programme",
+        "tags": [
+          "programmes"
+        ]
+      }
+    },
+    "/programmes/{id}": {
+      "get": {
+        "description": "The editor loads this and sends `version` back with the save. Everything the basics screen holds, and nothing it does not: the itinerary, the photographs, the pricing rules and the departures belong to their own screens, so no two forms save the same column.",
+        "operationId": "ProgrammesController_one",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The programme this is about, as `GET /programmes` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The programme.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProgramme"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. This role does not reach the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No programme with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read one programme, to edit it",
+        "tags": [
+          "programmes"
+        ]
+      },
+      "patch": {
+        "description": "The whole of the basics, with the `version` the form was loaded at. If somebody else has saved since, this answers `VERSION_CONFLICT` carrying both versions and **writes nothing** — criterion 2. It is refused rather than made to wait: the form was filled in against a programme that no longer exists in that shape, so letting it wait and then win is exactly how one person's afternoon disappears. Every save is in the audit log with what the row held before and after it (criterion 3).",
+        "operationId": "ProgrammesController_save",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The programme this is about, as `GET /programmes` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProgramme"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedProgramme"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Saving needs edit on the programmes section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No programme with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`VERSION_CONFLICT` when somebody saved first — the body carries `sentVersion` and `currentVersion`. `SLUG_TAKEN` when the new web address belongs to another programme. `PROGRAMME_STATE_INVALID` on an archived programme, which has to be restored first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save a programme",
+        "tags": [
+          "programmes"
+        ]
+      }
+    },
     "/audit-log": {
       "get": {
         "description": "Newest first, filtered by who, what, which thing and when, and paged by a cursor. Every filter is an indexed column: there is none over `before` or `after`, because those are `jsonb` holding whole rows and searching them would be a sequential scan of the largest table in the database dressed as a feature.",
@@ -1972,6 +2367,647 @@
         ],
         "description": "A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full."
       },
+      "AdminProgrammeList": {
+        "type": "object",
+        "properties": {
+          "programmes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminProgrammeListItem"
+            },
+            "description": "Every programme, whatever its status, the most recently saved first."
+          }
+        },
+        "required": [
+          "programmes"
+        ],
+        "additionalProperties": false
+      },
+      "AdminProgrammeListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The programme id, which every other programme route takes."
+          },
+          "slug": {
+            "type": "string",
+            "description": "Its web address on the site: `/programs/<slug>`.",
+            "example": "luxaswan5"
+          },
+          "title": {
+            "description": "What it is called, in both languages.",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProgrammeStatus"
+          },
+          "type": {
+            "type": "string",
+            "description": "The type code it is sold as.",
+            "example": "package"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many days it lasts."
+          },
+          "nights": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many nights, which is days or days minus one."
+          },
+          "basePriceMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The \"from\" price per adult, in minor units of `currency`. 0 on a new draft."
+          },
+          "currency": {
+            "type": "string",
+            "description": "What the price is held in. Set when the programme is created."
+          },
+          "featured": {
+            "type": "boolean",
+            "description": "Whether the site puts it forward on the home page."
+          },
+          "liveOnSite": {
+            "type": "boolean",
+            "description": "Whether a visitor can see it **right now** — asked of the same rule the website asks, so a scheduled programme whose moment has passed reads as live, which it is."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the next save must send back. A save carrying an older one is refused."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it was last saved."
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "status",
+          "type",
+          "days",
+          "nights",
+          "basePriceMinor",
+          "currency",
+          "featured",
+          "liveOnSite",
+          "version",
+          "updatedAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "019396aa-0000-7000-8000-000000000001",
+          "slug": "luxaswan5",
+          "title": {
+            "en": "Luxor and Aswan, airport to airport",
+            "ar": "الأقصر وأسوان، من المطار إلى المطار"
+          },
+          "status": "published",
+          "type": "package",
+          "days": 5,
+          "nights": 4,
+          "basePriceMinor": 69000,
+          "currency": "USD",
+          "featured": true,
+          "liveOnSite": true,
+          "version": 3,
+          "updatedAt": "2026-12-29T09:12:00.000Z"
+        }
+      },
+      "ProgrammeStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "scheduled",
+          "published",
+          "archived"
+        ],
+        "description": "draft: nobody outside the back office can see it. scheduled: it becomes visible at its publish time. published: live. archived: withdrawn, and its links are dead."
+      },
+      "NewProgramme": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Its web address on the site: `/programs/<slug>`. Lower-case letters, numbers and single hyphens. It is **not** corrected silently — a slug is in every link anybody has shared.",
+            "example": "luxor-and-aswan"
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "The type code it is sold as, as `programme_types` holds them.",
+            "example": "package"
+          },
+          "title": {
+            "description": "What it is called, in both languages. The English half is required.",
+            "$ref": "#/components/schemas/BilingualText"
+          }
+        },
+        "required": [
+          "slug",
+          "type",
+          "title"
+        ],
+        "description": "Everything the wizard asks for, which is deliberately almost nothing: the price, the cities, the itinerary and the Arabic arrive later, from whoever knows them. The programme is created **draft** and the status cannot be asked for.",
+        "example": {
+          "slug": "luxor-and-aswan",
+          "type": "package",
+          "title": {
+            "en": "Luxor and Aswan, airport to airport",
+            "ar": ""
+          }
+        }
+      },
+      "BilingualText": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "In English."
+          },
+          "ar": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "In Arabic. May be empty while the programme is being written."
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ],
+        "example": {
+          "en": "Luxor and Aswan",
+          "ar": "الأقصر وأسوان"
+        }
+      },
+      "CreatedProgramme": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The new programme, which `GET /programmes/{id}` now answers about."
+          },
+          "slug": {
+            "type": "string",
+            "description": "Its web address, lower-cased."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the first save must send back. A new programme is 1."
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "ProgrammeTypes": {
+        "type": "object",
+        "properties": {
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgrammeTypeOption"
+            },
+            "description": "Every kind there is, by code."
+          }
+        },
+        "required": [
+          "types"
+        ],
+        "additionalProperties": false
+      },
+      "ProgrammeTypeOption": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "What a save sends for this kind: `package`, `route`, `day`."
+          },
+          "name": {
+            "description": "What it is called, in both languages.",
+            "$ref": "#/components/schemas/Translated"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "AdminProgramme": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The programme id, which every other programme route takes."
+          },
+          "slug": {
+            "type": "string",
+            "description": "Its web address on the site: `/programs/<slug>`.",
+            "example": "luxaswan5"
+          },
+          "title": {
+            "description": "What it is called, in both languages.",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProgrammeStatus"
+          },
+          "type": {
+            "type": "string",
+            "description": "The type code it is sold as.",
+            "example": "package"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many days it lasts."
+          },
+          "nights": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many nights, which is days or days minus one."
+          },
+          "basePriceMinor": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The \"from\" price per adult, in minor units of `currency`. 0 on a new draft."
+          },
+          "currency": {
+            "type": "string",
+            "description": "What the price is held in. Set when the programme is created."
+          },
+          "featured": {
+            "type": "boolean",
+            "description": "Whether the site puts it forward on the home page."
+          },
+          "liveOnSite": {
+            "type": "boolean",
+            "description": "Whether a visitor can see it **right now** — asked of the same rule the website asks, so a scheduled programme whose moment has passed reads as live, which it is."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the next save must send back. A save carrying an older one is refused."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it was last saved."
+          },
+          "category": {
+            "$ref": "#/components/schemas/ProgrammeCategory"
+          },
+          "blurb": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              }
+            ],
+            "description": "The paragraph under the title. Null until somebody writes one."
+          },
+          "highlights": {
+            "description": "The short selling points.",
+            "$ref": "#/components/schemas/BilingualList"
+          },
+          "includes": {
+            "description": "What the price covers.",
+            "$ref": "#/components/schemas/BilingualList"
+          },
+          "excludes": {
+            "description": "What it does not.",
+            "$ref": "#/components/schemas/BilingualList"
+          },
+          "depositPct": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What share of the total is taken to confirm a booking."
+          },
+          "balanceDueDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many days before the start date the rest falls due."
+          },
+          "reminderDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many days before that the traveller is reminded."
+          },
+          "cities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "City slugs, in the order they are visited — which is part of what the trip is."
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "status",
+          "type",
+          "days",
+          "nights",
+          "basePriceMinor",
+          "currency",
+          "featured",
+          "liveOnSite",
+          "version",
+          "updatedAt",
+          "category",
+          "blurb",
+          "highlights",
+          "includes",
+          "excludes",
+          "depositPct",
+          "balanceDueDays",
+          "reminderDays",
+          "cities"
+        ],
+        "additionalProperties": false
+      },
+      "ProgrammeCategory": {
+        "type": "string",
+        "enum": [
+          "economy",
+          "standard",
+          "luxury"
+        ],
+        "description": "Which bracket it is sold in, which the site shows as a label."
+      },
+      "BilingualList": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "In English."
+          },
+          "ar": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "In Arabic. May be empty while a draft is being written."
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ],
+        "additionalProperties": false
+      },
+      "SaveProgramme": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is criterion 2."
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Its web address on the site: `/programs/<slug>`. Lower-case letters, numbers and single hyphens. It is **not** corrected silently — a slug is in every link anybody has shared.",
+            "example": "luxor-and-aswan"
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "The type code it is sold as, as `programme_types` holds them.",
+            "example": "package"
+          },
+          "title": {
+            "description": "What it is called, in both languages. The English half is required.",
+            "$ref": "#/components/schemas/BilingualText"
+          },
+          "blurb": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BilingualText"
+              }
+            ],
+            "description": "The paragraph under the title. Null while nobody has written one."
+          },
+          "highlights": {
+            "description": "The short selling points.",
+            "$ref": "#/components/schemas/BilingualTextList"
+          },
+          "includes": {
+            "description": "What the price covers.",
+            "$ref": "#/components/schemas/BilingualTextList"
+          },
+          "excludes": {
+            "description": "What it does not.",
+            "$ref": "#/components/schemas/BilingualTextList"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365,
+            "description": "How many days it lasts."
+          },
+          "nights": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "How many nights. It must be `days` or `days - 1`; anything else is refused."
+          },
+          "basePriceMinor": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The \"from\" price per adult, in minor units of the programme's own currency."
+          },
+          "depositPct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "What share of the total confirms a booking. The business uses 20."
+          },
+          "balanceDueDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "How many days before the start date the rest falls due. The business uses 14."
+          },
+          "reminderDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "How many days before that the traveller is reminded. It cannot exceed the line above."
+          },
+          "featured": {
+            "type": "boolean",
+            "description": "Whether the site puts it forward on the home page."
+          },
+          "category": {
+            "$ref": "#/components/schemas/ProgrammeCategory"
+          },
+          "cities": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "description": "City slugs, in the order they are visited. The order is part of what the trip is."
+          }
+        },
+        "required": [
+          "version",
+          "slug",
+          "type",
+          "title",
+          "blurb",
+          "highlights",
+          "includes",
+          "excludes",
+          "days",
+          "nights",
+          "basePriceMinor",
+          "depositPct",
+          "balanceDueDays",
+          "reminderDays",
+          "featured",
+          "category",
+          "cities"
+        ],
+        "description": "The whole of the basics, every time. A form and not a patch: sending only what changed would mean deciding what \"changed\" means against a copy of the row read minutes ago, which is the same stale read the version exists to refuse.",
+        "example": {
+          "version": 3,
+          "slug": "luxaswan5",
+          "type": "package",
+          "title": {
+            "en": "Luxor and Aswan, airport to airport",
+            "ar": "الأقصر وأسوان، من المطار إلى المطار"
+          },
+          "blurb": {
+            "en": "Five days along the Nile.",
+            "ar": "خمسة أيام على ضفاف النيل."
+          },
+          "highlights": {
+            "en": [
+              "Karnak at dawn"
+            ],
+            "ar": [
+              "الكرنك عند الفجر"
+            ]
+          },
+          "includes": {
+            "en": [
+              "Four nights"
+            ],
+            "ar": [
+              "أربع ليالٍ"
+            ]
+          },
+          "excludes": {
+            "en": [
+              "Flights"
+            ],
+            "ar": [
+              "الطيران"
+            ]
+          },
+          "days": 5,
+          "nights": 4,
+          "basePriceMinor": 69000,
+          "depositPct": 20,
+          "balanceDueDays": 14,
+          "reminderDays": 3,
+          "featured": true,
+          "category": "standard",
+          "cities": [
+            "luxor",
+            "aswan"
+          ]
+        }
+      },
+      "BilingualTextList": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "description": "In English."
+          },
+          "ar": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "description": "In Arabic."
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ],
+        "description": "One list per language, kept apart so a half-translated programme still reads."
+      },
+      "SavedProgramme": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The version the row now holds, which the form must send with its next save."
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      },
       "AuditPage": {
         "type": "object",
         "properties": {
@@ -2125,6 +3161,8 @@
               "INVITE_INVALID",
               "EMAIL_TAKEN",
               "PHONE_TAKEN",
+              "SLUG_TAKEN",
+              "PROGRAMME_STATE_INVALID",
               "UPSTREAM_FAILED",
               "INTERNAL"
             ],

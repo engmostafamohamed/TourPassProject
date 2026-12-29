@@ -7,6 +7,28 @@
  */
 export { CatalogModule } from './catalog.module.js';
 export {
+  CreateProgrammeCommand,
+  type CreatedProgramme,
+  type NewProgramme,
+} from './application/commands/create-programme.command.js';
+export {
+  UpdateProgrammeCommand,
+  type ProgrammeEdits,
+  type SavedProgramme,
+} from './application/commands/update-programme.command.js';
+// The back office's own reads. They exist because the public ones filter drafts out by design,
+// so the one person who must see a draft is the one person those cannot answer about (`TP-55`).
+export {
+  AdminProgrammeListQuery,
+  AdminProgrammeQuery,
+  type AdminProgramme,
+  type AdminProgrammeListItem,
+} from './application/queries/admin-programme.query.js';
+export {
+  ProgrammeTypesQuery,
+  type ProgrammeTypeOption,
+} from './application/queries/programme-types.query.js';
+export {
   ListProgrammesQuery,
   type ProgrammeFilters,
   type ProgrammeList,
@@ -38,10 +60,18 @@ export {
   type OfferableNight,
 } from './domain/addon-nights.js';
 export {
+  EDITABLE_PROGRAMME_STATUSES,
+  INITIAL_PROGRAMME_STATUS,
+  PROGRAMME_STATUSES,
+  assertProgrammeEditable,
+  isEditableProgramme,
+} from './domain/programme.js';
+export { SLUG, SLUG_MAX, SLUG_MIN, slugify, slugProblem } from './domain/slug.js';
+export {
   isVisibleToVisitors,
   // Exported so another module can ask the same question of the database without writing the
   // rule a second time: availability needs it to refuse an unpublished programme's departures.
   visibleToVisitorsWhere,
-  type ProgrammeStatus,
   type Publishable,
 } from './domain/visibility.js';
+export type { ProgrammeStatus } from './domain/programme.js';

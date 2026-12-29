@@ -1,0 +1,20 @@
+.page {
+  display: grid;
+  gap: var(--tp-space-5);
+}
+
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--tp-space-3);
+  flex-wrap: wrap;
+}
+
+.title {
+  font: inherit;
+  font-size: var(--tp-heading-sm);
+  font-weight: var(--tp-weight-semibold);
+  color: var(--tp-text);
+  margin: 0;
+}

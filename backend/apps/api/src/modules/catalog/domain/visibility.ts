@@ -10,8 +10,7 @@
  * is tested rather than trusted.
  */
 
-/** The statuses `programmes.status` can hold, mirrored from the Prisma enum. */
-export type ProgrammeStatus = 'draft' | 'scheduled' | 'published' | 'archived';
+import type { ProgrammeStatus } from './programme.js';
 
 /** What the rule needs to know about a programme. Nothing else, so it stays testable. */
 export interface Publishable {
