@@ -83,6 +83,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D63 | Nobody may grant a role that reaches further than their own, and an invitation is the only way in | Decided |
 | D64 | The activity log is paged by cursor and has no total, and its filters live in the address | Decided |
 | D65 | A programme saves as a whole form against its own version, and records its own audit row | Decided |
+| D66 | A day is numbered by its position, a photograph is uploaded before it is listed, and the policy keeps the prototype's own field names | Decided |
 
 ---
 
@@ -714,7 +715,7 @@ This means the whole of epic `TP-6`, and the payment parts of `TP-8` and `TP-12`
 | Password hashing | `@node-rs/argon2` | Added 2026-12-15 with `TP-48`, the first code to hold a password. **`iam.prisma` had already promised argon2id and this table named nothing**, so the schema described an algorithm the repository did not have. Argon2id is what OWASP recommends and what the comment in the schema says; the default parameters of this package are `m=19456, t=2, p=1`, which is OWASP's floor. Not `argon2` (node-argon2): it is a node-gyp addon that compiles on install, and this repository builds on Windows for development and `node:22-alpine` in Docker — two toolchains to keep working for one hash. `@node-rs/argon2` is a Rust napi binding with prebuilt binaries for both, so nothing compiles anywhere. One hasher serves `customers` and `iam` alike, in `platform/crypto/`, rather than the `iam/infrastructure/argon2.hasher.ts` `structure.txt` planned before D38 gave a customer a password too |
 | 2FA (`totp.ts`) | `otplib` | TOTP, works with any authenticator app |
 | Phone numbers (`egyptian-phone.ts`) | `libphonenumber-js` | Normalizes Egyptian mobile formats to E.164 |
-| Images (`image-processor.ts`) | `sharp` | Several sizes plus WebP |
+| Images (`image-processor.ts`) | `sharp` | Installed 2026-12-29 with `TP-56`, the first code that accepts a file rather than only putting one there. **One stored size, not several** (`D66` ruling 5): `media_assets` has a single `width` and `height`, so a second size needs a migration and a `srcset` nobody has asked for — recorded here rather than left as a row that promises more than the code does. It also **rotates to the EXIF orientation and strips every other piece of metadata**, which is why a library is right for this at all: a phone photograph carries where it was taken, and a public catalogue is no place for it (Law 151 of 2020). It needs no install script, so `pnpm-workspace.yaml` is untouched. |
 | Invoice PDF (`invoice.template.tsx`) | `@react-pdf/renderer` | The planned file is already `.tsx`. **Arabic needs an embedded Arabic font** (Noto Naskh Arabic or Cairo) or the text renders as boxes — this is a known failure, not a surprise to discover at launch |
 | Email templates | `@react-email/components` + `@react-email/render` (**and `react`, `react-dom`**) | Named in `structure.txt` from the start and **installed 2026-12-23 with `TP-103`**, the first code that writes an email. The two packages are what the name means in practice: the components are the table-based primitives every mail client agrees on — an email is still HTML tables and inline styles in 2026, and writing those by hand is how a message renders in Gmail and collapses in Outlook — and `render` turns one into a string. **It brings `react` and `react-dom` into the API image**, which is the honest cost: the server-rendering path is `react-dom/server`, so the backend now holds a UI library to produce HTML for a mail client. That is still cheaper than two copies of every message — `@react-email/render`'s `toPlainText` derives the text part from the HTML, so there is no second body for somebody to forget to update. `pnpm` warns that about twenty individual `@react-email/*` packages are deprecated: the project folded them into `components`, which is what is installed here, and they arrive only as its transitive dependencies. **Not MJML and not a handwritten table layout**: MJML is a second template language to compile, and the layout is the part nobody should write twice |
 | Sending the email | **None** for Resend, `nodemailer` for SMTP | Added 2026-12-17 with `D15`. **This table had named how an email is written and never how it is sent.** Resend's send endpoint is one `POST` with a JSON body and a bearer token, so `ResendMailClient` uses `fetch` and the `resend` package is declined below — D41's ruling again. `nodemailer` is taken because the other adapter talks SMTP to Mailpit in development, CI and **staging**, where D15 forbids a real provider, and Node has no SMTP client. **Installed 2026-12-23 with `TP-103`.** `@types/nodemailer` lags the runtime by three majors (types 8.0.2 against nodemailer 11.1.0), which was accepted rather than worked around — the two calls this adapter makes, `createTransport(url)` and `sendMail`, have been stable for a decade, and it was checked by running it: a message rendered through React Email and delivered to Mailpit |
@@ -3378,10 +3379,132 @@ save overwrites whatever is there.
 
 - [ ] `TP-59` adds `programmes.publish` and the transition table, and is the first thing that may
       set a status.
-- [ ] `TP-56` and `TP-58` each send the whole form and record their own audit row, as ruling 1 and
-      ruling 4 require.
+- [x] `TP-56` sends the whole form and records its own audit row on each of its three saves
+      (2026-12-29, `D66`). `TP-58` is still to come.
 - [ ] `AuditInterceptor` is still provided and applied nowhere. The first write with no `before` to
       record is what applies it.
+
+## D66 — A day is numbered by its position, a photograph is uploaded before it is listed, and the policy keeps the prototype's own field names
+
+**Status:** Decided — 2026-12-29, while building `TP-56`.
+**Decision owner:** engineering.
+
+### Context
+
+`UC-S03` is the rest of the programme editor: the day-by-day plan, the photographs and what the
+programme promises. `TP-55` built the basics and `D65` settled how a save works; what this needed
+was what each of the three things **is**, and for two of them the prototype and our schema disagree.
+
+The prototype's editor has thirteen tabs (`peTabs`, `tourpass-admin.html:16758`). A day there is
+`{ d, t, b, place, time, len, unit, note, acts }` and `peDayDetails` keeps *where, when and how
+long* on the **English** day while the text is per language. Its photographs are **one** per
+programme, at `db.photos['program:<id>']`, with no order and no description. Its policies tab
+(`peInfoVals`, line 17067) holds `freeH`, `rules`, `meet`, `end`, `access`, `season`, `pickup` with
+`pickups` per city, `start`, `style`, `groupMax`, `minAge`, `guide`, `level`, `langs`, `bring` and
+`faq`.
+
+And `programmes.policy` is read by two shipped, tested rules — `bookingTermsOf`, which snapshots the
+terms onto every booking (`D7`), and the refund that reads that snapshot (`D59`) — with **no screen
+ever having written to it**. `booking-terms.ts` has carried the comment *"the admin already enforces
+these bounds on the way in"* since `TP-34`, describing something that did not exist.
+
+### Decision
+
+1. **A day's place is a `Place`, not a city.** The prototype picks from `cityList()` because its
+   data has no per-day place; `programme_days.place_id` has referenced `places` since `TP-88`, the
+   criterion says *"an optional place"*, and a place carries the opening hours, the visit length and
+   the photograph a day actually wants.
+2. **There is no length unit for days, and no migration to add one.** A plan entry in the prototype
+   can span days — the route importer calls `peDayClean` with `{ len: st.days, unit: 'd' }`
+   (`tourpass-admin.html:20317`) — but in this schema a `ProgrammeDay` **is** one day
+   (`@@unique([programmeId, dayNo])`) and a stop spanning several is a `RouteStop`, which already
+   has `days` and `nights`. `DayLengthUnit` stays `minutes | hours` and a fractional hour is stored
+   as whole minutes.
+3. **A day has no number: its position is its number.** The server renumbers from 1 on every save,
+   so reordering is sending the same days in a different order and removing one is sending the list
+   without it. A card with nothing written in it is **dropped rather than refused** — a planner who
+   adds a row and changes their mind should not have to find a delete button — and the one thing
+   refused is a paragraph with no heading, which is the prototype's own `peErrDayTitle`. The day
+   count is deliberately **not** held to the programme's own `days`: the prototype does not hold it
+   either, and a five-day trip is written three days at a time.
+4. **The bytes come through the API, not a presigned URL.** `structure.txt` plans
+   `create-upload-url.command.ts`; all three of criterion 2's verbs — resize it, read its
+   dimensions, refuse what is not an image — are things only the server can do, and with a presigned
+   URL the file is already in a **public** bucket before any of them is known. The image is the
+   whole request body with its format in `Content-Type`; the declared type is a hint and the **magic
+   bytes are the truth**. `@aws-sdk/s3-request-presigner` stays deliberately unadded (`TP-452`), and
+   `D21` — how a *private* file is served — is still open and untouched.
+5. **One stored size, and that is recorded rather than quietly done.** `D29`'s `sharp` row says
+   "several sizes plus WebP"; `media_assets` has one `width` and one `height`, so a second size
+   needs a migration and a `srcset` nobody has asked for. The stored image is re-encoded, rotated
+   to its EXIF orientation, **stripped of every other piece of metadata** — a phone photograph
+   carries where it was taken, and a public catalogue is no place for it (Law 151 of 2020) — and
+   fitted inside 1000 pixels on its longest edge, **never enlarged**.
+6. **Uploading fills the form; saving writes the row.** An upload answers an id and an address and
+   touches the programme not at all. Appending by itself would bump the version under the three
+   other tabs the editor has open, and the person who then saved the basics would be refused for
+   something they did not do — `D65`'s "a whole form, not a patch", applied to a gallery. Removing a
+   photograph from a programme **does not delete the file**: `media_assets` is shared, a city tile
+   and a place card each point at one, and `cleanup-orphans.job.ts` is what sweeps an object nothing
+   references.
+7. **`modules/media` owns `media_assets`, and `catalog` owns the link.** The eleventh domain module,
+   deliberately small: one upload command, one existence query, the upload policy and the image
+   processor, against the eight files `structure.txt` plans. There is **no `permissions.ts`** —
+   `media` is not one of the sixteen sections, so `sectionOf` would refuse `media.upload` at import
+   (the guard that caught an invented `audit.view` in `TP-461`), and adding a photograph from the
+   programme editor is `programmes.edit`, because it is editing a programme.
+8. **The policy keeps the prototype's own field names.** `freeH` and `rules` are not ours to tidy:
+   `bookingTermsOf` reads exactly those, and a policy stored under a nicer spelling would
+   type-check, pass its own tests and **silently refund nobody**. The editor is what finally makes
+   that comment true. Two steps at the same number of days are refused, because the refund would
+   then depend on which was typed first, and a pickup for a city the programme does not visit is
+   refused too.
+
+### Consequences
+
+- `STORAGE_UNAVAILABLE` (503) is a new error code. A **write** cannot report `skipped` the way a
+  read does: `/health` says `skipped` and a card renders a tint (`TP-452`), but a save that stored
+  nothing and said it had succeeded is a published programme with a missing picture and nobody with
+  a reason to look. CI configures no bucket, so that refusal is the path its whole suite runs.
+- The alt text travels in the **query string**, because the body is the file. The English half is
+  required: a photograph with no description is unreadable to anybody using a screen reader, and it
+  is the one thing nothing downstream can supply later. It is written on the **asset**, not the
+  link (`TP-452`), while the caption — which is per programme — is in the save body.
+- `sharp` is the one new library, and `D29` already named it. It needs no install script, so
+  `pnpm-workspace.yaml` is untouched.
+- The editor's four tabs share **one read and one version**, so a save on any tab makes the other
+  three stale — which is why each save answers the new number and the page revalidates. The tabs are
+  **buttons and not links**: a planner who had filled in three days and clicked "Photographs" must
+  not lose them to a navigation.
+- **One refusal shape for a value inside a body.** An unknown place slug and an unknown media id are
+  both `VALIDATION_FAILED` naming the field, not `NOT_FOUND`: a 404 is about the thing the route
+  addresses (`D55`), and the editor needs to know which card or which thumbnail to mark (`D51`).
+  The first version of the photograph check had it as a 404 carrying a field path, which was
+  neither; the integration suite caught it by disagreeing with the itinerary about the same mistake.
+
+### Alternatives considered
+
+- **A presigned upload URL.** Rejected by ruling 4: the file would be public before anything had
+  looked at it.
+- **Multipart form data with `FileInterceptor`.** It costs `multer` and `@types/multer`, a field
+  name the client has to get right, and a size limit configured twice, to carry one file and no
+  other field. `readRequestBytes` reads the stream instead, stopping one byte past the limit so a
+  50 MB upload costs 12 MB of memory and the refusal is still `uploadProblem`'s.
+- **Base64 in a JSON body.** It is a third larger, and the JSON parser's limit would have to be
+  raised for **every** route in the API to let one route take a picture.
+- **A `days` member on `DayLengthUnit`.** Ruling 2: it would describe a thing this schema already
+  has a table for.
+
+### Follow-ups
+
+- [ ] `TP-57` and `TP-58` are the remaining editor tabs. Each sends a whole form against the same
+      version and records its own audit row.
+- [ ] `TP-59` is what may publish, and the publish checklist is where *"a programme with no days"*
+      and *"a programme with no photograph"* become refusals rather than warnings.
+- [ ] `cleanup-orphans.job.ts` sweeps an object in the bucket that no row references. Nothing
+      creates one yet except an upload nobody saves, so it is not urgent and it is not nothing.
+- [ ] `media.controller.ts`, the media **library**, needs a section decision of its own: `media` is
+      not one of the sixteen, and a library is not "editing a programme".
 
 ## Changelog
 
@@ -3435,3 +3558,4 @@ save overwrites whatever is there.
 | 2026-12-29 | D62 decided while building `TP-54`: a staff sign-in is **two steps**, the password answering a short-lived challenge rather than a session, and a staff member with **no** second factor signs in on the password alone — the criterion is conditional, enrolment is unbuilt, and every seeded account has it off. The TOTP secret is **really encrypted** by a new `platform/crypto/secret-box.ts` (AES-256-GCM over `node:crypto`), which is deliberately **not inert** when the key is missing: storing the secret in the clear and signing somebody in without checking their code are the two ways of degrading here, and neither is a mode. Two refusals for the code, `TWO_FACTOR_INVALID` to stay on the field and `TWO_FACTOR_EXPIRED` to go back to the password, with the code verified **before** the challenge's state is read (`D54`'s ruling again). Five wrong **passwords** lock the account and email the oldest active owner, read from the table; a wrong code never counts against them. The menu comes from the section levels and the role's **name is data**, out of `roles.name`. And the grid is published as an object with a property per section, because 3.0 cannot describe a map's keys — `toOpenApi30` now refuses a record rather than publishing a model of the wrong shape. |
 | 2026-12-29 | D61 decided while building `TP-80`: a payment difference is **a row in `audit_log`**, written by `RecordAuditCommand` in the payment's own transaction — not a `payment_status` member, not a column, and **not a `payment_events` row**, which would have made the provider's real callback a duplicate and suppressed it. `paid_minor` is credited with **the provider's** figure, because it means money received; **nothing** is credited when the currency differs, since converting would be a command inventing a rate (`D26`); and a success reporting **no usable amount** is credited with our own figure, because both adapters fall back to nought when they cannot read one, so nought against a success is a parse failure and believing it would leave somebody who has paid still owing the money. That last ruling came from running the job, not from reading the code — a two-way comparison would have shipped the opposite. An unanswerable provider stays **not a difference** (`D47`), and the reverse direction is deliberately not found, because `PaymentGateway` has no list-transactions operation. |
 | 2026-12-29 | D65 decided while building `TP-55`: a programme **saves as a whole form against its own version**, and **records its own audit row** — so `D64`'s follow-up that `TP-55` is where `AuditInterceptor` lands is read rather than obeyed, because an interceptor runs outside the handler and can record `after` and never `before`, and *nothing is overwritten* is a claim only before-and-after supports. The version is deliberately **not a field**: nobody types one, and a form refused for a missing version would have no control to put the message beside. A conflict is **refused rather than queued** — `updateMany({ where: { id, version } })` is one statement, the loser gets both versions with nothing written, and the browser answers with a notice and a reload they press on purpose. A draft is created `draft` and the status is not a parameter, because publishing has a checklist in front of it; the slug is asked for, refused by the unique index, and **proposed but never corrected silently**, since it ends up in every link anybody has shared. The kinds come from `programme_types` rather than from the browser, declared before `GET /:id` so the literal wins. `programmes.view` and `programmes.edit` join the one permission list at the levels the prototype's own grid gives them; `programmes.publish` waits for `TP-59`. Found on the way: a named schema **cannot** be shared between a request and a response, because `z.toJSONSchema` drops `additionalProperties` on an input and keeps it on an output. |
+| 2026-12-29 | D66 decided while building `TP-56`: **a day is numbered by its position**, so reordering is sending the same days in a different order and an empty card is dropped rather than refused — and a day's place is a **`Place`**, not the city the prototype offers, because `programme_days.place_id` has referenced `places` since `TP-88`. There is **no length unit for days** and no migration to add one: a `ProgrammeDay` *is* one day and a stop spanning several is a `RouteStop`, which already has `days` and `nights`. A photograph's **bytes come through the API**, not a presigned URL — all three of the criterion's verbs are things only the server can do, and with a presigned URL the file is public before any of them is known — and the declared content type is a hint while the **magic bytes are the truth**. **Uploading fills the form and saving writes the row**: an upload touches the programme not at all, because appending by itself would bump the version under the three other tabs the editor has open (`D65` applied to a gallery). Metadata is stripped on the way in (Law 151 of 2020) and **one** size is stored, which is recorded rather than quietly done against `D29`'s *"several sizes plus WebP"*. `modules/media` is the eleventh domain module and owns `media_assets`, with **no `permissions.ts`** — `media` is not one of the sixteen sections, so a photograph on a programme is `programmes.edit`. And the policy **keeps the prototype's own `freeH` and `rules`**, which `bookingTermsOf` has read since `TP-34` with no screen ever writing them: a nicer spelling would type-check, pass its tests and silently refund nobody. `STORAGE_UNAVAILABLE` (503) is new, because a write cannot report `skipped` the way a read does. |
