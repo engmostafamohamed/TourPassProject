@@ -4684,7 +4684,7 @@ The eight rulings are `D66`.
   app. That is `TP-463`, raised by `TP-55` the day before and measured again here.
 - **`TP-326`, QA on staging, stays To Do**, because there is no staging server.
 
-**`TP-56` found four things, and three of them were caught by guards this repository already had**
+**`TP-56` found six things, and three of them were caught by guards this repository already had**
 
 - **`policies.ts` declared its own `translatedPair`, which would have been the fifth copy of
   `translatedOf`.** `translated-column.spec.ts` — written by `TP-49`, which found four copies and
@@ -4708,6 +4708,19 @@ The eight rulings are `D66`.
   break removed one of two readers of the same fact, not the fact. Breaking `imageTypeOf` itself
   turned the test red. **A break has to remove the thing being tested** (`TP-101`'s own finding),
   and a break that changes nothing says a rule is covered when it may not be.
+- **It landed on CI red twice, and both are this project’s own recorded lessons.** The spec
+  asserted **409** where `STORAGE_UNAVAILABLE` is **503** — and that branch *only runs where no
+  bucket is configured*, which is CI and not this machine, so twelve green local runs could never
+  have seen it. It reads `statusFor('STORAGE_UNAVAILABLE')` now rather than a number written a
+  second time, and was then **run both ways**: with the four `STORAGE_*` variables blanked — which
+  is CI’s state, because `readEnv` treats a blank as an absence (`TP-93`) — and with the bucket
+  back, 12 passed each time. *The local run was not the run CI does*, for the fifth time
+  (`TP-42`, `TP-319`, `TP-425`, `TP-458`).
+- **And `contract-check` was red because the contract was regenerated before the last edit to it.**
+  Correcting the three `notFound` doc strings for the 404→422 ruling changed what the document
+  says, and nothing regenerates on save. **Both commands, every time a contract changes** — the
+  same check and the same fault as `#62`, and as `#23`, `#24` and `#25`, where it was red and the
+  pull requests were merged anyway.
 - **And the integration suite leaves photographs in the development bucket.** It deletes its
   `media_assets` rows in `afterAll` and the objects stay, which is `D66` ruling 6 working as
   designed — removing a photograph does not delete the file — so two 91-byte PNGs from earlier runs

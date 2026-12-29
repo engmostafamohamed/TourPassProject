@@ -1,3 +1,4 @@
+import { statusFor } from '@tourpass/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { newTotpSecret, totpCodeFor } from '../../src/modules/iam/index.js';
@@ -454,7 +455,10 @@ describe('TP-56 criterion 2: the photographs', () => {
       // CI configures no bucket. A write cannot report `skipped` the way a read does: a save that
       // stored nothing and said it had succeeded is a published programme with a missing picture
       // and nobody with a reason to look (`D66`).
-      expect(uploaded.status).toBe(409);
+      // 503 and not 409: nothing about the request is wrong and retrying it later may well work.
+      // The number is read from the one table that decides it rather than written again here —
+      // asserting it twice is how a status and its code drift apart.
+      expect(uploaded.status).toBe(statusFor('STORAGE_UNAVAILABLE'));
       expect(uploaded.body.code).toBe('STORAGE_UNAVAILABLE');
 
       return;

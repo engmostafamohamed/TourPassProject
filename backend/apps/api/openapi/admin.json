@@ -1391,7 +1391,7 @@
             }
           },
           "404": {
-            "description": "`NOT_FOUND`. No programme with that id, or a day names a place there is none of.",
+            "description": "`NOT_FOUND`. No programme with that id.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1496,7 +1496,7 @@
             }
           },
           "404": {
-            "description": "`NOT_FOUND`. No programme with that id, or the guide named is not one of ours.",
+            "description": "`NOT_FOUND`. No programme with that id.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1731,7 +1731,7 @@
             }
           },
           "404": {
-            "description": "`NOT_FOUND`. No programme with that id, or one of the ids is not a stored photograph.",
+            "description": "`NOT_FOUND`. No programme with that id.",
             "content": {
               "application/json": {
                 "schema": {
