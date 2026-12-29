@@ -38,6 +38,14 @@ x-app-environment: &app-environment
   # Where every link inside an email goes (TP-53). Same hostname Caddy serves the client
   # dashboard on, so the two cannot disagree about where a customer's trips live.
   PUBLIC_APP_URL: https://app.${SITE_DOMAIN}
+  # Where the owner's "a staff account locked" alert points (TP-54). Its own hostname, which is
+  # the one Caddy serves the admin dashboard on.
+  PUBLIC_ADMIN_URL: https://admin.${SITE_DOMAIN}
+  # The key that encrypts a staff member's TOTP secret (TP-54), and a passport number next. 32
+  # bytes of base64, from the server's own environment and nowhere else. Blank means this
+  # environment cannot read a second factor, so anybody with two-step sign-in on cannot sign in:
+  # the right refusal, since the alternative is signing them in without checking their code.
+  SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:-}
   # Which payment provider is real here (D28). `fake` takes no money and is refused outright in
   # production by the environment schema, so this must be set — and the worker needs it as much
   # as the API does, because `expire-holds` asks the provider about a booking before it cancels

@@ -28,6 +28,7 @@ enum OutboxTemplate {
   password_reset_code
   seat_available
   hold_expired
+  staff_locked
 
   @@map("outbox_template")
 }
@@ -80,6 +81,7 @@ enum OutboxSubjectKind {
   booking
   customer
   waitlist_entry
+  staff
 
   @@map("outbox_subject_kind")
 }

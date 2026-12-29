@@ -2016,6 +2016,8 @@
               "OFFER_EXPIRED",
               "SIGN_IN_INVALID",
               "RESET_CODE_INVALID",
+              "TWO_FACTOR_INVALID",
+              "TWO_FACTOR_EXPIRED",
               "EMAIL_TAKEN",
               "PHONE_TAKEN",
               "UPSTREAM_FAILED",

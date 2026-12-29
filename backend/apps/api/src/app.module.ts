@@ -17,6 +17,7 @@ import { LoggerModule } from './platform/logger/index.js';
 import { StorageModule } from './platform/storage/index.js';
 import { AuditModule } from './modules/audit/index.js';
 import { NotificationsModule } from './modules/notifications/index.js';
+import { AdminDashboardModule } from './portals/admin-dashboard/index.js';
 import { ClientDashboardModule } from './portals/client-dashboard/index.js';
 import { WebsiteModule } from './portals/website/index.js';
 import { WebhooksModule } from './portals/webhooks/index.js';
@@ -64,6 +65,7 @@ import { ServiceController } from './service.controller.js';
     WebsiteModule,
     WebhooksModule,
     ClientDashboardModule,
+    AdminDashboardModule,
 
     // The portal prefixes, in one list. A controller inside a portal names only its own
     // feature, so none of them can be mounted under the wrong one by a typo — and the prefix
@@ -72,6 +74,7 @@ import { ServiceController } from './service.controller.js';
     RouterModule.register([
       { path: 'website', module: WebsiteModule },
       { path: 'client', module: ClientDashboardModule },
+      { path: 'admin', module: AdminDashboardModule },
     ]),
   ],
   // HealthController answers outside the api/v1 prefix; main.ts excludes its path.

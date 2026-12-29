@@ -46,7 +46,7 @@ export const signInLink: EmailTemplate = {
     return {
       subject: SUBJECT[language],
       element: (
-        <Layout language={language} preview={SUBJECT[language]}>
+        <Layout language={language} audience="customer" preview={SUBJECT[language]}>
           <Title>{SUBJECT[language]}</Title>
           <Para>{SAY.intro[language]}</Para>
           <Action href={data.url}>{SAY.signIn[language]}</Action>

@@ -65,7 +65,11 @@ export const seatAvailable: EmailTemplate = {
     return {
       subject: SUBJECT[language],
       element: (
-        <Layout language={language} preview={`${SUBJECT[language]} · ${data.programme[language]}`}>
+        <Layout
+          language={language}
+          audience="customer"
+          preview={`${SUBJECT[language]} · ${data.programme[language]}`}
+        >
           <Title>{SUBJECT[language]}</Title>
           <Para>{SAY.greeting[language].replace('{name}', data.firstName)}</Para>
           <Para>{SAY.intro[language]}</Para>

@@ -60,6 +60,45 @@ describe('the contract written from a zod schema', () => {
     });
   });
 
+  it('translates a literal, which 2020-12 writes as const and 3.0 has never had', () => {
+    // Found by orval refusing the whole document over `TP-54`'s section levels: *"Property const
+    // is not expected to be here"*. Every `z.literal()` written from now on would have hit it.
+    const response = z.object({ level: z.union([z.literal(1), z.literal(2), z.literal(3)]) });
+
+    const properties = jsonSchema(response)['properties'] as Record<string, Record<string, unknown>>;
+
+    expect(properties['level']).toEqual({
+      anyOf: [
+        { type: 'number', enum: [1] },
+        { type: 'number', enum: [2] },
+        { type: 'number', enum: [3] },
+      ],
+    });
+  });
+
+  it('refuses a record, because 3.0 cannot describe a map’s keys', () => {
+    // It used to drop `propertyNames` and publish the rest, which generated a model of the wrong
+    // shape — `const StaffLevels = { NUMBER_1: 1, … }` where the admin menu wanted a map. A
+    // document that will not generate is a problem you find; one that generates the wrong thing
+    // is one you ship. The message names the field and says what to write instead.
+    const response = z.object({ levels: z.partialRecord(z.enum(['bookings', 'payments']), z.literal(1)) });
+
+    expect(() => jsonSchema(response)).toThrow(/properties\.levels: OpenAPI 3\.0 cannot describe/);
+  });
+
+  it('accepts the same grid written as an object, which is what to write instead', () => {
+    const response = z.object({
+      levels: z.object({ bookings: z.literal(1).optional(), payments: z.literal(1).optional() }),
+    });
+
+    const properties = jsonSchema(response)['properties'] as Record<string, Record<string, unknown>>;
+
+    expect(properties['levels']).toMatchObject({
+      type: 'object',
+      properties: { bookings: { enum: [1] }, payments: { enum: [1] } },
+    });
+  });
+
   it('drops the dialect line, which belongs to the document and not to a schema', () => {
     expect(jsonSchema(z.object({}))).not.toHaveProperty('$schema');
   });

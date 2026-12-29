@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLoaderData } from 'react-router';
 
 import { HOME_PATH } from '@/platform/routing/return-to';
+import { useLanguage } from '@/platform/i18n/use-language';
 
 import type { InvoiceSummary } from '../api';
 import { invoicePath } from '../paths';
@@ -21,8 +22,8 @@ import styles from './invoices-page.module.css';
  */
 export function InvoicesPage() {
   const invoices = useLoaderData<InvoiceSummary[]>();
-  const { t, i18n } = useTranslation();
-  const language = i18n.language === 'ar' ? 'ar' : 'en';
+  const { t } = useTranslation();
+  const language = useLanguage();
 
   return (
     <main className={styles.page}>

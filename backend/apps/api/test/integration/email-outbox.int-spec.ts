@@ -124,11 +124,18 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await api.prisma.outboxMessage.deleteMany({ where: { toEmail: { contains: MAILBOX } } });
+  // **The whole table, not only this suite's mailbox.** The dispatcher claims everything that is
+  // due — that is the behaviour under test, not a shortcut — so `claimed: 1` is a claim about the
+  // table and not about one address. Every other suite deletes the rows it writes, and it is
+  // still not enough: `ExpireHoldsJob`, which three suites run, acts on the **seed's** own lapsed
+  // October hold as well as on their fixtures, and writes a `hold_expired` message addressed to a
+  // seeded customer that no suite created and no suite can match by prefix. So this is the one
+  // file that needs the table to itself, and it takes it rather than counting on everyone else.
+  await api.prisma.outboxMessage.deleteMany();
 });
 
 afterAll(async () => {
-  await api.prisma.outboxMessage.deleteMany({ where: { toEmail: { contains: MAILBOX } } });
+  await api.prisma.outboxMessage.deleteMany();
   await api.close();
 });
 

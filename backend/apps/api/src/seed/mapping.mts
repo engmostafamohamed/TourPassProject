@@ -201,3 +201,31 @@ export function voucherNotPortable(voucher: { kind: string; scope: string }): st
 const CUSTOMER_STATUS = { active: 'active', blocked: 'blocked' } as const;
 
 export const customerStatus = (status: string) => must(CUSTOMER_STATUS, status, 'customer status');
+
+/**
+ * What each of the prototype's nine roles is called, in both languages (`TP-54`).
+ *
+ * **`seed-db.json` carries no name for a role at all** — a role there is an id, a lock flag and a
+ * grid of sixteen levels — while `roles.name` is a translated column, so the seed wrote
+ * `{ en: 'owner', ar: 'owner' }` and the back office had the code to show a person. Five of the
+ * nine labels are the prototype's own, out of `design/admin-strings.js` (`roleOwner` …
+ * `roleSupport`); the other four have no prototype copy and the words here are ours.
+ *
+ * It lives in the mapping file because that is where every fold between the prototype's
+ * vocabulary and the schema's is written down.
+ */
+export const ROLE_NAMES: Record<string, { en: string; ar: string }> = {
+  owner: { en: 'Owner', ar: 'المالك' },
+  manager: { en: 'Manager', ar: 'مدير' },
+  planner: { en: 'Planner', ar: 'مخطط' },
+  finance: { en: 'Finance', ar: 'المالية' },
+  support: { en: 'Support', ar: 'الدعم' },
+  // Written here: the prototype names these four in no language.
+  marketing: { en: 'Marketing', ar: 'التسويق' },
+  content: { en: 'Content', ar: 'المحتوى' },
+  agentmgr: { en: 'Agent manager', ar: 'مدير الوكلاء' },
+  viewer: { en: 'Viewer', ar: 'مشاهد' },
+};
+
+/** A role's name, falling back to its code so an unnamed role still reads as something. */
+export const roleName = (code: string) => ROLE_NAMES[code] ?? { en: code, ar: code };

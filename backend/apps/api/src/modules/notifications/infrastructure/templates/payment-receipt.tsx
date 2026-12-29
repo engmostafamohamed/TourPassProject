@@ -69,7 +69,7 @@ export const paymentReceipt: EmailTemplate = {
     return {
       subject: `${SUBJECT[language]} · ${money(data.amountMinor)}`,
       element: (
-        <Layout language={language} preview={`${SUBJECT[language]} · ${data.reference}`}>
+        <Layout language={language} audience="customer" preview={`${SUBJECT[language]} · ${data.reference}`}>
           <Title>{SUBJECT[language]}</Title>
           <Para>{SAY.greeting[language].replace('{name}', data.firstName)}</Para>
           <Para>{SAY.received[language]}</Para>

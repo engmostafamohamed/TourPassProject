@@ -56,6 +56,15 @@ export default defineConfig({
       // `sign-in-rate-limit.int-spec.ts`, which starts its own app with a small number — the
       // per-**address** limit is the one the rest of the suite has to live with, and does.
       RATE_LIMIT_IP_MAX: '1000',
+
+      // A fixed key, so the suite can exercise two-step sign-in (`TP-54`). It is not a secret:
+      // it encrypts nothing but the TOTP secrets these tests create and delete, and a real
+      // deployment's key is in that server's own environment and nowhere else.
+      //
+      // It has to be **here** rather than in `.env`, because CI configures no key at all and the
+      // code step cannot be tested without one — and leaving it unset would make the one feature
+      // this issue is about the one feature with no integration test.
+      SECRET_ENCRYPTION_KEY: 'dG91cnBhc3MgaW50ZWdyYXRpb24gc3VpdGUga2V5ISE=',
     },
   },
 });

@@ -57,7 +57,7 @@ export const balanceDue: EmailTemplate = {
     return {
       subject,
       element: (
-        <Layout language={language} preview={`${subject} · ${data.reference}`}>
+        <Layout language={language} audience="customer" preview={`${subject} · ${data.reference}`}>
           <Title>{subject}</Title>
           <Para>{SAY.greeting[language].replace('{name}', data.firstName)}</Para>
           <Para>{SAY[data.kind][language]}</Para>

@@ -1,0 +1,44 @@
+import { createBrowserRouter } from 'react-router';
+
+import { SESSION_ROUTE_ID, sessionGuard } from '@/platform/routing/require-session';
+import { HOME_PATH, SIGN_IN_PATH } from '@/platform/routing/return-to';
+
+import { AdminShell } from './core/layout';
+import { StaffSignInPage, TwoFactorPage, VERIFY_PATH, currentStaffSession } from './features/auth';
+import { AdminNotFoundPage } from './features/not-found';
+import { OverviewPage } from './features/overview';
+
+/**
+ * Every route of the back office (`UC-S01`).
+ *
+ * **Two public routes, and `/sign-in/verify` is one of them** — it has to be, because a route
+ * that is inside the guard cannot be reached by somebody who is half signed in, which is exactly
+ * what a person between the password and the code is. The page refuses to render anything
+ * without a challenge in the router's state, so being public costs nothing: there is no form to
+ * fill in and no information to read.
+ *
+ * **The catch-all is inside the guard.** This portal is private end to end, so an unknown address
+ * is only ever answered to somebody signed in — whether a section exists here is not something to
+ * tell an anonymous visitor, and the admin's paths are a map of the whole back office. It also
+ * means the remembered destination works for every address from the day `TP-55` adds one, with no
+ * route list to keep in step.
+ *
+ * **`AdminShell` is this guard's `Component`, where the client portal's has none.** The
+ * difference is the menu: every signed-in page of the back office wears the same frame, and
+ * hanging it on the guard means it is drawn from the session the guard has already loaded —
+ * no second request, and no chance of the menu disagreeing with what the server said a moment ago.
+ */
+export const router = createBrowserRouter([
+  { path: SIGN_IN_PATH, Component: StaffSignInPage },
+  { path: VERIFY_PATH, Component: TwoFactorPage },
+  {
+    path: HOME_PATH,
+    id: SESSION_ROUTE_ID,
+    loader: sessionGuard(currentStaffSession),
+    Component: AdminShell,
+    children: [
+      { index: true, Component: OverviewPage },
+      { path: '*', Component: AdminNotFoundPage },
+    ],
+  },
+]);

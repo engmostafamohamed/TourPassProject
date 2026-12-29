@@ -33,6 +33,7 @@ import {
   guideStatus,
   paymentMethod,
   paymentStatus,
+  roleName,
   toDate,
   toInstant,
   toMinor,
@@ -432,7 +433,7 @@ async function main(): Promise<void> {
     const row = await prisma.role.create({
       data: {
         code: role.id,
-        name: translated(role.id, role.id),
+        name: roleName(role.id),
         canExport: Boolean(role.export),
         canSeeContacts: Boolean(role.contacts),
         system: Boolean(role.lock),

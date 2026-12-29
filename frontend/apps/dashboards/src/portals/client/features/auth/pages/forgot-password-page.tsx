@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 
 import { SIGN_IN_PATH } from '@/platform/routing/return-to';
 
-import { AuthCard } from '../components/auth-card';
+import { AuthCard } from '@/platform/layout/auth-card';
 import { ForgotPasswordForm } from '../components/forgot-password-form';
 import { RESET_PASSWORD_PATH } from '../paths';
 

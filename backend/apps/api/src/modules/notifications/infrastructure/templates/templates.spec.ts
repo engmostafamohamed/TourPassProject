@@ -68,6 +68,13 @@ const PAYLOADS: Record<OutboxTemplateKey, unknown> = {
     startDate: '2026-12-28',
     bookUrl: 'https://tourpass.test/book/giftun',
   },
+  staff_locked: {
+    staffName: 'Omar Hassan',
+    staffEmail: 'omar@tourpass.test',
+    failedAttempts: 5,
+    ip: '41.33.12.9',
+    url: 'https://admin.tourpass.test/staff',
+  },
 };
 
 describe('the template registry', () => {
@@ -214,6 +221,23 @@ describe('booking_confirmed', () => {
 
     expect(rendered.text).not.toContain('Invoice');
     expect(rendered.text).toContain('TP-LUXA-5231');
+  });
+});
+
+describe('the footer says why the message arrived', () => {
+  it.each(LANGUAGES)('does not tell a staff member they booked a trip, in %s', async (language: Language) => {
+    // Found by reading a delivered `staff_locked` email: the footer was written when every
+    // message went to a customer, so an owner being warned about a locked account was told
+    // "you are receiving this because you booked with us".
+    const staff = await renderEmail(template('staff_locked'), PAYLOADS.staff_locked, language);
+    const customer = await renderEmail(template('booking_confirmed'), PAYLOADS.booking_confirmed, language);
+
+    const booked = language === 'en' ? 'you booked with us' : 'حجزت معنا';
+    const works = language === 'en' ? 'you work on this account' : 'فريق العمل';
+
+    expect(customer.text).toContain(booked);
+    expect(staff.text).not.toContain(booked);
+    expect(staff.text).toContain(works);
   });
 });
 

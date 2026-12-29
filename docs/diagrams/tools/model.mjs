@@ -1535,7 +1535,7 @@ export const SEQUENCES = [
   },
   {    name: 'sequence-staff-sign-in', title: 'Sequence 9: staff sign-in with 2FA and a permission check', mvp: true,
     modules: 'iam · audit',
-    summary: 'The admin builds its menu from the role permissions, but the API checks the permission again on every request.',
+    summary: 'The password answers a challenge and not a session; the admin builds its menu from the section levels, and the API checks the permission again on every request.',
     mermaid: `
   autonumber
   actor S as Staff member
@@ -1547,17 +1547,22 @@ export const SEQUENCES = [
   AD->>API: POST /api/v1/admin/auth/sign-in
   API->>API: Rate limit and lockout check
   API->>DB: Load staff, verify the argon2 hash
-  alt Password correct
-    API-->>AD: 2FA required (short-lived challenge)
+  alt Password correct, 2FA on
+    API->>DB: INSERT StaffSignInChallenge (hash only, 5 minutes)
+    API-->>AD: next=verify, challenge token
     S->>AD: 6-digit code from the authenticator app
-    AD->>API: POST /api/v1/admin/auth/2fa
-    API->>API: Verify the TOTP code
-    API->>DB: INSERT StaffSession
+    AD->>API: POST /api/v1/admin/auth/verify
+    API->>API: Verify the TOTP code, refuse a reused step
+    API->>DB: INSERT StaffSession, spend the challenge
     API->>AU: Record the sign-in
-    API-->>AD: Session cookie and role permissions
-    AD->>AD: Build the menu from the permissions
+    API-->>AD: Session cookie, role and section levels
+    AD->>AD: Build the menu from the levels
+  else Password correct, 2FA off
+    API->>DB: INSERT StaffSession
+    API-->>AD: next=done, session cookie
   else Wrong password
     API->>DB: Count the failure, lock after 5
+    API->>AU: Record the failure, and the lock
     API-->>AD: 401 SIGN_IN_INVALID
   end
   S->>AD: Refund a payment

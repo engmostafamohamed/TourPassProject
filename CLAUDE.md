@@ -89,7 +89,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 105 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
 | `docs/structure/` | `structure.txt` (source of the planned file tree), `render.mjs`, `snapshot.mjs`, `BUILT.md` (what exists today, generated from git) and the searchable page. | Edit `structure.txt`, then run `render.mjs`, then `snapshot.mjs`. |
-| `docs/DECISIONS.md` | The decision register, `D1`–`D61`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
+| `docs/DECISIONS.md` | The decision register, `D1`–`D62`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
 | `docs/DATA-MODEL.md` | Every prototype collection with its fields. | Input; the ERDs in `docs/diagrams/` supersede it. |
 | `docs/SCREENS.md` | Every prototype screen and the file that holds it. | Map of the screens. |
 | `docs/PLAN.md` | The build plan: two tracks (legal and technical), 5 phases over ~13 sprints, mapped onto the Jira epics, with the launch gate. | Rewritten 2026-11-27 as vertical slices. Start here to know what to build next. |
@@ -302,7 +302,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D61**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D62**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
@@ -322,7 +322,9 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   payment first), **`D60` on 2026-12-28** (`TP-460`: every route of the website is dynamic, so a
   client component may read the search) and **`D61` on 2026-12-29** (`TP-80`: a payment difference
   is an `audit_log` row, and the provider's figure is what was paid — except when it reports none,
-  which is a parse failure and not a refund),
+  which is a parse failure and not a refund) and **`D62` on 2026-12-29** (`TP-54`: the password
+  step answers a challenge and not a session, the TOTP secret is really encrypted, and the menu
+  comes from the signer's own section levels),
   plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
@@ -4013,9 +4015,156 @@ integration tests across 31 files.** The four rulings are `D61`.
   `hold_expired` messages, and the full integration suite then failed one dispatcher test, because
   it claims everything due by design. Delete them after a walk-through; a reseed does not.
 
+**`TP-54` sign in with 2FA (2026-12-29) — the fourth portal, and the first screen behind a staff
+password**
+
+`UC-S01`. `POST /api/v1/admin/auth/sign-in` answers a **challenge**, `POST /auth/verify` spends it
+and sets the session, and five wrong passwords lock the account and tell an owner. The admin shell
+draws the menu from the signer's own section levels. **1,968 api tests across 109 files, 419
+integration tests across 32 files, 647 frontend tests.** The eight rulings are `D62`.
+
+- **The password step answers a challenge, not a session, and that is the whole shape of it.** A
+  `tp_staff` cookie written before the second factor is a session somebody holds with one of the two
+  things we asked for — and `SessionMiddleware` would set `req.actor` from it. So the first step
+  writes a `staff_sign_in_challenges` row, returns an opaque token and sets no cookie, and a new
+  challenge **deletes that person's earlier ones**: two tabs open on the sign-in page must not leave
+  two live doors.
+- **The TOTP secret is really encrypted, and the box is not inert when the key is missing.**
+  `platform/crypto/secret-box.ts` is AES-256-GCM over `node:crypto`, `v1.<iv>.<tag>.<ct>` in
+  base64url with the version in the ciphertext so a second scheme can be told apart. Every other
+  optional dependency in this product reports `skipped` and carries on (`SENTRY_DSN`, the bucket,
+  the mail transport); this one **refuses**, because a secret stored in the clear is not a feature
+  switched off — it is the thing the column exists to prevent, and `iam.prisma` has promised
+  `totpSecretEncrypted` since `TP-88`.
+- **Two refusals, and the code is verified before the challenge's state is read.** A wrong code is
+  `TWO_FACTOR_INVALID`, **401 and bare**, so the field keeps focus and nothing is disclosed; a
+  challenge that has lapsed or been spent is `TWO_FACTOR_EXPIRED`, **409**, which sends the page
+  back to the password. The order is `D54`'s, two days on: somebody who typed the right six digits
+  has proved they can read the authenticator and is owed the reason, while a stranger typing
+  `000000` at a spent challenge is told nothing.
+- **Five wrong *passwords* lock the account; a wrong code never counts against it.** The two are
+  different facts — a wrong password is somebody who may not be the holder, a wrong code is the
+  holder's own clock or thumb. The lock emails **the oldest active owner read from the table**, not
+  an address in configuration: an owner who has left is an address nobody reads, and the owner is
+  already the role with `settings: 3`.
+- **`staff_locked` is the eighth outbox template**, with `OutboxSubjectKind.staff` beside it —
+  `notify` has carried a subject kind since `TP-103` and every one of them was a customer's. The
+  link in it comes from **`PUBLIC_ADMIN_URL`**, a fourth public address beside the API, the website
+  and the client app, with no production default.
+- **The menu comes from the section levels, and the role's name is data.** `menuFor(levels)` draws
+  only the sections the signer reaches, in the prototype's own `NAV` order read out of
+  `tourpass-admin.html`, and a section at level 0 is **absent rather than disabled**: a greyed row
+  tells somebody what the business does and that they may not see it. The name beside it is
+  `roles.name` out of the database, so a renamed role renames itself with no deploy.
+- **The levels grid is published as an object, not a record** — one optional property per section —
+  and that is a decision about the contract rather than about the API. See the finding below: a
+  record published nothing a client could read.
+- **No new permission section.** `TP-104`'s catalogue is untouched: signing in is not a permission,
+  it is the thing permissions hang off, and the sixteen sections already name everything the menu
+  draws.
+- **Watched failing, fourteen times.** On the backend: the cookie set before the second factor → 3
+  integration tests red; the challenge not deleted on a new one → 1; the code checked after the
+  state → 2; a wrong code counted against the lock → 2; the lock email not written → 1; the secret
+  box made inert → 2; `lastTotpStep` not advanced, so a code works twice → 1 unit and 1 integration.
+  On the frontend: `menuFor` stops hiding → **8** red, criterion 3 in both languages from two specs;
+  a class the stylesheet does not declare → 1; an Arabic section label deleted → 2; `String(open)`
+  instead of `formatNumber` → 1; the challenge token put in a hidden input → 2; a
+  forgotten-password link on the staff form → 2. All restored, all green.
+- **Seen running**, the API and the worker built and started on the host against the Docker
+  PostgreSQL and Mailpit. A staff member was created with a real encrypted secret and
+  `twoFactorOn`; `GET /auth/me` with no cookie → **401**; the password at a **different spelling of
+  the address** → `{"next":"verify","challengeToken":"yep-…","minutesValid":5}` with **no cookie**,
+  and `/auth/me` still 401; `000000` → **401 `TWO_FACTOR_INVALID`, bare, with no `details`**; the
+  real code → **200** with the whole profile, `roleName {"en":"Manager","ar":"مدير"}`,
+  `levels {"team":2,"settings":1}` and a `tp_staff` cookie; the same code and challenge again →
+  **409 `TWO_FACTOR_EXPIRED`**; sign-out → **204** and `/auth/me` **401 while still holding the
+  cookie**. Then the lock: five wrong passwords left `status: 'locked'`, `failedSignIns: 5`, an
+  audit trail reading `sign-in-failed ×4 → staff.lock → staff.sign-in-blocked` — the fifth attempt
+  is recorded as the lock rather than a fifth failure, which two specs assert — and **exactly one**
+  `staff_locked` row addressed to the seeded owner. The **right** password after the lock answered
+  `401 SIGN_IN_INVALID`, the same refusal as a wrong one. The worker's dispatcher then sent it on
+  its own (`Outbox: 1 claimed — sent 1, failed 0`) and Mailpit held *A staff account has been
+  locked*, naming the person, the address, the attempt count, the IP and
+  `http://localhost:5175/staff`. Cleaned up afterwards: the walk-through member, its challenges,
+  sessions, audit rows and outbox row deleted, Mailpit emptied, and the database reseeded.
+- Checked: **1,968 api tests (+152)** across 109 files, 64 shared, **419 integration (+23)** across
+  32 files, **647 frontend (+107)** — 50 shared, 32 ui, 243 website, **322 dashboards (was 246)** —
+  `depcruise` clean (**481 modules, 1,759 dependencies**), `typecheck` 5/5 both sides, `lint` and
+  `format:check` clean, `next build` and all three `vite build`s passing, and both contract halves
+  regenerated: `admin.json` went from **0 paths and 2 schemas to 4 and 7**, with `Staff`,
+  `StaffLevels`, `SignIn`, `Verify` and `Challenge` in it.
+- **`D34` holds, measured on the built bundles.** The admin bundle is 532 KB and carries
+  `sign-in/verify` and mentions `trips/` nowhere; the client bundle is 568 KB and carries `trips/`
+  and no verify step; the agent bundle is 224 KB and carries neither.
+- **`TP-360`, QA on staging, stays To Do**, because there is no staging server — the same position
+  every story's sixth sub-task has been in since `TP-85`.
+
+**`TP-54` found seven things, and one of them had published a contract no client could read**
+
+- **`toOpenApi30` silently dropped `propertyNames`, so the levels grid generated as a value with no
+  type.** zod's `z.partialRecord(z.enum(SECTIONS), level)` becomes
+  `{ type: 'object', propertyNames: {...}, additionalProperties: {...} }`, and OpenAPI 3.0 has no
+  `propertyNames` at all — so the translator threw the keys away, orval generated
+  `StaffLevels = { NUMBER_1: 1, NUMBER_2: 2, NUMBER_3: 3 }` as a **const with no type**, and
+  `levels[section]` did not compile. Two fixes, and the second is the one that matters: the grid is
+  published as an object built from `SECTIONS`, one optional property each; and **`propertyNames`
+  now throws**, naming the path and the fix, because a translator that quietly drops a constraint
+  publishes a document that is wrong in a way nothing downstream can detect. `TP-439` found the same
+  shape of fault — a contract that was decorative — and this is the guard for the next one.
+- **The seed had been calling every role by its own code, in both languages.** `seed.mts` wrote
+  `name: translated(role.id, role.id)`, so `roles.name` was `{"en":"manager","ar":"manager"}` for
+  all nine — invisible while nothing read the column, and the first thing `GET /auth/me` would have
+  put on a screen. `ROLE_NAMES` in `mapping.mts` is the fix: five of the nine are the prototype's
+  own words from `design/admin-strings.js` (`roleOwner`…`roleSupport`) and four are ours, said to be
+  ours. The **fifth** seed defect of the same family — a column written with whatever was to hand
+  because nothing was reading it yet.
+- **`@tourpass/shared` on the frontend has no access module**, and `import { SECTIONS }` from it
+  resolved to nothing: `SECTIONS is not iterable` at run time, with `typecheck` green, because the
+  two workspaces have two packages of that name and only the backend's knows about permissions. The
+  menu takes the sixteen sections **from the generated contract** instead, which is the one thing
+  both sides are guaranteed to agree on — and a spec asserts `MENU_ORDER` sorted equals
+  `ALL_SECTIONS` sorted, so a seventeenth section added to the API fails a frontend test.
+- **`totpUri(secret, email)` let the walk-through swap them**, and the QR code it printed carried
+  the address in the `secret` parameter and the secret in the label. The **function was right and
+  the script was wrong** — which is exactly why two same-typed positional parameters are the defect:
+  nothing can tell. It takes `{ email, secret, issuer? }` now, and a spec asserts which value lands
+  where.
+- **An undeclared design token and a comment that lied about the prototype**, both found by guards
+  this repository already had. `admin-shell.module.css` read `var(--tp-surface-muted)`, which
+  `tokens.css` does not declare — the browser drops the declaration and nothing reports it
+  (`TP-272`). And `MENU_ORDER`'s own comment claimed the prototype's order while the list was
+  alphabetical; the real `NAV` is in `design/tourpass-admin.html:5686`, with three entries that are
+  not our sections and three renames, now written down beside it.
+- **The per-IP rate limit fired in the middle of the walk-through**, 429 with
+  `retryAfterSeconds: 900`, after five calls of which four were refusals telling me something true.
+  This is **`D19` open item 1** for the third time — `TP-93` raised it, `TP-47` hit it, and it is
+  worse on this screen than on either: a staff sign-in behind one office address means one person's
+  five typos lock out the whole back office for a quarter of an hour. Not raised as a new issue and
+  not quietly changed; the walk-through was finished with `RATE_LIMIT_IP_MAX=60` and the default
+  left where `D19` puts it.
+- **One suite needs the outbox table to itself, and no amount of hygiene elsewhere gets it there.**
+  The full integration run went red on `email-outbox`'s `claimed: 1` while that file passed alone.
+  Three suites run `ExpireHoldsJob`, and the job acts on the **seed's own lapsed October hold** as
+  well as on their fixtures — so it writes a `hold_expired` message to a seeded customer that no
+  suite created and no suite can match by its own address prefix. Every suite deleting what it
+  writes is the rule this repository has learnt four times (`TP-53`, `TP-371`, `TP-459`,
+  `TP-54`'s own staff rows), and it is **not sufficient**: the dispatcher claims everything due by
+  design, which is the behaviour under test. `email-outbox.int-spec.ts` empties the table now
+  rather than its own mailbox, with the reason written in it. Reproduced by reseeding — which puts
+  the stale hold back — and watched going green.
+
+**And one found by reading a delivered email rather than a test**
+
+**Every message this product sends told its reader they had booked with us**, the staff security
+alert included. The footer was written when every template went to a customer, so an owner being
+warned that an account is locked was told *"You are receiving this because you booked with us"*.
+`Layout` takes an `audience` now, with **no default** — a ninth template has to say who it is
+written for — and the test was watched failing in both languages. Fixed inside this task rather
+than filed, because it is one sentence in a file this task was already adding a template to.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,155 files in the repository of a planned 2,032**, regenerated 2026-12-29 after `TP-80`. It had said 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,234 files in the repository of a planned 2,060**, regenerated 2026-12-29 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -4222,12 +4371,21 @@ and its fourth ruling came from **running** the job rather than reading the code
 reports no amount is a parse failure, not a refund, and crediting the nought both adapters fall
 back to would leave somebody who has paid still owing the money.
 
-The next thing is **`TP-54`**. The order, **verified in Jira by
+**`TP-54` was done on 2026-12-29** — signing in with 2FA, the fourth portal and the first screen
+behind a staff password. The two things it settled that reach beyond it: the password step answers
+a **challenge** and not a session, because a cookie written before the second factor is a door
+somebody holds with one of the two things we asked for; and the secret box **refuses to start**
+when its key is missing, which is the opposite of every other optional dependency in this product
+and right, because a secret stored in the clear is not a feature switched off. It also found that
+`toOpenApi30` had been silently dropping `propertyNames`, so the one contract that used a record
+published a model no client could read.
+
+The next thing is **`TP-72`**. The order, **verified in Jira by
 `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → `TP-54` → `TP-72` → `TP-75` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → `TP-72` → `TP-75` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

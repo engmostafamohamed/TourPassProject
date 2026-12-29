@@ -12,7 +12,12 @@ import styles from './auth-card.module.css';
  * form cannot be asked to sign in before changing the language.
  *
  * Lifted out of `sign-in-page.tsx` by `TP-425`, which added the two a forgotten password needs.
- * `CLAUDE.md` asks for no abstraction before its second use: this is the second and the third.
+ * `CLAUDE.md` asks for no abstraction before its second use: those were the second and the third.
+ *
+ * Moved here from the client portal by `TP-54`, when the admin's own sign-in needed the same
+ * frame. It is in `platform/` rather than in one portal's `features/` because `D34` is explicit
+ * that no portal imports another's code — a shared frame has to sit above both of them, next to
+ * the language switch it already draws.
  */
 export function AuthCard({
   title,
