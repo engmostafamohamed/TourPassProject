@@ -73,7 +73,12 @@ const PAYLOADS: Record<OutboxTemplateKey, unknown> = {
     staffEmail: 'omar@tourpass.test',
     failedAttempts: 5,
     ip: '41.33.12.9',
-    url: 'https://admin.tourpass.test/staff',
+    url: 'https://admin.tourpass.test/team',
+  },
+  staff_invite: {
+    staffName: 'Mariam Adel',
+    url: 'https://admin.tourpass.test/invite/7nZq',
+    days: 7,
   },
 };
 

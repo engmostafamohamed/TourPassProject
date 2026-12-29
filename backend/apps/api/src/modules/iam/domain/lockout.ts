@@ -17,7 +17,7 @@ import { StaffStatus } from '../../../generated/prisma/enums.js';
  */
 
 /** Every status the column can hold, in one list this module can read. */
-export const STAFF_STATUSES = ['active', 'locked', 'disabled'] as const;
+export const STAFF_STATUSES = ['invited', 'active', 'locked', 'disabled'] as const;
 
 export type StaffStatusName = (typeof STAFF_STATUSES)[number];
 
@@ -30,7 +30,13 @@ export type StaffStatusName = (typeof STAFF_STATUSES)[number];
  */
 export const MAX_FAILED_SIGN_INS = 5;
 
-/** Whether this account may sign in at all, whatever the password says. */
+/**
+ * Whether this account may sign in at all, whatever the password says.
+ *
+ * `active` and nothing else, which is what makes `invited` cost nothing to enforce: somebody who
+ * has been sent a link but has not set a password and a second factor cannot get in, and the
+ * refusal is the same one a locked or a departed colleague gets (`TP-72` criterion 2).
+ */
 export const canSignIn = (status: StaffStatusName): boolean => status === 'active';
 
 /** What to write down after one wrong password, and whether this was the one that locked it. */
@@ -52,9 +58,10 @@ export interface AfterFailure {
 export function afterFailedSignIn(failedSoFar: number, status: StaffStatusName): AfterFailure {
   const failedSignIns = Math.max(failedSoFar, 0) + 1;
 
-  // A disabled account stays disabled. Locking it would say something untrue about why it cannot
-  // be used, and `TP-72`'s unlock would then quietly re-enable somebody who was let go.
-  if (status === 'disabled') return { failedSignIns, status, justLocked: false };
+  // A disabled account stays disabled, and an invited one stays invited. Locking either would
+  // say something untrue about why it cannot be used, and an unlock would then quietly let in
+  // somebody who was let go, or somebody who never accepted (`TP-72`).
+  if (status === 'disabled' || status === 'invited') return { failedSignIns, status, justLocked: false };
 
   const locked = failedSignIns >= MAX_FAILED_SIGN_INS;
 

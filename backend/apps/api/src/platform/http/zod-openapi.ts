@@ -2,6 +2,7 @@ import { applyDecorators } from '@nestjs/common';
 import {
   ApiBody,
   ApiConflictResponse,
+  ApiForbiddenResponse,
   ApiInternalServerErrorResponse,
   ApiNotFoundResponse,
   ApiParam,
@@ -224,8 +225,14 @@ export function ApiBodyFrom(schema: ZodType, description?: string): MethodDecora
  * 422 is on every endpoint that reads anything — `ZodValidationPipe` raises `VALIDATION_FAILED`
  * for a parameter it cannot parse, including one a visitor typed into the address bar. 500 is on
  * all of them, because any of them can fail. The rest only where they can happen: 404 where
- * there is something to look up, 401 where a route needs a session or checks a password, 409
- * where the request was fine and the state was not, 429 where there is a limit.
+ * there is something to look up, 401 where a route needs a session or checks a password, 403
+ * where a permission is asked for, 409 where the request was fine and the state was not, 429
+ * where there is a limit.
+ *
+ * **403 arrived with the admin portal** (`TP-72`). It is what `RequirePermissionGuard` answers to
+ * a signed-in person whose role does not reach the section, and to a customer or an agent who
+ * reaches a staff route at all — so every guarded route can give it, and a client that has not
+ * been told has no way to tell "sign in again" from "this is not yours".
  *
  * **429 also documents its `Retry-After` header** (`TP-93`). A client that is told only "too many"
  * can say nothing better than "try again later", and a customer who waits thirty seconds and is
@@ -235,6 +242,7 @@ export function ApiProblemResponses(
   options: {
     notFound?: string;
     unauthorized?: string;
+    forbidden?: string;
     conflict?: string;
     tooManyRequests?: string;
   } = {},
@@ -252,6 +260,9 @@ export function ApiProblemResponses(
     ...(options.unauthorized === undefined
       ? []
       : [ApiUnauthorizedResponse({ description: options.unauthorized, schema: problem })]),
+    ...(options.forbidden === undefined
+      ? []
+      : [ApiForbiddenResponse({ description: options.forbidden, schema: problem })]),
     ...(options.conflict === undefined
       ? []
       : [ApiConflictResponse({ description: options.conflict, schema: problem })]),

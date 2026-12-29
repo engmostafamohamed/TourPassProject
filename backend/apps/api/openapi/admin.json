@@ -265,6 +265,677 @@
           "auth"
         ]
       }
+    },
+    "/auth/invite/{token}": {
+      "get": {
+        "description": "What the page needs before anybody types: who the invitation is for, the role they are joining as, and **a fresh authenticator secret that is stored nowhere**. It is minted here rather than when the invitation was sent, because a secret written onto the invite would make a stolen email a working second factor; it is stored only once a code proves it reached an app. Opening the same invitation twice gives two different secrets, and whichever one the person scans is the one they send back.",
+        "operationId": "InviteController_open",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "description": "The one-time token out of the invitation email. It is in the link and nowhere else.",
+            "schema": {
+              "type": "string",
+              "minLength": 20,
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invitation, and a secret to set up an authenticator with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenInvite"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`INVITE_INVALID`. One answer for a token that names nothing, one that has expired and one already used: whoever holds a finished link learns only that it is finished.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`. Too many attempts from this network.",
+            "headers": {
+              "Retry-After": {
+                "description": "How many seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "example": 900
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Open an invitation",
+        "tags": [
+          "auth"
+        ]
+      },
+      "post": {
+        "description": "Sets the password **and** the second factor together, and makes the account active — which is what \"before first access\" means in `UC-S20`. The 6 digits are checked against the secret this page was given, so switching 2FA on means an authenticator really holds it rather than a column being set. Nothing is signed in by this request: the person goes to the sign-in page and uses what they have just chosen, which is also the first proof that it works.",
+        "operationId": "InviteController_accept",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "description": "The one-time token out of the invitation email. It is in the link and nowhere else.",
+            "schema": {
+              "type": "string",
+              "minLength": 20,
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The account is active. Sign in with the new password."
+          },
+          "401": {
+            "description": "`TWO_FACTOR_INVALID`. The code does not match the secret that was sent back.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`INVITE_INVALID`. Unknown, expired or already used — one answer for all three.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`. Too many attempts from this network.",
+            "headers": {
+              "Retry-After": {
+                "description": "How many seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "example": 900
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Accept an invitation",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/staff": {
+      "get": {
+        "description": "Everybody who has an account, oldest first, with the role they hold and what that role reaches. Somebody who has left is **still listed**, as `disabled`: a list that hid them would make \"who had access last March\" unanswerable, which is half of what an audit is for. No password hash and no authenticator secret is sent — the query never reads them.",
+        "operationId": "StaffController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. This role does not reach the team section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the team",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/staff/invite": {
+      "post": {
+        "description": "Creates the account **invited** — it exists, it holds the role, and nothing can sign in as it — and emails a link that is good for 7 days. No password is set here and none is generated: the prototype derives a temporary one from the name and the phone number, which is a password anybody who can read the staff list can guess. The person sets their own, with an authenticator, when they accept.",
+        "operationId": "StaffController_invite",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteStaff"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The account exists and the email is queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitedStaff"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Inviting needs edit on the team section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`EMAIL_TAKEN`. Somebody with that address is already on the team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Invite somebody to the team",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/staff/{id}": {
+      "patch": {
+        "description": "Only the fields sent are changed. **Unlocking is not re-enabling**: it clears the five wrong passwords that locked an account, and it refuses an account that was disabled, because somebody who left should not be let back in by a click meant to help a forgetful colleague. Three refusals protect the back office from being locked out of itself: nobody may change their own role, only an owner may touch an owner, and the last active owner cannot be made anything else.",
+        "operationId": "StaffController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The staff member this is about, as `GET /staff` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStaff"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Changed."
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Either the role does not reach the team section, or the change is one this person may not make: their own role, an owner, or the last owner.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No staff member with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`VALIDATION_FAILED` on a disabled account that somebody tried to unlock.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change somebody's name or role, or clear a lock",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/staff/{id}/disable": {
+      "post": {
+        "description": "Marks the account `disabled` **and ends every session it holds, in the same transaction** — which is the whole of criterion 3. A status change that left the cookies alive would leave a departed colleague inside the back office until their session expired on its own, and `sessionsEnded` is the number that says it did not. The row stays, so the audit log and every booking they touched still name a real person.",
+        "operationId": "StaffController_disable",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The staff member this is about, as `GET /staff` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Disabled, and signed out everywhere.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisabledStaff"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Nobody may disable themselves, an owner, or the last active owner.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No staff member with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`VALIDATION_FAILED`. That account is already disabled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Take somebody off the team",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/roles": {
+      "get": {
+        "description": "Every role with its grid, how many people hold it, and whether it is built in. `sections` says what each of the sixteen parts of the admin **can** be granted, which is read from the permission catalogue rather than assumed to be 1–3 everywhere: a level that no action needs means nothing, and offering it would let somebody store a grid that reads back as something else. Most sections are empty today and fill in as each module lands.",
+        "operationId": "RolesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The roles, and the levels each section can be granted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. This role does not reach the team section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the roles and what they reach",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/roles/{id}/permissions": {
+      "put": {
+        "description": "The body is the **whole** grid: a section left out, or sent as `0`, is hidden. A merge would make \"take this away\" impossible to say. Three refusals: a built-in role cannot be edited at all, a level no action in that section needs cannot be granted, and **nobody may grant a level above their own** — which is the rule that stops the editor being a way to promote yourself, and it is the prototype’s own `aclWithin`. Every change is in the audit log with the grid before and after it.",
+        "operationId": "RolesController_replacePermissions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The role this is about, as `GET /roles` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleLevels"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Replaced."
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. A built-in role, a level this section cannot be granted, or a level above the editor's own. `details.fields` names the section.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No role with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Replace a role's permissions",
+        "tags": [
+          "staff"
+        ]
+      }
     }
   },
   "info": {
@@ -427,356 +1098,52 @@
             "type": "object",
             "properties": {
               "agents": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "bookings": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "broadcasts": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "content": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "customers": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "deals": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "invoices": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "marketing": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "messages": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "overview": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "payments": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "programmes": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "reports": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "reviews": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "settings": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               },
               "team": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "enum": [
-                      1
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      2
-                    ]
-                  },
-                  {
-                    "type": "number",
-                    "enum": [
-                      3
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/SectionLevel"
               }
             },
             "additionalProperties": false,
@@ -824,6 +1191,619 @@
           "lastLoginAt": "2026-12-28T09:12:00.000Z"
         }
       },
+      "SectionLevel": {
+        "anyOf": [
+          {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          {
+            "type": "number",
+            "enum": [
+              3
+            ]
+          }
+        ],
+        "description": "What a role may do in a section: 1 view, 2 edit, 3 full."
+      },
+      "OpenInvite": {
+        "type": "object",
+        "properties": {
+          "staffName": {
+            "type": "string",
+            "description": "What to call them, as the person who invited them wrote it."
+          },
+          "email": {
+            "type": "string",
+            "description": "The address the account is held under. It cannot be changed here."
+          },
+          "roleName": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "ar": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "en",
+              "ar"
+            ],
+            "additionalProperties": false,
+            "description": "What their role is called, so they know what they are joining as."
+          },
+          "totpSecret": {
+            "type": "string",
+            "description": "A fresh secret, stored nowhere until a code proves it reached an authenticator."
+          },
+          "totpUri": {
+            "type": "string",
+            "description": "The same secret as an `otpauth://` URI, which is what the QR code encodes."
+          }
+        },
+        "required": [
+          "staffName",
+          "email",
+          "roleName",
+          "totpSecret",
+          "totpUri"
+        ],
+        "additionalProperties": false
+      },
+      "AcceptInvite": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200,
+            "description": "At least 8 characters. Nothing else is asked of it."
+          },
+          "totpSecret": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 64,
+            "description": "The secret this page was given. Sent back so the code can be checked against it."
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "description": "6 digits from the authenticator, proving the secret was saved."
+          }
+        },
+        "required": [
+          "password",
+          "totpSecret",
+          "code"
+        ],
+        "example": {
+          "password": "correct-horse",
+          "totpSecret": "A2KVSF7WCCTPCH6W7MDJMFRXRUJVKRLZ",
+          "code": "687909"
+        }
+      },
+      "StaffList": {
+        "type": "object",
+        "properties": {
+          "staff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffMember"
+            },
+            "description": "Everybody on the team, oldest first."
+          }
+        },
+        "required": [
+          "staff"
+        ],
+        "additionalProperties": false
+      },
+      "StaffMember": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The staff id, which every other staff route takes."
+          },
+          "name": {
+            "type": "string",
+            "description": "What to call them."
+          },
+          "email": {
+            "type": "string",
+            "description": "Lower-cased, the one spelling the account is held under."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "invited",
+              "active",
+              "locked",
+              "disabled"
+            ],
+            "description": "invited: sent a link and has not finished setting up, so cannot sign in. active: can sign in. locked: five wrong passwords, and an owner clears it. disabled: has left."
+          },
+          "roleCode": {
+            "type": "string",
+            "description": "Which role they hold.",
+            "example": "manager"
+          },
+          "roleName": {
+            "description": "What the role is called, for a person to read.",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "levels": {
+            "type": "object",
+            "properties": {
+              "agents": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "bookings": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "broadcasts": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "content": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "customers": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "deals": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "invoices": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "marketing": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "messages": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "overview": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "payments": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "programmes": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "reports": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "reviews": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "settings": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "team": {
+                "$ref": "#/components/schemas/SectionLevel"
+              }
+            },
+            "additionalProperties": false,
+            "description": "What their role reaches: 1 view, 2 edit, 3 full, per section."
+          },
+          "twoFactorOn": {
+            "type": "boolean",
+            "description": "Whether an authenticator is set up. The secret itself is never sent."
+          },
+          "lastLoginAt": {
+            "description": "When they last signed in. Null if they never have.",
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the account was made."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "status",
+          "roleCode",
+          "roleName",
+          "levels",
+          "twoFactorOn",
+          "lastLoginAt",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "019396aa-0000-7000-8000-000000000001",
+          "name": "Omar Hassan",
+          "email": "omar@tourpass.com",
+          "status": "active",
+          "roleCode": "manager",
+          "roleName": {
+            "en": "Manager",
+            "ar": "مدير"
+          },
+          "levels": {
+            "team": 2,
+            "settings": 1
+          },
+          "twoFactorOn": true,
+          "lastLoginAt": "2026-12-28T09:12:00.000Z",
+          "createdAt": "2026-11-02T08:00:00.000Z"
+        }
+      },
+      "InviteStaff": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "description": "Where the invitation goes. Lower-cased, and it must not already be on the team."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "What to call them. Shown in the email and the list."
+          },
+          "roleId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Which role they join with. It can be changed before they accept."
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "roleId"
+        ],
+        "example": {
+          "email": "mariam@tourpass.com",
+          "name": "Mariam Adel",
+          "roleId": "019396aa-0000-7000-8000-000000000002"
+        }
+      },
+      "InvitedStaff": {
+        "type": "object",
+        "properties": {
+          "staffId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The account that now exists, invited and unable to sign in."
+          },
+          "email": {
+            "type": "string",
+            "description": "Where the invitation was sent, as it was stored."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When the link stops working."
+          }
+        },
+        "required": [
+          "staffId",
+          "email",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateStaff": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "A new name. Left out, it is unchanged.",
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "roleId": {
+            "description": "A new role. Left out, it is unchanged.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "unlock": {
+            "description": "Clears a lock from five wrong passwords and lets them sign in again. It is not a way to re-enable somebody who has left: a disabled account is refused.",
+            "type": "boolean"
+          }
+        },
+        "example": {
+          "roleId": "019396aa-0000-7000-8000-000000000002"
+        }
+      },
+      "DisabledStaff": {
+        "type": "object",
+        "properties": {
+          "sessionsEnded": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "How many live sessions were signed out, which is the criterion in one number."
+          }
+        },
+        "required": [
+          "sessionsEnded"
+        ],
+        "additionalProperties": false
+      },
+      "RoleList": {
+        "type": "object",
+        "properties": {
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            },
+            "description": "Every role, by code."
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SectionLevels"
+            },
+            "description": "What each section can be granted, for the editor."
+          }
+        },
+        "required": [
+          "roles",
+          "sections"
+        ],
+        "additionalProperties": false
+      },
+      "Role": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The role id, which the permissions route takes."
+          },
+          "code": {
+            "type": "string",
+            "description": "The stable name rules are written against. Never renamed.",
+            "example": "manager"
+          },
+          "name": {
+            "description": "What the role is called, for a person to read.",
+            "$ref": "#/components/schemas/Translated"
+          },
+          "system": {
+            "type": "boolean",
+            "description": "A built-in role. The owner is one, and a system role cannot be edited or deleted."
+          },
+          "canExport": {
+            "type": "boolean",
+            "description": "Whether this role may download data."
+          },
+          "canSeeContacts": {
+            "type": "boolean",
+            "description": "Whether it may see customers' phone numbers and addresses."
+          },
+          "levels": {
+            "type": "object",
+            "properties": {
+              "agents": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "bookings": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "broadcasts": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "content": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "customers": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "deals": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "invoices": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "marketing": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "messages": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "overview": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "payments": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "programmes": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "reports": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "reviews": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "settings": {
+                "$ref": "#/components/schemas/SectionLevel"
+              },
+              "team": {
+                "$ref": "#/components/schemas/SectionLevel"
+              }
+            },
+            "additionalProperties": false,
+            "description": "1 view, 2 edit, 3 full, per section. Absent means hidden."
+          },
+          "staffCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "How many people hold it, so an editor knows who a change affects."
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "system",
+          "canExport",
+          "canSeeContacts",
+          "levels",
+          "staffCount"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "019396aa-0000-7000-8000-000000000002",
+          "code": "manager",
+          "name": {
+            "en": "Manager",
+            "ar": "مدير"
+          },
+          "system": false,
+          "canExport": true,
+          "canSeeContacts": true,
+          "levels": {
+            "team": 2,
+            "settings": 1
+          },
+          "staffCount": 2
+        }
+      },
+      "SectionLevels": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string",
+            "description": "One of the sixteen parts of the admin.",
+            "example": "bookings"
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SectionLevel"
+            },
+            "description": "The levels this section can be granted, highest first. Empty means nothing can be."
+          }
+        },
+        "required": [
+          "section",
+          "levels"
+        ],
+        "additionalProperties": false
+      },
+      "RoleLevels": {
+        "type": "object",
+        "properties": {
+          "levels": {
+            "type": "object",
+            "properties": {
+              "agents": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "bookings": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "broadcasts": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "content": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "customers": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "deals": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "invoices": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "marketing": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "messages": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "overview": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "payments": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "programmes": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "reports": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "reviews": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "settings": {
+                "$ref": "#/components/schemas/GridLevel"
+              },
+              "team": {
+                "$ref": "#/components/schemas/GridLevel"
+              }
+            },
+            "description": "0 hidden, 1 view, 2 edit, 3 full. A section left out is hidden too.",
+            "example": {
+              "bookings": 2,
+              "team": 1
+            }
+          }
+        },
+        "required": [
+          "levels"
+        ]
+      },
+      "GridLevel": {
+        "anyOf": [
+          {
+            "type": "number",
+            "enum": [
+              0
+            ]
+          },
+          {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          {
+            "type": "number",
+            "enum": [
+              3
+            ]
+          }
+        ],
+        "description": "A level an editor may set: 0 hidden, 1 view, 2 edit, 3 full."
+      },
       "ProblemDetails": {
         "type": "object",
         "description": "RFC 9457 problem details, with a stable `code` added — a client branches on the name, not on the sentence. Returned by any endpoint, with the status the code carries.",
@@ -857,6 +1837,7 @@
               "RESET_CODE_INVALID",
               "TWO_FACTOR_INVALID",
               "TWO_FACTOR_EXPIRED",
+              "INVITE_INVALID",
               "EMAIL_TAKEN",
               "PHONE_TAKEN",
               "UPSTREAM_FAILED",

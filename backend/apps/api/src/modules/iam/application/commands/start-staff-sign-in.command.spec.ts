@@ -222,7 +222,7 @@ describe('TP-54 the password step', () => {
         staffEmail: 'omar@tourpass.test',
         failedAttempts: 5,
         ip: null,
-        url: 'https://admin.tourpass.test/staff',
+        url: 'https://admin.tourpass.test/team',
       },
     });
   });

@@ -5,6 +5,10 @@
 // staff logins are not ported.
 
 enum StaffStatus {
+  /// Invited and has not finished setting up: no password, no second factor, cannot sign in
+  /// (`TP-72`). A status of its own rather than `disabled`, which would say something untrue
+  /// about why — and would make an unlock let somebody in who never accepted.
+  invited
   active
   locked
   disabled
@@ -42,6 +46,8 @@ model Staff {
   role               Role                @relation(fields: [roleId], references: [id])
   sessions           StaffSession[]
   signInChallenges   StaffSignInChallenge[]
+  invites            StaffInvite[]       @relation("InvitedStaff")
+  invitesSent        StaffInvite[]       @relation("InvitedBy")
   programmeRevisions ProgrammeRevision[]
   bookingNotes       BookingNote[]
   recordedPayments   Payment[]
@@ -145,4 +151,35 @@ model StaffSignInChallenge {
   @@index([staffId])
   @@index([expiresAt])
   @@map("staff_sign_in_challenges")
+}
+
+/// The way somebody joins the team (`UC-S20`, `TP-72`).
+///
+/// A row rather than a signed token, for the three reasons `StaffSignInChallenge` gives: it
+/// expires, it can be withdrawn, and above all it is **one-time** — `acceptedAt` is what spends
+/// it, so a link forwarded to somebody else is a link that has already been used.
+///
+/// The invited person's `Staff` row exists from the moment the invite is sent: they hold a role,
+/// they are in the list, and their address is taken. What they do not have is a password, a
+/// second factor or a status that may sign in.
+model StaffInvite {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  staffId     String    @map("staff_id") @db.Uuid
+  /// SHA-256, like a session token: 32 random bytes have nothing to search, so argon2 would buy
+  /// nothing and cost a hash on every click.
+  tokenHash   String    @unique @map("token_hash")
+  /// Who sent it. Nullable and `SET NULL`: the record of who let somebody in outlives the person
+  /// who let them in, which is exactly what an auditor asks about.
+  invitedById String?   @map("invited_by_id") @db.Uuid
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  acceptedAt  DateTime? @map("accepted_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  staff     Staff  @relation("InvitedStaff", fields: [staffId], references: [id], onDelete: Cascade)
+  invitedBy Staff? @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@index([staffId])
+  @@index([expiresAt])
+  @@map("staff_invites")
 }

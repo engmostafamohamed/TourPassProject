@@ -11,6 +11,7 @@ import type {
   PaymentReceiptPayload,
   SeatAvailablePayload,
   SignInLinkPayload,
+  StaffInvitePayload,
   StaffLockedPayload,
 } from '../../infrastructure/templates/index.js';
 
@@ -30,7 +31,8 @@ export type Notification =
   | { template: 'password_reset_code'; payload: PasswordResetCodePayload }
   | { template: 'seat_available'; payload: SeatAvailablePayload }
   | { template: 'hold_expired'; payload: HoldExpiredPayload }
-  | { template: 'staff_locked'; payload: StaffLockedPayload };
+  | { template: 'staff_locked'; payload: StaffLockedPayload }
+  | { template: 'staff_invite'; payload: StaffInvitePayload };
 
 export interface NotifyInput {
   /** Who it goes to, and whatever their row says about language. */

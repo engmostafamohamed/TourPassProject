@@ -5,41 +5,26 @@
  * Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.
  * OpenAPI spec version: v1
  */
-import type { StaffLevelsAgents } from './staffLevelsAgents';
-import type { StaffLevelsBookings } from './staffLevelsBookings';
-import type { StaffLevelsBroadcasts } from './staffLevelsBroadcasts';
-import type { StaffLevelsContent } from './staffLevelsContent';
-import type { StaffLevelsCustomers } from './staffLevelsCustomers';
-import type { StaffLevelsDeals } from './staffLevelsDeals';
-import type { StaffLevelsInvoices } from './staffLevelsInvoices';
-import type { StaffLevelsMarketing } from './staffLevelsMarketing';
-import type { StaffLevelsMessages } from './staffLevelsMessages';
-import type { StaffLevelsOverview } from './staffLevelsOverview';
-import type { StaffLevelsPayments } from './staffLevelsPayments';
-import type { StaffLevelsProgrammes } from './staffLevelsProgrammes';
-import type { StaffLevelsReports } from './staffLevelsReports';
-import type { StaffLevelsReviews } from './staffLevelsReviews';
-import type { StaffLevelsSettings } from './staffLevelsSettings';
-import type { StaffLevelsTeam } from './staffLevelsTeam';
+import type { SectionLevel } from './sectionLevel';
 
 /**
  * 1 view, 2 edit, 3 full, per section. A section they cannot reach is not a key here.
  */
 export type StaffLevels = {
-  agents?: typeof StaffLevelsAgents[keyof typeof StaffLevelsAgents];
-  bookings?: typeof StaffLevelsBookings[keyof typeof StaffLevelsBookings];
-  broadcasts?: typeof StaffLevelsBroadcasts[keyof typeof StaffLevelsBroadcasts];
-  content?: typeof StaffLevelsContent[keyof typeof StaffLevelsContent];
-  customers?: typeof StaffLevelsCustomers[keyof typeof StaffLevelsCustomers];
-  deals?: typeof StaffLevelsDeals[keyof typeof StaffLevelsDeals];
-  invoices?: typeof StaffLevelsInvoices[keyof typeof StaffLevelsInvoices];
-  marketing?: typeof StaffLevelsMarketing[keyof typeof StaffLevelsMarketing];
-  messages?: typeof StaffLevelsMessages[keyof typeof StaffLevelsMessages];
-  overview?: typeof StaffLevelsOverview[keyof typeof StaffLevelsOverview];
-  payments?: typeof StaffLevelsPayments[keyof typeof StaffLevelsPayments];
-  programmes?: typeof StaffLevelsProgrammes[keyof typeof StaffLevelsProgrammes];
-  reports?: typeof StaffLevelsReports[keyof typeof StaffLevelsReports];
-  reviews?: typeof StaffLevelsReviews[keyof typeof StaffLevelsReviews];
-  settings?: typeof StaffLevelsSettings[keyof typeof StaffLevelsSettings];
-  team?: typeof StaffLevelsTeam[keyof typeof StaffLevelsTeam];
+  agents?: SectionLevel;
+  bookings?: SectionLevel;
+  broadcasts?: SectionLevel;
+  content?: SectionLevel;
+  customers?: SectionLevel;
+  deals?: SectionLevel;
+  invoices?: SectionLevel;
+  marketing?: SectionLevel;
+  messages?: SectionLevel;
+  overview?: SectionLevel;
+  payments?: SectionLevel;
+  programmes?: SectionLevel;
+  reports?: SectionLevel;
+  reviews?: SectionLevel;
+  settings?: SectionLevel;
+  team?: SectionLevel;
 };

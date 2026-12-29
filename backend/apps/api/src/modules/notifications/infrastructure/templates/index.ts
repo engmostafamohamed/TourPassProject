@@ -9,6 +9,7 @@ import { passwordResetCode } from './password-reset-code.js';
 import { paymentReceipt } from './payment-receipt.js';
 import { seatAvailable } from './seat-available.js';
 import { signInLink } from './sign-in-link.js';
+import { staffInvite } from './staff-invite.js';
 import { staffLocked } from './staff-locked.js';
 import type { EmailTemplate } from './template.js';
 
@@ -28,6 +29,7 @@ export const EMAIL_TEMPLATES: Record<OutboxTemplateKey, EmailTemplate> = {
   seat_available: seatAvailable,
   hold_expired: holdExpired,
   staff_locked: staffLocked,
+  staff_invite: staffInvite,
 };
 
 export interface RenderedEmail {
@@ -62,4 +64,5 @@ export type { PasswordResetCodePayload } from './password-reset-code.js';
 export type { PaymentReceiptPayload } from './payment-receipt.js';
 export type { SeatAvailablePayload } from './seat-available.js';
 export type { SignInLinkPayload } from './sign-in-link.js';
+export type { StaffInvitePayload } from './staff-invite.js';
 export type { StaffLockedPayload } from './staff-locked.js';

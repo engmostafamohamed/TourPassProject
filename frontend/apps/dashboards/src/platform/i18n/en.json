@@ -216,5 +216,78 @@
     "TWO_FACTOR_INVALID": "That code is not right, or it has already been used. Try the newest one from your app.",
     "TWO_FACTOR_EXPIRED": "That sign-in attempt has finished. Start again with your password.",
     "totpCodeInvalid": "Type the six digits from your authenticator app."
+  },
+  "staff": {
+    "title": "Guides & team",
+    "note": "Everybody with an account. Somebody who has left stays listed as disabled, so last March's access is still answerable.",
+    "loading": "Reading the team…",
+    "none": "Nobody has an account yet.",
+    "person": "Person",
+    "status": "Status",
+    "role": "Role",
+    "lastSeen": "Last signed in",
+    "actions": "Actions",
+    "never": "Never",
+    "working": "Saving…",
+    "unlock": "Clear the lock",
+    "disable": "Take off the team",
+    "confirmDisable": "Take {{name}} off the team? Every session they hold ends at once, and there is no way to put them back.",
+    "toRoles": "Roles and permissions",
+    "statuses": {
+      "invited": "Invited",
+      "active": "Active",
+      "locked": "Locked",
+      "disabled": "Left"
+    },
+    "invite": {
+      "title": "Invite somebody",
+      "name": "Their name",
+      "nameInvalid": "Write at least two characters.",
+      "email": "Their email address",
+      "emailHint": "The invitation goes here. It must not already be on the team.",
+      "role": "Join as",
+      "submit": "Send the invitation",
+      "sending": "Sending…",
+      "sent": "An invitation is on its way to {{email}}."
+    }
+  },
+  "roles": {
+    "title": "Roles and permissions",
+    "note": "What each role reaches, section by section. This is the same grid every page of the back office is checked against.",
+    "loading": "Reading the roles…",
+    "toStaff": "Back to the team",
+    "held": "{{count}} on this role",
+    "nothingYet": "Nothing to grant yet",
+    "levelFor": "Level for {{section}}",
+    "builtIn": "This role is built in and cannot be changed.",
+    "save": "Save this role",
+    "saving": "Saving…",
+    "levels": {
+      "0": "Hidden",
+      "1": "View",
+      "2": "Edit",
+      "3": "Full"
+    }
+  },
+  "invite": {
+    "title": "Join the team",
+    "intro": "Choose a password and set up an authenticator. Both are needed before you can sign in.",
+    "loading": "Opening your invitation…",
+    "joining": "{{name}}, joining as {{role}}.",
+    "secretLabel": "Add this secret to your authenticator app:",
+    "openApp": "Open it in an authenticator app",
+    "password": "Your password",
+    "passwordHint": "At least 8 characters. Nothing else is asked of it.",
+    "passwordInvalid": "Use at least 8 characters.",
+    "code": "The code from the app",
+    "codeHint": "Six digits, so we know the secret really reached your app.",
+    "codeInvalid": "Six digits, please.",
+    "submit": "Finish setting up",
+    "submitting": "Finishing…",
+    "doneTitle": "You are set up",
+    "doneBody": "Sign in with the password you just chose and a code from your app.",
+    "toSignIn": "Go to sign in",
+    "goneTitle": "This link no longer opens an invitation",
+    "goneBody": "It may have been used already, or it may have run out. Ask whoever invited you to send another."
   }
 }

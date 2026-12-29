@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 1086 |
-| Files in the repository | 1234 |
-| Files in the plan | 2,060 |
+| Files shown below | 1137 |
+| Files in the repository | 1285 |
+| Files in the plan | 2,086 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -83,6 +83,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ 20261229090000_staff_sign_in/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261229091000_staff_outbox_subject/
+│  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261229140000_staff_invites/
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
@@ -244,18 +246,36 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ iam/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
+│  │     │  │  │  │  │  ├─ accept-invite.command.spec.ts
+│  │     │  │  │  │  │  ├─ accept-invite.command.ts
 │  │     │  │  │  │  │  ├─ complete-staff-sign-in.command.spec.ts
 │  │     │  │  │  │  │  ├─ complete-staff-sign-in.command.ts
+│  │     │  │  │  │  │  ├─ disable-staff.command.spec.ts
+│  │     │  │  │  │  │  ├─ disable-staff.command.ts
+│  │     │  │  │  │  │  ├─ invite-staff.command.spec.ts
+│  │     │  │  │  │  │  ├─ invite-staff.command.ts
+│  │     │  │  │  │  │  ├─ set-role-permissions.command.spec.ts
+│  │     │  │  │  │  │  ├─ set-role-permissions.command.ts
 │  │     │  │  │  │  │  ├─ start-staff-sign-in.command.spec.ts
-│  │     │  │  │  │  │  └─ start-staff-sign-in.command.ts
+│  │     │  │  │  │  │  ├─ start-staff-sign-in.command.ts
+│  │     │  │  │  │  │  └─ update-staff.command.ts
 │  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     ├─ active-owners.ts
+│  │     │  │  │  │     ├─ list-roles.query.ts
+│  │     │  │  │  │     ├─ list-staff.query.ts
 │  │     │  │  │  │     ├─ me.query.spec.ts
 │  │     │  │  │  │     └─ me.query.ts
 │  │     │  │  │  ├─ domain/
 │  │     │  │  │  │  ├─ challenge.spec.ts
 │  │     │  │  │  │  ├─ challenge.ts
+│  │     │  │  │  │  ├─ invite.spec.ts
+│  │     │  │  │  │  ├─ invite.ts
 │  │     │  │  │  │  ├─ lockout.spec.ts
 │  │     │  │  │  │  ├─ lockout.ts
+│  │     │  │  │  │  ├─ role-grid.spec.ts
+│  │     │  │  │  │  ├─ role-grid.ts
+│  │     │  │  │  │  ├─ team.spec.ts
+│  │     │  │  │  │  ├─ team.ts
 │  │     │  │  │  │  ├─ totp.spec.ts
 │  │     │  │  │  │  └─ totp.ts
 │  │     │  │  │  ├─ iam.module.ts
@@ -319,6 +339,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │     ├─ payment-receipt.tsx
 │  │     │  │  │  │     ├─ seat-available.tsx
 │  │     │  │  │  │     ├─ sign-in-link.tsx
+│  │     │  │  │  │     ├─ staff-invite.tsx
 │  │     │  │  │  │     ├─ staff-locked.tsx
 │  │     │  │  │  │     ├─ template.ts
 │  │     │  │  │  │     └─ templates.spec.ts
@@ -567,7 +588,18 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ staff.response.dto.ts
 │  │     │  │  │  │  │  ├─ started-sign-in.response.dto.ts
 │  │     │  │  │  │  │  └─ two-factor.body.dto.ts
-│  │     │  │  │  │  └─ auth.controller.ts
+│  │     │  │  │  │  ├─ auth.controller.ts
+│  │     │  │  │  │  └─ invite.controller.ts
+│  │     │  │  │  ├─ shared/
+│  │     │  │  │  │  └─ levels.dto.ts
+│  │     │  │  │  ├─ team/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ invite.body.dto.ts
+│  │     │  │  │  │  │  ├─ role-list.response.dto.ts
+│  │     │  │  │  │  │  ├─ staff-list.response.dto.ts
+│  │     │  │  │  │  │  └─ update-staff.body.dto.ts
+│  │     │  │  │  │  ├─ roles.controller.ts
+│  │     │  │  │  │  └─ staff.controller.ts
 │  │     │  │  │  ├─ admin-dashboard.module.ts
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ client-dashboard/
@@ -709,6 +741,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ field-problems.int-spec.ts
 │  │     │  │  ├─ issue-an-invoice.int-spec.ts
 │  │     │  │  ├─ join-the-waitlist.int-spec.ts
+│  │     │  │  ├─ manage-staff-and-roles.int-spec.ts
 │  │     │  │  ├─ offer-freed-seats.int-spec.ts
 │  │     │  │  ├─ open-my-trip.int-spec.ts
 │  │     │  │  ├─ pay-the-balance.int-spec.ts
@@ -867,10 +900,32 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │  │  ├─ pages/
 │  │  │  │     │  │  │  │  └─ not-found-page.tsx
 │  │  │  │     │  │  │  └─ index.ts
-│  │  │  │     │  │  └─ overview/
+│  │  │  │     │  │  ├─ overview/
+│  │  │  │     │  │  │  ├─ pages/
+│  │  │  │     │  │  │  │  └─ overview-page.tsx
+│  │  │  │     │  │  │  └─ index.ts
+│  │  │  │     │  │  └─ team/
+│  │  │  │     │  │     ├─ components/
+│  │  │  │     │  │     │  ├─ accept-invite-form.module.css
+│  │  │  │     │  │     │  ├─ accept-invite-form.tsx
+│  │  │  │     │  │     │  ├─ invite-form.module.css
+│  │  │  │     │  │     │  ├─ invite-form.tsx
+│  │  │  │     │  │     │  ├─ role-grid.module.css
+│  │  │  │     │  │     │  ├─ role-grid.spec.tsx
+│  │  │  │     │  │     │  ├─ role-grid.tsx
+│  │  │  │     │  │     │  ├─ team-table.module.css
+│  │  │  │     │  │     │  ├─ team-table.spec.tsx
+│  │  │  │     │  │     │  └─ team-table.tsx
 │  │  │  │     │  │     ├─ pages/
-│  │  │  │     │  │     │  └─ overview-page.tsx
-│  │  │  │     │  │     └─ index.ts
+│  │  │  │     │  │     │  ├─ accept-invite-page.spec.tsx
+│  │  │  │     │  │     │  ├─ accept-invite-page.tsx
+│  │  │  │     │  │     │  ├─ roles-page.tsx
+│  │  │  │     │  │     │  ├─ team-page.module.css
+│  │  │  │     │  │     │  ├─ team-page.spec.tsx
+│  │  │  │     │  │     │  └─ team-page.tsx
+│  │  │  │     │  │     ├─ api.ts
+│  │  │  │     │  │     ├─ index.ts
+│  │  │  │     │  │     └─ paths.ts
 │  │  │  │     │  ├─ main.tsx
 │  │  │  │     │  └─ router.tsx
 │  │  │  │     ├─ agent/
@@ -1137,34 +1192,37 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  ├─ generated/
 │  │  │  │  │  ├─ admin/
 │  │  │  │  │  │  ├─ models/
+│  │  │  │  │  │  │  ├─ acceptInvite.ts
+│  │  │  │  │  │  │  ├─ disabledStaff.ts
 │  │  │  │  │  │  │  ├─ fieldProblem.ts
+│  │  │  │  │  │  │  ├─ gridLevel.ts
 │  │  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  │  ├─ invitedStaff.ts
+│  │  │  │  │  │  │  ├─ inviteStaff.ts
+│  │  │  │  │  │  │  ├─ openInvite.ts
+│  │  │  │  │  │  │  ├─ openInviteRoleName.ts
 │  │  │  │  │  │  │  ├─ problemDetails.ts
 │  │  │  │  │  │  │  ├─ problemDetailsCode.ts
 │  │  │  │  │  │  │  ├─ problemDetailsDetails.ts
+│  │  │  │  │  │  │  ├─ role.ts
+│  │  │  │  │  │  │  ├─ roleLevels.ts
+│  │  │  │  │  │  │  ├─ roleLevelsLevels.ts
+│  │  │  │  │  │  │  ├─ roleLevelsProperty.ts
+│  │  │  │  │  │  │  ├─ roleList.ts
+│  │  │  │  │  │  │  ├─ sectionLevel.ts
+│  │  │  │  │  │  │  ├─ sectionLevels.ts
 │  │  │  │  │  │  │  ├─ staff.ts
 │  │  │  │  │  │  │  ├─ staffLevels.ts
-│  │  │  │  │  │  │  ├─ staffLevelsAgents.ts
-│  │  │  │  │  │  │  ├─ staffLevelsBookings.ts
-│  │  │  │  │  │  │  ├─ staffLevelsBroadcasts.ts
-│  │  │  │  │  │  │  ├─ staffLevelsContent.ts
-│  │  │  │  │  │  │  ├─ staffLevelsCustomers.ts
-│  │  │  │  │  │  │  ├─ staffLevelsDeals.ts
-│  │  │  │  │  │  │  ├─ staffLevelsInvoices.ts
-│  │  │  │  │  │  │  ├─ staffLevelsMarketing.ts
-│  │  │  │  │  │  │  ├─ staffLevelsMessages.ts
-│  │  │  │  │  │  │  ├─ staffLevelsOverview.ts
-│  │  │  │  │  │  │  ├─ staffLevelsPayments.ts
-│  │  │  │  │  │  │  ├─ staffLevelsProgrammes.ts
-│  │  │  │  │  │  │  ├─ staffLevelsReports.ts
-│  │  │  │  │  │  │  ├─ staffLevelsReviews.ts
-│  │  │  │  │  │  │  ├─ staffLevelsSettings.ts
-│  │  │  │  │  │  │  ├─ staffLevelsTeam.ts
+│  │  │  │  │  │  │  ├─ staffList.ts
+│  │  │  │  │  │  │  ├─ staffMember.ts
+│  │  │  │  │  │  │  ├─ staffMemberLevels.ts
+│  │  │  │  │  │  │  ├─ staffMemberStatus.ts
 │  │  │  │  │  │  │  ├─ staffSignIn.ts
 │  │  │  │  │  │  │  ├─ staffTwoFactor.ts
 │  │  │  │  │  │  │  ├─ startedStaffSignIn.ts
 │  │  │  │  │  │  │  ├─ startedStaffSignInNext.ts
-│  │  │  │  │  │  │  └─ translated.ts
+│  │  │  │  │  │  │  ├─ translated.ts
+│  │  │  │  │  │  │  └─ updateStaff.ts
 │  │  │  │  │  │  ├─ endpoints.ts
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  ├─ agent/

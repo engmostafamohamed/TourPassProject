@@ -25,11 +25,20 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AcceptInvite,
+  DisabledStaff,
+  InviteStaff,
+  InvitedStaff,
+  OpenInvite,
   ProblemDetails,
+  RoleLevels,
+  RoleList,
   Staff,
+  StaffList,
   StaffSignIn,
   StaffTwoFactor,
-  StartedStaffSignIn
+  StartedStaffSignIn,
+  UpdateStaff
 } from './models';
 
 import { apiFetch } from '../../http';
@@ -407,3 +416,734 @@ export function useAuthControllerWhoAmI<TData = Awaited<ReturnType<typeof authCo
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+
+
+
+
+
+
+export const getInviteControllerOpenUrl = (token: string,) => {
+
+
+
+
+  return `/auth/invite/${token}`
+}
+
+/**
+ * What the page needs before anybody types: who the invitation is for, the role they are joining as, and **a fresh authenticator secret that is stored nowhere**. It is minted here rather than when the invitation was sent, because a secret written onto the invite would make a stolen email a working second factor; it is stored only once a code proves it reached an app. Opening the same invitation twice gives two different secrets, and whichever one the person scans is the one they send back.
+ * @summary Open an invitation
+ */
+export const inviteControllerOpen = async (token: string, options?: Parameters<typeof apiFetch>[1]): Promise<OpenInvite> => {
+
+  return apiFetch<OpenInvite>(getInviteControllerOpenUrl(token),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInviteControllerOpenQueryKey = (token: string,) => {
+    return [
+    `/auth/invite/${token}`
+    ] as const;
+    }
+
+
+export const getInviteControllerOpenQueryOptions = <TData = Awaited<ReturnType<typeof inviteControllerOpen>>, TError = ProblemDetails>(token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inviteControllerOpen>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInviteControllerOpenQueryKey(token);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inviteControllerOpen>>> = ({ signal }) => inviteControllerOpen(token, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: token !== null && token !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inviteControllerOpen>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InviteControllerOpenQueryResult = NonNullable<Awaited<ReturnType<typeof inviteControllerOpen>>>
+export type InviteControllerOpenQueryError = ProblemDetails
+
+
+/**
+ * What the page needs before anybody types: who the invitation is for, the role they are joining as, and **a fresh authenticator secret that is stored nowhere**. It is minted here rather than when the invitation was sent, because a secret written onto the invite would make a stolen email a working second factor; it is stored only once a code proves it reached an app. Opening the same invitation twice gives two different secrets, and whichever one the person scans is the one they send back.
+ * @summary Open an invitation
+ */
+export function useInviteControllerOpen<TData = Awaited<ReturnType<typeof inviteControllerOpen>>, TError = ProblemDetails>(
+ token: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inviteControllerOpen>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inviteControllerOpen>>,
+          TError,
+          Awaited<ReturnType<typeof inviteControllerOpen>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * What the page needs before anybody types: who the invitation is for, the role they are joining as, and **a fresh authenticator secret that is stored nowhere**. It is minted here rather than when the invitation was sent, because a secret written onto the invite would make a stolen email a working second factor; it is stored only once a code proves it reached an app. Opening the same invitation twice gives two different secrets, and whichever one the person scans is the one they send back.
+ * @summary Open an invitation
+ */
+export function useInviteControllerOpen<TData = Awaited<ReturnType<typeof inviteControllerOpen>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inviteControllerOpen>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inviteControllerOpen>>,
+          TError,
+          Awaited<ReturnType<typeof inviteControllerOpen>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * What the page needs before anybody types: who the invitation is for, the role they are joining as, and **a fresh authenticator secret that is stored nowhere**. It is minted here rather than when the invitation was sent, because a secret written onto the invite would make a stolen email a working second factor; it is stored only once a code proves it reached an app. Opening the same invitation twice gives two different secrets, and whichever one the person scans is the one they send back.
+ * @summary Open an invitation
+ */
+export function useInviteControllerOpen<TData = Awaited<ReturnType<typeof inviteControllerOpen>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inviteControllerOpen>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * What the page needs before anybody types: who the invitation is for, the role they are joining as, and **a fresh authenticator secret that is stored nowhere**. It is minted here rather than when the invitation was sent, because a secret written onto the invite would make a stolen email a working second factor; it is stored only once a code proves it reached an app. Opening the same invitation twice gives two different secrets, and whichever one the person scans is the one they send back.
+ * @summary Open an invitation
+ */
+export function useInviteControllerOpen<TData = Awaited<ReturnType<typeof inviteControllerOpen>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inviteControllerOpen>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInviteControllerOpenQueryOptions(token,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getInviteControllerAcceptUrl = (token: string,) => {
+
+
+
+
+  return `/auth/invite/${token}`
+}
+
+/**
+ * Sets the password **and** the second factor together, and makes the account active — which is what "before first access" means in `UC-S20`. The 6 digits are checked against the secret this page was given, so switching 2FA on means an authenticator really holds it rather than a column being set. Nothing is signed in by this request: the person goes to the sign-in page and uses what they have just chosen, which is also the first proof that it works.
+ * @summary Accept an invitation
+ */
+export const inviteControllerAccept = async (token: string,
+    acceptInvite: AcceptInvite, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getInviteControllerAcceptUrl(token),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(acceptInvite)
+  }
+);}
+
+
+
+
+
+export const getInviteControllerAcceptMutationKey = () => ['inviteControllerAccept'] as const;
+
+export const getInviteControllerAcceptMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inviteControllerAccept>>, TError,InviteControllerAcceptMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inviteControllerAccept>>, TError,InviteControllerAcceptMutationVariables, TContext> => {
+
+const mutationKey = getInviteControllerAcceptMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inviteControllerAccept>>, InviteControllerAcceptMutationVariables> = (props) => {
+          const {token,data} = props ?? {};
+
+          return  inviteControllerAccept(token,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InviteControllerAcceptMutationResult = NonNullable<Awaited<ReturnType<typeof inviteControllerAccept>>>
+    export type InviteControllerAcceptMutationBody = AcceptInvite
+    export type InviteControllerAcceptMutationError = ProblemDetails
+    export type InviteControllerAcceptMutationVariables = {token: string;data: AcceptInvite}
+
+    /**
+ * Sets the password **and** the second factor together, and makes the account active — which is what "before first access" means in `UC-S20`. The 6 digits are checked against the secret this page was given, so switching 2FA on means an authenticator really holds it rather than a column being set. Nothing is signed in by this request: the person goes to the sign-in page and uses what they have just chosen, which is also the first proof that it works.
+ * @summary Accept an invitation
+ */
+export const useInviteControllerAccept = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inviteControllerAccept>>, TError,InviteControllerAcceptMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inviteControllerAccept>>,
+        TError,
+        InviteControllerAcceptMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInviteControllerAcceptMutationOptions(options), queryClient);
+    }
+
+export const getStaffControllerListUrl = () => {
+
+
+
+
+  return `/staff`
+}
+
+/**
+ * Everybody who has an account, oldest first, with the role they hold and what that role reaches. Somebody who has left is **still listed**, as `disabled`: a list that hid them would make "who had access last March" unanswerable, which is half of what an audit is for. No password hash and no authenticator secret is sent — the query never reads them.
+ * @summary List the team
+ */
+export const staffControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<StaffList> => {
+
+  return apiFetch<StaffList>(getStaffControllerListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getStaffControllerListQueryKey = () => {
+    return [
+    `/staff`
+    ] as const;
+    }
+
+
+export const getStaffControllerListQueryOptions = <TData = Awaited<ReturnType<typeof staffControllerList>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getStaffControllerListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof staffControllerList>>> = ({ signal }) => staffControllerList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof staffControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type StaffControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof staffControllerList>>>
+export type StaffControllerListQueryError = ProblemDetails
+
+
+/**
+ * Everybody who has an account, oldest first, with the role they hold and what that role reaches. Somebody who has left is **still listed**, as `disabled`: a list that hid them would make "who had access last March" unanswerable, which is half of what an audit is for. No password hash and no authenticator secret is sent — the query never reads them.
+ * @summary List the team
+ */
+export function useStaffControllerList<TData = Awaited<ReturnType<typeof staffControllerList>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof staffControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof staffControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Everybody who has an account, oldest first, with the role they hold and what that role reaches. Somebody who has left is **still listed**, as `disabled`: a list that hid them would make "who had access last March" unanswerable, which is half of what an audit is for. No password hash and no authenticator secret is sent — the query never reads them.
+ * @summary List the team
+ */
+export function useStaffControllerList<TData = Awaited<ReturnType<typeof staffControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof staffControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof staffControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Everybody who has an account, oldest first, with the role they hold and what that role reaches. Somebody who has left is **still listed**, as `disabled`: a list that hid them would make "who had access last March" unanswerable, which is half of what an audit is for. No password hash and no authenticator secret is sent — the query never reads them.
+ * @summary List the team
+ */
+export function useStaffControllerList<TData = Awaited<ReturnType<typeof staffControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Everybody who has an account, oldest first, with the role they hold and what that role reaches. Somebody who has left is **still listed**, as `disabled`: a list that hid them would make "who had access last March" unanswerable, which is half of what an audit is for. No password hash and no authenticator secret is sent — the query never reads them.
+ * @summary List the team
+ */
+export function useStaffControllerList<TData = Awaited<ReturnType<typeof staffControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getStaffControllerListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStaffControllerInviteUrl = () => {
+
+
+
+
+  return `/staff/invite`
+}
+
+/**
+ * Creates the account **invited** — it exists, it holds the role, and nothing can sign in as it — and emails a link that is good for 7 days. No password is set here and none is generated: the prototype derives a temporary one from the name and the phone number, which is a password anybody who can read the staff list can guess. The person sets their own, with an authenticator, when they accept.
+ * @summary Invite somebody to the team
+ */
+export const staffControllerInvite = async (inviteStaff: InviteStaff, options?: Parameters<typeof apiFetch>[1]): Promise<InvitedStaff> => {
+
+  return apiFetch<InvitedStaff>(getStaffControllerInviteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(inviteStaff)
+  }
+);}
+
+
+
+
+
+export const getStaffControllerInviteMutationKey = () => ['staffControllerInvite'] as const;
+
+export const getStaffControllerInviteMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffControllerInvite>>, TError,StaffControllerInviteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof staffControllerInvite>>, TError,StaffControllerInviteMutationVariables, TContext> => {
+
+const mutationKey = getStaffControllerInviteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof staffControllerInvite>>, StaffControllerInviteMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  staffControllerInvite(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StaffControllerInviteMutationResult = NonNullable<Awaited<ReturnType<typeof staffControllerInvite>>>
+    export type StaffControllerInviteMutationBody = InviteStaff
+    export type StaffControllerInviteMutationError = ProblemDetails
+    export type StaffControllerInviteMutationVariables = {data: InviteStaff}
+
+    /**
+ * Creates the account **invited** — it exists, it holds the role, and nothing can sign in as it — and emails a link that is good for 7 days. No password is set here and none is generated: the prototype derives a temporary one from the name and the phone number, which is a password anybody who can read the staff list can guess. The person sets their own, with an authenticator, when they accept.
+ * @summary Invite somebody to the team
+ */
+export const useStaffControllerInvite = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffControllerInvite>>, TError,StaffControllerInviteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof staffControllerInvite>>,
+        TError,
+        StaffControllerInviteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStaffControllerInviteMutationOptions(options), queryClient);
+    }
+
+export const getStaffControllerUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/staff/${id}`
+}
+
+/**
+ * Only the fields sent are changed. **Unlocking is not re-enabling**: it clears the five wrong passwords that locked an account, and it refuses an account that was disabled, because somebody who left should not be let back in by a click meant to help a forgetful colleague. Three refusals protect the back office from being locked out of itself: nobody may change their own role, only an owner may touch an owner, and the last active owner cannot be made anything else.
+ * @summary Change somebody's name or role, or clear a lock
+ */
+export const staffControllerUpdate = async (id: string,
+    updateStaff: UpdateStaff, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getStaffControllerUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateStaff)
+  }
+);}
+
+
+
+
+
+export const getStaffControllerUpdateMutationKey = () => ['staffControllerUpdate'] as const;
+
+export const getStaffControllerUpdateMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffControllerUpdate>>, TError,StaffControllerUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof staffControllerUpdate>>, TError,StaffControllerUpdateMutationVariables, TContext> => {
+
+const mutationKey = getStaffControllerUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof staffControllerUpdate>>, StaffControllerUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  staffControllerUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StaffControllerUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof staffControllerUpdate>>>
+    export type StaffControllerUpdateMutationBody = UpdateStaff
+    export type StaffControllerUpdateMutationError = ProblemDetails
+    export type StaffControllerUpdateMutationVariables = {id: string;data: UpdateStaff}
+
+    /**
+ * Only the fields sent are changed. **Unlocking is not re-enabling**: it clears the five wrong passwords that locked an account, and it refuses an account that was disabled, because somebody who left should not be let back in by a click meant to help a forgetful colleague. Three refusals protect the back office from being locked out of itself: nobody may change their own role, only an owner may touch an owner, and the last active owner cannot be made anything else.
+ * @summary Change somebody's name or role, or clear a lock
+ */
+export const useStaffControllerUpdate = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffControllerUpdate>>, TError,StaffControllerUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof staffControllerUpdate>>,
+        TError,
+        StaffControllerUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStaffControllerUpdateMutationOptions(options), queryClient);
+    }
+
+export const getStaffControllerDisableUrl = (id: string,) => {
+
+
+
+
+  return `/staff/${id}/disable`
+}
+
+/**
+ * Marks the account `disabled` **and ends every session it holds, in the same transaction** — which is the whole of criterion 3. A status change that left the cookies alive would leave a departed colleague inside the back office until their session expired on its own, and `sessionsEnded` is the number that says it did not. The row stays, so the audit log and every booking they touched still name a real person.
+ * @summary Take somebody off the team
+ */
+export const staffControllerDisable = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<DisabledStaff> => {
+
+  return apiFetch<DisabledStaff>(getStaffControllerDisableUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStaffControllerDisableMutationKey = () => ['staffControllerDisable'] as const;
+
+export const getStaffControllerDisableMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffControllerDisable>>, TError,StaffControllerDisableMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof staffControllerDisable>>, TError,StaffControllerDisableMutationVariables, TContext> => {
+
+const mutationKey = getStaffControllerDisableMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof staffControllerDisable>>, StaffControllerDisableMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  staffControllerDisable(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StaffControllerDisableMutationResult = NonNullable<Awaited<ReturnType<typeof staffControllerDisable>>>
+
+    export type StaffControllerDisableMutationError = ProblemDetails
+    export type StaffControllerDisableMutationVariables = {id: string}
+
+    /**
+ * Marks the account `disabled` **and ends every session it holds, in the same transaction** — which is the whole of criterion 3. A status change that left the cookies alive would leave a departed colleague inside the back office until their session expired on its own, and `sessionsEnded` is the number that says it did not. The row stays, so the audit log and every booking they touched still name a real person.
+ * @summary Take somebody off the team
+ */
+export const useStaffControllerDisable = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffControllerDisable>>, TError,StaffControllerDisableMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof staffControllerDisable>>,
+        TError,
+        StaffControllerDisableMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStaffControllerDisableMutationOptions(options), queryClient);
+    }
+
+export const getRolesControllerListUrl = () => {
+
+
+
+
+  return `/roles`
+}
+
+/**
+ * Every role with its grid, how many people hold it, and whether it is built in. `sections` says what each of the sixteen parts of the admin **can** be granted, which is read from the permission catalogue rather than assumed to be 1–3 everywhere: a level that no action needs means nothing, and offering it would let somebody store a grid that reads back as something else. Most sections are empty today and fill in as each module lands.
+ * @summary List the roles and what they reach
+ */
+export const rolesControllerList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<RoleList> => {
+
+  return apiFetch<RoleList>(getRolesControllerListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getRolesControllerListQueryKey = () => {
+    return [
+    `/roles`
+    ] as const;
+    }
+
+
+export const getRolesControllerListQueryOptions = <TData = Awaited<ReturnType<typeof rolesControllerList>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRolesControllerListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof rolesControllerList>>> = ({ signal }) => rolesControllerList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof rolesControllerList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type RolesControllerListQueryResult = NonNullable<Awaited<ReturnType<typeof rolesControllerList>>>
+export type RolesControllerListQueryError = ProblemDetails
+
+
+/**
+ * Every role with its grid, how many people hold it, and whether it is built in. `sections` says what each of the sixteen parts of the admin **can** be granted, which is read from the permission catalogue rather than assumed to be 1–3 everywhere: a level that no action needs means nothing, and offering it would let somebody store a grid that reads back as something else. Most sections are empty today and fill in as each module lands.
+ * @summary List the roles and what they reach
+ */
+export function useRolesControllerList<TData = Awaited<ReturnType<typeof rolesControllerList>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesControllerList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof rolesControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof rolesControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every role with its grid, how many people hold it, and whether it is built in. `sections` says what each of the sixteen parts of the admin **can** be granted, which is read from the permission catalogue rather than assumed to be 1–3 everywhere: a level that no action needs means nothing, and offering it would let somebody store a grid that reads back as something else. Most sections are empty today and fill in as each module lands.
+ * @summary List the roles and what they reach
+ */
+export function useRolesControllerList<TData = Awaited<ReturnType<typeof rolesControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesControllerList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof rolesControllerList>>,
+          TError,
+          Awaited<ReturnType<typeof rolesControllerList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every role with its grid, how many people hold it, and whether it is built in. `sections` says what each of the sixteen parts of the admin **can** be granted, which is read from the permission catalogue rather than assumed to be 1–3 everywhere: a level that no action needs means nothing, and offering it would let somebody store a grid that reads back as something else. Most sections are empty today and fill in as each module lands.
+ * @summary List the roles and what they reach
+ */
+export function useRolesControllerList<TData = Awaited<ReturnType<typeof rolesControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every role with its grid, how many people hold it, and whether it is built in. `sections` says what each of the sixteen parts of the admin **can** be granted, which is read from the permission catalogue rather than assumed to be 1–3 everywhere: a level that no action needs means nothing, and offering it would let somebody store a grid that reads back as something else. Most sections are empty today and fill in as each module lands.
+ * @summary List the roles and what they reach
+ */
+export function useRolesControllerList<TData = Awaited<ReturnType<typeof rolesControllerList>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesControllerList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getRolesControllerListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRolesControllerReplacePermissionsUrl = (id: string,) => {
+
+
+
+
+  return `/roles/${id}/permissions`
+}
+
+/**
+ * The body is the **whole** grid: a section left out, or sent as `0`, is hidden. A merge would make "take this away" impossible to say. Three refusals: a built-in role cannot be edited at all, a level no action in that section needs cannot be granted, and **nobody may grant a level above their own** — which is the rule that stops the editor being a way to promote yourself, and it is the prototype’s own `aclWithin`. Every change is in the audit log with the grid before and after it.
+ * @summary Replace a role's permissions
+ */
+export const rolesControllerReplacePermissions = async (id: string,
+    roleLevels: RoleLevels, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getRolesControllerReplacePermissionsUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(roleLevels)
+  }
+);}
+
+
+
+
+
+export const getRolesControllerReplacePermissionsMutationKey = () => ['rolesControllerReplacePermissions'] as const;
+
+export const getRolesControllerReplacePermissionsMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rolesControllerReplacePermissions>>, TError,RolesControllerReplacePermissionsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rolesControllerReplacePermissions>>, TError,RolesControllerReplacePermissionsMutationVariables, TContext> => {
+
+const mutationKey = getRolesControllerReplacePermissionsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rolesControllerReplacePermissions>>, RolesControllerReplacePermissionsMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  rolesControllerReplacePermissions(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RolesControllerReplacePermissionsMutationResult = NonNullable<Awaited<ReturnType<typeof rolesControllerReplacePermissions>>>
+    export type RolesControllerReplacePermissionsMutationBody = RoleLevels
+    export type RolesControllerReplacePermissionsMutationError = ProblemDetails
+    export type RolesControllerReplacePermissionsMutationVariables = {id: string;data: RoleLevels}
+
+    /**
+ * The body is the **whole** grid: a section left out, or sent as `0`, is hidden. A merge would make "take this away" impossible to say. Three refusals: a built-in role cannot be edited at all, a level no action in that section needs cannot be granted, and **nobody may grant a level above their own** — which is the rule that stops the editor being a way to promote yourself, and it is the prototype’s own `aclWithin`. Every change is in the audit log with the grid before and after it.
+ * @summary Replace a role's permissions
+ */
+export const useRolesControllerReplacePermissions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rolesControllerReplacePermissions>>, TError,RolesControllerReplacePermissionsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rolesControllerReplacePermissions>>,
+        TError,
+        RolesControllerReplacePermissionsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRolesControllerReplacePermissionsMutationOptions(options), queryClient);
+    }

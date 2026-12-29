@@ -4,17 +4,14 @@
  * `SIGN_IN_PATH` is in `platform/routing/return-to.ts` because the session guard redirects to it
  * and every portal's is the same word; these two belong to this feature.
  *
- * **`STAFF_PATH` is also written on the backend.** `StartStaffSignInCommand` builds the lock
- * alert's button as `${PUBLIC_ADMIN_URL}/staff`, and the two workspaces share no code by design
- * — so each side pins the exact string in its own spec, and a rename fails there rather than
- * arriving as a dead link in the owner's inbox.
+ * **The lock alert's address moved to `features/team/paths.ts`** when `TP-72` built the page
+ * behind it — and became `/team` rather than `/staff`, because `menuFor` builds every menu entry
+ * from the section's own name and this page belongs to `team`. It is the address the alert links
+ * to and it belongs to the feature that owns the screen, not to the one that sends the email.
  */
 
 /** Where the six digits are typed, after the password. */
 export const VERIFY_PATH = '/sign-in/verify';
-
-/** The staff list. `TP-72` builds it; the lock alert already links to it. */
-export const STAFF_PATH = '/staff';
 
 /**
  * How many digits a code has.

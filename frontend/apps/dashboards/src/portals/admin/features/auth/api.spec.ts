@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { STAFF_PATH, TOTP_CODE_LENGTH, VERIFY_PATH } from './paths';
+import { TOTP_CODE_LENGTH, VERIFY_PATH } from './paths';
 import { staffSignInSchema, twoFactorSchema } from './api';
 
 /**
@@ -29,11 +29,9 @@ describe('TP-54 the sign-in contract', () => {
     expect(staffSignInSchema.safeParse({ email: 'omar', password: 'x' }).success).toBe(false);
   });
 
-  it('keeps the two paths the rest of the product writes down as well', () => {
-    // `/staff` is in the lock alert's email, built from `PUBLIC_ADMIN_URL` on the server;
-    // `/sign-in/verify` is where the password step navigates. Both are spelled in exactly one
-    // place on this side, and this is the test that says what that spelling is.
-    expect(STAFF_PATH).toBe('/staff');
+  it('keeps the path the password step navigates to', () => {
+    // `/staff`, which the lock alert's email also writes, moved to `features/staff/paths.ts`
+    // with the page behind it (`TP-72`); its spec is what pins that one now.
     expect(VERIFY_PATH).toBe('/sign-in/verify');
   });
 });
