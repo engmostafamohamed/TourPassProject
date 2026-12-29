@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
 
 import { AuditModule } from '../../modules/audit/index.js';
+import { CatalogModule } from '../../modules/catalog/index.js';
 import { IamModule } from '../../modules/iam/index.js';
 import { RateLimitModule } from '../../platform/http/index.js';
 import { AuditLogController } from './audit-log/audit-log.controller.js';
 import { AuthController } from './auth/auth.controller.js';
 import { InviteController } from './auth/invite.controller.js';
+import { ProgrammesController } from './programmes/programmes.controller.js';
 import { RolesController } from './team/roles.controller.js';
 import { StaffController } from './team/staff.controller.js';
 
@@ -14,26 +16,35 @@ import { StaffController } from './team/staff.controller.js';
  *
  * **The fourth portal**, and the first one where every route beyond signing in checks a
  * permission. It imports only the domain modules it uses, so what the admin can reach is one
- * list rather than something inherited: today that is `iam` and `audit`, and each screen `TP-55`
- * onward brings its own module with it.
+ * list rather than something inherited: today that is `iam`, `audit` and `catalog`, and each
+ * screen from `TP-56` onward brings its own module with it.
  *
  * **`InviteController` is the one route here that nobody is signed in for.** Accepting an
  * invitation finishes a staff account, so it belongs to this portal; the person doing it has no
  * session, so it sits outside the permission guard, the way `/auth/password-reset` does in the
  * client dashboard. Its token is what stands in for a cookie.
  *
- * `AuditInterceptor` is **not applied here yet**, and that is deliberate. `TP-461` built it and
- * left it unapplied because registering it globally would record the website's and the client
- * dashboard's bodies — a booking, a password reset, a waitlist entry — which is not what *"every
- * admin write"* means. This portal has no write to record: signing in records its own row inside
- * the transaction that does it, which is the only way to get one that cannot disagree with the
- * thing it describes. The interceptor goes on the controllers that save something, and the four
- * writes `TP-72` adds record their own rows **inside the transaction that does the work** for
- * exactly that reason: an audit row for a change that was rolled back is a log of something
- * that never happened, which an interceptor outside the handler cannot avoid.
+ * `AuditInterceptor` is **still not applied here, and `TP-55` is where that stopped being a
+ * postponement and became a decision** (`D65`). `D64` left a follow-up saying this portal's first
+ * write was where it would land; building that write is what showed the follow-up was wrong. Every
+ * admin write in this portal records its own row **inside the transaction that does the work** —
+ * the four of `TP-72`, the sign-in of `TP-54`, and now the two of `TP-55` — with `before` and
+ * `after`. The interceptor runs outside the handler, so it has the request body and no idea what
+ * the row held, and "nothing is overwritten" is a claim only the before-and-after supports.
+ * Applying it on top would write a **second, worse row for every save**, and skipping the routes
+ * that already record would be a list of paths to keep in step. It stays provided, as the net for
+ * a write that has no transaction of its own to record from; the day there is one, it goes on
+ * that controller.
  */
 @Module({
-  imports: [AuditModule, IamModule, RateLimitModule],
-  controllers: [AuthController, InviteController, StaffController, RolesController, AuditLogController],
+  imports: [AuditModule, CatalogModule, IamModule, RateLimitModule],
+  controllers: [
+    AuthController,
+    InviteController,
+    StaffController,
+    RolesController,
+    ProgrammesController,
+    AuditLogController,
+  ],
 })
 export class AdminDashboardModule {}

@@ -3494,6 +3494,8 @@
               "INVITE_INVALID",
               "EMAIL_TAKEN",
               "PHONE_TAKEN",
+              "SLUG_TAKEN",
+              "PROGRAMME_STATE_INVALID",
               "UPSTREAM_FAILED",
               "INTERNAL"
             ],

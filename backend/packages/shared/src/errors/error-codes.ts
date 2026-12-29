@@ -144,6 +144,24 @@ export const ERROR_CODES = {
    * address that has no account.
    */
   PHONE_TAKEN: 409,
+  /**
+   * That web address already belongs to another programme.
+   *
+   * Added 2026-12-29 with `TP-55`. A slug is in every public URL, the sitemap and every link
+   * anybody has shared, so a taken one is **not** silently suffixed: `nile-cruise-2` is an
+   * address nobody chose, and the editor would find out their programme was published under it
+   * from a visitor. 409 rather than `VALIDATION_FAILED`, because the request is well formed and
+   * it is the state that refuses it — the distinction this section's own heading draws.
+   */
+  SLUG_TAKEN: 409,
+  /**
+   * The programme is not in a state where this is allowed — saving over an archived one.
+   *
+   * Added 2026-12-29 with `TP-55`, beside `BOOKING_STATE_INVALID` and `PAYMENT_STATE_INVALID`
+   * and for the same reason: the noun matters, because a client branching on a code should not
+   * have to read the message to learn what was refused.
+   */
+  PROGRAMME_STATE_INVALID: 409,
 
   // ---- not the caller's fault -------------------------------------------------
   /** A payment provider, email provider or other outside service failed or timed out. */

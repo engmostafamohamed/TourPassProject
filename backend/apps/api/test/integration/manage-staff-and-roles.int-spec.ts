@@ -1,3 +1,4 @@
+import { PERMISSION_CATALOG } from '@tourpass/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -249,11 +250,21 @@ describe('TP-72 the team and what each role reaches', () => {
 
     expect(reply.status).toBe(200);
     expect(reply.body.sections).toHaveLength(16);
-    // `team` has an action at each of the three levels; `programmes` has none yet, so the editor
-    // is told it can be granted nothing rather than offered three buttons that store a level the
-    // guard would read back as hidden.
+    // `team` has an action at each of the three levels. A section with nothing in the catalogue
+    // yet is told it can be granted nothing, rather than offered three buttons that would store a
+    // level the guard reads back as hidden — and that is asserted as the **property** rather than
+    // against a named section, because the catalogue grows: `TP-55` gave `programmes` two
+    // permissions and this test, written when fourteen sections had none, failed on the one it
+    // happened to name.
     expect(reply.body.sections.find((entry) => entry.section === 'team')?.levels).toEqual([3, 2, 1]);
-    expect(reply.body.sections.find((entry) => entry.section === 'programmes')?.levels).toEqual([]);
+
+    const empty = reply.body.sections.filter((entry) => entry.levels.length === 0);
+
+    expect(empty.length).toBeGreaterThan(0);
+    for (const entry of empty) {
+      expect(PERMISSION_CATALOG.filter((permission) => permission.section === entry.section)).toEqual([]);
+    }
+
     expect(reply.body.roles.find((role) => role.code === 'owner')?.system).toBe(true);
   });
 
