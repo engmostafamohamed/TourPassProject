@@ -7,11 +7,13 @@ import { useLanguage } from '@/platform/i18n/use-language';
 
 import type { Conflict, ProgrammeData } from '../api';
 import { ConflictNotice } from '../components/conflict-notice';
+import { DeparturesTable } from '../components/departures-table';
 import { EditorTabs } from '../components/editor-tabs';
 import { ItineraryForm } from '../components/itinerary-form';
 import { PhotosForm } from '../components/photos-form';
 import { PoliciesForm } from '../components/policies-form';
 import { ProgrammeForm } from '../components/programme-form';
+import { ScheduleForm } from '../components/schedule-form';
 import type { EditorTab } from '../components/tabs';
 import { PROGRAMMES_PATH } from '../paths';
 import styles from './programme-page.module.css';
@@ -29,16 +31,18 @@ import styles from './programme-page.module.css';
  * Nothing is overwritten while the notice is up: the save was refused by the server and the form
  * is still exactly as they left it, so they can copy out of it before they reload.
  *
- * **The four tabs share one read and one version** (`TP-56`). The row has a single `version`, so a
- * save on any tab makes the other three stale — which is why every save answers the new number and
- * `revalidate()` brings the whole programme back. The forms are **unmounted** as the tab changes,
+ * **The five tabs share one read and one version** (`TP-56`). The row has a single `version`, so a
+ * save on any tab makes the other four stale — which is why every save answers the new number and
+ * `revalidate()` brings the whole programme back. A **departure** is the one thing on this screen
+ * with a version of its own: its rows are edited one at a time against their own number, and only
+ * the schedule bumps the programme's (`TP-57`). The forms are **unmounted** as the tab changes,
  * on purpose: a hidden form holding edits nobody can see is a way to lose work quietly, and the
  * tab bar is buttons rather than links so that moving between them never leaves the page.
  */
 export function ProgrammePage() {
   const { t } = useTranslation();
   const language = useLanguage();
-  const { programme, types } = useLoaderData<ProgrammeData>();
+  const { programme, types, dates } = useLoaderData<ProgrammeData>();
   const { revalidate } = useRevalidator();
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [tab, setTab] = useState<EditorTab>('basics');
@@ -119,6 +123,23 @@ export function ProgrammePage() {
             onSaved={onSaved}
             onConflict={onConflict}
           />
+        ) : null}
+        {tab === 'dates' ? (
+          <div className={styles.dates}>
+            <ScheduleForm
+              key={programme.version}
+              programme={programme}
+              dates={dates}
+              onSaved={onSaved}
+              onConflict={onConflict}
+            />
+            <DeparturesTable
+              programme={programme}
+              dates={dates}
+              onChanged={onSaved}
+              onConflict={onConflict}
+            />
+          </div>
         ) : null}
       </div>
     </div>

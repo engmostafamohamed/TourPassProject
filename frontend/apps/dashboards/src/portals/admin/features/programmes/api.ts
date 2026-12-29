@@ -1,5 +1,11 @@
 import { ApiError } from '@tourpass/api-client';
 import {
+  departuresControllerAdd,
+  departuresControllerEntries,
+  departuresControllerList,
+  departuresControllerRemove,
+  departuresControllerSave,
+  departuresControllerSchedule,
   programmesControllerCreate,
   programmesControllerItinerary,
   programmesControllerList,
@@ -11,20 +17,31 @@ import {
   programmesControllerUpload,
 } from '@tourpass/api-client/admin';
 import type {
+  AddedDeparture,
+  AdminDeparture,
+  AdminDepartures,
   AdminProgramme,
   AdminProgrammeDay,
   AdminProgrammeListItem,
   AdminProgrammePhoto,
   AdminProgrammePolicy,
+  DepartureWaitlist,
+  GuideOption,
   NewProgramme,
+  ProgrammeSchedule,
   ProgrammeTypeOption,
+  SaveDeparture,
   SaveItinerary,
   SavePolicies,
   SaveProgramme,
+  SaveSchedule,
   SetProgrammePhotos,
   UploadedPhoto,
 } from '@tourpass/api-client/admin/models';
 import {
+  DeparturesControllerAddBody,
+  DeparturesControllerSaveBody,
+  DeparturesControllerScheduleBody,
   ProgrammesControllerCreateBody,
   ProgrammesControllerItineraryBody,
   ProgrammesControllerPhotosBody,
@@ -84,6 +101,7 @@ export interface ProgrammesData {
 export interface ProgrammeData {
   programme: AdminProgramme;
   types: ProgrammeTypeOption[];
+  dates: AdminDepartures;
 }
 
 /**
@@ -99,11 +117,24 @@ export async function loadProgrammes(): Promise<ProgrammesData> {
   return { programmes, types };
 }
 
-/** One programme, as a loader. The `version` it carries is what the save has to send back. */
+/**
+ * One programme, as a loader. The `version` it carries is what the save has to send back.
+ *
+ * **The dates come with it**, although only one tab shows them, and the three reads go out
+ * together. A schedule save bumps the *programme's* version, so the schedule form and the basics
+ * form are stale in the same moment and one `revalidate()` has to bring both back — fetching the
+ * dates when their tab opens would leave the editor with two ideas of how old it is. The cost is
+ * one query on a screen that was already making two.
+ */
 export async function loadProgramme({ params }: { params: { id?: string } }): Promise<ProgrammeData> {
-  const [programme, types] = await Promise.all([getProgramme(params.id ?? ''), listProgrammeTypes()]);
+  const id = params.id ?? '';
+  const [programme, types, dates] = await Promise.all([
+    getProgramme(id),
+    listProgrammeTypes(),
+    listDepartures(id),
+  ]);
 
-  return { programme, types };
+  return { programme, types, dates };
 }
 
 /** Starting one. Answers the new programme's id, which the editor then opens. */
@@ -206,3 +237,46 @@ export const uploadPhoto = async (id: string, file: File, alt: { en: string; ar:
     { altEn: alt.en, altAr: alt.ar },
     { headers: { 'Content-Type': file.type } },
   );
+
+/* ------------------------------------------------------------------ *
+ * The dates tab (`UC-S04`, `TP-57`).
+ *
+ * Two resources, which is why there are two versions on this screen. The **schedule** belongs to
+ * the programme and bumps the programme's version, exactly as the other four tabs do; a
+ * **departure** is its own row with its own version, so two planners editing two dates never
+ * collide and editing one date never makes the schedule form stale.
+ * ------------------------------------------------------------------ */
+
+export type { AdminDeparture, AdminDepartures, DepartureWaitlist, GuideOption, ProgrammeSchedule };
+
+/** The schedule form: everything but the programme version (the reason is `programmeEditsSchema`'s). */
+export const scheduleEditsSchema = DeparturesControllerScheduleBody.omit({ version: true });
+export type ScheduleEdits = Omit<SaveSchedule, 'version'>;
+
+/** One departure's form, the same way, against **its own** version. */
+export const departureEditsSchema = DeparturesControllerSaveBody.omit({ version: true });
+export type DepartureEdits = Omit<SaveDeparture, 'version'>;
+
+export const addDepartureSchema = DeparturesControllerAddBody;
+
+export const listDepartures = async (programmeId: string): Promise<AdminDepartures> =>
+  departuresControllerList(programmeId);
+
+export const saveSchedule = async (
+  programmeId: string,
+  version: number,
+  edits: ScheduleEdits,
+): Promise<{ version: number; departuresCreated: number }> =>
+  departuresControllerSchedule(programmeId, { version, ...edits });
+
+export const saveDeparture = async (id: string, version: number, edits: DepartureEdits): Promise<number> =>
+  (await departuresControllerSave(id, { version, ...edits })).version;
+
+export const addDeparture = async (programmeId: string, startDate: string): Promise<AddedDeparture> =>
+  departuresControllerAdd(programmeId, { startDate });
+
+export const listWaitlist = async (departureId: string): Promise<DepartureWaitlist> =>
+  departuresControllerEntries(departureId);
+
+export const removeWaitlistEntry = async (departureId: string, entryId: string): Promise<void> =>
+  departuresControllerRemove(departureId, entryId);

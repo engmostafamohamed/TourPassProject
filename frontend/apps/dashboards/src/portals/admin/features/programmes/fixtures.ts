@@ -1,9 +1,13 @@
 import type {
+  AdminDepartures,
   AdminProgramme,
   AdminProgrammeDay,
   AdminProgrammePhoto,
   AdminProgrammeListItem,
   AdminProgrammePolicy,
+  DepartureWaitlist,
+  GuideOption,
+  ProgrammeSchedule,
   ProgrammeTypeOption,
 } from './api';
 
@@ -146,4 +150,123 @@ export const PROGRAMME: AdminProgramme = {
   itinerary: DAYS,
   policy: POLICY,
   photos: PHOTOS,
+};
+
+/**
+ * The dates tab (`TP-57`): a schedule, four departures and a waitlist.
+ *
+ * The four departures are chosen to be the four cases the table has to get right rather than four
+ * rows: one that has sold seats (so the seat floor is not zero), one whose seats are held by a
+ * live waitlist offer (so `seatsLeft` is not `seats − seatsSold`), one that is closed, and one
+ * with nobody waiting at all.
+ */
+export const SCHEDULE: ProgrammeSchedule = {
+  mode: 'weekly',
+  weekdays: [6],
+  seatsPerDeparture: 16,
+  cutoffHours: 48,
+  runsFrom: null,
+  runsUntil: null,
+  horizonDays: 180,
+  minPax: 1,
+  maxPax: 12,
+  paused: false,
+  blackouts: [{ fromDate: '2027-03-10', toDate: '2027-03-12', reason: 'Guide unavailable' }],
+};
+
+export const GUIDES: GuideOption[] = [
+  { id: '019396aa-0000-7000-8000-0000000000c1', name: 'Hani Shawqi' },
+  { id: '019396aa-0000-7000-8000-0000000000c2', name: 'Mona Adel' },
+];
+
+export const DEPARTURES: AdminDepartures = {
+  seatsPerDeparture: 16,
+  schedule: SCHEDULE,
+  guides: GUIDES,
+  departures: [
+    {
+      id: '019396aa-0000-7000-8000-0000000000d1',
+      startDate: '2027-01-02',
+      seats: 16,
+      seatsSold: 4,
+      seatsLeft: 12,
+      status: 'open',
+      priceOverrideMinor: null,
+      guideId: GUIDES[0]?.id ?? '',
+      guideName: 'Hani Shawqi',
+      waiting: 0,
+      bookingClosesAt: '2026-12-31T10:00:00.000Z',
+      version: 1,
+    },
+    {
+      id: '019396aa-0000-7000-8000-0000000000d2',
+      startDate: '2027-01-09',
+      seats: 16,
+      seatsSold: 14,
+      // Two seats sit under a live offer, so this is not `seats - seatsSold` and a page that
+      // computed it would print 2 where the truth is 0.
+      seatsLeft: 0,
+      status: 'guaranteed',
+      priceOverrideMinor: 150000,
+      guideId: null,
+      guideName: null,
+      waiting: 3,
+      bookingClosesAt: '2027-01-07T10:00:00.000Z',
+      version: 2,
+    },
+    {
+      id: '019396aa-0000-7000-8000-0000000000d3',
+      startDate: '2027-01-16',
+      seats: 16,
+      seatsSold: 0,
+      seatsLeft: 0,
+      status: 'closed',
+      priceOverrideMinor: null,
+      guideId: null,
+      guideName: null,
+      waiting: 1,
+      bookingClosesAt: '2027-01-14T10:00:00.000Z',
+      version: 5,
+    },
+  ],
+};
+
+export const WAITLIST: DepartureWaitlist = {
+  departureId: '019396aa-0000-7000-8000-0000000000d2',
+  startDate: '2027-01-09',
+  entries: [
+    {
+      id: '019396aa-0000-7000-8000-0000000000e1',
+      name: 'Amira Saleh',
+      email: 'amira.saleh@example.com',
+      phone: '+201001234567',
+      pax: 2,
+      locale: 'en',
+      status: 'offered',
+      joinedAt: '2026-12-20T09:00:00.000Z',
+      offerExpiresAt: '2026-12-31T09:00:00.000Z',
+    },
+    {
+      id: '019396aa-0000-7000-8000-0000000000e2',
+      name: 'Dalia Fahmy',
+      email: 'dalia.fahmy@example.com',
+      phone: null,
+      pax: 5,
+      locale: 'ar',
+      status: 'waiting',
+      joinedAt: '2026-12-21T09:00:00.000Z',
+      offerExpiresAt: null,
+    },
+    {
+      id: '019396aa-0000-7000-8000-0000000000e3',
+      name: 'Bassem Nagy',
+      email: 'bassem.nagy@example.com',
+      phone: null,
+      pax: 2,
+      locale: 'en',
+      status: 'booked',
+      joinedAt: '2026-12-22T09:00:00.000Z',
+      offerExpiresAt: null,
+    },
+  ],
 };
