@@ -30,6 +30,7 @@ import type {
   BookingsControllerCreateBody,
   CheckoutControllerStartBody,
   City,
+  ContentPage,
   CreatedBooking,
   Deal,
   DealsControllerListParams,
@@ -1847,6 +1848,120 @@ export function useSettingsControllerRead<TData = Awaited<ReturnType<typeof sett
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getSettingsControllerReadQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getContentControllerReadUrl = (slug: 'about' | 'guides' | 'careers' | 'journal' | 'faq' | 'contact' | 'privacy' | 'terms' | 'cancellation' | 'cookies',) => {
+
+
+
+
+  return `/pages/${slug}`
+}
+
+/**
+ * The blocks to draw and the words to draw in them, in both languages. A page that is still a draft answers 404, the same as one nothing has written: whether a page exists is not something to tell a visitor before it is published.
+ * @summary A content page
+ */
+export const contentControllerRead = async (slug: 'about' | 'guides' | 'careers' | 'journal' | 'faq' | 'contact' | 'privacy' | 'terms' | 'cancellation' | 'cookies', options?: Parameters<typeof apiFetch>[1]): Promise<ContentPage> => {
+
+  return apiFetch<ContentPage>(getContentControllerReadUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getContentControllerReadQueryKey = (slug: 'about' | 'guides' | 'careers' | 'journal' | 'faq' | 'contact' | 'privacy' | 'terms' | 'cancellation' | 'cookies',) => {
+    return [
+    `/pages/${slug}`
+    ] as const;
+    }
+
+
+export const getContentControllerReadQueryOptions = <TData = Awaited<ReturnType<typeof contentControllerRead>>, TError = ProblemDetails>(slug: 'about' | 'guides' | 'careers' | 'journal' | 'faq' | 'contact' | 'privacy' | 'terms' | 'cancellation' | 'cookies', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentControllerRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getContentControllerReadQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof contentControllerRead>>> = ({ signal }) => contentControllerRead(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contentControllerRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ContentControllerReadQueryResult = NonNullable<Awaited<ReturnType<typeof contentControllerRead>>>
+export type ContentControllerReadQueryError = ProblemDetails
+
+
+/**
+ * The blocks to draw and the words to draw in them, in both languages. A page that is still a draft answers 404, the same as one nothing has written: whether a page exists is not something to tell a visitor before it is published.
+ * @summary A content page
+ */
+export function useContentControllerRead<TData = Awaited<ReturnType<typeof contentControllerRead>>, TError = ProblemDetails>(
+ slug: 'about' | 'guides' | 'careers' | 'journal' | 'faq' | 'contact' | 'privacy' | 'terms' | 'cancellation' | 'cookies', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentControllerRead>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof contentControllerRead>>,
+          TError,
+          Awaited<ReturnType<typeof contentControllerRead>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The blocks to draw and the words to draw in them, in both languages. A page that is still a draft answers 404, the same as one nothing has written: whether a page exists is not something to tell a visitor before it is published.
+ * @summary A content page
+ */
+export function useContentControllerRead<TData = Awaited<ReturnType<typeof contentControllerRead>>, TError = ProblemDetails>(
+ slug: 'about' | 'guides' | 'careers' | 'journal' | 'faq' | 'contact' | 'privacy' | 'terms' | 'cancellation' | 'cookies', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentControllerRead>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof contentControllerRead>>,
+          TError,
+          Awaited<ReturnType<typeof contentControllerRead>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The blocks to draw and the words to draw in them, in both languages. A page that is still a draft answers 404, the same as one nothing has written: whether a page exists is not something to tell a visitor before it is published.
+ * @summary A content page
+ */
+export function useContentControllerRead<TData = Awaited<ReturnType<typeof contentControllerRead>>, TError = ProblemDetails>(
+ slug: 'about' | 'guides' | 'careers' | 'journal' | 'faq' | 'contact' | 'privacy' | 'terms' | 'cancellation' | 'cookies', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentControllerRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The blocks to draw and the words to draw in them, in both languages. A page that is still a draft answers 404, the same as one nothing has written: whether a page exists is not something to tell a visitor before it is published.
+ * @summary A content page
+ */
+export function useContentControllerRead<TData = Awaited<ReturnType<typeof contentControllerRead>>, TError = ProblemDetails>(
+ slug: 'about' | 'guides' | 'careers' | 'journal' | 'faq' | 'contact' | 'privacy' | 'terms' | 'cancellation' | 'cookies', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentControllerRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getContentControllerReadQueryOptions(slug,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

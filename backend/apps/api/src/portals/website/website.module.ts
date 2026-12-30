@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 
 import { AvailabilityModule } from '../../modules/availability/index.js';
 import { CatalogModule } from '../../modules/catalog/index.js';
+import { CmsModule } from '../../modules/cms/index.js';
 import { PricingModule } from '../../modules/pricing/index.js';
+import { ContentController } from './content/content.controller.js';
 import { CitiesController } from './destinations/cities.controller.js';
 import { PlacesController } from './destinations/places.controller.js';
 import { DealsController } from './home/deals.controller.js';
@@ -33,6 +35,7 @@ import { SettingsModule } from '../../modules/settings/index.js';
 @Module({
   imports: [
     CatalogModule,
+    CmsModule,
     AvailabilityModule,
     PricingModule,
     BookingModule,
@@ -60,6 +63,7 @@ import { SettingsModule } from '../../modules/settings/index.js';
     PlacesController,
     DealsController,
     SettingsController,
+    ContentController,
   ],
 })
 export class WebsiteModule {}

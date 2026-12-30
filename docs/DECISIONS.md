@@ -87,6 +87,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D67 | A departure carries its own version, a seat floor is read inside the transaction, and the waitlist is a queue nobody is given a number in | Decided |
 | D68 | The prototype does have a sign-in screen, and the auth pages wear it | Decided |
 | D69 | The website's own corners and shadows, measured from its half of the prototype | Decided |
+| D70 | The written pages are rows, not strings, and six routes draw them with one component | Decided |
 
 ---
 
@@ -3908,6 +3909,88 @@ which is how a design system drifts from the design it was measured from.
 ---
 
 
+## D70 — The written pages are rows, not strings, and six routes draw them with one component
+
+**`TP-38` (`UC-W06`), decided 2026-12-30.** The website had four pages of the prototype's ten.
+About, Guides, Careers, the Journal, the FAQ and Contact were in no sprint, linked from nowhere,
+and their words were sitting in `design/tour-strings.js` with nothing reading them. Eight rulings.
+
+1. **Every word is a row in `cms_texts`, and that is the acceptance criterion rather than a
+   preference.** Criterion 2 is *"given staff publish a text change in the admin, then the website
+   shows it without a deploy"*, and copy in `messages/en.json` is compiled into the bundle — it
+   cannot meet that at any price. So `GET /pages/:slug` answers the words, and what the catalogue
+   keeps is the page's own furniture: the `aria-label` on each block and the title in the tab,
+   which is interface and not content.
+2. **Keyed as the row is keyed, `<slug>.<what>`, and not with the prefix stripped.** The short key
+   reads better in a caller and would give one text two names: the admin editor (`UC-S22`) shows
+   `about.storyP1`, the row is `about.storyP1`, and the page would have been answering `storyP1`.
+   **The first version did strip it**, and the frontend's own spec passed against a fixture that
+   used the full key — a test double that lies, for the fifth time in this repository. The
+   integration test is what found it, which is what an integration test named with the key is for.
+3. **Six routes, one component.** The pages differ only in which blocks they hold, and the API is
+   what says so, so `structure.txt`'s seven page components would have been seven places to add
+   the eighth page to. Six route files remain, rather than one `[page]` catch-all, so the route
+   table stays legible and reads the way `/destinations` and `/programs` already do.
+4. **A page that is not published is a 404, never a 403 and never an error.** Whether a page
+   exists here is not something to tell a visitor before it is published, and "something went
+   wrong" would send somebody to report a working product. Only 404 is folded in: a 422, a 500 or
+   a refused connection still throws, because a page that quietly 404s on them hides an outage
+   behind a missing-page screen.
+5. **A slug this product does not have is a 422 naming `slug`, not a 404.** The ten pages are a
+   closed list in the domain, so an eleventh is a malformed request — and the contract then lists
+   the ten, which a free string could not. `styleguide` and `notfound` are in the prototype's
+   `PAGES` and are deliberately not among them: a style guide is a design tool, and a 404 page is
+   the router's.
+6. **Arabic falls back to the English, and an Arabic-only text answers in Arabic twice.** Half a
+   page in Arabic is still a readable page; a blank where a paragraph should be is not.
+   `tour-i18n.js` states the same rule in its own header for the prototype's other 25 languages,
+   and `cms.prisma` is keyed `[textKey, locale]`, which is exactly that overlay. A key somebody
+   wrote in Arabic alone has nothing to fall back to, so it answers in Arabic for both rather
+   than disappearing.
+7. **Three of the prototype's blocks are not built, and each is a fact rather than a shortcut.**
+   `photo`, on About and Careers: `MediaAsset` reaches a programme, a city, a place, a document,
+   an invoice and a post — **and no page**, so there is no column to hang one on. `roles`, on
+   Careers: `tour-strings.js` carries **no copy for them at all**. `form`, on Contact: that is
+   `UC-W08` (`TP-40`), and a form that sends nothing reads to a visitor as a product that ignores
+   them. A block the API sends and nothing draws is a gap with nothing saying why, so
+   `sectionsOf` filters a stored list down to what can be drawn.
+8. **The four legal pages are seeded as drafts with no words in them.** Criterion 3 asks that
+   privacy, terms, a cancellation policy and a cookie page exist at launch. A privacy policy is
+   not something to write from a design file: the rows are there, the page is a draft, the
+   website treats a draft as a page that is not there, and **nothing links them** — the footer's
+   rule since `TP-440` is that it lists only pages that exist. They appear the day somebody
+   publishes them, with no deploy, which is ruling 1 doing its job.
+
+**Why.** The alternative to all of this is six React pages with the words typed into them, which
+is what the prototype is and what a fortnight of this product's own findings argue against: the
+copy would then live in two places the day `TP-74` ships an editor, and criterion 2 would be
+unmeetable rather than merely unbuilt.
+
+**Alternatives weighed**
+
+| | Why not |
+|---|---|
+| The words in `messages/en.json` | Criterion 2 is a deploy-free publish. This is the one thing a bundle cannot do. |
+| One `[page]` catch-all route | The route table stops naming the site's pages, and `next build` stops listing them — which is how a missing page becomes invisible. |
+| A page component each | They differ only in their blocks, which the API answers. Seven files to add the eighth page to. |
+| Stripping the slug from each key | One text, two names, with both on screen at once the day the editor ships. |
+| A 404 for an unknown slug | It says a page *might* exist, and publishes nothing about which ten do. |
+| Writing the legal copy | A privacy policy written from a design file is a legal document nobody signed off. |
+| `GET /texts` for the whole site | A page needs its own words; a site-wide read is a bigger answer and a cache nobody invalidates. |
+
+**Follow-ups**
+
+- [ ] `TP-40` adds `form` to Contact's block list and the component behind it.
+- [ ] `TP-74` (`UC-S22`) is the editor these rows are published from; until then `pnpm db:seed`
+      is the only writer, and a text changed by hand is overwritten by the next reseed.
+- [ ] The four legal pages need their own words before launch. They are `D11`'s neighbour, not
+      its dependant: nothing in the schema or the code waits on them.
+- [ ] The journal lists headlines and links none of them. `Post` has a table, a body, a cover and
+      a published date, and **no row has ever been written to it**; `post-page.tsx` arrives with
+      the first article.
+
+---
+
 ## Changelog
 
 | Date | Change |
@@ -3963,4 +4046,5 @@ which is how a design system drifts from the design it was measured from.
 | 2026-12-29 | D66 decided while building `TP-56`: **a day is numbered by its position**, so reordering is sending the same days in a different order and an empty card is dropped rather than refused — and a day's place is a **`Place`**, not the city the prototype offers, because `programme_days.place_id` has referenced `places` since `TP-88`. There is **no length unit for days** and no migration to add one: a `ProgrammeDay` *is* one day and a stop spanning several is a `RouteStop`, which already has `days` and `nights`. A photograph's **bytes come through the API**, not a presigned URL — all three of the criterion's verbs are things only the server can do, and with a presigned URL the file is public before any of them is known — and the declared content type is a hint while the **magic bytes are the truth**. **Uploading fills the form and saving writes the row**: an upload touches the programme not at all, because appending by itself would bump the version under the three other tabs the editor has open (`D65` applied to a gallery). Metadata is stripped on the way in (Law 151 of 2020) and **one** size is stored, which is recorded rather than quietly done against `D29`'s *"several sizes plus WebP"*. `modules/media` is the eleventh domain module and owns `media_assets`, with **no `permissions.ts`** — `media` is not one of the sixteen sections, so a photograph on a programme is `programmes.edit`. And the policy **keeps the prototype's own `freeH` and `rules`**, which `bookingTermsOf` has read since `TP-34` with no screen ever writing them: a nicer spelling would type-check, pass its tests and silently refund nobody. `STORAGE_UNAVAILABLE` (503) is new, because a write cannot report `skipped` the way a read does. |
 | 2026-12-30 | D67 decided while building `TP-57`: **a departure carries its own version** and the schedule is checked against the programme's — `schedules` has no version column and needs none, because the schedule is the editor's fifth tab and `D66` already made every tab share one number, while two planners editing two dates must not collide. **The seat floor is read inside the saving transaction** and never taken from the request: `seatsSold` only moves inside the booking transaction with the row locked (`TP-99`), so a booking taken while the form was open would slip under a check made against the figure the screen was rendered with — and the refusal names the number, because a planner told "too few" has to guess. It takes **no `FOR UPDATE`**: one `updateMany` cannot be split, and a lock here would make an admin form hold the row a checkout is waiting for. **There is no table of status moves** and closing a departure with bookings is allowed: `open`, `guaranteed` and `closed` are three things a manager says about a date and every move between them happens; `closed` stops it being *sold*. A save **generates at once** and answers how many dates it created, because the nightly job is a day away and an empty list looks exactly like a failed save (`TP-97`); generation **only adds**, and blackouts are replaced rather than diffed. Nothing on the form is hidden on the strength of the mode, and the prototype's dates-mode rule is deliberately not ported. **The waitlist publishes no position** — `planOffers` skips a party too large rather than stopping at it, so a number would be wrong for exactly the parties who most want one — and removing an entry marks it `removed` and **clears its offer**, which is what gives the held seats back at once. The routes ask for `programmes.view` and `programmes.edit`, because `departures` is not one of `D37`'s sixteen sections, the same reading as `D66` ruling 7. |
 | 2026-12-30 | D68 decided while building `TP-464`, after the founder opened the sign-in page: **the prototype does have a sign-in screen, and `D44` and `D54` each concluded it has none.** It is in `tourpass.html` inside the booking flow, as `bstep` `login` with `reset`, `resetcode` and `resetnew` beside it, and `docs/SCREENS.md` misses all four because they are **states of a flow rather than screens of their own** — which is how two decisions reached the same wrong reading seven days apart. The copy was there too, in both languages, so `D54` decided a six-digit code and an eight-character password that `tour-strings.js` had already specified word for word. The palette was **not** the gap and was checked first: the purple in `tourpass-app.html` is the named `classic` look and the default is `brand`, whose values are `TP-426`'s tokens exactly. What differs is shape and words, so the auth pages now wear the website's frame — square, `0 14px 38px`, `clamp(26px, 3.2vw, 44px)`, a 24px/800 title and a full-width `18px 30px` submit — while the pages behind the password keep the dashboard's, which is the prototype's own arrangement. `--tp-shadow-lg` is added because the two we had were measured off the purple look; a field now reserves 17px for its error, as all four parts of the prototype do; and the website's roomier field scale is applied **inside the auth card only**, because the prototype's two scales are far apart and `Field` is shared. Two prototype sentences are deliberately **not** ported, since they describe a flow we do not have. Both superseded entries are left unedited (`CLAUDE.md`). |
+| 2026-12-30 | D70 decided while building `TP-38`: **the website's six written pages, whose every word is a row in `cms_texts` rather than a string in the bundle** — which is criterion 2, *"staff publish a text change and the website shows it without a deploy"*, and the one thing a compiled catalogue cannot do. `GET /pages/:slug` answers the blocks and the texts, **keyed as the row is keyed** (`<slug>.<what>`): the first version stripped the prefix and the frontend's spec passed against a fixture that did not, which only the integration test caught — a test double that lies, for the fifth time here. Six routes draw them with **one** component, because the pages differ only in which blocks they hold; a draft is a **404** and an unknown slug a **422 naming `slug`**; Arabic falls back to the English (`tour-i18n.js`'s own rule) and an Arabic-only text answers in Arabic twice. Three of the prototype's blocks are deliberately not built — `photo` (no column: `MediaAsset` reaches no page), `roles` (no copy at all) and `form` (`TP-40`) — and `sectionsOf` filters a stored list to what can be drawn. The four legal pages are seeded as **drafts with no words**, and nothing links them: a privacy policy is not something to write from a design file. |
 | 2026-12-30 | D69 decided while building `TP-465`, out of what `TP-464` measured and did not act on: **the website's corners and shadows were taken from the back office's half of the prototype.** `border-radius: 20px` appears **nought** times in `design/tourpass.html` and nought in `tourpass-booking.html`, against 51 in `tourpass-app.html` and 383 in `tourpass-admin.html` — `TP-426` counted the whole of `design/`, and the whole of `design/` is mostly the admin — while `--tp-shadow-sm` and `--tp-shadow-md` were **character for character** `tourpass-app.html:31`'s own `--shadow` and `--shadow-lg`, the purple look's pair. The website prototype shadows with the brand's ink in all 63 of its surfaces and leaves **61 of them square**. So: three levels measured by counting (17, 15 and 5 surfaces), **no website/dashboard split** because no dashboard reads a shadow token at all, `--tp-shadow-lg` becomes the third level with the auth card reading `--tp-shadow-md` **at the same value it already rendered**, a separate `--tp-shadow-on-dark` for the one card on the dark band, and all nine website corners dropped while `--tp-radius-lg` stays the dashboards' (seven stylesheets read it). An elevation is added **only where the prototype draws one** — four cards, not the dark panels and not the empty or failed states — and the booking flow's 8 to 10px controls stay, because its own are 8, 9, 10 and 14px on bordered controls rather than on cards. The guard reads `design/tourpass.html` as text. It also corrects two misattributions inside `D68`. |

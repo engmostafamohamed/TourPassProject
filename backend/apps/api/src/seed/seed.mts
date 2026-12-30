@@ -46,6 +46,8 @@ import {
 import { daysFrom, nightsFrom } from './duration.mts';
 import { jpegSize } from './jpeg-size.mts';
 import { ALT, CITY_PHOTOS, PLACE_PHOTOS, photoKey, slugOf } from './photos.mts';
+import { CONTENT_COPY } from './content-copy.mts';
+import { CONTENT_PAGES, LEGAL_PAGES } from '../modules/cms/domain/page.ts';
 // The same client the API serves the URLs with, so the key it writes and the key it reads
 // cannot drift. It carries no decorator for exactly this reason (`s3.client.ts`).
 import { StorageClient } from '../platform/storage/s3.client.ts';
@@ -128,7 +130,47 @@ async function clear(): Promise<void> {
     prisma.role.deleteMany(),
     prisma.permission.deleteMany(),
     prisma.setting.deleteMany(),
+    prisma.cmsText.deleteMany(),
+    prisma.page.deleteMany(),
   ]);
+}
+
+/**
+ * The content pages and their words: `pages` and `cms_texts`, which have held nothing since
+ * `TP-88` created them.
+ *
+ * The copy is `content-copy.mts`, lifted from `design/tour-strings.js` and kept equal to it by
+ * `content-copy.spec.mts`. Every page it has copy for is written `published`; the four legal
+ * pages are written **`draft` with no text at all**, because the prototype publishes none and a
+ * privacy policy is not a thing to write from a design file. A draft answers 404, so the four
+ * are rows waiting for their words rather than pages saying nothing (`UC-W06` criterion 3).
+ *
+ * `sections` is each page's own order out of `CONTENT_PAGES`. Staff reorder or hide a block from
+ * there, which is `site-layout.js`'s `order` and `hide` in a column.
+ */
+async function seedContentPages(): Promise<{ pages: number; texts: number; drafts: number }> {
+  const withCopy = new Set(CONTENT_COPY.map(([key]) => key.split('.')[0]));
+
+  await prisma.page.createMany({
+    data: Object.entries(CONTENT_PAGES).map(([slug, sections]) => ({
+      slug,
+      sections,
+      status: withCopy.has(slug) ? ('published' as const) : ('draft' as const),
+    })),
+  });
+
+  await prisma.cmsText.createMany({
+    data: CONTENT_COPY.flatMap(([key, en, ar]) => [
+      { textKey: key, locale: 'en', surface: 'website' as const, value: en },
+      { textKey: key, locale: 'ar', surface: 'website' as const, value: ar },
+    ]),
+  });
+
+  return {
+    pages: withCopy.size,
+    texts: CONTENT_COPY.length * 2,
+    drafts: LEGAL_PAGES.length,
+  };
 }
 
 /**
@@ -249,6 +291,8 @@ async function main(): Promise<void> {
   }
 
   await seedPhotographs(cityIds);
+
+  const content = await seedContentPages();
 
   const guideIds: string[] = [];
   for (const guide of db.guides ?? []) {
@@ -738,6 +782,11 @@ async function main(): Promise<void> {
         vouchersSkipped.join('; '),
     );
   }
+
+  console.log(
+    `Content pages: ${content.pages} published with ${content.texts} texts, ` +
+      `${content.drafts} drafts with none — the legal pages, whose words are not ours to write.`,
+  );
 
   console.log('Seeded. Every count matches the prototype.');
 }

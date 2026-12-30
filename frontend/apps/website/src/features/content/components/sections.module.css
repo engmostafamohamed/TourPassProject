@@ -1,0 +1,183 @@
+/*
+ * The blocks of a written page.
+ *
+ * Every card here is square and lit with `--tp-shadow-sm`, which is what the website half of the
+ * prototype draws: 61 of its 63 shadowed surfaces carry no radius at all, and all of them shadow
+ * with the brand's ink (`D69`). A rounded card would be the back office's corner on the website,
+ * which is the thing TP-465 measured and removed.
+ */
+
+.intro {
+  max-width: 62ch;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--tp-section);
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: var(--tp-space-4) 0 0;
+  color: var(--tp-ink);
+  font-size: clamp(30px, 4vw, 48px);
+  font-weight: var(--tp-weight-heavy);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.lead {
+  margin: var(--tp-space-5) 0 0;
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-lg);
+  line-height: var(--tp-leading-normal);
+  text-wrap: pretty;
+}
+
+.block {
+  margin-top: var(--tp-gap-section);
+}
+
+.blockTitle {
+  margin: 0;
+  color: var(--tp-ink);
+  font-size: clamp(24px, 2.6vw, 34px);
+  font-weight: var(--tp-weight-bold);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.prose {
+  margin: var(--tp-space-5) 0 0;
+  max-width: 62ch;
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-md);
+  line-height: var(--tp-leading-normal);
+  text-wrap: pretty;
+}
+
+/* ---- cards: the values and the perks ---------------------------------------------------- */
+
+.cards {
+  display: grid;
+  gap: var(--tp-gap-block);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+.card {
+  padding: var(--tp-space-6);
+  border: 1px solid var(--tp-border);
+  background: var(--tp-surface);
+  box-shadow: var(--tp-shadow-sm);
+}
+
+.cardTitle {
+  margin: 0;
+  color: var(--tp-ink);
+  font-size: var(--tp-text-xl);
+  font-weight: var(--tp-weight-bold);
+}
+
+.cardBody {
+  margin: var(--tp-space-3) 0 0;
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-md);
+  line-height: var(--tp-leading-normal);
+  text-wrap: pretty;
+}
+
+/* ---- the guides ------------------------------------------------------------------------- */
+
+.team {
+  display: grid;
+  gap: var(--tp-gap-block);
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  list-style: none;
+}
+
+.member {
+  display: grid;
+  gap: var(--tp-space-2);
+  padding: var(--tp-space-5);
+  border: 1px solid var(--tp-border);
+  background: var(--tp-surface);
+  box-shadow: var(--tp-shadow-sm);
+  justify-items: start;
+}
+
+.initials {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--tp-space-2);
+  border-radius: 50%;
+  background: var(--tp-section);
+  color: var(--tp-text-inverse);
+  font-size: var(--tp-text-lg);
+  font-weight: var(--tp-weight-bold);
+  place-items: center;
+}
+
+.memberName {
+  color: var(--tp-ink);
+  font-size: var(--tp-text-lg);
+  font-weight: var(--tp-weight-bold);
+}
+
+.memberRole {
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-base);
+}
+
+/* ---- the questions ----------------------------------------------------------------------- */
+
+.questions {
+  display: grid;
+  max-width: 76ch;
+}
+
+.question {
+  padding: var(--tp-space-5) 0;
+  border-bottom: 1px solid var(--tp-border);
+}
+
+.ask {
+  color: var(--tp-ink);
+  font-size: var(--tp-text-lg);
+  font-weight: var(--tp-weight-bold);
+  cursor: pointer;
+}
+
+.answer {
+  margin: var(--tp-space-4) 0 0;
+  color: var(--tp-text-muted);
+  font-size: var(--tp-text-md);
+  line-height: var(--tp-leading-normal);
+  text-wrap: pretty;
+}
+
+/* ---- the journal -------------------------------------------------------------------------- */
+
+.posts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  max-width: 76ch;
+  list-style: none;
+}
+
+.post {
+  padding: var(--tp-space-5) 0;
+  border-bottom: 1px solid var(--tp-border);
+  color: var(--tp-ink);
+  font-size: var(--tp-text-lg);
+  font-weight: var(--tp-weight-bold);
+  line-height: var(--tp-leading-normal);
+  text-wrap: pretty;
+}

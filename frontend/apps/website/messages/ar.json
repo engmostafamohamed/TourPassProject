@@ -8,7 +8,19 @@
     "destinationsDescription": "المدن العشر التي نعمل فيها، وما ينطلق من كل واحدة.",
     "bookTitle": "احجز رحلتك · تورباس",
     "paymentTitle": "عملية الدفع · تورباس",
-    "notFoundTitle": "غير موجود · تورباس"
+    "notFoundTitle": "غير موجود · تورباس",
+    "aboutTitle": "عن تور باس",
+    "aboutDescription": "من ينفذون الرحلات، وكيف بدأت الشركة، وما نلتزم به.",
+    "guidesTitle": "مرشدونا",
+    "guidesDescription": "علماء الآثار والغواصون والسائقون الذين ينفذون كل رحلة.",
+    "careersTitle": "الوظائف في تور باس",
+    "careersDescription": "اعمل معنا: ما هي الوظيفة وما الذي يأتي معها.",
+    "journalTitle": "المدونة",
+    "journalDescription": "ملاحظات عن السفر في مصر، ممن يسافرون كل أسبوع.",
+    "faqTitle": "الأسئلة الشائعة",
+    "faqDescription": "إجابات عن الحجز والدفع والإلغاء وما تشمله الرحلة.",
+    "contactTitle": "اتصل بتور باس",
+    "contactDescription": "كيف تصل إلى من يردّون على الهاتف."
   },
   "nav": {
     "brand": "تورباس",
@@ -226,6 +238,13 @@
     "programmesMany": "{count} برامج",
     "photo": "صورة",
     "none": "لا شيء معروض اليوم"
+  },
+  "content": {
+    "valuesHeading": "ما نلتزم به",
+    "perksHeading": "ما يأتي مع الوظيفة",
+    "teamHeading": "المرشدون",
+    "questionsHeading": "أسئلة وإجابات",
+    "postsHeading": "أحدث ما في المدونة"
   },
   "booking": {
     "continue": "متابعة",

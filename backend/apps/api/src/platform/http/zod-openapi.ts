@@ -97,12 +97,24 @@ function toOpenApi30(node: unknown, path = ''): unknown {
      *
      * The fix at the call site is an **object with a property per key**, which 3.0 expresses
      * exactly and which a generated client reads as an interface — see `staff.response.dto.ts`.
+     *
+     * **`{ "type": "string" }` is the exception, and it is dropped rather than refused**
+     * (`TP-38`). A JSON object's keys are strings in every version of the spec, so that one says
+     * nothing a reader or a generator does not already know — it is what `z.record(z.string(),
+     * …)` emits for a map whose keys are genuinely free, which `cms_texts` is: a content page
+     * answers `{ title: …, "value1.body": … }` and the set of keys is whatever staff have typed.
+     * An object with a property per key cannot express that at all, so refusing it would refuse
+     * the one shape 3.0 *can* describe, as plain `additionalProperties`. Anything narrower — an
+     * enum of keys, which is what `TP-54` hit — still throws.
      */
     if (key === 'propertyNames') {
-      throw new Error(
-        `${path || 'schema'}: OpenAPI 3.0 cannot describe a map's keys. ` +
-          'Write it as an object with one optional property per key, not as a record.',
-      );
+      if (!isFreeStringKey(value)) {
+        throw new Error(
+          `${path || 'schema'}: OpenAPI 3.0 cannot describe a map's keys. ` +
+            'Write it as an object with one optional property per key, not as a record.',
+        );
+      }
+      continue;
     }
 
     // `z.literal(1)` — one allowed value. 2020-12 says `const`, which OpenAPI 3.0 has never had;
@@ -118,6 +130,21 @@ function toOpenApi30(node: unknown, path = ''): unknown {
   }
 
   return out;
+}
+
+/**
+ * `{ "type": "string" }` and nothing else: keys that are not constrained at all.
+ *
+ * Checked by its own length, so `{ type: 'string', pattern: '^[a-z]+$' }` is **not** this and
+ * still throws — a pattern on the keys is a real constraint that 3.0 would silently lose.
+ */
+function isFreeStringKey(value: unknown): boolean {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    (value as Schema)['type'] === 'string' &&
+    Object.keys(value as Schema).length === 1
+  );
 }
 
 /** The `{ "type": "null" }` member zod adds to a union to say "or nothing". */

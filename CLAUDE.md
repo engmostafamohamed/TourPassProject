@@ -5091,9 +5091,121 @@ tests** (was 949), 255 of them in the website, which had 243. The eight rulings 
 - And one about `design/`: **a Python rewrite turns its CRLF into LF even when the content is put
   back**, so `git checkout -- design/` after watching a guard fail against the prototype.
 
+**`TP-38` the written pages (2026-12-30) — four of the prototype's ten pages existed, and the
+other six had their words sitting in the design with nothing reading them**
+
+`UC-W06`. About, Guides, Careers, the Journal, the FAQ and Contact, each at its own address in
+both languages, **with every word a row in `cms_texts` rather than a string in the bundle**.
+`modules/cms` is the **twelfth domain module**. **2,437 api tests across 129 files, 507
+integration tests across 38 files, 994 frontend tests.** The eight rulings are `D70`.
+
+- **The copy is rows because criterion 2 says so, not because it is tidier.** *"Given staff
+  publish a text change in the admin, then the website shows it without a deploy"* — and
+  `messages/en.json` is compiled into the bundle, so it cannot meet that at any price. The
+  integration test is the only place that claim can be made: it changes a `cms_texts` row and
+  asks again, against an application nobody restarts. What the catalogue keeps is the page's own
+  furniture — the `aria-label` on each block and the title in the tab, which is interface.
+- **The words are the prototype's own, read out of `design/tour-strings.js` and owned here
+  afterwards** — 66 keys, 132 rows, the way `photos.mts` owns the photo maps. `tour-strings.js`
+  is a browser module and cannot be imported, and the admin will edit the rows rather than the
+  file, so `content-copy.spec.mts` reads the prototype **as text** and fails when one of these
+  strings is no longer in it. Seventy tests, one per string plus the shape checks.
+- **The blocks are the prototype's own names**, from `design/site-layout.js`'s `PAGES`:
+  `intro, story, values`, `intro, list`, `intro, perks`, `intro, posts`. `list` is its name for
+  **two different lists** — the guides on one page and the questions on another — so which is
+  drawn comes from what the texts hold, and each answers `null` for the one it is not.
+- **Three of its blocks are deliberately not built, and each is a fact rather than a shortcut.**
+  `photo`, on About and Careers: **`MediaAsset` reaches a programme, a city, a place, a document,
+  an invoice and a post — and no page**, so there is no column to hang one on, the same shape of
+  gap `TP-440` found for cities and places. `roles`, on Careers: `tour-strings.js` carries **no
+  copy for them at all**. `form`, on Contact: that is `UC-W08` (`TP-40`). A section the API sends
+  and nothing draws is a gap with nothing saying why, so `sectionsOf` filters a stored list down
+  to what can be drawn — and three unit tests assert exactly that.
+- **Six routes, one component.** The pages differ only in which blocks they hold and the API is
+  what says so, so `structure.txt`'s seven page components would have been seven places to add
+  the eighth page to. Six route files rather than one `[page]` catch-all, so the route table goes
+  on naming the site's pages and `next build` goes on listing them.
+- **A draft is a 404 and an unknown slug is a 422.** Whether a page exists is not something to
+  tell a visitor before it is published, so `getJsonOrNull` folds **only** 404 into "not there" —
+  a 422, a 500 or a refused connection still throws, because a page that quietly 404s on them
+  hides an outage behind a missing-page screen. A slug the product does not have is a malformed
+  request naming `slug` in `D51`'s one shape, and the contract then lists the ten, which a free
+  string could not.
+- **The four legal pages are seeded as drafts with no words in them**, which is criterion 3 as
+  far as it can honestly go: a privacy policy is not something to write from a design file. The
+  rows exist, the pages 404, and **nothing links them** — the footer's rule since `TP-440` is
+  that it lists only pages that exist, and `content-links.spec.tsx` is that rule asserted rather
+  than left in a comment. They appear the day somebody publishes them, with no deploy.
+- **The header's "Pages" menu is a `<details>`.** Its own comment has said since `TP-440` that a
+  flat list *"becomes a menu when there are enough pages to need one"*; with nine links it is
+  one, and the element the platform already has opens with no JavaScript, is reachable by
+  keyboard and closes on Escape by itself. It does not close on a click elsewhere, which is the
+  one thing a scripted menu would add and the only reason to write one. The FAQ's answers are
+  `<details>` for the same reason.
+- **Every card is square and lit with `--tp-shadow-sm`**, which is `D69` from the day before:
+  61 of the website prototype's 63 shadowed surfaces carry no radius and all of them shadow with
+  the brand's ink.
+- **Watched failing, nine times.** On the backend: a draft served like a published page → 1
+  integration test red; the surface filter dropped → 1; Arabic no longer falling back to the
+  English → 1; the sections passed through unfiltered → 1 integration and 4 unit tests. On the
+  frontend: the English read on an Arabic page → 1; a draft rendered instead of answering
+  `notFound` → 1; a numbered list skipping a gap instead of stopping → 1; the footer no longer
+  linking the pages → 2; a legal page linked although nobody published it → 2. All nine
+  restored, all green.
+- **Seen running** on the Docker stack, the website on `:3000` against the real API on `:4000`.
+  `pnpm db:seed` reports **"Content pages: 6 published with 132 texts, 4 drafts with none"**. The
+  API answers all six — about 12 texts `intro,story,values`; guides 18 `intro,list`; careers 11
+  `intro,perks`; journal 8 `intro,posts`; faq 14 `intro,list`; contact 3 `intro` — the four legal
+  pages **404**, and `styleguide` **422** naming `slug` and listing the ten. Then every route in
+  both languages: nine pages, eighteen renders, all 200, with **About** reading *"Built by the
+  people who run the trips."* and «أسّسها من ينفذون الرحلات بأنفسهم.» over three value cards,
+  **Guides** eight people, **Careers** four perks, **Journal** six headlines, **FAQ** six
+  `<details>`, and **no leaked translation key in any of the eighteen**. Each page is linked
+  exactly twice — the header's menu and the footer — the four legal addresses appear **nowhere**,
+  `<html lang="ar" dir="rtl">`, and the Arabic body carries **no Latin digit at all** (the one a
+  first count found was inside a CSS-module class name).
+- Checked: **2,437 api tests (+86)** across 129 files, 64 shared, **507 integration (+7)** across
+  38 files, **994 frontend (+33)** — 50 shared, 32 ui, **288 website (was 255)**, 624 dashboards —
+  `depcruise` clean (**574 modules, 2,227 dependencies**), `typecheck` 5/5 both sides, `lint` and
+  `format:check` clean, `next build` with **13 routes where it had 7** and all three `vite build`s
+  passing, and both contract halves regenerated: `website.json` went from 15 paths and 32 models
+  to **16 and 33**, with `GET /pages/{slug}` and `ContentPage` in it.
+
+**`TP-38` found three things, and the first was a shape the frontend and the API disagreed about**
+
+- **The API stripped the page's slug from every key and the website looked for it, and the
+  frontend's own spec passed anyway.** `GetPageQuery` answered `texts: { title, storyP1 }` while
+  `content-page.tsx` read `texts['about.storyP1']` — so every page would have rendered a kicker
+  and a title and **nothing else**, in both languages. The frontend spec was green throughout,
+  because its fixture used the prefixed form: **a test double that lies**, for the fifth time in
+  this repository (`SessionMiddleware`'s request double, the Prisma error shape, `addon-quote`'s
+  own unit test, `TP-425`'s expiry fixture). The integration test named with the key is what
+  found it, which is the whole argument for writing one. The key is now the row's own
+  (`<slug>.<what>`), because the alternative gives one text two names — the admin editor shows
+  `about.storyP1` and the page would have said `storyP1`.
+- **My own fixture carried state between tests, and the failure printed two objects that look
+  identical.** `publish()` upserted, so the Arabic row the first test wrote survived into the
+  fallback test, which publishes an English text and **no** Arabic — and the assertion read
+  `expected { en: 'Only English …' } to deeply equal { en: 'Only English …' }`. It clears the
+  page's rows first now, so publishing means the whole page.
+- **A spec that renders the site header is green where CI runs and red on a developer's machine,
+  unless the settings read is stubbed.** `SiteHeader` fetches the enabled currencies and
+  `apiBase()` falls back to `localhost:4000`: with the API up the fetch *succeeds* and
+  `currencyToShow` then calls `cookies()`, which throws outside a request scope; in CI nothing is
+  listening, the header's own `.catch` leaves the switch undrawn, and it passes. **This
+  repository's recurring fault in the mirror** — *the local run was not the run CI does*, the
+  other way round — and either way the result says more about what was listening than about the
+  header.
+- And two smaller ones. **`ContentSurface` has four members and none of them is `admin`** —
+  `website`, `booking`, `payment` and `app` are the four front-ends that carry copy, because the
+  admin is where copy is *edited* rather than a place it is published to; an integration test
+  written against an `admin` surface is refused by Prisma. And **the structure plan writes a
+  `.mts` spec on its own line** rather than with `+spec`, which `photos.spec.mts` already showed:
+  `+spec` on `content-copy.mts` made `render.mjs` report a duplicate path.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,481 files in the repository of a planned 2,165**, regenerated 2026-12-30 after `TP-465`. It had said 1,480 of 2,164 after `TP-464` and 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,511 files in the repository of a planned 2,168**, regenerated 2026-12-30 after `TP-38`. It had said 1,481 of 2,165 after `TP-465`, 1,480 of 2,164 after `TP-464` and 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -5381,13 +5493,17 @@ them, so nothing is broken, it is simply absent. `TP-74` (`UC-S22`, the admin's 
 the same epic and is what fills them, which is the mechanism-behind-the-story inversion this file
 has recorded four times — so where the copy comes from is the first thing `TP-38` has to settle.
 The destinations page is also missing its AI city guide half, and that is `v1.3.0` by plan.
+**Settled the same day by `D70`, and `TP-38` is built**: the copy is rows in `cms_texts`, seeded
+with the prototype's own words, so `TP-74` becomes the editor that publishes them rather than the
+task those pages were waiting for.
 
-The next thing is **`TP-465`**, then `TP-38` and `TP-40`, then **`TP-58`** (`UC-S05`, set prices,
+The next thing is **`TP-40`** (`UC-W08`, contact the team — the form Contact's `form` block is
+waiting for), then **`TP-58`** (`UC-S05`, set prices,
 seasons and deals). The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → ~~`TP-56`~~ → ~~`TP-57`~~ → `TP-465` → `TP-38` → `TP-40` → `TP-58` → `TP-59` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → ~~`TP-56`~~ → ~~`TP-57`~~ → ~~`TP-465`~~ → ~~`TP-38`~~ → `TP-40` → `TP-58` → `TP-59` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

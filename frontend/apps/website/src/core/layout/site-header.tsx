@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { CurrencySwitcher } from './currency-switcher';
 import { LanguageSwitcher } from './language-switcher';
 import { currencyToShow, fetchSettings } from '@/core/lib/currency';
+import { CONTENT_PATHS } from '@/features/content';
 import { Link } from '@/i18n/navigation';
 import styles from './site-header.module.css';
 
@@ -27,9 +28,11 @@ function Logo() {
  * layout and the shell would make every page carry a fact only the header uses. A failure
  * leaves the switch undrawn and nothing else — the same rule the deal bar follows.
  *
- * The "Pages" dropdown of the prototype is a flat list here. A menu that opens needs
- * JavaScript, a focus trap and an escape key, and with four links behind it that is machinery
- * around nothing — it becomes a menu when there are enough pages to need one.
+ * The "Pages" dropdown of the prototype was a flat list here while there were four links. With
+ * nine it is a menu, as that comment said it would become — and it is a `<details>`, so it opens
+ * with no JavaScript at all, is reachable by keyboard, and closes on Escape because the element
+ * does that itself. It does not close on a click elsewhere, which is the one thing a scripted
+ * menu would add and the only reason to write one.
  */
 export async function SiteHeader() {
   const t = await getTranslations('nav');
@@ -54,6 +57,17 @@ export async function SiteHeader() {
           <Link href="/destinations" className={styles.link}>
             {t('destinations')}
           </Link>
+
+          <details className={styles.pages}>
+            <summary className={styles.link}>{t('pages')}</summary>
+            <div className={styles.menu}>
+              {(['about', 'guides', 'journal', 'careers', 'faq', 'contact'] as const).map((page) => (
+                <Link key={page} href={CONTENT_PATHS[page]} className={styles.menuLink}>
+                  {t(page)}
+                </Link>
+              ))}
+            </div>
+          </details>
         </nav>
 
         <div className={styles.actions}>
