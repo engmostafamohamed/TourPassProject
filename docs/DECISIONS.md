@@ -88,6 +88,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D68 | The prototype does have a sign-in screen, and the auth pages wear it | Decided |
 | D69 | The website's own corners and shadows, measured from its half of the prototype | Decided |
 | D70 | The written pages are rows, not strings, and six routes draw them with one component | Decided |
+| D71 | An enquiry is a row the team is emailed about, and the website is a browser origin | Decided |
 
 ---
 
@@ -3980,7 +3981,7 @@ unmeetable rather than merely unbuilt.
 
 **Follow-ups**
 
-- [ ] `TP-40` adds `form` to Contact's block list and the component behind it.
+- [x] `TP-40` adds `form` to Contact's block list and the component behind it. *(Done 2026-12-30: the block is on the list, and `ContentPage` still draws nothing for it — Contact has a page of its own, because the form sits beside the words rather than under them. `D71`.)*
 - [ ] `TP-74` (`UC-S22`) is the editor these rows are published from; until then `pnpm db:seed`
       is the only writer, and a text changed by hand is overwritten by the next reseed.
 - [ ] The four legal pages need their own words before launch. They are `D11`'s neighbour, not
@@ -3988,6 +3989,84 @@ unmeetable rather than merely unbuilt.
 - [ ] The journal lists headlines and links none of them. `Post` has a table, a body, a cover and
       a published date, and **no row has ever been written to it**; `post-page.tsx` arrives with
       the first article.
+
+## D71 — An enquiry is a row the team is emailed about, and the website is a browser origin
+
+**`TP-40` (`UC-W08`), decided 2026-12-30.** `D70` left Contact as an intro with nothing under it,
+and the plan had held `POST /contact` since the repository was laid out. The prototype's own
+`TPData.contact` pushes a **thread** with one message onto a customer — a table this product has
+no version of, and an inbox (`UC-G05`) that is Post-MVP — so what a contact form stores here had
+to be decided before it could be built. Eight rulings.
+
+1. **One `enquiries` table in `modules/messaging`, which is both the record and what the limit
+   counts.** The founder chose it over a thread, which would have meant building half the inbox,
+   and over an outbox row alone, which would have made the record a copy of an email nobody can
+   query. The rows *are* the rate limit's memory: a second table beside them would be two places
+   recording one fact, and a counter in this process is right with one instance and silently
+   wrong with two (`D19`). `messaging` is the **twelfth domain module**.
+2. **Where enquiries are delivered is a settings row, falling back to the published address.**
+   `contact.enquiryTo`, with `contact.email` behind it, so the address a visitor is shown and the
+   address the form delivers to can differ — a business whose reservations desk is not its public
+   inbox — and neither is a deploy. **With nothing configured the endpoint refuses** with
+   `UPSTREAM_FAILED` rather than accepting the message: storing a question nobody will ever read
+   is the one failure a contact page must not have, and it is the failure that looks like success
+   from every side — the visitor sees the confirmation, the row is there, and the team never
+   hears.
+3. **The recipient is read from settings and never from the request.** A public form whose
+   `to` came from its own body is a way of sending our mail to anybody, under our domain.
+4. **The programme is a select, prefilled from `?programme=<slug>`, and an unknown slug is
+   refused rather than dropped.** The founder chose the select: a visitor arriving from a
+   programme page should not have to retype which trip they were reading about, and free text
+   would have the team guessing. An address that names no programme a visitor can see is either
+   a page left open while it was unpublished or a hand-made request; dropping the link silently
+   would send the team a question about a trip with no trip on it, while a refusal naming
+   `programme` lets the visitor clear one field and keep their words.
+5. **No acknowledgement email to the visitor.** The founder's call, and the screen is the
+   confirmation: an auto-reply is a second thing to translate, a second thing to not look like
+   spam, and a way of mailing an address somebody typed by mistake. The **team's** email carries
+   the question, the language it was written in, and a `mailto:` back to the sender, which is the
+   only action there is.
+6. **The row and its email commit together.** `D36`'s outbox, applied: an enquiry stored with
+   nobody told is a question that will never be answered, and an email sent for a row that rolled
+   back is the team replying to something nobody asked. Neither is recoverable; a row and its
+   message committing together is. Nothing is sent inside the transaction — `dispatch-outbox` does
+   that a minute later — so an unreachable mail provider cannot make the form look broken.
+7. **Three messages per address per quarter of an hour, and the wait is measured from the oldest
+   message still inside the window.** Not the newest, which would tell somebody to wait fifteen
+   minutes when they have sixty seconds left. The address is normalised first, so three spellings
+   of one mailbox are one sender. The per-IP guard is on as well, because this is a public route
+   whose whole purpose is to store an address somebody will later be emailed at.
+8. **The website is a browser origin, and `ALLOWED_ORIGINS` had never said so.** Found by sending
+   the preflight the form itself sends: the answer was `204` with **no**
+   `Access-Control-Allow-Origin`, so a browser refuses it while every test and every `curl`
+   passes. It was true for a month that nothing on this site called the API from a browser — its
+   pages render on the server — and `compose.prod.yml` said as much in a comment that this task
+   makes false. The form posts **directly** rather than through a route handler of the website's
+   own, because a hop would make every enquiry arrive from the website server: the per-IP limit
+   and the `ip` column would both become one address for the whole world (`TP-85`).
+
+**Rejected**
+
+| | Why not |
+|---|---|
+| A `Thread` and a `Message`, as the prototype has | Half of `UC-G05`'s inbox, with no screen to read it and no owner assigned |
+| An outbox row as the only record | The record would be a rendered email: no query by sender, no count for the limit |
+| Posting through the website's own server | Every enquiry would arrive from one IP, and `IpRateLimitGuard` and `enquiries.ip` would both mean nothing |
+| An auto-reply to the visitor | A second translated message, a spam-filter liability, and mail sent to a mistyped address |
+| A free-text "which trip" box | The team guesses; `programme_id` stays null; the prefill from a programme page buys nothing |
+| `POST /codes/validate`-style "is this ok" route | A form would then work out what to show, which is the frontend deciding what the server decides |
+| Counting the limit in memory | Right with one instance, silently wrong with two — `D19`'s own argument |
+
+**Follow-ups**
+
+- [ ] `UC-G05`, the inbox that answers these, is Post-MVP. Until it exists an enquiry is answered
+      from whatever mailbox `contact.enquiryTo` names, and nothing records that it was answered.
+- [ ] `enquiries.ip` is written and nothing reads it. It is there for the day a flood has to be
+      traced; a sweep that deletes old rows is not built, and the table grows for ever.
+- [ ] The four contact settings have no editor. `UC-S22` and the Settings hub are where a
+      business changes its own telephone number; until then `pnpm db:seed` is the only writer.
+- [ ] A deployed `ALLOWED_ORIGINS` now names four hosts built from `SITE_DOMAIN`. The day a fifth
+      app calls the API from a browser, `allowed-origins.spec.ts` is what has to be told.
 
 ---
 
@@ -4047,4 +4126,5 @@ unmeetable rather than merely unbuilt.
 | 2026-12-30 | D67 decided while building `TP-57`: **a departure carries its own version** and the schedule is checked against the programme's — `schedules` has no version column and needs none, because the schedule is the editor's fifth tab and `D66` already made every tab share one number, while two planners editing two dates must not collide. **The seat floor is read inside the saving transaction** and never taken from the request: `seatsSold` only moves inside the booking transaction with the row locked (`TP-99`), so a booking taken while the form was open would slip under a check made against the figure the screen was rendered with — and the refusal names the number, because a planner told "too few" has to guess. It takes **no `FOR UPDATE`**: one `updateMany` cannot be split, and a lock here would make an admin form hold the row a checkout is waiting for. **There is no table of status moves** and closing a departure with bookings is allowed: `open`, `guaranteed` and `closed` are three things a manager says about a date and every move between them happens; `closed` stops it being *sold*. A save **generates at once** and answers how many dates it created, because the nightly job is a day away and an empty list looks exactly like a failed save (`TP-97`); generation **only adds**, and blackouts are replaced rather than diffed. Nothing on the form is hidden on the strength of the mode, and the prototype's dates-mode rule is deliberately not ported. **The waitlist publishes no position** — `planOffers` skips a party too large rather than stopping at it, so a number would be wrong for exactly the parties who most want one — and removing an entry marks it `removed` and **clears its offer**, which is what gives the held seats back at once. The routes ask for `programmes.view` and `programmes.edit`, because `departures` is not one of `D37`'s sixteen sections, the same reading as `D66` ruling 7. |
 | 2026-12-30 | D68 decided while building `TP-464`, after the founder opened the sign-in page: **the prototype does have a sign-in screen, and `D44` and `D54` each concluded it has none.** It is in `tourpass.html` inside the booking flow, as `bstep` `login` with `reset`, `resetcode` and `resetnew` beside it, and `docs/SCREENS.md` misses all four because they are **states of a flow rather than screens of their own** — which is how two decisions reached the same wrong reading seven days apart. The copy was there too, in both languages, so `D54` decided a six-digit code and an eight-character password that `tour-strings.js` had already specified word for word. The palette was **not** the gap and was checked first: the purple in `tourpass-app.html` is the named `classic` look and the default is `brand`, whose values are `TP-426`'s tokens exactly. What differs is shape and words, so the auth pages now wear the website's frame — square, `0 14px 38px`, `clamp(26px, 3.2vw, 44px)`, a 24px/800 title and a full-width `18px 30px` submit — while the pages behind the password keep the dashboard's, which is the prototype's own arrangement. `--tp-shadow-lg` is added because the two we had were measured off the purple look; a field now reserves 17px for its error, as all four parts of the prototype do; and the website's roomier field scale is applied **inside the auth card only**, because the prototype's two scales are far apart and `Field` is shared. Two prototype sentences are deliberately **not** ported, since they describe a flow we do not have. Both superseded entries are left unedited (`CLAUDE.md`). |
 | 2026-12-30 | D70 decided while building `TP-38`: **the website's six written pages, whose every word is a row in `cms_texts` rather than a string in the bundle** — which is criterion 2, *"staff publish a text change and the website shows it without a deploy"*, and the one thing a compiled catalogue cannot do. `GET /pages/:slug` answers the blocks and the texts, **keyed as the row is keyed** (`<slug>.<what>`): the first version stripped the prefix and the frontend's spec passed against a fixture that did not, which only the integration test caught — a test double that lies, for the fifth time here. Six routes draw them with **one** component, because the pages differ only in which blocks they hold; a draft is a **404** and an unknown slug a **422 naming `slug`**; Arabic falls back to the English (`tour-i18n.js`'s own rule) and an Arabic-only text answers in Arabic twice. Three of the prototype's blocks are deliberately not built — `photo` (no column: `MediaAsset` reaches no page), `roles` (no copy at all) and `form` (`TP-40`) — and `sectionsOf` filters a stored list to what can be drawn. The four legal pages are seeded as **drafts with no words**, and nothing links them: a privacy policy is not something to write from a design file. |
+| 2026-12-30 | D71 decided while building `TP-40`: **an enquiry is a row in `enquiries`, which is both the record and what the rate limit counts** — the prototype's own `TPData.contact` pushes a *thread* onto a customer, which is half of `UC-G05`'s Post-MVP inbox, so there was nothing to port. `messaging` is the twelfth domain module. Where enquiries are **delivered** is a settings row falling back to the published address, and with nothing configured the endpoint **refuses** (`UPSTREAM_FAILED`) rather than storing a question nobody will read — the one failure that looks like success from every side. The recipient never comes from the request; the programme is a **select prefilled from `?programme=`** and an unknown slug is refused by name rather than dropped; **no acknowledgement email** goes to the visitor, because the screen is the confirmation and the team's email carries a `mailto:` back; the row and its message **commit together** (`D36`); and three per address per quarter-hour is measured **from the oldest message still inside the window**, never the newest. Ruling 8 was found by sending the form's own preflight: **the website was not in `ALLOWED_ORIGINS`** and never had been, so the first thing on it that posts from a browser would have failed in a browser alone while every test and `curl` passed — `compose.prod.yml` said in a comment that the website *is not a browser origin*, which was true until this task. It posts directly and not through a route handler of its own, because a hop would make every enquiry arrive from the website server and leave `IpRateLimitGuard` and `enquiries.ip` meaning nothing. |
 | 2026-12-30 | D69 decided while building `TP-465`, out of what `TP-464` measured and did not act on: **the website's corners and shadows were taken from the back office's half of the prototype.** `border-radius: 20px` appears **nought** times in `design/tourpass.html` and nought in `tourpass-booking.html`, against 51 in `tourpass-app.html` and 383 in `tourpass-admin.html` — `TP-426` counted the whole of `design/`, and the whole of `design/` is mostly the admin — while `--tp-shadow-sm` and `--tp-shadow-md` were **character for character** `tourpass-app.html:31`'s own `--shadow` and `--shadow-lg`, the purple look's pair. The website prototype shadows with the brand's ink in all 63 of its surfaces and leaves **61 of them square**. So: three levels measured by counting (17, 15 and 5 surfaces), **no website/dashboard split** because no dashboard reads a shadow token at all, `--tp-shadow-lg` becomes the third level with the auth card reading `--tp-shadow-md` **at the same value it already rendered**, a separate `--tp-shadow-on-dark` for the one card on the dark band, and all nine website corners dropped while `--tp-radius-lg` stays the dashboards' (seven stylesheets read it). An elevation is added **only where the prototype draws one** — four cards, not the dark panels and not the empty or failed states — and the booking flow's 8 to 10px controls stay, because its own are 8, 9, 10 and 14px on bordered controls rather than on cards. The guard reads `design/tourpass.html` as text. It also corrects two misattributions inside `D68`. |

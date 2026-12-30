@@ -30,6 +30,7 @@ import type {
   BookingsControllerCreateBody,
   CheckoutControllerStartBody,
   City,
+  ContactControllerSendBody,
   ContentPage,
   CreatedBooking,
   Deal,
@@ -49,6 +50,7 @@ import type {
   QuotesControllerCreateBody,
   Reviews,
   ReviewsControllerListParams,
+  SentEnquiry,
   StartedPayment,
   StoredQuote,
   WaitlistControllerJoinBody,
@@ -1755,7 +1757,7 @@ export const getSettingsControllerReadUrl = () => {
 }
 
 /**
- * The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.
+ * The currencies a visitor may be shown prices in and which one they start in, and how to reach the team. Only one currency is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does — and the address the contact form **delivers** to is not published either, because it is used rather than shown.
  * @summary Public settings
  */
 export const settingsControllerRead = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PublicSettings> => {
@@ -1803,7 +1805,7 @@ export type SettingsControllerReadQueryError = ProblemDetails
 
 
 /**
- * The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.
+ * The currencies a visitor may be shown prices in and which one they start in, and how to reach the team. Only one currency is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does — and the address the contact form **delivers** to is not published either, because it is used rather than shown.
  * @summary Public settings
  */
 export function useSettingsControllerRead<TData = Awaited<ReturnType<typeof settingsControllerRead>>, TError = ProblemDetails>(
@@ -1817,7 +1819,7 @@ export function useSettingsControllerRead<TData = Awaited<ReturnType<typeof sett
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.
+ * The currencies a visitor may be shown prices in and which one they start in, and how to reach the team. Only one currency is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does — and the address the contact form **delivers** to is not published either, because it is used rather than shown.
  * @summary Public settings
  */
 export function useSettingsControllerRead<TData = Awaited<ReturnType<typeof settingsControllerRead>>, TError = ProblemDetails>(
@@ -1831,7 +1833,7 @@ export function useSettingsControllerRead<TData = Awaited<ReturnType<typeof sett
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.
+ * The currencies a visitor may be shown prices in and which one they start in, and how to reach the team. Only one currency is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does — and the address the contact form **delivers** to is not published either, because it is used rather than shown.
  * @summary Public settings
  */
 export function useSettingsControllerRead<TData = Awaited<ReturnType<typeof settingsControllerRead>>, TError = ProblemDetails>(
@@ -1839,7 +1841,7 @@ export function useSettingsControllerRead<TData = Awaited<ReturnType<typeof sett
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.
+ * The currencies a visitor may be shown prices in and which one they start in, and how to reach the team. Only one currency is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does — and the address the contact form **delivers** to is not published either, because it is used rather than shown.
  * @summary Public settings
  */
 export function useSettingsControllerRead<TData = Awaited<ReturnType<typeof settingsControllerRead>>, TError = ProblemDetails>(
@@ -1967,3 +1969,89 @@ export function useContentControllerRead<TData = Awaited<ReturnType<typeof conte
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+
+
+
+
+
+
+export const getContactControllerSendUrl = () => {
+
+
+
+
+  return `/contact`
+}
+
+/**
+ * The contact form. The message is stored and the team is emailed a copy inside the same transaction, so a question that was accepted is a question somebody will see. Nothing is sent to the address in the body — the confirmation is the screen.
+ *
+ * **Limited to 3 messages per address every 15 minutes**, and per IP by this API's own configured number. Either refusal is a `RATE_LIMITED` carrying `details.retryAfterSeconds`, and the reply sets `Retry-After` to match.
+ * @summary Send the team a message
+ */
+export const contactControllerSend = async (contactControllerSendBody: ContactControllerSendBody, options?: Parameters<typeof apiFetch>[1]): Promise<SentEnquiry> => {
+
+  return apiFetch<SentEnquiry>(getContactControllerSendUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(contactControllerSendBody)
+  }
+);}
+
+
+
+
+
+export const getContactControllerSendMutationKey = () => ['contactControllerSend'] as const;
+
+export const getContactControllerSendMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contactControllerSend>>, TError,ContactControllerSendMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof contactControllerSend>>, TError,ContactControllerSendMutationVariables, TContext> => {
+
+const mutationKey = getContactControllerSendMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contactControllerSend>>, ContactControllerSendMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  contactControllerSend(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ContactControllerSendMutationResult = NonNullable<Awaited<ReturnType<typeof contactControllerSend>>>
+    export type ContactControllerSendMutationBody = ContactControllerSendBody
+    export type ContactControllerSendMutationError = ProblemDetails
+    export type ContactControllerSendMutationVariables = {data: ContactControllerSendBody}
+
+    /**
+ * The contact form. The message is stored and the team is emailed a copy inside the same transaction, so a question that was accepted is a question somebody will see. Nothing is sent to the address in the body — the confirmation is the screen.
+ *
+ * **Limited to 3 messages per address every 15 minutes**, and per IP by this API's own configured number. Either refusal is a `RATE_LIMITED` carrying `details.retryAfterSeconds`, and the reply sets `Retry-After` to match.
+ * @summary Send the team a message
+ */
+export const useContactControllerSend = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contactControllerSend>>, TError,ContactControllerSendMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof contactControllerSend>>,
+        TError,
+        ContactControllerSendMutationVariables,
+        TContext
+      > => {
+      return useMutation(getContactControllerSendMutationOptions(options), queryClient);
+    }

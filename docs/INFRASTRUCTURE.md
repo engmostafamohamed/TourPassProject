@@ -152,7 +152,7 @@ Users never see these as features, but they decide whether the system is fast, s
 |---|---|
 | **Rate limiting** | Per-IP and per-user limits on sign-in, OTP, booking and AI. **Where each is counted is `D19`, decided 2026-12-16:** per address in a PostgreSQL table, because Cloudflare sees the IP and the address is in the request body; per IP at Cloudflare, with `@nestjs/throttler` as the layer that works in development and CI where Cloudflare is not in front of anything. Sign-in is five failures in fifteen minutes, locked fifteen, cleared on success, `429` with `Retry-After` |
 | **The visitor's real address** | Caddy trusts Cloudflare's published ranges and only then writes `X-Forwarded-For`; the API trusts exactly one hop (`TRUST_PROXY_HOPS=1`). Both halves are needed: Express reports the socket unless told otherwise, so without this every session row records the proxy and a per-IP limit treats the whole internet as one address — five failures by anyone locking out everyone (`TP-85`) |
-| **Who may call the API from a browser** | `ALLOWED_ORIGINS`, a list, empty by default. The three dashboards are separate hosts, so every call they make carries a cookie cross-origin; `origin: true` with credentials would let any site act as a signed-in customer, so an unset value means same-origin only rather than everyone (`TP-85`) |
+| **Who may call the API from a browser** | `ALLOWED_ORIGINS`, a list, empty by default. The three dashboards are separate hosts, so every call they make carries a cookie cross-origin; `origin: true` with credentials would let any site act as a signed-in customer, so an unset value means same-origin only rather than everyone (`TP-85`). The **website** is on the list too, since `TP-40`: its pages render on the server, but the contact form posts from the browser, and an origin left off is a form that fails only in a browser |
 | **WAF and DDoS protection** | Cloudflare in front of everything |
 | **Budget for paid services** | Daily AI usage limits per visitor and for the whole platform |
 | **Backpressure** | Slow sending down when the queue fills, e.g. WhatsApp campaigns |
@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,168 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,186 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -600,7 +600,9 @@ tourpass/
 │  │     │  │  ├─ config/
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  ├─ config.module.ts
-│  │     │  │  │  ├─ env.schema.ts                             # Validates environment variables at startup; the process stops if one is missing
+│  │     │  │  │  ├─ env.schema.ts +spec                       # Validates environment variables at startup; the process stops if one is missing. Its spec also asserts that a blank line in .env.example means the same as no line at all (TP-93)
+│  │     │  │  │  ├─ env-list.spec.ts                          # Reads env.schema.ts against turbo.json: turbo hands a task only the variables its env list names, so a setting the schema knows and the list does not never reaches the process (TP-458)
+│  │     │  │  │  ├─ allowed-origins.spec.ts                   # Reads both compose files and .env.example: every app that calls the API from a browser is in ALLOWED_ORIGINS, or a browser alone refuses the answer while every test and curl passes (TP-40)
 │  │     │  │  │  └─ config.service.ts                         # The only reader of process.env in the codebase
 │  │     │  │  ├─ database/
 │  │     │  │  │  ├─ index.ts
@@ -760,9 +762,10 @@ tourpass/
 │  │     │  │  │  │     ├─ start-thread.dto.ts
 │  │     │  │  │  │     └─ message.dto.ts
 │  │     │  │  │  ├─ contact/
-│  │     │  │  │  │  ├─ contact.controller.ts                  # POST /contact
+│  │     │  │  │  │  ├─ contact.controller.ts                  # POST /contact. Rate-limited per IP as well as per address: it is a public route whose whole purpose is to store an address (TP-40)
 │  │     │  │  │  │  └─ dto/
-│  │     │  │  │  │     └─ contact.dto.ts
+│  │     │  │  │  │     ├─ enquiry.body.dto.ts                 # Renamed from contact.dto.ts: this plan predates the read/write split, and a request body is a .body.dto.ts everywhere else (TP-40, as TP-369 corrected the quote's two)
+│  │     │  │  │  │     └─ enquiry.response.dto.ts             # The id and nothing else. Nothing reads an enquiry back, so there is nothing else to say
 │  │     │  │  │  ├─ newsletter/
 │  │     │  │  │  │  ├─ newsletter.controller.ts               # POST /newsletter, /newsletter/confirm, /newsletter/unsubscribe
 │  │     │  │  │  │  └─ dto/
@@ -1439,10 +1442,12 @@ tourpass/
 │  │     │     │  ├─ permissions.ts                            # inbox.view, inbox.reply, inbox.assign
 │  │     │     │  ├─ listeners.ts                              # WhatsAppReply and AiHandedOff -> conversation in the inbox
 │  │     │     │  ├─ domain/
+│  │     │     │  │  ├─ enquiry.ts +spec                       # UC-W08's bounds and its window: how long a message may be, how many an address may send, and how long is left from the oldest one still inside it (TP-40)
 │  │     │     │  │  ├─ thread.ts +spec                        # Kinds, statuses and assignment
 │  │     │     │  │  └─ message.ts +spec
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
+│  │     │     │  │  │  ├─ submit-enquiry.command.ts           # UC-W08. The row and its email in one transaction, and a refusal when no address is configured to receive it (D71)
 │  │     │     │  │  │  ├─ start-thread.command.ts             # Visitor or customer
 │  │     │     │  │  │  ├─ send-message.command.ts
 │  │     │     │  │  │  ├─ assign-thread.command.ts
@@ -1525,6 +1530,7 @@ tourpass/
 │  │     │     │  │     ├─ sign-in-link.tsx
 │  │     │     │  │     ├─ password-reset-code.tsx             # UC-B16: six digits in the body, and a button that carries only the address of the form (D54)
 │  │     │     │  │     ├─ hold-expired.tsx
+│  │     │     │  │     ├─ enquiry-received.tsx                # UC-W08, and the first template written for the team rather than a customer: audience="staff" and a mailto that replies to the visitor (TP-40)
 │  │     │     │  │     ├─ review-request.tsx                  # v1.5.0
 │  │     │     │  │     └─ agent-approved.tsx                  # v1.2.0
 │  │     │     │  └─ jobs/
@@ -1707,6 +1713,7 @@ tourpass/
 │  │     │     │  ├─ permissions.ts                            # settings.view, settings.edit
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ setting-keys.ts +spec                  # Typed list of settings; never any secrets here
+│  │     │     │  │  ├─ contact.ts +spec                       # How to reach the team, as the website publishes it. One line each, because a settings row is free text and a newline in an address breaks a header (TP-40)
 │  │     │     │  │  └─ feature-flags.ts +spec
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
@@ -1714,6 +1721,7 @@ tourpass/
 │  │     │     │  │  │  └─ toggle-feature.command.ts
 │  │     │     │  │  └─ queries/
 │  │     │     │  │     ├─ public-settings.query.ts            # The safe subset for the website
+│  │     │     │  │     ├─ contact-details.query.ts            # The four public ways to reach the team, and the address enquiries are delivered to. The portal is what drops the second (TP-40)
 │  │     │     │  │     └─ admin-settings.query.ts
 │  │     │     │  └─ infrastructure/
 │  │     │     │     ├─ prisma-settings.repository.ts
@@ -1967,7 +1975,7 @@ tourpass/
 │  │  │  │  │     │  ├─ about/
 │  │  │  │  │     │  │  └─ page.tsx                            # ← content: ContentPageView slug="about"
 │  │  │  │  │     │  ├─ contact/
-│  │  │  │  │     │  │  └─ page.tsx                            # ← content: ContentPageView slug="contact". The form on it is UC-W08 (TP-40), which adds the form block to the page's own list; until then the page is its intro
+│  │  │  │  │     │  │  └─ page.tsx                            # ← contact: ContactPage. The one written page with a layout of its own: the form sits beside the words rather than under them, so it does not go through ContentPageView (UC-W08, D71). It reads ?programme=<slug> and nothing else does
 │  │  │  │  │     │  ├─ careers/
 │  │  │  │  │     │  │  └─ page.tsx                            # ← content: ContentPageView slug="careers"
 │  │  │  │  │     │  ├─ legal/
@@ -2130,11 +2138,15 @@ tourpass/
 │  │  │  │  │  │     └─ support-chat-widget.tsx                # Replaces TpChat
 │  │  │  │  │  ├─ contact/
 │  │  │  │  │  │  ├─ index.ts
-│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ api.ts +spec                              # The send, the settings read, and the two maps from a refusal to a sentence. The spec reads both maps against the real catalogues, which the catalogue guard cannot do for a key built from one (TP-46)
 │  │  │  │  │  │  ├─ pages/
-│  │  │  │  │  │  │  └─ contact-page.tsx
+│  │  │  │  │  │  │  ├─ contact-page.tsx
+│  │  │  │  │  │  │  └─ contact-page.module.css                # The prototype's own two columns, which wrap with no breakpoint of their own
 │  │  │  │  │  │  └─ components/
-│  │  │  │  │  │     └─ contact-form.tsx
+│  │  │  │  │  │     ├─ contact-form.tsx +spec
+│  │  │  │  │  │     ├─ contact-form.module.css
+│  │  │  │  │  │     ├─ contact-details.tsx +spec              # The other ways to reach the team. A way with nothing in it is not drawn at all
+│  │  │  │  │  │     └─ contact-details.module.css
 │  │  │  │  │  ├─ newsletter/
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  ├─ api.ts

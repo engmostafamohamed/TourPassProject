@@ -1,0 +1,29 @@
+/*
+ * The prototype's own two columns: they sit side by side where there is room and stack where
+ * there is not, with no breakpoint of their own (`design/tourpass.html`).
+ *
+ * `flex-wrap` rather than a grid, because the two have different minimum widths — the details
+ * column can be narrower than the form, and a two-column grid would make them equal.
+ */
+.page {
+  padding: var(--tp-gap-section) var(--tp-gap-inline);
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(32px, 5vw, 80px);
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.column {
+  flex: 1 1 340px;
+  min-width: 280px;
+}
+
+.form {
+  flex: 1 1 420px;
+  min-width: 290px;
+}

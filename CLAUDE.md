@@ -320,7 +320,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D69**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D71**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
@@ -355,7 +355,11 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   sign-in screen — it is `bstep` inside the booking flow, which is why a screen inventory lost
   it and `D44` and `D54` each designed from scratch what was already drawn — so the auth pages
   wear the website's frame and its words) and **`D69` on 2026-12-30** (`TP-465`: the website's
-  own corners and shadows, measured from its half of the prototype rather than from all of it),
+  own corners and shadows, measured from its half of the prototype rather than from all of it)
+  and **`D70` the same day** (`TP-38`: every word of the six written pages is a row in
+  `cms_texts`, because criterion 2 is a publish with no deploy) and **`D71` the same day**
+  (`TP-40`: an enquiry is a row the team is emailed about, where it is delivered is a settings
+  row, and the website is a browser origin — which `ALLOWED_ORIGINS` had never said),
   plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
@@ -5224,9 +5228,136 @@ file and the generated `BUILT.md`, which every entry appends to in the same plac
 all three was then checked reachable from `main` with `git merge-base --is-ancestor`, which is the
 only cheap way to know a stack has not stranded one of its own halves.
 
+**`TP-40` contact the team (2026-12-30) — the form Contact's `form` block was waiting for, and
+the first thing on this website that the browser sends**
+
+`UC-W08`. `POST /api/v1/website/contact`, the two columns behind it, and **`modules/messaging`,
+the twelfth domain module**. `TP-38` published Contact's words two days ago with nothing under
+them. **2,478 api tests across 132 files, 64 shared, 520 integration tests across 39 files, 1,022
+frontend tests.** The eight rulings are `D71`.
+
+- **The prototype's own store had nothing to port, and that is why this needed a decision first.**
+  `design/tp-store.js:3049`'s `contact(o)` finds or creates a **customer** and pushes a **thread**
+  with one message onto them — a table this product has no version of, and an inbox (`UC-G05`)
+  that `USE-CASES.md` puts Post-MVP. So the founder chose: **one `enquiries` table**, which is both
+  the record and what the rate limit counts. A second table beside it would be two places recording
+  one fact, and a counter in this process is right with one instance and silently wrong with two
+  (`D19`).
+- **Where enquiries are delivered is a settings row, and with nothing configured the endpoint
+  refuses.** `contact.enquiryTo` falls back to `contact.email`, so a business whose reservations
+  desk is not its public inbox needs no deploy. `UPSTREAM_FAILED` (502) when both are empty is the
+  ruling with something behind it: storing a question nobody will ever read is **the one failure a
+  contact page must not have, and the one that looks like success from every side** — the visitor
+  sees the confirmation, the row is there, and the team never hears. Seen running: with
+  `contact.email` emptied the request answered 502 and **no enquiry row was written**.
+- **The recipient is read from settings and never from the request.** A public form whose `to` came
+  from its own body is a way of sending our mail to anybody, under our domain.
+- **A select for the trip, prefilled from `?programme=<slug>`, and an unknown slug refused by
+  name.** Dropping it silently would send the team a question about a trip with no trip on it;
+  `422` naming `programme` lets a visitor clear one field and keep their words. Seen running:
+  `/contact?programme=luxaswan5` renders that option `selected` in both languages, and the
+  **language switch carries the parameter across** (`TP-460`'s fix, two days later, proved from the
+  other end).
+- **No acknowledgement email to the visitor** — the screen is the confirmation. An auto-reply is a
+  second thing to translate, a second spam-filter liability, and mail sent to an address somebody
+  mistyped. The **team's** email carries the question, the language it was written in and a
+  `mailto:` back, which is the only action there is.
+- **The row and its email commit together** (`D36`), and nothing is sent inside the transaction:
+  `dispatch-outbox` does that a minute later, so an unreachable mail provider cannot make the form
+  look broken to the person using it.
+- **Three per address per quarter of an hour, measured from the oldest message still inside the
+  window.** Not the newest, which would tell somebody to wait fifteen minutes when they have sixty
+  seconds left. The address is normalised through `modules/customers`' own rule, so
+  `SAM.Walkthrough@Example.com` and `sam.walkthrough@example.com` are one sender — **seen running**:
+  the fourth message was refused `429` with `Retry-After: 900`, and a second spelling of the same
+  address was refused too.
+- **`enquiry_received` is the tenth template and the first written for the team rather than a
+  customer.** `audience="staff"` (`TP-54`'s footer fix), the facts as rows, the question quoted, and
+  **"Written in: Arabic"** so whoever replies knows which language to reply in.
+- **Watched failing, twelve times, and two more were absorbed.** On the backend: the per-address
+  count never fired → 1 integration test red; an unknown programme dropped instead of refused → 1;
+  a message accepted with nowhere to deliver → 1; the delivery address published in `GET /settings`
+  → 1; the window read from the newest message → 1. On the frontend: the email field losing
+  `dir="ltr"` → 1; a label losing the control it names → 2; the form forgetting the programme they
+  came from → 1; a way with nothing in it drawn anyway → 1; an elevation nobody declared → 1; a
+  class the stylesheet has not got → 1; an Arabic key deleted → **2 files** red, the catalogue guard
+  and `api.spec.ts`. And the allowlist guard: the website dropped from `compose.dev.yml` → 1. All
+  restored, all green.
+- **Seen running end to end**, the API built with `nest build` and started on the host against the
+  Docker PostgreSQL, Mailpit and MinIO, with the worker rebuilt in its container so it carried the
+  new template. `GET /settings` published the four ways to reach the team and **not** `enquiryTo`.
+  An Arabic enquiry about `luxaswan5` was stored with its name's code points read back as
+  `1606 1575 1583 1610 1577` (نادية) and its address normalised from `Nadia.Walkthrough@Example.COM`;
+  the dispatcher's own cron sent it within the minute and Mailpit held **"A new website enquiry —
+  نادية فاروق"** to `help@tourpass.eg`, `lang="en" dir="ltr"`, reading *From*, *Email*, *About:
+  Luxor and Aswan, airport to airport*, *Written in: Arabic*, the Arabic question, a **Reply to
+  them** button pointing at `mailto:nadia.walkthrough@example.com`, and the footer **"you work on
+  this account."** Then six refusals, each naming its field in `D51`'s one shape and writing
+  nothing. Then both pages rendered from that live API in both languages: `<html lang="ar"
+  dir="rtl">`, **four controls and four labels**, four reserved message slots, thirteen options
+  sorted in each language's own alphabet, `mailto:`/`tel:`/`wa.me` all built from the settings, and
+  **no leaked translation key and no Latin digit in the Arabic prose**. Cleaned up afterwards: 0
+  enquiries, 0 outbox rows, Mailpit emptied, the four contact settings left as the seed writes them.
+- Checked: **2,478 api tests (+127)** across 132 files, 64 shared, **520 integration (+20)** across
+  39 files, **1,022 frontend (+28)** — 50 shared, 32 ui, **316 website (was 288)**, 624 dashboards —
+  `depcruise` clean (**587 modules, 2,276 dependencies**), `typecheck` 5/5 both sides, `lint` and
+  `format:check` clean, `next build` with 13 routes and all three `vite build`s passing, and both
+  contract halves regenerated: `website.json` went from 16 paths and 33 models to **17 and 35**,
+  with `POST /contact`, `SentEnquiry` and `PublicContact` in it.
+
+**`TP-40` found that the website has never been a browser origin, and nothing could have told us**
+
+- **`ALLOWED_ORIGINS` listed the three dashboards and not the website, and the preflight this form
+  sends answered `204` with no `Access-Control-Allow-Origin` at all.** A browser refuses that
+  answer; `curl` does not care, and neither does any test. So the contact form would have failed
+  **in a browser alone**, with the page saying "that did not go through" and every check green —
+  the `TP-464` class of defect, found the same way: by sending what the browser sends.
+  `compose.prod.yml` said so in its own words — *"That is also why the website is not in
+  ALLOWED_ORIGINS: it is not a browser origin"* — which was **true for a month** and is false as of
+  this task, because its pages render on the server and its contact form does not.
+  **Proved both ways** on the running API: with the origin named, `Access-Control-Allow-Origin:
+  http://localhost:3210`; from `https://not-us.example`, no such header.
+- **It posts straight to the API rather than through a route handler of the website's own**, and
+  that is the deciding argument rather than a convenience: a hop would make every enquiry arrive
+  from the website server, so `IpRateLimitGuard` would treat the whole world as one address and
+  `enquiries.ip` would record Next.js — the same fault `TP-85` found when `req.ip` was Caddy's.
+- **`allowed-origins.spec.ts` is the guard**, a text reader over `compose.dev.yml`,
+  `compose.prod.yml` and `backend/.env.example` in the family of `photos.spec.mts` and
+  `env-list.spec.ts`. The rule lives in two YAML files and an example file, where no type and no
+  test of the application can see it.
+
+**And four smaller things, three of them in work this task touched**
+
+- **A break that is not a break, for the third time in this repository.** Destructuring `enquiryTo`
+  in the settings controller without publishing it left the whole suite green — the break removed
+  nothing. Publishing it turned 1 integration test red. `TP-56` and `TP-461` each recorded the same
+  shape, and the lesson is unchanged: **a break has to remove the thing being tested**, and one
+  that changes nothing says a rule is covered when it may not be.
+- **And the second absorbed break found a test that could not tell two readings apart.** Reversing
+  the window's `orderBy` left the unit suite green, correctly — the ordering is in the command, not
+  the domain — but the *integration* test could not see it either, because three messages sent in
+  the same second make the oldest and the newest the same instant. A test that back-dates them to
+  14, 8 and 1 minutes ago was added, and the break then turned it red. The same clamp-hides-a-bug
+  shape as `TP-46`'s voucher release.
+- **A break script that does not restore on failure deletes a rule.** Three frontend breaks were
+  applied and left in place when the script crashed printing vitest's own box-drawing characters
+  through a cp1252 console. `TP-57` recorded the first half of this lesson (never an empty
+  replacement); the other half is a `finally`.
+- **All three guards in `platform/config/` were absent from the plan**, and mine would have been
+  the fourth. `env.schema.ts` gains its `+spec`, and `env-list.spec.ts` and
+  `allowed-origins.spec.ts` get lines of their own, because each reads a *different* file — the
+  arrangement `translated-column.spec.ts` already has one folder down. Same class as `TP-53`'s
+  eleven missing integration tests and `TP-57`'s two renames: a plan that does not describe what
+  exists is read for *what has no test* and answers wrongly.
+- **One orphaned outbox row with no recipient, from a mid-development version of the command.**
+  `outbox_messages.subject_id` has no foreign key (`TP-459`), so deleting the enquiry left the
+  message behind, and it carried `to_email: ''` — the exact state ruling 2's guard exists to make
+  impossible. Confirmed it is litter and not a defect the way this file asks: the outbox was
+  emptied, the suite run, and it left **nothing**.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,511 files in the repository of a planned 2,168**, regenerated 2026-12-30 after `TP-38`. It had said 1,481 of 2,165 after `TP-465`, 1,480 of 2,164 after `TP-464` and 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,543 files in the repository of a planned 2,186**, regenerated 2026-12-30 after `TP-40`. It had said 1,511 of 2,168 after `TP-38`, 1,481 of 2,165 after `TP-465`, 1,480 of 2,164 after `TP-464` and 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -5518,13 +5649,12 @@ The destinations page is also missing its AI city guide half, and that is `v1.3.
 with the prototype's own words, so `TP-74` becomes the editor that publishes them rather than the
 task those pages were waiting for.
 
-The next thing is **`TP-40`** (`UC-W08`, contact the team — the form Contact's `form` block is
-waiting for), then **`TP-58`** (`UC-S05`, set prices,
-seasons and deals). The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
+The next thing is **`TP-58`** (`UC-S05`, set prices, seasons and deals), the fourth story of
+`TP-11`. The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → ~~`TP-56`~~ → ~~`TP-57`~~ → ~~`TP-465`~~ → ~~`TP-38`~~ → `TP-40` → `TP-58` → `TP-59` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → ~~`TP-56`~~ → ~~`TP-57`~~ → ~~`TP-465`~~ → ~~`TP-38`~~ → ~~`TP-40`~~ → `TP-58` → `TP-59` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

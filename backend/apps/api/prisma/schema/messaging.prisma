@@ -1,0 +1,51 @@
+// Messaging: what a person said to us, as opposed to what we said to them.
+//
+// `notifications` is the other direction — every message the product sends — and the two are
+// deliberately separate tables rather than one with a direction column: an outbox row is about
+// delivery (attempts, bounces, a provider's id) and an enquiry is about what somebody asked.
+//
+// One table at launch, because `UC-G05` ("answer messages in the inbox") is Post-MVP in
+// `docs/diagrams/USE-CASES.md`. A thread with replies, a status and an assignee is what that
+// story adds; writing it now would be two tables and a module built for a screen nobody has
+// asked for yet (`TP-40`, `D71`).
+
+/// Somebody wrote to us from the website's contact form (`UC-W08`).
+///
+/// Kept rather than only emailed, for two reasons that are both about the product and not about
+/// tidiness. The email is the team's copy and lives in a mailbox we do not control, so an
+/// enquiry that was only ever an email cannot be found again, counted, or handed to the inbox
+/// the day it is built. And criterion 3 — "many submissions from one address are blocked" —
+/// needs memory that survives a restart and is shared by every instance (`D19`): these rows are
+/// that memory, so one table does both jobs and there is no second counter to keep in step.
+model Enquiry {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  /// As they typed it. Not split into first and last: a form asks for a name, and guessing which
+  /// word is the family name is wrong in most of the world.
+  name        String
+  /// One spelling per person (`normalizeEmail`), or the rate limit below sees `A@x.com` and
+  /// `a@x.com` as two people. Not hashed, unlike `sign_in_attempts`: the whole point of this row
+  /// is that somebody can reply to it.
+  email       String
+  /// What they wrote. `Text`, because a question about a trip is prose and 191 characters is a
+  /// sentence and a half.
+  message     String   @db.Text
+  /// The trip they were asking about, when they said. Optional by the acceptance criterion, and
+  /// `SetNull` rather than `Cascade`: a programme that is deleted does not unsay what was asked
+  /// about it.
+  programmeId String?  @map("programme_id") @db.Uuid
+  /// `en` or `ar`. Which language they wrote in, so a reply starts in the right one.
+  locale      String   @default("en")
+  /// Where it came from, when the request carried one. Nullable, because a deployment without a
+  /// trusted proxy count has no honest answer (`TRUST_PROXY_HOPS`).
+  ip          String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  programme Programme? @relation(fields: [programmeId], references: [id], onDelete: SetNull)
+
+  /// What the rate limit reads: this address, inside the window.
+  @@index([email, createdAt])
+  /// What a person reads: the newest first.
+  @@index([createdAt])
+  @@index([programmeId])
+  @@map("enquiries")
+}

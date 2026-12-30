@@ -3,6 +3,8 @@ import { Module } from '@nestjs/common';
 import { AvailabilityModule } from '../../modules/availability/index.js';
 import { CatalogModule } from '../../modules/catalog/index.js';
 import { CmsModule } from '../../modules/cms/index.js';
+import { ContactController } from './contact/contact.controller.js';
+import { MessagingModule } from '../../modules/messaging/index.js';
 import { PricingModule } from '../../modules/pricing/index.js';
 import { ContentController } from './content/content.controller.js';
 import { CitiesController } from './destinations/cities.controller.js';
@@ -36,6 +38,7 @@ import { SettingsModule } from '../../modules/settings/index.js';
   imports: [
     CatalogModule,
     CmsModule,
+    MessagingModule,
     AvailabilityModule,
     PricingModule,
     BookingModule,
@@ -43,9 +46,9 @@ import { SettingsModule } from '../../modules/settings/index.js';
     PaymentsModule,
     SettingsModule,
     ConfigModule,
-    // The per-IP half of `D19`, for `POST /waitlist` alone: the one public endpoint here whose
-    // purpose is to store an address the product will later email. Imported rather than
-    // registered globally, so what is limited is visible in the file that limits it.
+    // The per-IP half of `D19`, for `POST /waitlist` and `POST /contact`: the two public
+    // endpoints here whose purpose is to store an address the product will later email. Imported
+    // rather than registered globally, so what is limited is visible in the file that limits it.
     RateLimitModule,
   ],
   controllers: [
@@ -64,6 +67,7 @@ import { SettingsModule } from '../../modules/settings/index.js';
     DealsController,
     SettingsController,
     ContentController,
+    ContactController,
   ],
 })
 export class WebsiteModule {}

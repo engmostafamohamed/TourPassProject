@@ -66,10 +66,16 @@ describe('the sections a stored page may claim', () => {
 
   it('offers no block this product has no component for', () => {
     // `photo` and `roles` are the prototype's and are left out on purpose: there is no column to
-    // hang a page's photograph on, and no copy at all for the open roles. `form` arrives with
-    // TP-40. A section the API sends and nothing draws is a gap with nothing saying why.
+    // hang a page's photograph on, and no copy at all for the open roles. A section the API sends
+    // and nothing draws is a gap with nothing saying why.
     expect(sectionsOf('about', ['photo'])).toEqual([]);
     expect(sectionsOf('careers', ['roles'])).toEqual([]);
-    expect(sectionsOf('contact', ['form'])).toEqual([]);
+  });
+
+  it('offers the contact form, which TP-40 built a component for', () => {
+    // It was on the list above until `UC-W08`. `ContentPage` still draws nothing for it — the
+    // form sits beside the words rather than under them, so Contact has a page of its own (`D71`)
+    // — but the block is real and the API is right to send it.
+    expect(sectionsOf('contact', ['intro', 'form'])).toEqual(['intro', 'form']);
   });
 });

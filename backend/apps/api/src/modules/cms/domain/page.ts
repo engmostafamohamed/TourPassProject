@@ -44,7 +44,7 @@ export const CONTENT_PAGES: Readonly<Record<ContentPageSlug, readonly SectionId[
   careers: ['intro', 'perks'],
   journal: ['intro', 'posts'],
   faq: ['intro', 'list'],
-  contact: ['intro'],
+  contact: ['intro', 'form'],
   privacy: ['intro', 'story'],
   terms: ['intro', 'story'],
   cancellation: ['intro', 'story'],
@@ -52,8 +52,12 @@ export const CONTENT_PAGES: Readonly<Record<ContentPageSlug, readonly SectionId[
 };
 
 /**
- * Three blocks of the prototype are deliberately **not** here, and each is a fact about the
+ * Two blocks of the prototype are deliberately **not** here, and each is a fact about the
  * product rather than something left undone.
+ *
+ * (`form` was the third until `TP-40` built it. Contact's list reads `['intro', 'form']` now, and
+ * the block is what the contact page draws the form for — so staff switching it off takes the
+ * form off the page and leaves the ways to reach the team standing.)
  *
  * - **`photo`**, on About and on Careers. `MediaAsset` reaches a programme, a city, a place, a
  *   document, an invoice and a post — and **no page**. There is no column to hang one on, so a
@@ -63,9 +67,6 @@ export const CONTENT_PAGES: Readonly<Record<ContentPageSlug, readonly SectionId[
  * - **`roles`**, on Careers. The prototype lists open roles and `tour-strings.js` carries **no
  *   copy for them at all** — `careersBody` names the jobs in a sentence and that is all there is.
  *   A block with nothing in it is worse than no block.
- * - **`form`**, on Contact. That is `UC-W08` (`TP-40`), which sends a message and rate-limits it.
- *   Its story adds the section to this list; a form that collects and sends nothing would read to
- *   a visitor as a product that ignores them.
  */
 
 export const CONTENT_PAGE_SLUGS = Object.keys(CONTENT_PAGES) as ContentPageSlug[];

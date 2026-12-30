@@ -136,7 +136,7 @@ services:
       PORT: 4000
       # The dashboards are separate hosts, so every call they make is cross-origin with a
       # cookie. Without this the browser blocks them while every test still passes (TP-85).
-      ALLOWED_ORIGINS: https://app.${SITE_DOMAIN},https://partners.${SITE_DOMAIN},https://admin.${SITE_DOMAIN}
+      ALLOWED_ORIGINS: https://${SITE_DOMAIN},https://app.${SITE_DOMAIN},https://partners.${SITE_DOMAIN},https://admin.${SITE_DOMAIN}
       # One proxy in front: Caddy. It verifies Cloudflare's own ranges before it writes the
       # address, so this value is the visitor's and not a header they sent (D19).
       TRUST_PROXY_HOPS: 1
@@ -205,9 +205,10 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
-      # Next.js renders on the server, so it reaches the API over the Docker network and never
-      # through Caddy. That is also why the website is not in ALLOWED_ORIGINS: it is not a
-      # browser origin.
+      # Next.js renders on the server, so its *pages* reach the API over the Docker network and
+      # never through Caddy. It is in ALLOWED_ORIGINS all the same, since TP-40: the contact form
+      # posts from the browser, which is the first thing on this site that does, and without the
+      # origin named a browser refuses the answer while every test and every curl passes.
       #
       # `NEXT_PUBLIC_*` is replaced when the bundle is built, so this value reaches only the
       # server-side code. Anything the browser does with it carries whatever was set at build

@@ -4,6 +4,7 @@ import type { Language } from '@tourpass/shared';
 import type { OutboxTemplateKey } from '../../domain/template-key.js';
 import { balanceDue } from './balance-due.js';
 import { bookingConfirmed } from './booking-confirmed.js';
+import { enquiryReceived } from './enquiry-received.js';
 import { holdExpired } from './hold-expired.js';
 import { passwordResetCode } from './password-reset-code.js';
 import { paymentReceipt } from './payment-receipt.js';
@@ -16,7 +17,7 @@ import type { EmailTemplate } from './template.js';
 /**
  * Every template, by the key the outbox row stores.
  *
- * The spec asserts this covers each key exactly once, so a seventh template added to
+ * The spec asserts this covers each key exactly once, so a tenth template added to
  * `notifications.prisma` with nothing to render it fails a test rather than throwing at three in
  * the morning when the job reaches its row.
  */
@@ -30,6 +31,7 @@ export const EMAIL_TEMPLATES: Record<OutboxTemplateKey, EmailTemplate> = {
   hold_expired: holdExpired,
   staff_locked: staffLocked,
   staff_invite: staffInvite,
+  enquiry_received: enquiryReceived,
 };
 
 export interface RenderedEmail {
@@ -59,6 +61,7 @@ export async function renderEmail(
 export type { EmailTemplate, Say } from './template.js';
 export type { BalanceDuePayload } from './balance-due.js';
 export type { BookingConfirmedPayload } from './booking-confirmed.js';
+export type { EnquiryReceivedPayload } from './enquiry-received.js';
 export type { HoldExpiredPayload } from './hold-expired.js';
 export type { PasswordResetCodePayload } from './password-reset-code.js';
 export type { PaymentReceiptPayload } from './payment-receipt.js';

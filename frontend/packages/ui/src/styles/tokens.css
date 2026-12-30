@@ -36,6 +36,12 @@
   --tp-text-subtle: #8a9099;
   /* Text on --tp-ink and --tp-section. */
   --tp-text-inverse: #ffffff;
+  /*
+   * Prose on, or beside, the lime. --tp-text-muted is a blue-grey and reads cold against
+   * --tp-accent; this is the green-grey the website uses instead, in all five of its places and
+   * nowhere else in the prototype (TP-40, measured the way D69 measured the shadows).
+   */
+  --tp-text-on-accent: #3a4b3a;
 
   /* ---- surfaces ---------------------------------------------------------------------- */
 

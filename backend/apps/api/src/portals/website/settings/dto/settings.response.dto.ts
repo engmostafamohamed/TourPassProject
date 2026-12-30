@@ -28,8 +28,45 @@ export const publicCurrencySchema = z
     example: { code: 'USD', name: { en: 'US dollar', ar: 'دولار أمريكي' } },
   });
 
+/**
+ * How to reach the business, as the contact page prints it (`UC-W08`, `TP-40`).
+ *
+ * Every field is a plain string and may be empty, and the page omits the row rather than printing
+ * a label with nothing under it. Not translated: an address, a number and a street are written
+ * once by the business, and a telephone number has no English and Arabic versions.
+ *
+ * **`contact.enquiryTo` is deliberately not here.** Where the form delivers is a setting that is
+ * *used* rather than shown, and publishing it would put the reservations desk's own address on a
+ * public endpoint for no reason a page can act on.
+ */
+export const publicContactSchema = z
+  .object({
+    email: z.string().describe('The address the page prints. Empty when nobody has set it.').meta({
+      example: 'help@tourpass.eg',
+    }),
+    phone: z.string().describe('As the business writes it, spaces and all.').meta({
+      example: '+20 2 2735 0100',
+    }),
+    address: z.string().describe('Where the office is, in one line.').meta({
+      example: '12 Abu El Feda St, Zamalek, Cairo',
+    }),
+    whatsapp: z.string().describe('Empty when the business has no WhatsApp number.').meta({
+      example: '+20 100 735 0100',
+    }),
+  })
+  .meta({
+    id: 'PublicContact',
+    example: {
+      email: 'help@tourpass.eg',
+      phone: '+20 2 2735 0100',
+      address: '12 Abu El Feda St, Zamalek, Cairo',
+      whatsapp: '+20 100 735 0100',
+    },
+  });
+
 export const settingsResponseSchema = z
   .object({
+    contact: publicContactSchema.describe('How to reach the team, for the contact page to print.'),
     currencies: z
       .array(publicCurrencySchema)
       .describe(
@@ -44,6 +81,12 @@ export const settingsResponseSchema = z
   .meta({
     id: 'PublicSettings',
     example: {
+      contact: {
+        email: 'help@tourpass.eg',
+        phone: '+20 2 2735 0100',
+        address: '12 Abu El Feda St, Zamalek, Cairo',
+        whatsapp: '+20 100 735 0100',
+      },
       currencies: [{ code: 'USD', name: { en: 'US dollar', ar: 'دولار أمريكي' } }],
       defaultCurrency: 'USD',
     },

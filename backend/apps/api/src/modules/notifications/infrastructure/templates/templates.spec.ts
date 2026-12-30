@@ -80,6 +80,13 @@ const PAYLOADS: Record<OutboxTemplateKey, unknown> = {
     url: 'https://admin.tourpass.test/invite/7nZq',
     days: 7,
   },
+  enquiry_received: {
+    name: 'Sarah Whitfield',
+    email: 'sarah@example.com',
+    message: 'Which dates are left on the Luxor and Aswan trip in March, for two adults?',
+    programme: { en: 'Luxor and Aswan', ar: 'الأقصر وأسوان' },
+    locale: 'en',
+  },
 };
 
 describe('the template registry', () => {
@@ -133,13 +140,18 @@ describe.each(OUTBOX_TEMPLATES)('%s', (template) => {
     it('carries its link where a reader can use it', async () => {
       const email = await renderEmail(template, PAYLOADS[template], language);
       const payload = PAYLOADS[template] as Record<string, string>;
-      const url = payload.tripUrl ?? payload.payUrl ?? payload.bookUrl ?? payload.url;
+      const page = payload.tripUrl ?? payload.payUrl ?? payload.bookUrl ?? payload.url;
+      // `enquiry_received` is the one template whose action is not a page of ours: the useful
+      // thing to do with a question is answer the person who asked, so its link is a `mailto:`
+      // built from the address in the payload (`TP-40`). html-to-text prints the address and
+      // drops the scheme, so what the two parts carry is not the same string.
+      const href = page ?? `mailto:${payload.email ?? ''}`;
+      const shown = page ?? payload.email;
 
-      expect(url).toBeDefined();
-      expect(email.html).toContain(url);
-      // html-to-text keeps the address beside its words, which is the only way a plain-text
-      // reader can follow it.
-      expect(email.text).toContain(url);
+      expect(shown).toBeDefined();
+      expect(email.html).toContain(href);
+      // The address beside its words is the only way a plain-text reader can follow it.
+      expect(email.text).toContain(shown);
     });
   });
 

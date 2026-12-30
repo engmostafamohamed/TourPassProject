@@ -1,0 +1,117 @@
+/*
+ * The prototype's own card: square, padded `clamp(28px, 3.4vw, 48px)`, a hairline and the
+ * resting elevation (`design/tourpass.html`, and `D69` for why no corner is rounded).
+ */
+.form {
+  display: grid;
+  gap: 22px;
+  padding: clamp(28px, 3.4vw, 48px);
+  border: 1px solid var(--tp-border);
+  background: var(--tp-surface);
+  box-shadow: var(--tp-shadow-md);
+}
+
+.field {
+  display: grid;
+}
+
+.label {
+  margin: 0 0 9px;
+  font-size: var(--tp-text-base);
+  font-weight: 700;
+  color: var(--tp-text);
+}
+
+.input,
+.textarea {
+  width: 100%;
+  padding: 15px 16px;
+  /* #dde1e6, which is the prototype's own input border character for character. */
+  border: 1px solid var(--tp-border-subtle);
+  background: var(--tp-surface);
+  font-family: inherit;
+  font-size: var(--tp-text-lg);
+  color: var(--tp-text);
+}
+
+.textarea {
+  resize: vertical;
+}
+
+.input:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--tp-text);
+  outline-offset: 2px;
+}
+
+/*
+ * The space a message will take, held whether or not there is a message in it. 17px is the
+ * prototype's own `min-height`, and every one of its four parts reserves it.
+ */
+.problem {
+  margin: 8px 0 0;
+  min-height: 17px;
+  font-size: var(--tp-text-sm);
+  font-weight: 600;
+  color: var(--tp-danger);
+}
+
+.send {
+  padding: 18px 30px;
+  border: 0;
+  background: var(--tp-accent);
+  font-family: inherit;
+  font-size: var(--tp-text-lg);
+  font-weight: 600;
+  color: var(--tp-text);
+  cursor: pointer;
+}
+
+.send:hover {
+  background: var(--tp-accent-strong);
+}
+
+.send:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.failed {
+  margin: 0;
+  font-size: var(--tp-text-sm);
+  font-weight: 600;
+  color: var(--tp-danger);
+}
+
+/* The prototype's green panel, which replaces the form rather than sitting above it. */
+.sent {
+  padding: clamp(32px, 4vw, 52px);
+  background: var(--tp-accent);
+}
+
+.sentTitle {
+  margin: 0;
+  font-size: var(--tp-heading-md);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--tp-text);
+}
+
+.sentBody {
+  margin: 14px 0 0;
+  font-size: var(--tp-text-lg);
+  line-height: 1.6;
+  color: var(--tp-text-on-accent);
+}
+
+.again {
+  margin-top: 26px;
+  padding: 14px 28px;
+  border: 0;
+  background: var(--tp-text);
+  font-family: inherit;
+  font-size: var(--tp-text-md);
+  font-weight: 600;
+  color: var(--tp-surface);
+  cursor: pointer;
+}

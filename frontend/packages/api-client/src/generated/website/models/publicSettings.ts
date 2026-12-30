@@ -5,9 +5,12 @@
  * Tour booking in Egypt. Errors follow RFC 9457 with a stable `code`; see ProblemDetails.
  * OpenAPI spec version: v1
  */
+import type { PublicContact } from './publicContact';
 import type { PublicCurrency } from './publicCurrency';
 
 export interface PublicSettings {
+  /** How to reach the team, for the contact page to print. */
+  contact: PublicContact;
   /** The currencies a visitor may be shown prices in, the dollar first. **One of them means no switch is shown** — adding a second is a settings row, not a deploy (D26). */
   currencies: PublicCurrency[];
   /** Which one a visitor who has never chosen is shown. Always one of `currencies`. */
