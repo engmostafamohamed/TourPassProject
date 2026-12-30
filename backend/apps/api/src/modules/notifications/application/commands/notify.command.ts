@@ -6,6 +6,7 @@ import type { OutboxSubjectKind } from '../../domain/template-key.js';
 import type {
   BalanceDuePayload,
   BookingConfirmedPayload,
+  EnquiryReceivedPayload,
   HoldExpiredPayload,
   PasswordResetCodePayload,
   PaymentReceiptPayload,
@@ -32,7 +33,8 @@ export type Notification =
   | { template: 'seat_available'; payload: SeatAvailablePayload }
   | { template: 'hold_expired'; payload: HoldExpiredPayload }
   | { template: 'staff_locked'; payload: StaffLockedPayload }
-  | { template: 'staff_invite'; payload: StaffInvitePayload };
+  | { template: 'staff_invite'; payload: StaffInvitePayload }
+  | { template: 'enquiry_received'; payload: EnquiryReceivedPayload };
 
 export interface NotifyInput {
   /** Who it goes to, and whatever their row says about language. */

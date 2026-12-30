@@ -214,7 +214,27 @@ export interface ProtoVoucher {
   expires?: string;
 }
 
+/**
+ * The prototype's own settings, of which the seed reads the five that say how to reach the
+ * business (`design/tour-money.js` `CONTACT`).
+ *
+ * **Declared because it is read**, which is the rule this repository has learnt five times:
+ * `TP-33`'s empty city names, `TP-440`'s dropped place fields, `TP-43`'s thrown-away add-on
+ * extras and `TP-54`'s role names were all a type that did not describe the data, and the
+ * compiler cannot help with a field it has never been told about. Everything else in
+ * `seed-db.json`'s `settings` — the rates, the deposit percentage, `langs` — is deliberately not
+ * here, each for a reason `seed.mts` gives where it would have been used.
+ */
+export interface ProtoSettings {
+  /** The address the contact page prints. */
+  email?: string;
+  phone?: string;
+  address?: string;
+  whatsapp?: string;
+}
+
 export interface Db {
+  settings?: ProtoSettings;
   guides?: ProtoGuide[];
   addons: ProtoAddon[];
   roles: ProtoRole[];

@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 1363 |
-| Files in the repository | 1511 |
-| Files in the plan | 2,168 |
+| Files shown below | 1395 |
+| Files in the repository | 1543 |
+| Files in the plan | 2,186 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -86,6 +86,10 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ migration.sql
 │  │     │  │  ├─ 20261229140000_staff_invites/
 │  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261230200000_enquiries/
+│  │     │  │  │  └─ migration.sql
+│  │     │  │  ├─ 20261230200100_enquiries_table/
+│  │     │  │  │  └─ migration.sql
 │  │     │  │  └─ migration_lock.toml
 │  │     │  └─ schema/
 │  │     │     ├─ _base.prisma
@@ -98,6 +102,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │     ├─ iam.prisma
 │  │     │     ├─ invoicing.prisma
 │  │     │     ├─ media.prisma
+│  │     │     ├─ messaging.prisma
 │  │     │     ├─ notifications.prisma
 │  │     │     ├─ payments.prisma
 │  │     │     ├─ platform.prisma
@@ -371,6 +376,15 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ image-processor.ts
 │  │     │  │  │  ├─ index.ts
 │  │     │  │  │  └─ media.module.ts
+│  │     │  │  ├─ messaging/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  └─ commands/
+│  │     │  │  │  │     └─ submit-enquiry.command.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ enquiry.spec.ts
+│  │     │  │  │  │  └─ enquiry.ts
+│  │     │  │  │  ├─ index.ts
+│  │     │  │  │  └─ messaging.module.ts
 │  │     │  │  ├─ notifications/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  └─ commands/
@@ -388,6 +402,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  └─ templates/
 │  │     │  │  │  │     ├─ balance-due.tsx
 │  │     │  │  │  │     ├─ booking-confirmed.tsx
+│  │     │  │  │  │     ├─ enquiry-received.tsx
 │  │     │  │  │  │     ├─ hold-expired.tsx
 │  │     │  │  │  │     ├─ index.ts
 │  │     │  │  │  │     ├─ layout.tsx
@@ -511,10 +526,13 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ settings/
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     ├─ contact-details.query.ts
 │  │     │  │  │  │     ├─ enabled-currencies.query.ts
 │  │     │  │  │  │     ├─ resolve-currency.query.spec.ts
 │  │     │  │  │  │     └─ resolve-currency.query.ts
 │  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ contact.spec.ts
+│  │     │  │  │  │  ├─ contact.ts
 │  │     │  │  │  │  ├─ currency.spec.ts
 │  │     │  │  │  │  ├─ currency.ts
 │  │     │  │  │  │  └─ setting-keys.ts
@@ -542,6 +560,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ session.service.spec.ts
 │  │     │  │  │  └─ session.service.ts
 │  │     │  │  ├─ config/
+│  │     │  │  │  ├─ allowed-origins.spec.ts
 │  │     │  │  │  ├─ config.module.ts
 │  │     │  │  │  ├─ config.service.ts
 │  │     │  │  │  ├─ env-list.spec.ts
@@ -733,6 +752,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ create-payment.body.dto.ts
 │  │     │  │  │  │  │  └─ payment.response.dto.ts
 │  │     │  │  │  │  └─ checkout.controller.ts
+│  │     │  │  │  ├─ contact/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ enquiry.body.dto.ts
+│  │     │  │  │  │  │  └─ enquiry.response.dto.ts
+│  │     │  │  │  │  └─ contact.controller.ts
 │  │     │  │  │  ├─ content/
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ page.param.dto.ts
@@ -810,6 +834,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ cancellation-refund.int-spec.ts
 │  │     │  │  ├─ child-takes-a-seat.int-spec.ts
 │  │     │  │  ├─ confirmations-and-reminders.int-spec.ts
+│  │     │  │  ├─ contact-the-team.int-spec.ts
 │  │     │  │  ├─ content-pages.int-spec.ts
 │  │     │  │  ├─ create-or-edit-a-programme.int-spec.ts
 │  │     │  │  ├─ currency-switch.int-spec.ts
@@ -1290,6 +1315,20 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  ├─ voucher.ts
 │  │  │  │  │  │  ├─ waitlist.spec.ts
 │  │  │  │  │  │  └─ waitlist.ts
+│  │  │  │  │  ├─ contact/
+│  │  │  │  │  │  ├─ components/
+│  │  │  │  │  │  │  ├─ contact-details.module.css
+│  │  │  │  │  │  │  ├─ contact-details.spec.tsx
+│  │  │  │  │  │  │  ├─ contact-details.tsx
+│  │  │  │  │  │  │  ├─ contact-form.module.css
+│  │  │  │  │  │  │  ├─ contact-form.spec.tsx
+│  │  │  │  │  │  │  └─ contact-form.tsx
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  ├─ contact-page.module.css
+│  │  │  │  │  │  │  └─ contact-page.tsx
+│  │  │  │  │  │  ├─ api.spec.ts
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  └─ index.ts
 │  │  │  │  │  ├─ content/
 │  │  │  │  │  │  ├─ components/
 │  │  │  │  │  │  │  ├─ sections.module.css
@@ -1546,6 +1585,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ checkoutControllerStartBodyChoice.ts
 │  │  │  │  │     │  ├─ city.ts
 │  │  │  │  │     │  ├─ cityRef.ts
+│  │  │  │  │     │  ├─ contactControllerSendBody.ts
+│  │  │  │  │     │  ├─ contactControllerSendBodyLocale.ts
 │  │  │  │  │     │  ├─ contentPage.ts
 │  │  │  │  │     │  ├─ contentPageSlug.ts
 │  │  │  │  │     │  ├─ contentPageTexts.ts
@@ -1579,6 +1620,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ programmeListItem.ts
 │  │  │  │  │     │  ├─ programmesControllerListParams.ts
 │  │  │  │  │     │  ├─ programmeSeo.ts
+│  │  │  │  │     │  ├─ publicContact.ts
 │  │  │  │  │     │  ├─ publicCurrency.ts
 │  │  │  │  │     │  ├─ publicSettings.ts
 │  │  │  │  │     │  ├─ quote.ts
@@ -1594,6 +1636,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ review.ts
 │  │  │  │  │     │  ├─ reviews.ts
 │  │  │  │  │     │  ├─ reviewsControllerListParams.ts
+│  │  │  │  │     │  ├─ sentEnquiry.ts
 │  │  │  │  │     │  ├─ startedPayment.ts
 │  │  │  │  │     │  ├─ startedPaymentKind.ts
 │  │  │  │  │     │  ├─ storedQuote.ts

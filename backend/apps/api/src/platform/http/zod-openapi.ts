@@ -1,5 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import {
+  ApiBadGatewayResponse,
   ApiBody,
   ApiConflictResponse,
   ApiForbiddenResponse,
@@ -277,6 +278,11 @@ export function ApiBodyFrom(schema: ZodType, description?: string): MethodDecora
  * reaches a staff route at all — so every guarded route can give it, and a client that has not
  * been told has no way to tell "sign in again" from "this is not yours".
  *
+ * **502 arrived with the contact form** (`TP-40`). `UPSTREAM_FAILED` has been in the error list
+ * since the start and no route had ever declared it, so a client reading any contract would have
+ * seen "an outside service failed" as a possibility nowhere — which is the shape of fault
+ * `TP-439` found in this document twice.
+ *
  * **429 also documents its `Retry-After` header** (`TP-93`). A client that is told only "too many"
  * can say nothing better than "try again later", and a customer who waits thirty seconds and is
  * refused again reads that as broken rather than locked.
@@ -288,6 +294,7 @@ export function ApiProblemResponses(
     forbidden?: string;
     conflict?: string;
     tooManyRequests?: string;
+    badGateway?: string;
   } = {},
 ): MethodDecorator {
   const problem = { $ref: '#/components/schemas/ProblemDetails' };
@@ -323,6 +330,9 @@ export function ApiProblemResponses(
             },
           }),
         ]),
+    ...(options.badGateway === undefined
+      ? []
+      : [ApiBadGatewayResponse({ description: options.badGateway, schema: problem })]),
     ApiInternalServerErrorResponse({
       description: 'Ours, not yours. `requestId` is the same id as the log line.',
       schema: problem,

@@ -110,6 +110,7 @@ model Programme {
   vouchers     Voucher[]
   bookings     Booking[]
   reviews      Review[]
+  enquiries    Enquiry[]
 
   @@index([status, featured])
   @@index([typeId])

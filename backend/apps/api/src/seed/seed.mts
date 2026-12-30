@@ -52,7 +52,14 @@ import { CONTENT_PAGES, LEGAL_PAGES } from '../modules/cms/domain/page.ts';
 // cannot drift. It carries no decorator for exactly this reason (`s3.client.ts`).
 import { StorageClient } from '../platform/storage/s3.client.ts';
 import { storageSettings } from '../platform/storage/storage.settings.ts';
-import { CURRENCIES_KEY, DEFAULT_CURRENCY_KEY } from '../modules/settings/domain/setting-keys.ts';
+import {
+  CONTACT_ADDRESS_KEY,
+  CONTACT_EMAIL_KEY,
+  CONTACT_PHONE_KEY,
+  CONTACT_WHATSAPP_KEY,
+  CURRENCIES_KEY,
+  DEFAULT_CURRENCY_KEY,
+} from '../modules/settings/domain/setting-keys.ts';
 import { US_DOLLAR } from '../modules/settings/domain/currency.ts';
 // The same functions the API uses to decide which dates exist, so the seed cannot drift from
 // what the site then shows (TP-35).
@@ -106,6 +113,13 @@ async function clear(): Promise<void> {
     prisma.invoice.deleteMany(),
     prisma.booking.deleteMany(),
     prisma.waitlistEntry.deleteMany(),
+    // Before the programmes they may name. The foreign key is `SET NULL`, so a reset would
+    // succeed without this — and leave every walk-through enquiry behind, pointing at nothing.
+    // `CLAUDE.md`'s own advice is to clean a demo up with `pnpm db:seed`, and an enquiry is the
+    // kind of row a demo leaves. The prototype's ten threads are **not** seeded in their place:
+    // they are its admin inbox, which is `UC-G05` and Post-MVP (`D71`), so there is nothing here
+    // for them to be.
+    prisma.enquiry.deleteMany(),
     prisma.departure.deleteMany(),
     prisma.blackoutPeriod.deleteMany(),
     prisma.schedule.deleteMany(),
@@ -452,13 +466,29 @@ async function main(): Promise<void> {
    * *overlay* languages the Admin writes over the English (`cms.prisma`, keyed
    * `[textKey, locale]`) — a different feature from the two languages every text is authored in.
    */
+  /**
+   * How to reach the business, which the contact page prints and the contact form delivers to
+   * (`UC-W08`). These four are the prototype's own, out of `seed-db.json`'s `settings`.
+   *
+   * **`contact.enquiryTo` is deliberately not written.** `ContactDetailsQuery` falls back to
+   * `contact.email` when it is absent, so leaving it out is the business saying "the address we
+   * publish is the address that reads the form" — which is true of most of them, and writing a
+   * second row with the same value would be a second thing to keep in step.
+   */
+  const contact = db.settings ?? {};
+
   await prisma.setting.createMany({
     data: [
       { settingKey: CURRENCIES_KEY, value: [] },
       { settingKey: DEFAULT_CURRENCY_KEY, value: US_DOLLAR.code },
+      { settingKey: CONTACT_EMAIL_KEY, value: contact.email ?? '' },
+      { settingKey: CONTACT_PHONE_KEY, value: contact.phone ?? '' },
+      { settingKey: CONTACT_ADDRESS_KEY, value: contact.address ?? '' },
+      { settingKey: CONTACT_WHATSAPP_KEY, value: contact.whatsapp ?? '' },
     ],
   });
   console.log('  settings: the dollar only, so the website shows no currency switch');
+  console.log(`  contact: ${contact.email ?? '(no address)'} — which is also where the form delivers`);
 
   // ---- staff, their roles, and what each role may do --------------------------
 

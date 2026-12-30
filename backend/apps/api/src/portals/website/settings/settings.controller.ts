@@ -3,7 +3,7 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 // A value import, not `import type`: Nest reads the constructor's metadata at runtime and an
 // erased import leaves the global `Function` behind (D29).
-import { EnabledCurrenciesQuery } from '../../../modules/settings/index.js';
+import { ContactDetailsQuery, EnabledCurrenciesQuery } from '../../../modules/settings/index.js';
 import { ApiProblemResponses, jsonSchema } from '../../../platform/http/index.js';
 import { settingsResponseSchema, type SettingsResponseDto } from './dto/settings.response.dto.js';
 
@@ -17,15 +17,20 @@ import { settingsResponseSchema, type SettingsResponseDto } from './dto/settings
 @ApiTags('settings')
 @Controller('settings')
 export class SettingsController {
-  constructor(private readonly enabledCurrencies: EnabledCurrenciesQuery) {}
+  constructor(
+    private readonly enabledCurrencies: EnabledCurrenciesQuery,
+    private readonly contactDetails: ContactDetailsQuery,
+  ) {}
 
   @Get()
   @ApiOperation({
     summary: 'Public settings',
     description:
-      'The currencies a visitor may be shown prices in and which one they start in. Only one is ' +
-      'enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row ' +
-      'and needs no deploy. No rate is published — the API converts, so a page never does.',
+      'The currencies a visitor may be shown prices in and which one they start in, and how to ' +
+      'reach the team. Only one currency is enabled at launch, so no switch is shown; enabling a ' +
+      'second is a `money.currencies` row and needs no deploy. No rate is published — the API ' +
+      'converts, so a page never does — and the address the contact form **delivers** to is not ' +
+      'published either, because it is used rather than shown.',
   })
   @ApiOkResponse({
     description: 'The settings a public page may read.',
@@ -33,9 +38,17 @@ export class SettingsController {
   })
   @ApiProblemResponses()
   async read(): Promise<SettingsResponseDto> {
-    const { enabled, default: fallback } = await this.enabledCurrencies.run();
+    // Two reads in parallel: neither depends on the other, and this endpoint is on the way into
+    // every page that shows a price.
+    const [{ enabled, default: fallback }, { details }] = await Promise.all([
+      this.enabledCurrencies.run(),
+      this.contactDetails.run(),
+    ]);
 
     return {
+      // `enquiryTo` is dropped here, not in the query: one read answers both questions and the
+      // portal decides which half a public page may see.
+      contact: details,
       // Mapped, not passed through: `rate` and `roundTo` are how the server converts and are no
       // part of what a page is told.
       currencies: enabled.map((currency) => ({ code: currency.code, name: currency.name })),

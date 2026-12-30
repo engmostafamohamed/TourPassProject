@@ -140,6 +140,36 @@ export async function fetchProgrammes(filters: ProgrammeFilters, currency?: stri
   return (await response.json()) as ProgrammeList;
 }
 
+/** A programme by name alone, for a form that asks which trip a question is about. */
+export interface ProgrammeNamed {
+  slug: string;
+  title: { en: string; ar: string };
+}
+
+/**
+ * Every published programme, by name, for a picker.
+ *
+ * `60` is the API's own ceiling for one request, so a catalogue larger than that cannot be listed
+ * whole here — a caller that has one particular slug to show checks for it and reads that
+ * programme on its own (`features/contact/pages/contact-page.tsx`). It asks for the names and
+ * throws the rest away rather than reusing `fetchProgrammes`, whose answer carries prices and
+ * seats a picker has no use for and whose default page is twelve.
+ */
+export async function fetchProgrammeNames(): Promise<ProgrammeNamed[]> {
+  const response = await fetch(`${apiBase()}/programmes?limit=60`, {
+    cache: 'no-store',
+    headers: { accept: 'application/json' },
+  });
+
+  if (!response.ok) {
+    throw new Error(`The programme names could not be loaded (${String(response.status)}).`);
+  }
+
+  const list = (await response.json()) as ProgrammeList;
+
+  return list.items.map((item) => ({ slug: item.slug, title: item.title }));
+}
+
 export interface ProgrammeReview {
   id: string;
   rating: number;

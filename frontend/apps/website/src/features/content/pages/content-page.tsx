@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import type { ContentPageSlug, SectionId } from '../api';
+import type { ContentPage as ContentPageData, ContentPageSlug, SectionId } from '../api';
 import { fetchContentPage } from '../api';
 import type { ReadText } from '../components/sections';
 import {
@@ -35,13 +35,8 @@ export async function ContentPage({ slug }: { slug: ContentPageSlug }) {
   const page = await fetchContentPage(slug);
   if (page === null) notFound();
 
-  const locale = await getLocale();
-  const language = isLanguage(locale) ? locale : 'en';
   const t = await getTranslations('content');
-
-  // The slug and the language are applied once, here, so no block knows either. Arabic has
-  // already fallen back to the English in the API, which is where `cms_texts` is read.
-  const read: ReadText = (what) => page.texts[`${slug}.${what}`]?.[language] ?? '';
+  const read = await readerFor(page);
 
   return (
     <article className={styles.page}>
@@ -52,6 +47,23 @@ export async function ContentPage({ slug }: { slug: ContentPageSlug }) {
       </div>
     </article>
   );
+}
+
+/**
+ * Reads a text off a page by what it is, in the language being served.
+ *
+ * The slug and the language are applied once, here, so no block knows either. Arabic has already
+ * fallen back to the English in the API, which is where `cms_texts` is read.
+ *
+ * Exported because the contact page lays itself out (`UC-W08`) and would otherwise carry a second
+ * copy of the key format — and a second copy of `${slug}.${what}` is how the API and the website
+ * came to disagree about it in the first place (`TP-38`).
+ */
+export async function readerFor(page: ContentPageData): Promise<ReadText> {
+  const locale = await getLocale();
+  const language = isLanguage(locale) ? locale : 'en';
+
+  return (what) => page.texts[`${page.slug}.${what}`]?.[language] ?? '';
 }
 
 /**
@@ -84,8 +96,10 @@ function Section({ id, read, label }: { id: SectionId; read: ReadText; label: (k
         </>
       );
     case 'form':
-      // TP-40 renders it. Drawing nothing is right until then: a form that sends nothing reads
-      // to a visitor as a product that ignores them.
+      // Contact's own page draws it (`features/contact`), because the form sits beside the intro
+      // rather than under it and this component is one column. Nothing else has a `form` block,
+      // and a page that somehow claimed one would draw nothing rather than a form that sends
+      // nowhere.
       return null;
   }
 }

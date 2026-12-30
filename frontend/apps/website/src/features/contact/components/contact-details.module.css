@@ -1,0 +1,47 @@
+/*
+ * The prototype's own list: rows separated by a hairline above each one, never a box
+ * (`design/tourpass.html`). 22px apart, 18px of air under each rule.
+ */
+.ways {
+  display: grid;
+  gap: 22px;
+  max-width: 400px;
+  margin: 42px 0 0;
+}
+
+.way {
+  padding-top: 18px;
+  border-top: 1px solid var(--tp-border);
+}
+
+.label {
+  margin: 0;
+  font-size: var(--tp-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tp-text-subtle);
+}
+
+.value {
+  margin: 7px 0 0;
+}
+
+.text,
+.link {
+  font-size: var(--tp-text-lg);
+  font-weight: 600;
+  color: var(--tp-text);
+  /* An address and a number are read left to right, so they start at the line's own start. */
+  text-align: start;
+}
+
+.link {
+  text-decoration: none;
+}
+
+.link:hover,
+.link:focus-visible {
+  color: var(--tp-section);
+  text-decoration: underline;
+}

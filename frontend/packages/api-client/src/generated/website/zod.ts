@@ -1157,10 +1157,16 @@ export const DealsControllerListResponse = zod.array(DealsControllerListResponse
 
 
 /**
- * The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.
+ * The currencies a visitor may be shown prices in and which one they start in, and how to reach the team. Only one currency is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does — and the address the contact form **delivers** to is not published either, because it is used rather than shown.
  * @summary Public settings
  */
 export const SettingsControllerReadResponse = zod.object({
+  "contact": zod.object({
+  "email": zod.string().describe('The address the page prints. Empty when nobody has set it.'),
+  "phone": zod.string().describe('As the business writes it, spaces and all.'),
+  "address": zod.string().describe('Where the office is, in one line.'),
+  "whatsapp": zod.string().describe('Empty when the business has no WhatsApp number.')
+}).describe('How to reach the team, for the contact page to print.'),
   "currencies": zod.array(zod.object({
   "code": zod.string().describe('ISO 4217. What `?currency=` takes, and what the price is then quoted in.'),
   "name": zod.object({
@@ -1187,4 +1193,40 @@ export const ContentControllerReadResponse = zod.object({
   "en": zod.string(),
   "ar": zod.string()
 })).describe('Every text this page has, keyed without the page prefix — `title`, `value1.body`, `item3.q`. A key with no Arabic falls back to the English, so a page saved in one language still reads (tour-i18n.js).')
+})
+
+
+/**
+ * The contact form. The message is stored and the team is emailed a copy inside the same transaction, so a question that was accepted is a question somebody will see. Nothing is sent to the address in the body — the confirmation is the screen.
+ *
+ * **Limited to 3 messages per address every 15 minutes**, and per IP by this API's own configured number. Either refusal is a `RATE_LIMITED` carrying `details.retryAfterSeconds`, and the reply sets `Retry-After` to match.
+ * @summary Send the team a message
+ */
+export const contactControllerSendBodyNameMin = 1;
+export const contactControllerSendBodyNameMax = 80;
+
+export const contactControllerSendBodyEmailMax = 120;
+
+
+export const contactControllerSendBodyEmailRegExp = new RegExp('^(?:[A-Za-z0-9_\'+\\-]+\\.)*[A-Za-z0-9_\'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$');
+export const contactControllerSendBodyMessageMin = 10;
+export const contactControllerSendBodyMessageMax = 4000;
+
+export const contactControllerSendBodyProgrammeDefault = null;
+export const contactControllerSendBodyProgrammeRegExp = new RegExp('^[a-z0-9-]+$');
+export const contactControllerSendBodyLocaleDefault = `en`;
+
+export const ContactControllerSendBody = zod.object({
+  "name": zod.string().min(contactControllerSendBodyNameMin).max(contactControllerSendBodyNameMax).describe('Who is writing, as they typed it.'),
+  "email": zod.email().max(contactControllerSendBodyEmailMax).regex(contactControllerSendBodyEmailRegExp).describe('Where the reply goes. Stored in one spelling, lower-cased.'),
+  "message": zod.string().min(contactControllerSendBodyMessageMin).max(contactControllerSendBodyMessageMax).describe('What they want to ask.'),
+  "programme": zod.string().regex(contactControllerSendBodyProgrammeRegExp).nullish().default(contactControllerSendBodyProgrammeDefault).describe('Optional. The programme\'s slug, as the catalogue lists it.'),
+  "locale": zod.enum(['en', 'ar']).default(contactControllerSendBodyLocaleDefault).describe('Which language the message is written in, so a reply starts in the right one.')
+})
+
+export const contactControllerSendResponseEnquiryIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const ContactControllerSendResponse = zod.object({
+  "enquiryId": zod.uuid().regex(contactControllerSendResponseEnquiryIdRegExp).describe('The stored message, for the log and nothing a visitor reads.')
 })

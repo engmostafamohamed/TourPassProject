@@ -30,6 +30,10 @@ enum OutboxTemplate {
   hold_expired
   staff_locked
   staff_invite
+  /// The team is told what a visitor asked on the contact form (`UC-W08`, `TP-40`). The only
+  /// template written *about* somebody rather than *to* them, so its address comes from a
+  /// settings row and never from the request.
+  enquiry_received
 
   @@map("outbox_template")
 }
@@ -83,6 +87,7 @@ enum OutboxSubjectKind {
   customer
   waitlist_entry
   staff
+  enquiry
 
   @@map("outbox_subject_kind")
 }

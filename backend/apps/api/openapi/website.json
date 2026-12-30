@@ -1584,7 +1584,7 @@
     },
     "/settings": {
       "get": {
-        "description": "The currencies a visitor may be shown prices in and which one they start in. Only one is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does.",
+        "description": "The currencies a visitor may be shown prices in and which one they start in, and how to reach the team. Only one currency is enabled at launch, so no switch is shown; enabling a second is a `money.currencies` row and needs no deploy. No rate is published — the API converts, so a page never does — and the address the contact form **delivers** to is not published either, because it is used rather than shown.",
         "operationId": "SettingsController_read",
         "parameters": [],
         "responses": {
@@ -1696,6 +1696,135 @@
           }
         },
         "summary": "A content page",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/contact": {
+      "post": {
+        "description": "The contact form. The message is stored and the team is emailed a copy inside the same transaction, so a question that was accepted is a question somebody will see. Nothing is sent to the address in the body — the confirmation is the screen.\n\n**Limited to 3 messages per address every 15 minutes**, and per IP by this API's own configured number. Either refusal is a `RATE_LIMITED` carrying `details.retryAfterSeconds`, and the reply sets `Retry-After` to match.",
+        "operationId": "ContactController_send",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "Who is writing, as they typed it.",
+                    "example": "Sarah Whitfield"
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                    "description": "Where the reply goes. Stored in one spelling, lower-cased.",
+                    "example": "sarah@example.com"
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 4000,
+                    "description": "What they want to ask.",
+                    "example": "Which dates are left on the Luxor and Aswan trip in March, for two adults?"
+                  },
+                  "programme": {
+                    "default": null,
+                    "description": "Optional. The programme's slug, as the catalogue lists it.",
+                    "example": "luxaswan5",
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]+$"
+                  },
+                  "locale": {
+                    "default": "en",
+                    "description": "Which language the message is written in, so a reply starts in the right one.",
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "ar"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "message"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The message was stored and the team has been written to.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentEnquiry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many messages from this address or this network. `details.retryAfterSeconds` says how long to wait.",
+            "headers": {
+              "Retry-After": {
+                "description": "How many seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "example": 900
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`UPSTREAM_FAILED`. No address is configured to receive enquiries, so there is nowhere to deliver this. Refused rather than accepted, because a message stored with nobody told is the one failure a contact page must not have.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send the team a message",
         "tags": [
           "content"
         ]
@@ -3477,6 +3606,10 @@
       "PublicSettings": {
         "type": "object",
         "properties": {
+          "contact": {
+            "description": "How to reach the team, for the contact page to print.",
+            "$ref": "#/components/schemas/PublicContact"
+          },
           "currencies": {
             "type": "array",
             "items": {
@@ -3491,11 +3624,18 @@
           }
         },
         "required": [
+          "contact",
           "currencies",
           "defaultCurrency"
         ],
         "additionalProperties": false,
         "example": {
+          "contact": {
+            "email": "help@tourpass.eg",
+            "phone": "+20 2 2735 0100",
+            "address": "12 Abu El Feda St, Zamalek, Cairo",
+            "whatsapp": "+20 100 735 0100"
+          },
           "currencies": [
             {
               "code": "USD",
@@ -3506,6 +3646,44 @@
             }
           ],
           "defaultCurrency": "USD"
+        }
+      },
+      "PublicContact": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The address the page prints. Empty when nobody has set it.",
+            "example": "help@tourpass.eg"
+          },
+          "phone": {
+            "type": "string",
+            "description": "As the business writes it, spaces and all.",
+            "example": "+20 2 2735 0100"
+          },
+          "address": {
+            "type": "string",
+            "description": "Where the office is, in one line.",
+            "example": "12 Abu El Feda St, Zamalek, Cairo"
+          },
+          "whatsapp": {
+            "type": "string",
+            "description": "Empty when the business has no WhatsApp number.",
+            "example": "+20 100 735 0100"
+          }
+        },
+        "required": [
+          "email",
+          "phone",
+          "address",
+          "whatsapp"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "email": "help@tourpass.eg",
+          "phone": "+20 2 2735 0100",
+          "address": "12 Abu El Feda St, Zamalek, Cairo",
+          "whatsapp": "+20 100 735 0100"
         }
       },
       "PublicCurrency": {
@@ -3605,6 +3783,21 @@
             }
           }
         }
+      },
+      "SentEnquiry": {
+        "type": "object",
+        "properties": {
+          "enquiryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The stored message, for the log and nothing a visitor reads."
+          }
+        },
+        "required": [
+          "enquiryId"
+        ],
+        "additionalProperties": false
       },
       "ProblemDetails": {
         "type": "object",
