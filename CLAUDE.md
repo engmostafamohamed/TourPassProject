@@ -5355,6 +5355,16 @@ frontend tests.** The eight rulings are `D71`.
   impossible. Confirmed it is litter and not a defect the way this file asks: the outbox was
   emptied, the suite run, and it left **nothing**.
 
+**`TP-40` is on `main` (PR #103, merged 2026-12-30) and the issue is Done**, with a verification
+comment naming each criterion, the CORS finding and the two absorbed breaks. Its four build
+sub-tasks — `TP-117`, `TP-166`, `TP-215` and `TP-264` — are Done; `TP-311`, QA on staging, stays
+To Do, because there is no staging server. **`TP-13` is not finished**: `TP-73` (`UC-S21`) and
+`TP-74` (`UC-S22`) are still open in it. `#102`, the one documentation commit naming `TP-464`,
+`TP-465` and `TP-38`'s pull requests, merged immediately before it; `#103` was branched off it and
+**targeted `main`**, so neither could strand the other and `#103`'s diff shrank by itself when
+`#102` landed. Every commit of both was then checked reachable from `main` with
+`git merge-base --is-ancestor`.
+
 **Not built**
 
 - `docs/structure/BUILT.md` has the count: **1,543 files in the repository of a planned 2,186**, regenerated 2026-12-30 after `TP-40`. It had said 1,511 of 2,168 after `TP-38`, 1,481 of 2,165 after `TP-465`, 1,480 of 2,164 after `TP-464` and 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
