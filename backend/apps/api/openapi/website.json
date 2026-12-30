@@ -1624,6 +1624,82 @@
           "settings"
         ]
       }
+    },
+    "/pages/{slug}": {
+      "get": {
+        "description": "The blocks to draw and the words to draw in them, in both languages. A page that is still a draft answers 404, the same as one nothing has written: whether a page exists is not something to tell a visitor before it is published.",
+        "operationId": "ContentController_read",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "description": "Which content page to read. The ten pages whose words staff edit. The home page, the programme list, a programme and the destinations page are catalogue reads with their own endpoints, so they are not here.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "about",
+                "guides",
+                "careers",
+                "journal",
+                "faq",
+                "contact",
+                "privacy",
+                "terms",
+                "cancellation",
+                "cookies"
+              ],
+              "example": "about"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page, its sections in order, and every text it holds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No published page with that slug.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A content page",
+        "tags": [
+          "content"
+        ]
+      }
     }
   },
   "info": {
@@ -3455,6 +3531,78 @@
           "name": {
             "en": "US dollar",
             "ar": "دولار أمريكي"
+          }
+        }
+      },
+      "ContentPage": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "enum": [
+              "about",
+              "guides",
+              "careers",
+              "journal",
+              "faq",
+              "contact",
+              "privacy",
+              "terms",
+              "cancellation",
+              "cookies"
+            ],
+            "description": "Which page this is. The same word the website routes on."
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The blocks to draw, in order. Staff can hide one or move it, so a page is not always its template: a block the page has no component for is dropped by the API, never sent.",
+            "example": [
+              "intro",
+              "photo",
+              "story",
+              "values"
+            ]
+          },
+          "texts": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Translated"
+            },
+            "description": "Every text this page has, keyed without the page prefix — `title`, `value1.body`, `item3.q`. A key with no Arabic falls back to the English, so a page saved in one language still reads (tour-i18n.js).",
+            "example": {
+              "kicker": {
+                "en": "About us",
+                "ar": "من نحن"
+              },
+              "title": {
+                "en": "Built by the people who run the trips.",
+                "ar": "أسّسها من ينفذون الرحلات بأنفسهم."
+              }
+            }
+          }
+        },
+        "required": [
+          "slug",
+          "sections",
+          "texts"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "slug": "about",
+          "sections": [
+            "intro",
+            "photo",
+            "story",
+            "values"
+          ],
+          "texts": {
+            "kicker": {
+              "en": "About us",
+              "ar": "من نحن"
+            }
           }
         }
       },
