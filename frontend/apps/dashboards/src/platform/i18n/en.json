@@ -6,8 +6,8 @@
     "ar": "العربية"
   },
   "signIn": {
-    "title": "Sign in",
-    "intro": "Your trips, your travel documents and anything still to pay.",
+    "title": "Sign in to your trips.",
+    "intro": "Your travel documents and anything still to pay are here too.",
     "email": "Email address",
     "emailHint": "The address you booked with.",
     "password": "Password",
@@ -17,12 +17,12 @@
     "noAccount": "No account yet? You get one when you book a trip."
   },
   "forgotPassword": {
-    "link": "Forgot your password?",
-    "title": "Forgot your password?",
+    "link": "Forgotten your password?",
+    "title": "Reset your password.",
     "intro": "Type the address you booked with and we will send you a code to set a new one.",
     "email": "Email address",
     "emailHint": "The address you booked with.",
-    "submit": "Send me a code",
+    "submit": "Send verification code",
     "submitting": "Sending…",
     "sentTitle": "Check your email",
     "sentIntro": "If that address has a TourPass account, a six-digit code is on its way.",
@@ -31,8 +31,8 @@
     "backToSignIn": "Back to sign in"
   },
   "resetPassword": {
-    "title": "Set a new password",
-    "intro": "Type the code from the email and the password you want from now on.",
+    "title": "Choose a new password.",
+    "intro": "Type the code from the email and the password you want from now on. You will sign in again with it.",
     "email": "Email address",
     "emailHint": "The address the code was sent to.",
     "code": "Code from the email",

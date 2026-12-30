@@ -25,7 +25,8 @@ export interface FieldProps extends Omit<ComponentProps<'input'>, 'id'> {
 
 export function Field({ id, label, hint, error, ...input }: FieldProps) {
   const hintId = hint === undefined ? undefined : `${id}-hint`;
-  const errorId = error === undefined ? undefined : `${id}-error`;
+  // The element always exists, so it always needs an id; only the pointer to it is conditional.
+  const errorId = `${id}-error`;
 
   return (
     <div className={styles.field}>
@@ -47,14 +48,17 @@ export function Field({ id, label, hint, error, ...input }: FieldProps) {
         // somebody who cannot see it, and nothing at all to somebody who cannot tell red from
         // green — about one man in twelve.
         aria-invalid={error === undefined ? undefined : true}
-        aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
+        aria-describedby={
+          [hintId, error === undefined ? undefined : errorId].filter(Boolean).join(' ') || undefined
+        }
       />
 
-      {error === undefined ? null : (
-        <p className={styles.error} id={errorId} role="alert">
-          {error}
-        </p>
-      )}
+      {/* Rendered whether or not there is a message: see the stylesheet for why it keeps its
+          height. `aria-describedby` points at it only when it says something, so a screen
+          reader is never sent to an empty description. */}
+      <p className={styles.error} id={errorId} role="alert">
+        {error}
+      </p>
     </div>
   );
 }

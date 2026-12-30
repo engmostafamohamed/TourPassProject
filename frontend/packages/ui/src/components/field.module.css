@@ -37,8 +37,15 @@
   border-color: var(--tp-danger);
 }
 
+/* Always drawn, empty or not, so a form does not jump down the page as the first message
+   appears — a button moves out from under the finger that was about to press it. Every one of
+   the prototype's four parts reserves it: the website 22 times, the admin 52, the client app
+   18, the booking flow 14, each as a one-line min-height under the input (TP-464). It is also
+   the better live region: a `role="alert"` that is already in the page when its text arrives is
+   announced reliably, where one that appears with the text may not be. */
 .error {
   margin: var(--tp-space-1) 0 0;
+  min-height: 17px;
   color: var(--tp-danger);
   font-size: var(--tp-text-sm);
   font-weight: var(--tp-weight-semibold);

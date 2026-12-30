@@ -136,4 +136,12 @@
 
   --tp-shadow-sm: 0 2px 8px rgb(67 89 113 / 0.1);
   --tp-shadow-md: 0 8px 26px rgb(67 89 113 / 0.18);
+
+  /* The card shadow of the website prototype, which uses it 15 times — the form a visitor
+     signs in on is one of them (TP-464). It is a different family from the two above, and
+     that is the prototype's doing rather than ours: these two are #435971, a colour that
+     appears only under html[data-accent="classic"], the purple look the prototype offers as
+     an alternative to the brand. Everything drawn in the brand shadows with #1C2436, as this
+     one does. Worth knowing before reaching for --tp-shadow-md on a brand surface. */
+  --tp-shadow-lg: 0 14px 38px rgb(28 36 54 / 0.12);
 }
