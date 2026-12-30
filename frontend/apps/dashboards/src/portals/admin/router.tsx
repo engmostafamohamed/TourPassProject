@@ -53,29 +53,42 @@ import {
  * hanging it on the guard means it is drawn from the session the guard has already loaded —
  * no second request, and no chance of the menu disagreeing with what the server said a moment ago.
  */
-export const router = createBrowserRouter([
-  { path: SIGN_IN_PATH, Component: StaffSignInPage },
-  { path: VERIFY_PATH, Component: TwoFactorPage },
-  { path: INVITE_PATH, Component: AcceptInvitePage, loader: loadInvite },
-  {
-    path: HOME_PATH,
-    id: SESSION_ROUTE_ID,
-    loader: sessionGuard(currentStaffSession),
-    Component: AdminShell,
-    children: [
-      { index: true, Component: OverviewPage },
-      // `/team/roles` before `/team`, so the more specific address wins.
-      { path: ROLES_PATH.slice(1), Component: RolesPage, loader: loadRoles },
-      { path: TEAM_PATH.slice(1), Component: TeamPage, loader: loadTeam },
-      // `/programmes/new` before `/programmes/:id`, so the literal wins and the wizard is not
-      // read as an id — then both before `/programmes`, which is the list.
-      { path: NEW_PROGRAMME_PATH.slice(1), Component: NewProgrammePage, loader: loadProgrammes },
-      { path: PROGRAMME_PATH.slice(1), Component: ProgrammePage, loader: loadProgramme },
-      { path: PROGRAMMES_PATH.slice(1), Component: ProgrammesPage, loader: loadProgrammes },
-      // `/settings/audit-log` before `/settings`, for the same reason as the two above it.
-      { path: AUDIT_PATH.slice(1), Component: AuditLogPage, loader: loadAudit },
-      { path: SETTINGS_PATH.slice(1), Component: SettingsPage },
-      { path: '*', Component: AdminNotFoundPage },
-    ],
-  },
-]);
+/**
+ * Built on demand, never at import time.
+ *
+ * `createBrowserRouter` ends with `.initialize()`, so the initial location's loaders run the
+ * moment it is called — and a module that calls it at the top level runs them while `main.tsx`
+ * is still on its import list, before `configureApi` has said where the API is. The guard then
+ * asked the dashboard's own origin for `/auth/me`, the dev server answered its `index.html`, and
+ * the page died on `Unexpected token '<'`. A factory puts the order in `main.tsx`, where it can
+ * be read, instead of in the order of two import statements, where an editor that sorts imports
+ * can silently change it.
+ */
+export function createAdminRouter() {
+  return createBrowserRouter([
+    { path: SIGN_IN_PATH, Component: StaffSignInPage },
+    { path: VERIFY_PATH, Component: TwoFactorPage },
+    { path: INVITE_PATH, Component: AcceptInvitePage, loader: loadInvite },
+    {
+      path: HOME_PATH,
+      id: SESSION_ROUTE_ID,
+      loader: sessionGuard(currentStaffSession),
+      Component: AdminShell,
+      children: [
+        { index: true, Component: OverviewPage },
+        // `/team/roles` before `/team`, so the more specific address wins.
+        { path: ROLES_PATH.slice(1), Component: RolesPage, loader: loadRoles },
+        { path: TEAM_PATH.slice(1), Component: TeamPage, loader: loadTeam },
+        // `/programmes/new` before `/programmes/:id`, so the literal wins and the wizard is not
+        // read as an id — then both before `/programmes`, which is the list.
+        { path: NEW_PROGRAMME_PATH.slice(1), Component: NewProgrammePage, loader: loadProgrammes },
+        { path: PROGRAMME_PATH.slice(1), Component: ProgrammePage, loader: loadProgramme },
+        { path: PROGRAMMES_PATH.slice(1), Component: ProgrammesPage, loader: loadProgrammes },
+        // `/settings/audit-log` before `/settings`, for the same reason as the two above it.
+        { path: AUDIT_PATH.slice(1), Component: AuditLogPage, loader: loadAudit },
+        { path: SETTINGS_PATH.slice(1), Component: SettingsPage },
+        { path: '*', Component: AdminNotFoundPage },
+      ],
+    },
+  ]);
+}
