@@ -5008,6 +5008,11 @@ Found the same day, by opening the page: `app.tourpass.com` answered
   from it, and 35 seconds after the container restart it answered
   `GET /api/v1/client/auth/me UNAUTHENTICATED` — the first time that page has ever reached the API.
 
+**`TP-464` is on `main` (PR #99, merged 2026-12-30) and the issue is Done**, with a verification
+comment naming each measurement, the two sentences deliberately not ported, the router defect and
+what `docs/SCREENS.md` still cannot be made to say. It has no sub-tasks: it is a task, raised out
+of what the founder saw on the page rather than out of the backlog.
+
 **`TP-465` the website's own corners and shadows (2026-12-30) — the design system was measured
 from the back office**
 
@@ -5090,6 +5095,10 @@ tests** (was 949), 255 of them in the website, which had 243. The eight rulings 
   sixth time in this file.
 - And one about `design/`: **a Python rewrite turns its CRLF into LF even when the content is put
   back**, so `git checkout -- design/` after watching a guard fail against the prototype.
+
+**`TP-465` is on `main` (PR #100, merged 2026-12-30) and the issue is Done**, with a verification
+comment carrying every count taken from `design/` as text and the two corrections it made to
+`TP-464`'s claims. Its pull request's base was `main`, not the `TP-464` branch it sits on top of.
 
 **`TP-38` the written pages (2026-12-30) — four of the prototype's ten pages existed, and the
 other six had their words sitting in the design with nothing reading them**
@@ -5202,6 +5211,18 @@ integration tests across 38 files, 994 frontend tests.** The eight rulings are `
   written against an `admin` surface is refused by Prisma. And **the structure plan writes a
   `.mts` spec on its own line** rather than with `+spec`, which `photos.spec.mts` already showed:
   `+spec` on `content-copy.mts` made `render.mjs` report a duplicate path.
+
+**`TP-38` is on `main` (PR #101, merged 2026-12-30) and the issue is Done**, with a verification
+comment naming each criterion and each finding. Its four build sub-tasks — `TP-115`, `TP-164`,
+`TP-213` and `TP-262` — are Done; `TP-310`, QA on staging, stays To Do, because there is no
+staging server. **`TP-13` is not finished**: it holds four stories and `TP-40` (`UC-W08`),
+`TP-73` (`UC-S21`) and `TP-74` (`UC-S22`) are still open in it — read from Jira, not inferred.
+
+**All three pull requests had `main` as their base** although the branches were stacked — `#99`
+under `#100` under `#101` — and merging them bottom-up cost **no code conflict at all**, only this
+file and the generated `BUILT.md`, which every entry appends to in the same place. Every commit of
+all three was then checked reachable from `main` with `git merge-base --is-ancestor`, which is the
+only cheap way to know a stack has not stranded one of its own halves.
 
 **Not built**
 
