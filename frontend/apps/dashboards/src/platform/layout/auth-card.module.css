@@ -25,7 +25,10 @@
   padding: clamp(26px, 3.2vw, 44px);
   border: 1px solid var(--tp-border);
   background: var(--tp-surface);
-  box-shadow: var(--tp-shadow-lg);
+  /* The prototype's middle card level, `0 14px 38px rgba(28,36,54,.12)`. TP-464 added it as
+     --tp-shadow-lg, being the largest we had; TP-465 measured the real three-level scale and
+     the same value turned out to be the middle one. The value here has never changed. */
+  box-shadow: var(--tp-shadow-md);
 }
 
 .header {

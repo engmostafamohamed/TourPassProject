@@ -36,7 +36,7 @@ describe('the sign-in card follows the prototype', () => {
     expect(design('tourpass.html')).toMatch(card);
 
     expect(css).toContain('padding: clamp(26px, 3.2vw, 44px)');
-    expect(css).toContain('--tp-shadow-lg');
+    expect(css).toContain('--tp-shadow-md');
   });
 
   it('is square, because no card in the website prototype is not', () => {

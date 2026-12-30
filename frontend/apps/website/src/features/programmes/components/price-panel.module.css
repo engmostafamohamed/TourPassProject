@@ -1,7 +1,6 @@
 .panel {
   margin-block: 32px;
   padding: 24px;
-  border-radius: var(--tp-radius-lg);
   background: var(--tp-section);
   color: var(--tp-text-inverse);
 }
