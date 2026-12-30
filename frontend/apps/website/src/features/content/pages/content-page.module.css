@@ -1,0 +1,15 @@
+/*
+ * The frame a written page sits in: one column, the site's own gutter, and nothing else.
+ *
+ * The blocks bring their own spacing (`sections.module.css`), so this file is only the measure.
+ */
+
+.page {
+  padding: var(--tp-gap-section) var(--tp-gap-inline);
+}
+
+.inner {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}

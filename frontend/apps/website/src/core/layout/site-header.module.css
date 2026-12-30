@@ -70,6 +70,58 @@
   color: var(--tp-section);
 }
 
+/* ---- the Pages menu --------------------------------------------------------------------
+   A `<details>`, so it opens with no JavaScript. Square, like every other surface the website
+   lifts off the page (`D69`), and lit with the resting elevation. */
+
+.pages {
+  position: relative;
+}
+
+.pages > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.pages > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  min-width: 11rem;
+  margin-top: var(--tp-space-3);
+  padding: var(--tp-space-3) 0;
+  border: 1px solid var(--tp-border);
+  background: var(--tp-surface);
+  box-shadow: var(--tp-shadow-md);
+  inset-inline-start: 0;
+}
+
+.menuLink {
+  padding: var(--tp-space-2) var(--tp-space-5);
+  color: var(--tp-ink);
+  font-size: var(--tp-text-base);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.menuLink:hover {
+  background: var(--tp-surface-sunken);
+  color: var(--tp-section);
+}
+
+/* At 390px there is no room to float anything: the menu pushes the bar open instead, which is
+   what `.inner`'s wrap is already built for. */
+@media (width <= 480px) {
+  .menu {
+    position: static;
+    box-shadow: none;
+  }
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

@@ -57,3 +57,29 @@ export async function getJson<T>(path: string, what: string): Promise<T> {
 
   return (await response.json()) as T;
 }
+
+/**
+ * The same GET, answering `null` for a 404 instead of throwing.
+ *
+ * A content page that is not published answers 404, and that is not a failure: it is the page
+ * being a draft, which the route turns into Next's own `notFound()`. `getJson` cannot express
+ * the difference \u2014 every non-2xx is "could not be loaded" \u2014 and a page that rendered
+ * "something went wrong" for a draft would send somebody to the log for a working product.
+ *
+ * Only 404. A 422, a 500 or a refused connection still throws, because those really are
+ * failures and a page that quietly 404s on them hides an outage behind a missing-page screen.
+ */
+export async function getJsonOrNull<T>(path: string, what: string): Promise<T | null> {
+  const response = await fetch(`${apiBase()}${path}`, {
+    cache: 'no-store',
+    headers: { accept: 'application/json' },
+  });
+
+  if (response.status === 404) return null;
+
+  if (!response.ok) {
+    throw new Error(`${what} could not be loaded (${String(response.status)}).`);
+  }
+
+  return (await response.json()) as T;
+}

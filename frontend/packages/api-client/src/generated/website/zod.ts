@@ -1170,3 +1170,21 @@ export const SettingsControllerReadResponse = zod.object({
 })).describe('The currencies a visitor may be shown prices in, the dollar first. **One of them means no switch is shown** — adding a second is a settings row, not a deploy (D26).'),
   "defaultCurrency": zod.string().describe('Which one a visitor who has never chosen is shown. Always one of `currencies`.')
 })
+
+
+/**
+ * The blocks to draw and the words to draw in them, in both languages. A page that is still a draft answers 404, the same as one nothing has written: whether a page exists is not something to tell a visitor before it is published.
+ * @summary A content page
+ */
+export const ContentControllerReadParams = zod.object({
+  "slug": zod.enum(['about', 'guides', 'careers', 'journal', 'faq', 'contact', 'privacy', 'terms', 'cancellation', 'cookies']).describe('Which content page to read. The ten pages whose words staff edit. The home page, the programme list, a programme and the destinations page are catalogue reads with their own endpoints, so they are not here.')
+})
+
+export const ContentControllerReadResponse = zod.object({
+  "slug": zod.enum(['about', 'guides', 'careers', 'journal', 'faq', 'contact', 'privacy', 'terms', 'cancellation', 'cookies']).describe('Which page this is. The same word the website routes on.'),
+  "sections": zod.array(zod.string()).describe('The blocks to draw, in order. Staff can hide one or move it, so a page is not always its template: a block the page has no component for is dropped by the API, never sent.'),
+  "texts": zod.record(zod.string(), zod.object({
+  "en": zod.string(),
+  "ar": zod.string()
+})).describe('Every text this page has, keyed without the page prefix — `title`, `value1.body`, `item3.q`. A key with no Arabic falls back to the English, so a page saved in one language still reads (tour-i18n.js).')
+})

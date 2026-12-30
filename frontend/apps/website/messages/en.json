@@ -8,7 +8,19 @@
     "destinationsDescription": "The ten cities TourPass operates in, and what runs from each.",
     "bookTitle": "Book your trip · TourPass",
     "paymentTitle": "Your payment · TourPass",
-    "notFoundTitle": "Not found · TourPass"
+    "notFoundTitle": "Not found · TourPass",
+    "aboutTitle": "About TourPass",
+    "aboutDescription": "Who runs the trips, how the company started, and what we hold ourselves to.",
+    "guidesTitle": "Our guides",
+    "guidesDescription": "The Egyptologists, divers and drivers who run every TourPass trip.",
+    "careersTitle": "Careers at TourPass",
+    "careersDescription": "Work with us: what the job is and what comes with it.",
+    "journalTitle": "Journal",
+    "journalDescription": "Notes on travelling in Egypt, from the people who do it every week.",
+    "faqTitle": "Frequently asked questions",
+    "faqDescription": "Answers about booking, paying, cancelling and what a trip includes.",
+    "contactTitle": "Contact TourPass",
+    "contactDescription": "How to reach the people who answer the phone."
   },
   "nav": {
     "brand": "TourPass",
@@ -226,6 +238,13 @@
     "programmesMany": "{count} programmes",
     "photo": "Photo",
     "none": "nothing on sale today"
+  },
+  "content": {
+    "valuesHeading": "What we hold to",
+    "perksHeading": "What comes with the job",
+    "teamHeading": "The guides",
+    "questionsHeading": "Questions and answers",
+    "postsHeading": "Latest from the journal"
   },
   "booking": {
     "continue": "Continue",
