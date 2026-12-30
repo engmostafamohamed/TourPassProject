@@ -6,7 +6,7 @@
   padding: var(--tp-space-4);
   background: var(--tp-surface);
   border: 1px solid var(--tp-border);
-  border-radius: var(--tp-radius-lg);
+  box-shadow: var(--tp-shadow-sm);
 }
 
 .field {

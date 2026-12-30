@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,164 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,165 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -1984,6 +1984,7 @@ tourpass/
 │  │  │  │  ├─ core/                                           # App shell shared by all features
 │  │  │  │  │  ├─ messages.spec.ts                             # The catalogue guard: both languages hold the same keys, every key a component asks for is answered, and every placeholder is filled (TP-39)
 │  │  │  │  │  ├─ stylesheets.spec.ts                          # Every *.module.css a component imports exists, every class it reads is declared, and every --tp- is one @tourpass/ui declares (TP-455). It found .pillar and .failed missing on its first run
+│  │  │  │  │  ├─ elevation.spec.ts                            # The three shadow levels and the absence of a 20px corner, read out of design/tourpass.html as text rather than asserted back at ourselves (TP-465, D69)
 │  │  │  │  │  ├─ media/
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  └─ photo.tsx                                 # One <img> with the alt text, the stored size and lazy loading. Not next/image: the optimiser wants the bucket in an allowlist and sharp in the image, which is a D29 entry nobody asked for (TP-452)

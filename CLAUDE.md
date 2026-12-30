@@ -192,11 +192,14 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
     `registerBtn` — all of them in English **and** Arabic. **`SCREENS.md` cannot be made to say
     so**: it is one of the files that come from the artifact and is byte-identical to it, so the
     note lives here and in `D68`.
-  - **The client app's purple is a theme, not the brand**, measured the same day. `--brand:
-    #696cff` in `tourpass-app.html` is `html[data-accent="classic"]`, one of two looks the admin
-    offers in Settings; the default is `brand`, whose five values are `TP-426`'s tokens exactly,
-    and the app's own PDF invoice is drawn in `#1C2436` / `#2A514C` / `#EBFA9E`. Do not read that
-    `:root` as the customer app's intended colour.
+  - **The accent switch is the admin's, and the client app's purple is its own `:root`** —
+    corrected 2026-12-30 by `TP-465` after this said the switch was in `tourpass-app.html`.
+    **`data-accent` does not appear in that file at all.** `html[data-accent="classic"]` is in
+    `tourpass-admin.html`, where `:root` is the brand (`--brand: #2a514c`) and `classic` is the
+    purple, chosen as `(s.accent || 'brand')`. The client app has no switch: its `:root` *is*
+    `--brand: #696cff` (line 28). **Do not read that `:root` as the customer app's intended
+    colour** — the app's own PDF invoice is drawn in `#1C2436` / `#2A514C` / `#EBFA9E`, which are
+    `TP-426`'s tokens, so the purple is the look of the admin template that app was built on.
   - **Three more were still unlisted on 2026-12-15**, found by reading `index.html`:
     `tp-boot.js` and `tp-shell.js` (the entry shell, below) and **`app-lang.js`** — the client
     app's interface copy in **Spanish, German and French**, which nothing in this file had
@@ -317,7 +320,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D68**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D69**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
@@ -351,7 +354,8 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   nobody is given a number in) and **`D68` the same day** (`TP-464`: the prototype does have a
   sign-in screen — it is `bstep` inside the booking flow, which is why a screen inventory lost
   it and `D44` and `D54` each designed from scratch what was already drawn — so the auth pages
-  wear the website's frame and its words),
+  wear the website's frame and its words) and **`D69` on 2026-12-30** (`TP-465`: the website's
+  own corners and shadows, measured from its half of the prototype rather than from all of it),
   plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
@@ -4922,19 +4926,23 @@ six rulings are `D68`.
   characters or more. You will sign in again with it."* — so the six digits and the eight
   characters `D54` reasoned its way to were already specified word for word in `tour-strings.js`.
 - **The palette was checked first and is not the gap, which is why this is a small change.** The
-  purple in `tourpass-app.html` is `html[data-accent="classic"]`, a named look the admin offers in
-  Settings; the default is `(s.accent || 'brand')`, whose five values — `#1C2436`, `#F4F6F3`,
-  `#2A514C`, `#E3E7E9`, `#EBFA9E` — are `TP-426`'s tokens exactly, and the client app's own PDF
-  invoice is drawn in them. Every colour in the prototype's sign-in markup is already a token.
+  brand is the default look — `(s.accent || 'brand')` — and its five values, `#1C2436`,
+  `#F4F6F3`, `#2A514C`, `#E3E7E9` and `#EBFA9E`, are `TP-426`'s tokens exactly; the client app's
+  own PDF invoice is drawn in them. Every colour in the prototype's sign-in markup is already a
+  token. *(This paragraph named `tourpass-app.html` as the file holding
+  `html[data-accent="classic"]`. It is `tourpass-admin.html`'s — corrected above and in `D68` by
+  `TP-465`. The conclusion is unchanged.)*
 - **What differed was shape and words.** The card is padded `clamp(26px, 3.2vw, 44px)` under
   `0 14px 38px rgb(28 36 54 / 0.12)` and is **square**; ours was a flat 32px under `0 8px 26px`
   at .18 with a 20px radius. Its title is 24px at weight 800 with −0.025em; ours was a fluid
   heading. Its submit is a full-width `18px 30px` at 16px; ours was `12px 24px` at 14px. Every
   field reserves 17px for its error; ours reserved nothing.
 - **`--tp-shadow-lg` is new, and adding it found that the two we had came from the purple look.**
-  `--tp-shadow-sm` and `--tp-shadow-md` are `rgb(67 89 113 / …)`, a colour that appears **only**
-  under `data-accent="classic"`; everything the brand draws shadows with `#1C2436`. The new token
-  is the first one from the right source, and its comment says so.
+  `--tp-shadow-sm` and `--tp-shadow-md` are `rgb(67 89 113 / …)`, which belongs to the purple and
+  not to the brand; everything the brand draws shadows with `#1C2436`. The new token is the first
+  one from the right source, and its comment says so. *(`TP-465` then counted it: the colour is in
+  the prototype **three times** — twice in `tourpass-app.html`'s `:root` and once in the admin's
+  `classic` block — and our two tokens are character for character that pair. See `D69`.)*
 - **A field reserves its error space now, in `Field`, for every form in the app** — the one change
   here that is not scoped to four pages, because **all four parts of the prototype do it**: the
   website 22 times, the admin 52, the client app 18, the booking flow 14. A form that grows as the
@@ -5000,9 +5008,92 @@ Found the same day, by opening the page: `app.tourpass.com` answered
   from it, and 35 seconds after the container restart it answered
   `GET /api/v1/client/auth/me UNAUTHENTICATED` — the first time that page has ever reached the API.
 
+**`TP-465` the website's own corners and shadows (2026-12-30) — the design system was measured
+from the back office**
+
+`TP-464` found it and deliberately did not act on it. The nine cards of the website wore a corner
+the website prototype never draws, and the two shadow tokens were the purple look's. **961 frontend
+tests** (was 949), 255 of them in the website, which had 243. The eight rulings are `D69`.
+
+- **`border-radius: 20px` appears nought times in `design/tourpass.html` and nought in
+  `tourpass-booking.html`**, against **51** in `tourpass-app.html` and **383** in
+  `tourpass-admin.html`. `TP-426`'s own comment counted the whole of `design/` — *"8px is used 740
+  times, 20px 438, 10px 307"* — and **the whole of `design/` is mostly the back office**. The
+  website's own radii are 3, 6, 10, 11 and 12px and 50%, and **61 of its 63 shadowed surfaces carry
+  no radius at all**; the other two are circles. So an elevated surface on this site is a square
+  one, and all nine declarations are gone.
+- **The two shadow tokens were character for character `tourpass-app.html:31`'s own `--shadow` and
+  `--shadow-lg`** — `0 2px 8px rgba(67,89,113,.10)` and `0 8px 26px rgba(67,89,113,.18)`, geometry,
+  colour and opacity, with the identical pair in the admin's `classic` block. The website prototype
+  shadows with the brand's ink in all 63 of its surfaces and the booking flow in 15 of its 16. So
+  the cards were lit from the wrong half of the prototype, **at nearly twice the darkness and a
+  third of the spread**.
+- **No website/dashboard split, because no dashboard reads a shadow token.** Measured before
+  deciding: each of the three is read in exactly one stylesheet, and all three are a website
+  surface or the auth card, which wears the website's frame by `D68`. A parallel `--tp-site-*`
+  family would have been five tokens where three do and a question to answer at every call site —
+  *no abstraction before its second use*. **`--tp-radius-lg` is genuinely the dashboards'** and
+  seven of their stylesheets read it, so it keeps its value and gains a comment saying whose corner
+  it is.
+- **The scale is the prototype's three levels, counted**: `0 10px 30px / .09` on 17 surfaces,
+  `0 14px 38px / .12` on 15, `0 18px 44px / .13` on 5. `TP-464` added the middle one as
+  `--tp-shadow-lg`, being the largest we had; counting made it the middle, so **the auth card now
+  reads `--tp-shadow-md` and the value it renders has not changed** — `#1c24361f` in the built
+  bundle before and after.
+- **A card on the dark band gets its own shadow.** `--tp-shadow-on-dark`,
+  `0 14px 36px rgb(11 26 22 / 0.28)` — a different hue at three times the opacity, because the
+  surface under it is `#1C2436` and the ink shadow would not show at all. The prototype draws
+  exactly one surface with it, the pillar card that `TP-455` had to invent from scratch.
+- **An elevation is added only where the prototype draws one.** Twenty of the website's surfaces
+  are written as its card — a `--tp-surface` background with a `1px solid` hairline — and nine of
+  those are inputs and controls, which it shadows not at all. So four cards take the resting level,
+  the two dark panels take none, and `.empty` and `.failed` stay flat.
+- **The booking flow's small radii stay, and that is measured rather than skipped.** Its controls
+  use 8px and 10px and `tourpass-booking.html`'s own are 8, 9 × 2, 10 and 14px — every one of them
+  on an `inset 0 0 0 1px` bordered control, never on a shadowed card.
+- **Watched failing four times.** The 20px corner put back on a programme card → 1 red; the client
+  app's shadow put back in the scale → **2** red; the dark-band shadow changed → 1 red; and
+  **`design/tourpass.html`'s own shadow changed** → 1 red, which is the only way to know the guard
+  reads the prototype rather than a copy of it. All four restored, `design/` clean by `git status`.
+- **Seen running** on the Docker stack. The live stylesheet declares
+  `--tp-shadow-sm: 0 10px 30px #1c243617`, `--tp-shadow-md: … #1c24361f`,
+  `--tp-shadow-lg: 0 18px 44px #1c243621` and `--tp-shadow-on-dark: 0 14px 36px #0b1a1647` — the
+  measured opacities exactly — and **six rules read an elevation, every one of them square**:
+  `programme-card .card`, `programme-filters .bar`, `programme-page .card`, `deals .deal` and
+  `trust .bar` on the resting level, and `text-sections .pillar` on the dark-band one. `67 89 113`
+  and `border-radius:20px` appear **nowhere** in what the site serves.
+- **The dashboards render exactly what they rendered.** The client bundle is 604 KB and the admin
+  708 KB, each reading one shadow token — `--tp-shadow-md`, the auth card's, at the same value —
+  and the agent bundle reads none.
+- Checked: **961 frontend tests** (50 shared, 32 ui, **255 website**, 624 dashboards), `typecheck`
+  5/5, `lint` and `format:check` clean, `next build` and all three `vite build`s passing. The
+  backend is untouched and no contract changed.
+
+**`TP-465` corrected two claims `TP-464` made the day before, and both were mine**
+
+- **`html[data-accent="classic"]` is `tourpass-admin.html`'s, not `tourpass-app.html`'s.**
+  `data-accent` does not appear in the client app at all: the admin's `:root` is the brand
+  (`--brand: #2a514c`) and `classic` is the purple, chosen as `(s.accent || 'brand')`, while the
+  client app has no switch and its own `:root` *is* `--brand: #696cff`. The conclusion is unchanged
+  and firmer — the app's own PDF invoice is drawn in the brand, so the purple is the look of the
+  admin template it was built on — but the mechanism was attributed to the wrong file.
+- **`rgb(67 89 113)` does not appear "only under `data-accent=\"classic\"`".** It appears **three
+  times in the whole prototype**: twice in the client app's `:root` and once in the admin's
+  `classic` block. Counting it is what showed our two tokens are that pair character for character,
+  which is the precise form of the finding.
+- Both corrected **inside `D68`** with a dated note rather than in a new entry, the `D31 §2`
+  precedent: a reader of `D68` has to see it.
+- And one about the tools: **`turbo run typecheck lint` runs neither, because there is no `lint`
+  task** — turbo aborts with *"Could not find task `lint` in project"* and reports nothing, which
+  reads exactly like a clean run. Two real type errors sat behind it until `next build` found them.
+  `pnpm lint` is `eslint .` from `frontend/`, not a turbo task. **Run the command CI runs**, for the
+  sixth time in this file.
+- And one about `design/`: **a Python rewrite turns its CRLF into LF even when the content is put
+  back**, so `git checkout -- design/` after watching a guard fail against the prototype.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,480 files in the repository of a planned 2,164**, regenerated 2026-12-30 after `TP-464`. It had said 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,481 files in the repository of a planned 2,165**, regenerated 2026-12-30 after `TP-465`. It had said 1,480 of 2,164 after `TP-464` and 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -5276,12 +5367,27 @@ opened the sign-in page and it did not look like the design. It is in Sprint 2 a
 it answers a thing already built rather than taking a place in the queue. See its entry above and
 `D68`.
 
-The next thing is **`TP-58`** (`UC-S05`, set prices, seasons and deals). The order, **verified in
-Jira by `ORDER BY Rank ASC` and not inferred**, is:
+**`TP-465` was created on 2026-12-30 and ranked at the head of the backlog**, out of what
+`TP-464` measured and did not act on — the standing rule that a finding big enough to matter goes
+on the board at once. It is ahead of `TP-58` because every page built on the wrong corner is
+another page to restyle, which is the reason `TP-455` was ranked ahead of `TP-39`.
+
+**`TP-38` and `TP-40` were pulled to the head of the backlog the same day**, after the founder
+asked whether every website page exists. **Four of the prototype's ten do**: the home page, the
+programmes list, a programme and destinations, plus the four booking steps. The six that do not —
+**about, guides, careers, blog/journal, FAQ and contact** — are `UC-W06` (`TP-38`) and `UC-W08`
+(`TP-40`) in **`TP-13`, an MVP epic nobody had started**; the header and footer link to none of
+them, so nothing is broken, it is simply absent. `TP-74` (`UC-S22`, the admin's page editor) is in
+the same epic and is what fills them, which is the mechanism-behind-the-story inversion this file
+has recorded four times — so where the copy comes from is the first thing `TP-38` has to settle.
+The destinations page is also missing its AI city guide half, and that is `v1.3.0` by plan.
+
+The next thing is **`TP-465`**, then `TP-38` and `TP-40`, then **`TP-58`** (`UC-S05`, set prices,
+seasons and deals). The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → ~~`TP-56`~~ → ~~`TP-57`~~ → `TP-58` → `TP-59` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → ~~`TP-56`~~ → ~~`TP-57`~~ → `TP-465` → `TP-38` → `TP-40` → `TP-58` → `TP-59` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

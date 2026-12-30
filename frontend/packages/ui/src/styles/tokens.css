@@ -74,7 +74,17 @@
 
   /* ---- radius ------------------------------------------------------------------------ */
 
-  /* 8px is used 740 times, 20px 438, 10px 307. Three sizes, not a scale nobody follows. */
+  /* 8px is used 740 times across design/, 20px 438, 10px 307. Three sizes, not a scale nobody
+     follows.
+
+     **Those counts are the whole prototype, and the whole prototype is mostly the back office**
+     (TP-465). Of the 438 twenty-pixel corners, 383 are tourpass-admin.html's and 51 are
+     tourpass-app.html's: `border-radius: 20px` appears **nought** times in design/tourpass.html
+     and nought in tourpass-booking.html. The website draws square cards — 61 of its 63 shadowed
+     surfaces carry no radius at all and the other two are circles — and says what it is instead
+     with `1px solid var(--tp-border)` and an elevation below. So --tp-radius-lg is the two
+     dashboards' corner and no website stylesheet reads it; website-shaped chrome that does want
+     a corner takes sm or md, which are the prototype's own 8 to 12px. */
   --tp-radius-sm: 8px;
   --tp-radius-md: 10px;
   --tp-radius-lg: 20px;
@@ -134,14 +144,22 @@
 
   /* ---- elevation ------------------------------------------------------------------------ */
 
-  --tp-shadow-sm: 0 2px 8px rgb(67 89 113 / 0.1);
-  --tp-shadow-md: 0 8px 26px rgb(67 89 113 / 0.18);
+  /* Three levels, each measured from design/tourpass.html by counting: 17 surfaces carry the
+     first, 15 the second and 5 the third. Every shadow in the website prototype, and 15 of the
+     16 in the booking flow, is the brand's own ink — rgb(28 36 54) is #1C2436.
 
-  /* The card shadow of the website prototype, which uses it 15 times — the form a visitor
-     signs in on is one of them (TP-464). It is a different family from the two above, and
-     that is the prototype's doing rather than ours: these two are #435971, a colour that
-     appears only under html[data-accent="classic"], the purple look the prototype offers as
-     an alternative to the brand. Everything drawn in the brand shadows with #1C2436, as this
-     one does. Worth knowing before reaching for --tp-shadow-md on a brand surface. */
-  --tp-shadow-lg: 0 14px 38px rgb(28 36 54 / 0.12);
+     **The first two used to be `0 2px 8px rgb(67 89 113 / 0.1)` and
+     `0 8px 26px rgb(67 89 113 / 0.18)`, which are character for character
+     tourpass-app.html:31's own `--shadow` and `--shadow-lg`** (TP-465). They were the client
+     app's two shadows, geometry, colour and opacity, copied into a scale that nothing but the
+     website reads — so the website's cards were lit from the wrong part of the prototype, at
+     nearly twice the darkness and a third of the spread. */
+  --tp-shadow-sm: 0 10px 30px rgb(28 36 54 / 0.09);
+  --tp-shadow-md: 0 14px 38px rgb(28 36 54 / 0.12);
+  --tp-shadow-lg: 0 18px 44px rgb(28 36 54 / 0.13);
+
+  /* A white card on the dark band, where the ink above would not show at all. The prototype's
+     own pillar card, the only place it draws one: `0 14px 36px rgba(11,26,22,.28)` — a
+     different hue and three times the opacity, because the surface under it is #1C2436. */
+  --tp-shadow-on-dark: 0 14px 36px rgb(11 26 22 / 0.28);
 }

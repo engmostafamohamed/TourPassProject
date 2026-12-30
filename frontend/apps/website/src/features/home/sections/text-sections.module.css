@@ -34,7 +34,10 @@
 .pillar {
   padding: var(--tp-space-6);
   background: var(--tp-surface);
-  box-shadow: var(--tp-shadow-md);
+  /* The band under this card is `--tp-section`, so the ink shadow the other cards use would not
+     show at all. The prototype draws this one card with `0 14px 36px rgba(11,26,22,.28)` and
+     nothing else with it (TP-465). */
+  box-shadow: var(--tp-shadow-on-dark);
 }
 
 .pillarTitle {

@@ -362,7 +362,8 @@
     "T43": "TP-461",
     "T44": "TP-462",
     "T45": "TP-463",
-    "T46": "TP-464"
+    "T46": "TP-464",
+    "T47": "TP-465"
   },
   "subtasks": {
     "UC-W01 · Module command or query": "TP-110",
@@ -918,5 +919,26 @@
       }
     ],
     "rank": "Not ranked. It is in Sprint 2 and is the work in hand, so the backlog order below it is untouched."
+  },
+  "newIssues2026-12-30b": {
+    "keys": [
+      "TP-465"
+    ],
+    "why": "TP-465 was created on 2026-12-30 while TP-464 was being reviewed, on the standing instruction that a finding big enough to matter goes on the board at once. TP-464 measured that --tp-radius-lg: 20px appears zero times in the website prototype and 51 and 383 times in the client app and the admin, and that --tp-shadow-sm/md are coloured from the purple data-accent=\"classic\" look rather than from the brand. It is its own issue and not part of TP-464 because the 20px radius is correct for the two dashboards, so this is a design-system decision that touches every card in the product.",
+    "rank": "Ranked immediately before TP-58, which was the top of the backlog.",
+    "sprint": "Added to Sprint 2 (id 7).",
+    "alsoReranked": {
+      "keys": [
+        "TP-38",
+        "TP-40"
+      ],
+      "why": "Asked for on 2026-12-30: the founder opened the site and asked whether every website page exists. Four of the prototype's pages are built and six are not - about, guides, careers, blog/journal, FAQ and contact - and they are UC-W06 (TP-38) and UC-W08 (TP-40) in epic TP-13, which had never been started. Both moved to the head of the backlog behind TP-465 and into Sprint 2.",
+      "order": [
+        "TP-465",
+        "TP-38",
+        "TP-40",
+        "TP-58"
+      ]
+    }
   }
 }

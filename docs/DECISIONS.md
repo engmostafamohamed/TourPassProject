@@ -86,6 +86,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D66 | A day is numbered by its position, a photograph is uploaded before it is listed, and the policy keeps the prototype's own field names | Decided |
 | D67 | A departure carries its own version, a seat floor is read inside the transaction, and the waitlist is a queue nobody is given a number in | Decided |
 | D68 | The prototype does have a sign-in screen, and the auth pages wear it | Decided |
+| D69 | The website's own corners and shadows, measured from its half of the prototype | Decided |
 
 ---
 
@@ -3280,7 +3281,6 @@ and no before/after at all**, so both acceptance criteria are ours to design, an
 - [ ] Take the plan measurement again when the log is millions of rows: walking the date index
       backward for a filter that matches nothing recent is linear in the table.
 
----
 
 ## D65 — A programme saves as a whole form against its own version, and records its own audit row
 
@@ -3675,10 +3675,20 @@ The copy is in `tour-strings.js`, in both languages, and nothing we wrote was ne
 with it."* — so `D54` decided a six-digit code and an eight-character password that the prototype
 had already specified word for word.
 
-The palette was checked before any of this was raised and **is not the gap**. The purple in
-`tourpass-app.html` is a named look, `html[data-accent="classic"]`, against a default of
-`(s.accent || 'brand')` whose five values are our tokens exactly — and the client app's own PDF
-invoice is drawn in `#1C2436` / `#2A514C` / `#EBFA9E`. `TP-426`'s token set is right.
+The palette was checked before any of this was raised and **is not the gap**. The brand is the
+default look and our tokens are its five values exactly — and the client app's own PDF invoice is
+drawn in `#1C2436` / `#2A514C` / `#EBFA9E`. `TP-426`'s token set is right.
+
+> **Corrected 2026-12-30, by measuring rather than reasoning (`TP-465`).** This paragraph said the
+> purple in `tourpass-app.html` is `html[data-accent="classic"]` against a default of
+> `(s.accent || 'brand')`. **`data-accent` does not appear in `tourpass-app.html` at all**: the
+> accent system is `tourpass-admin.html`'s, where `:root` is the brand (`--brand: #2a514c`) and
+> `html[data-accent="classic"]` is the purple. The client app has no accent switch — its own
+> `:root` *is* the purple (`--brand: #696cff`, line 28). The conclusion is unchanged and if
+> anything firmer: the brand is the admin's default and the client app's own printed document is
+> drawn in it, so `#696cff` is the look of the template that app was built on rather than the
+> product's colour. Corrected in place rather than in a new entry, because a reader of `D68` has
+> to see it (the `D31 §2` precedent).
 
 ### Decision
 
@@ -3704,10 +3714,18 @@ the prototype's own arrangement — its website and its client app are deliberat
 `app.tourpass.com` is where the second one starts. Making the doorway match the room instead would
 mean inventing a sign-in in the app's language, which is what `D44` did and what this corrects.
 
-**2.** `--tp-shadow-sm` and `--tp-shadow-md` are `rgb(67 89 113 / …)`, a colour that appears **only**
-under `data-accent="classic"` — they were measured off the purple look. Everything the brand draws
-shadows with `#1C2436`. The new token is not a third size so much as the first one from the right
-source, and its comment says so where somebody will read it.
+**2.** `--tp-shadow-sm` and `--tp-shadow-md` are `rgb(67 89 113 / …)`, which belongs to the purple
+look and not to the brand. Everything the brand draws shadows with `#1C2436`. The new token is not
+a third size so much as the first one from the right source, and its comment says so where somebody
+will read it.
+
+> **Narrowed 2026-12-30 by counting (`TP-465`).** This said the colour appears *only* under
+> `data-accent="classic"`. It appears **three times in the whole prototype**: twice in
+> `tourpass-app.html`'s `:root` (line 31) as `--shadow` and `--shadow-lg`, and once in
+> `tourpass-admin.html`'s `classic` block, as the identical pair. Our two tokens are **character
+> for character** that pair — `0 2px 8px rgba(67,89,113,.10)` and `0 8px 26px rgba(67,89,113,.18)`,
+> geometry, colour and opacity — so they were copied from the client app's `:root`, which is the
+> precise form of the finding and what `D69` acts on.
 
 **3.** Every part of the prototype reserves it — the website 22 times, the admin 52, the client app
 18, the booking flow 14. A form that grows as the first message appears moves the button out from
@@ -3765,9 +3783,130 @@ more as a record of how it happened than as a silent edit.
       email alone. That is a backend change — `SignInCommand`, a lookup by normalised phone
       (`modules/customers/domain/phone.ts` already exists), and a decision about what a duplicate
       means — and it is **not** in `TP-464`.
-- [ ] The website's own cards are `--tp-radius-lg` (20px) where the prototype's are square, and
-      two shadow tokens come from the `classic` look. Neither is this task's to change; both are
-      measured here so the task that takes them starts from the measurement.
+- [x] The website's own cards were `--tp-radius-lg` (20px) where the prototype's are square, and
+      the two shadow tokens came from the purple look. **Done: `TP-465`, `D69`** (2026-12-30),
+      which also narrowed where that colour actually lives — see the two corrections above.
+
+---
+
+## D69 — The website's own corners and shadows, measured from its half of the prototype
+
+**Status:** Decided — 2026-12-30, while building `TP-465`.
+
+### Context
+
+`TP-464` restyled four auth pages and, on the way, measured two things about the design system
+that reach every page of the website. Both were raised and not acted on there, because the 20px
+corner is **correct** for the two dashboards and changing a shared token would restyle the admin
+and the client app. This is that issue.
+
+**The corner.** `border-radius: 20px` appears **nought** times in `design/tourpass.html` and nought
+in `tourpass-booking.html`, while it is **51** times in `tourpass-app.html` and **383** in
+`tourpass-admin.html`. `TP-426`'s own comment says *"8px is used 740 times, 20px 438, 10px 307"* —
+counts over the whole of `design/`, and the whole of `design/` is mostly the back office. The
+website's own radii are 3px, 6px, 10px, 11px, 12px and 50%, and **61 of its 63 shadowed surfaces
+carry no radius at all** (the other two are circles). Nine of our website stylesheets wore the
+dashboards' corner, on exactly the surfaces the prototype draws square: the programme card, the
+filter bar, a deal, the price panel, the programme page's card and price strip, and the empty and
+failed states of both programme pages.
+
+**The shadow.** `--tp-shadow-sm` and `--tp-shadow-md` were `0 2px 8px rgb(67 89 113 / 0.1)` and
+`0 8px 26px rgb(67 89 113 / 0.18)` — **character for character** `tourpass-app.html:31`'s own
+`--shadow` and `--shadow-lg`, and the identical pair in `tourpass-admin.html`'s `classic` block.
+They are the purple look's two shadows, geometry, colour and opacity. The website prototype shadows
+with the brand's own ink in every one of its 63 surfaces, and the booking flow in 15 of its 16:
+`rgba(28,36,54,…)`, which is `#1C2436`. So the website's cards were lit from the wrong part of the
+prototype, at nearly twice the darkness and a third of the spread.
+
+**The depth.** The website prototype draws a `box-shadow` **63** times. Our website drew one in
+**two** places, so the pages rendered flatter than the design as well as rounder.
+
+What was checked first and is **not** wrong: the font is literally the prototype's
+(`'Figtree','Cairo',system-ui,sans-serif`), the brand colours are its own (`#1C2436` 428 times,
+`#EBFA9E` 83, `#2A514C` 74), the home page's eleven sections are in the prototype's order, the two
+`inset 0 0 0 1px` hairlines we already draw are its own device (it uses that 11 times), and every
+route answers 200 in both languages.
+
+### Decision
+
+1. **The three shadow levels are the website's, measured by counting.** `--tp-shadow-sm` is
+   `0 10px 30px rgb(28 36 54 / 0.09)` (17 surfaces in the prototype), `--tp-shadow-md` is
+   `0 14px 38px rgb(28 36 54 / 0.12)` (15) and `--tp-shadow-lg` is
+   `0 18px 44px rgb(28 36 54 / 0.13)` (5).
+2. **No website/dashboard split, because no dashboard reads a shadow token.** Each of the three is
+   read in exactly one stylesheet and all three are the website's or the auth card's, which wears
+   the website's frame by `D68`. A second family of tokens would be a split with nothing on one
+   side of it.
+3. **`--tp-shadow-lg` becomes the third level and the auth card reads `--tp-shadow-md`.**
+   `TP-464` added `0 14px 38px rgb(28 36 54 / 0.12)` as `lg`, being the largest we had; counting
+   the scale makes the same value the middle one. **The value the card renders has not changed.**
+4. **A card on the dark band gets `--tp-shadow-on-dark`,** `0 14px 36px rgb(11 26 22 / 0.28)`. It
+   is a different hue at three times the opacity, and the prototype draws exactly one surface with
+   it: the pillar card on the `#1C2436` band, where the ink shadow would not show at all.
+5. **A website card is square, and `--tp-radius-lg` stays the dashboards'.** All nine usages lose
+   the declaration; the token keeps its value, is read by seven dashboard stylesheets, and carries
+   a comment saying whose corner it is.
+6. **An elevation is added only where the prototype draws one.** The four surfaces written as its
+   card — a `--tp-surface` background with a `1px solid` hairline — take the resting level; the
+   price strip and price panel are dark surfaces and take none; `.empty` and `.failed` are states
+   and the prototype elevates none.
+7. **The booking flow's small radii stay.** Its controls use `--tp-radius-sm` and `--tp-radius-md`,
+   8px and 10px, and `tourpass-booking.html`'s own are 8px, 9px ×2, 10px and 14px — on
+   `inset 0 0 0 1px` bordered controls, not on shadowed cards. Measured, so it is a boundary rather
+   than an omission.
+8. **The guard reads `design/`, not our own output.** `elevation.spec.ts` asserts each level
+   against `design/tourpass.html`, that the 20px corner is absent there and present in both
+   dashboards, that every elevated surface in it is square, and that no website stylesheet reads
+   `--tp-radius-lg`.
+
+### Why
+
+**1 and 2.** The shared tokens exist to stop two places deciding one thing, and these two were
+deciding it from the wrong file. With nothing but the website reading them, recolouring is the
+whole fix and a parallel `--tp-site-*` family would be ceremony: five tokens where three do, and a
+reader asking which to use every time. If a dashboard ever needs its own elevation the split can be
+made then, against a real second caller — `CLAUDE.md`'s *no abstraction before its second use*.
+
+**3.** Renaming inside the same stack is cheaper than carrying a name that stops being true. `lg`
+meant "the biggest we have" for one day; it now means the third of three, which is what a reader
+expects a size name to mean.
+
+**5.** The 20px corner is not a mistake in the dashboards — it is the admin's own corner 383 times
+over, and ours in seven stylesheets. The mistake was a token measured across the whole prototype
+and applied to the half that does not use it. Deleting nine declarations is the fix; a
+`--tp-radius-none` to write in their place would be a token meaning *no token*.
+
+**6.** The prototype's card is a recipe — white surface, hairline, wide soft shadow, square — and
+the four surfaces that already had three of those four were missing only the shadow. Elevating a
+refusal or an empty state as well would be this task deciding something the prototype does not,
+which is how a design system drifts from the design it was measured from.
+
+### Alternatives rejected
+
+- **Change `--tp-radius-lg` to 0.** It would restyle seven dashboard stylesheets to match a page
+  none of them is on.
+- **A `--tp-site-*` family.** No second caller (ruling 2).
+- **Keep `--tp-shadow-lg`'s name and add `--tp-shadow-xl`.** Four sizes for three levels, with the
+  odd one out being the one a reader would reach for first.
+- **Elevate every surface written as a card.** Twenty of them are, and nine are inputs and
+  controls; the prototype shadows none of those.
+- **Leave the colour and fix only the geometry.** `#435971` is a blue-grey against a brand whose
+  ink is `#1C2436`; the colour is the visible half.
+- **Raise it as a follow-up on `D68` instead of its own entry.** It touches every card in the
+  product, which is the size of thing the register exists for.
+
+### Follow-ups
+
+- [ ] The website's **pages** are a separate matter and four of ten exist (`TP-38`, `TP-40`).
+- [ ] `--tp-shadow-sm` and `--tp-shadow-md` are each read once. If a third reader appears, check it
+      wants the website's scale and not a dashboard's before adding one.
+- [ ] A Python rewrite of a file under `design/` turns CRLF into LF even when the content is put
+      back, so `git checkout -- design/` after watching a guard fail against the prototype.
+
+---
+
+---
+
 
 ## Changelog
 
@@ -3824,3 +3963,4 @@ more as a record of how it happened than as a silent edit.
 | 2026-12-29 | D66 decided while building `TP-56`: **a day is numbered by its position**, so reordering is sending the same days in a different order and an empty card is dropped rather than refused — and a day's place is a **`Place`**, not the city the prototype offers, because `programme_days.place_id` has referenced `places` since `TP-88`. There is **no length unit for days** and no migration to add one: a `ProgrammeDay` *is* one day and a stop spanning several is a `RouteStop`, which already has `days` and `nights`. A photograph's **bytes come through the API**, not a presigned URL — all three of the criterion's verbs are things only the server can do, and with a presigned URL the file is public before any of them is known — and the declared content type is a hint while the **magic bytes are the truth**. **Uploading fills the form and saving writes the row**: an upload touches the programme not at all, because appending by itself would bump the version under the three other tabs the editor has open (`D65` applied to a gallery). Metadata is stripped on the way in (Law 151 of 2020) and **one** size is stored, which is recorded rather than quietly done against `D29`'s *"several sizes plus WebP"*. `modules/media` is the eleventh domain module and owns `media_assets`, with **no `permissions.ts`** — `media` is not one of the sixteen sections, so a photograph on a programme is `programmes.edit`. And the policy **keeps the prototype's own `freeH` and `rules`**, which `bookingTermsOf` has read since `TP-34` with no screen ever writing them: a nicer spelling would type-check, pass its tests and silently refund nobody. `STORAGE_UNAVAILABLE` (503) is new, because a write cannot report `skipped` the way a read does. |
 | 2026-12-30 | D67 decided while building `TP-57`: **a departure carries its own version** and the schedule is checked against the programme's — `schedules` has no version column and needs none, because the schedule is the editor's fifth tab and `D66` already made every tab share one number, while two planners editing two dates must not collide. **The seat floor is read inside the saving transaction** and never taken from the request: `seatsSold` only moves inside the booking transaction with the row locked (`TP-99`), so a booking taken while the form was open would slip under a check made against the figure the screen was rendered with — and the refusal names the number, because a planner told "too few" has to guess. It takes **no `FOR UPDATE`**: one `updateMany` cannot be split, and a lock here would make an admin form hold the row a checkout is waiting for. **There is no table of status moves** and closing a departure with bookings is allowed: `open`, `guaranteed` and `closed` are three things a manager says about a date and every move between them happens; `closed` stops it being *sold*. A save **generates at once** and answers how many dates it created, because the nightly job is a day away and an empty list looks exactly like a failed save (`TP-97`); generation **only adds**, and blackouts are replaced rather than diffed. Nothing on the form is hidden on the strength of the mode, and the prototype's dates-mode rule is deliberately not ported. **The waitlist publishes no position** — `planOffers` skips a party too large rather than stopping at it, so a number would be wrong for exactly the parties who most want one — and removing an entry marks it `removed` and **clears its offer**, which is what gives the held seats back at once. The routes ask for `programmes.view` and `programmes.edit`, because `departures` is not one of `D37`'s sixteen sections, the same reading as `D66` ruling 7. |
 | 2026-12-30 | D68 decided while building `TP-464`, after the founder opened the sign-in page: **the prototype does have a sign-in screen, and `D44` and `D54` each concluded it has none.** It is in `tourpass.html` inside the booking flow, as `bstep` `login` with `reset`, `resetcode` and `resetnew` beside it, and `docs/SCREENS.md` misses all four because they are **states of a flow rather than screens of their own** — which is how two decisions reached the same wrong reading seven days apart. The copy was there too, in both languages, so `D54` decided a six-digit code and an eight-character password that `tour-strings.js` had already specified word for word. The palette was **not** the gap and was checked first: the purple in `tourpass-app.html` is the named `classic` look and the default is `brand`, whose values are `TP-426`'s tokens exactly. What differs is shape and words, so the auth pages now wear the website's frame — square, `0 14px 38px`, `clamp(26px, 3.2vw, 44px)`, a 24px/800 title and a full-width `18px 30px` submit — while the pages behind the password keep the dashboard's, which is the prototype's own arrangement. `--tp-shadow-lg` is added because the two we had were measured off the purple look; a field now reserves 17px for its error, as all four parts of the prototype do; and the website's roomier field scale is applied **inside the auth card only**, because the prototype's two scales are far apart and `Field` is shared. Two prototype sentences are deliberately **not** ported, since they describe a flow we do not have. Both superseded entries are left unedited (`CLAUDE.md`). |
+| 2026-12-30 | D69 decided while building `TP-465`, out of what `TP-464` measured and did not act on: **the website's corners and shadows were taken from the back office's half of the prototype.** `border-radius: 20px` appears **nought** times in `design/tourpass.html` and nought in `tourpass-booking.html`, against 51 in `tourpass-app.html` and 383 in `tourpass-admin.html` — `TP-426` counted the whole of `design/`, and the whole of `design/` is mostly the admin — while `--tp-shadow-sm` and `--tp-shadow-md` were **character for character** `tourpass-app.html:31`'s own `--shadow` and `--shadow-lg`, the purple look's pair. The website prototype shadows with the brand's ink in all 63 of its surfaces and leaves **61 of them square**. So: three levels measured by counting (17, 15 and 5 surfaces), **no website/dashboard split** because no dashboard reads a shadow token at all, `--tp-shadow-lg` becomes the third level with the auth card reading `--tp-shadow-md` **at the same value it already rendered**, a separate `--tp-shadow-on-dark` for the one card on the dark band, and all nine website corners dropped while `--tp-radius-lg` stays the dashboards' (seven stylesheets read it). An elevation is added **only where the prototype draws one** — four cards, not the dark panels and not the empty or failed states — and the booking flow's 8 to 10px controls stay, because its own are 8, 9, 10 and 14px on bordered controls rather than on cards. The guard reads `design/tourpass.html` as text. It also corrects two misattributions inside `D68`. |

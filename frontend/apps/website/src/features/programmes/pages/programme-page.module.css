@@ -47,7 +47,6 @@
   padding: var(--tp-space-5);
   background: var(--tp-section);
   color: var(--tp-text-inverse);
-  border-radius: var(--tp-radius-lg);
 }
 
 .price {
@@ -120,7 +119,7 @@
   padding: var(--tp-space-4);
   background: var(--tp-surface);
   border: 1px solid var(--tp-border);
-  border-radius: var(--tp-radius-lg);
+  box-shadow: var(--tp-shadow-sm);
 }
 
 .muted {
@@ -155,6 +154,5 @@
   padding: var(--tp-space-5);
   background: var(--tp-surface);
   border: 1px solid var(--tp-danger);
-  border-radius: var(--tp-radius-lg);
   color: var(--tp-danger);
 }
