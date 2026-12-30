@@ -85,6 +85,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D65 | A programme saves as a whole form against its own version, and records its own audit row | Decided |
 | D66 | A day is numbered by its position, a photograph is uploaded before it is listed, and the policy keeps the prototype's own field names | Decided |
 | D67 | A departure carries its own version, a seat floor is read inside the transaction, and the waitlist is a queue nobody is given a number in | Decided |
+| D68 | The prototype does have a sign-in screen, and the auth pages wear it | Decided |
 
 ---
 
@@ -3646,6 +3647,128 @@ running it.
 - [ ] The waitlist panel reads one departure at a time. If a planner ever needs the whole
       programme's queue at once, that is a second query and not a parameter on this one.
 
+## D68 — The prototype does have a sign-in screen, and the auth pages wear it
+
+**Status:** Decided — 2026-12-30, while building `TP-464`.
+**Decision owner:** engineering, after the founder opened the page and said it does not look like
+the design.
+
+### Context
+
+`D44` ruled on 2026-12-16 that the sign-in screen *"has to be designed rather than ported"*,
+because the prototype has none. `D54` designed the forgotten-password flow from scratch on the
+same grounds. Both looked in the right places and found nothing: `tp-shell.js` routes `#/app`
+straight to the dashboard with no gate, `docs/SCREENS.md` lists fourteen client views and no
+sign-in among them, and `app-strings.js` carries password copy only for *changing* one in the
+profile.
+
+The design is in `tourpass.html`. Inside the booking flow, `bstep` takes the value `login`
+(`:1131`), and `reset`, `resetcode` and `resetnew` beside it — a three-step forgotten-password
+flow. `docs/SCREENS.md` misses all four because they are **states of a flow rather than screens of
+their own**, which is exactly how a screen inventory loses them, and it is why two decisions
+reached the same wrong conclusion seven days apart.
+
+The copy is in `tour-strings.js`, in both languages, and nothing we wrote was needed:
+`signInTitle` *"Sign in to your trips."* and «ادخل إلى رحلاتك.», `signInBtn`, `passLabel`,
+`forgotPass` *"Forgotten your password?"*, `resetPickTitle`, `resetCodeTitle`, `verifyBtn`,
+`sendCode`, `resetNewTitle` and `resetNewBody` *"Eight characters or more. You will sign in again
+with it."* — so `D54` decided a six-digit code and an eight-character password that the prototype
+had already specified word for word.
+
+The palette was checked before any of this was raised and **is not the gap**. The purple in
+`tourpass-app.html` is a named look, `html[data-accent="classic"]`, against a default of
+`(s.accent || 'brand')` whose five values are our tokens exactly — and the client app's own PDF
+invoice is drawn in `#1C2436` / `#2A514C` / `#EBFA9E`. `TP-426`'s token set is right.
+
+### Decision
+
+1. **The auth pages wear the website prototype's frame, and the pages behind the password keep
+   the dashboard's.** The card is square, under `0 14px 38px rgb(28 36 54 / 0.12)`, padded
+   `clamp(26px, 3.2vw, 44px)`, with a 24px title at weight 800 and −0.025em, a 15px body at 1.6,
+   and a full-width submit at `18px 30px`.
+2. **`--tp-shadow-lg` is added** for that shadow, which the website prototype uses 15 times.
+3. **A field reserves 17px for its error**, in `Field`, for every form in the app.
+4. **The website's roomier field scale is applied inside the auth card only**, by element
+   selector, not by changing `Field`.
+5. **The copy comes from `tour-strings.js` where it is true of our product**, and stays ours where
+   it is not. `signInBody` names the mobile number as the account and `resetPickBody` offers a
+   choice of destination; our API takes an email alone and sends to one address.
+6. **`D44` and `D54` are superseded on this point and not edited.** Their reasoning stands for
+   everything else they decided.
+
+### Why
+
+**1.** The only sign-in the prototype draws is a website screen, so the website's frame is the one
+that exists. A customer crosses from one look to the other at the moment they sign in, which is
+the prototype's own arrangement — its website and its client app are deliberately different, and
+`app.tourpass.com` is where the second one starts. Making the doorway match the room instead would
+mean inventing a sign-in in the app's language, which is what `D44` did and what this corrects.
+
+**2.** `--tp-shadow-sm` and `--tp-shadow-md` are `rgb(67 89 113 / …)`, a colour that appears **only**
+under `data-accent="classic"` — they were measured off the purple look. Everything the brand draws
+shadows with `#1C2436`. The new token is not a third size so much as the first one from the right
+source, and its comment says so where somebody will read it.
+
+**3.** Every part of the prototype reserves it — the website 22 times, the admin 52, the client app
+18, the booking flow 14. A form that grows as the first message appears moves the button out from
+under the finger about to press it. It is also the better live region: a `role="alert"` already in
+the page when its text arrives is announced reliably, where one that appears with its text may not
+be.
+
+**4.** The prototype has **two** field scales and they are far apart: the website's label is 14px
+over an input padded `15px 16px` and set at 16px, the admin's is 12.5px over `10px 12px`. `Field`
+is shared by both and sits between them, so there is no single value that is faithful to the
+website without making every admin form taller. The auth card is a density zone, by element
+selector because the pages cannot reach that stylesheet — the same reason `.footnote p` is already
+styled that way.
+
+**5.** A ported sentence that is false is worse than one we wrote. Telling somebody their mobile
+number is their account, on a form that will only accept an email, is a sentence the product
+cannot keep.
+
+**6.** `CLAUDE.md` says to add an entry rather than edit a settled one. Both decisions were sound
+given what their authors had read; what was wrong was the reading, and the correction is worth
+more as a record of how it happened than as a silent edit.
+
+### Alternatives rejected
+
+- **Leave it, because `D44` settled it.** A decision made against an incomplete reading is not
+  settled, it is unexamined — and the founder could see the difference without reading either.
+- **Restyle the auth card in the app's language instead.** There is no such design: the prototype's
+  client app has no sign-in at all, which is the whole finding.
+- **Change `--tp-radius-lg` and the two shadows at their source.** They are wrong for the website
+  (its cards are square: `border-radius:20px` appears in `tourpass.html` **zero** times) and right
+  enough for the dashboards (the admin's own `--r` is 12px). Fixing them restyles every card in
+  both apps and belongs to its own task, not to four pages.
+- **Add `size` props to `Button` and `Field`.** Two shared components would gain an option every
+  future caller has to choose from, to serve one zone that ten lines of CSS already serve.
+- **Port the three blocks under the prototype's card** — *No account yet? · Create an account*, the
+  staff and agent row, and the demo accounts. The first needs a registration page this portal does
+  not have and `D38` says it should not; the second links to `#/admin` and `#/agent`, which are
+  separate hosts here (`D34`); the third is demo furniture.
+- **Assert the shape in a rendering test.** A test that says the card is 27rem wide proves somebody
+  typed 27rem twice. `auth-card.spec.ts` reads `design/` instead, the device `photos.spec.mts` and
+  `schedule-defaults.spec.ts` already use.
+
+### Follow-ups
+
+- [ ] **`docs/SCREENS.md` is the right home for these four steps and `TP-464` did not put them
+      there.** It is one of the files that come from the artifact (`CLAUDE.md`: *"never overwrite
+      the docs we wrote ourselves"* names the other direction, and this file is on the artifact's
+      side of that line), and it is byte-identical to it today. Writing the steps in by hand would
+      make the next comparison report a difference that is ours, which is the one thing that
+      arrangement exists to prevent. They are recorded in `CLAUDE.md`'s *How to read the
+      prototype*, which is ours, and in this entry. Fixing it properly means editing the
+      **artifact's** own `SCREENS.md` so the two stay in step — an outward action on a page the
+      founder owns, so it waits for them to ask.
+- [ ] The prototype signs in with **"Mobile number or email"** and `POST /auth/sign-in` takes an
+      email alone. That is a backend change — `SignInCommand`, a lookup by normalised phone
+      (`modules/customers/domain/phone.ts` already exists), and a decision about what a duplicate
+      means — and it is **not** in `TP-464`.
+- [ ] The website's own cards are `--tp-radius-lg` (20px) where the prototype's are square, and
+      two shadow tokens come from the `classic` look. Neither is this task's to change; both are
+      measured here so the task that takes them starts from the measurement.
+
 ## Changelog
 
 | Date | Change |
@@ -3700,3 +3823,4 @@ running it.
 | 2026-12-29 | D65 decided while building `TP-55`: a programme **saves as a whole form against its own version**, and **records its own audit row** — so `D64`'s follow-up that `TP-55` is where `AuditInterceptor` lands is read rather than obeyed, because an interceptor runs outside the handler and can record `after` and never `before`, and *nothing is overwritten* is a claim only before-and-after supports. The version is deliberately **not a field**: nobody types one, and a form refused for a missing version would have no control to put the message beside. A conflict is **refused rather than queued** — `updateMany({ where: { id, version } })` is one statement, the loser gets both versions with nothing written, and the browser answers with a notice and a reload they press on purpose. A draft is created `draft` and the status is not a parameter, because publishing has a checklist in front of it; the slug is asked for, refused by the unique index, and **proposed but never corrected silently**, since it ends up in every link anybody has shared. The kinds come from `programme_types` rather than from the browser, declared before `GET /:id` so the literal wins. `programmes.view` and `programmes.edit` join the one permission list at the levels the prototype's own grid gives them; `programmes.publish` waits for `TP-59`. Found on the way: a named schema **cannot** be shared between a request and a response, because `z.toJSONSchema` drops `additionalProperties` on an input and keeps it on an output. |
 | 2026-12-29 | D66 decided while building `TP-56`: **a day is numbered by its position**, so reordering is sending the same days in a different order and an empty card is dropped rather than refused — and a day's place is a **`Place`**, not the city the prototype offers, because `programme_days.place_id` has referenced `places` since `TP-88`. There is **no length unit for days** and no migration to add one: a `ProgrammeDay` *is* one day and a stop spanning several is a `RouteStop`, which already has `days` and `nights`. A photograph's **bytes come through the API**, not a presigned URL — all three of the criterion's verbs are things only the server can do, and with a presigned URL the file is public before any of them is known — and the declared content type is a hint while the **magic bytes are the truth**. **Uploading fills the form and saving writes the row**: an upload touches the programme not at all, because appending by itself would bump the version under the three other tabs the editor has open (`D65` applied to a gallery). Metadata is stripped on the way in (Law 151 of 2020) and **one** size is stored, which is recorded rather than quietly done against `D29`'s *"several sizes plus WebP"*. `modules/media` is the eleventh domain module and owns `media_assets`, with **no `permissions.ts`** — `media` is not one of the sixteen sections, so a photograph on a programme is `programmes.edit`. And the policy **keeps the prototype's own `freeH` and `rules`**, which `bookingTermsOf` has read since `TP-34` with no screen ever writing them: a nicer spelling would type-check, pass its tests and silently refund nobody. `STORAGE_UNAVAILABLE` (503) is new, because a write cannot report `skipped` the way a read does. |
 | 2026-12-30 | D67 decided while building `TP-57`: **a departure carries its own version** and the schedule is checked against the programme's — `schedules` has no version column and needs none, because the schedule is the editor's fifth tab and `D66` already made every tab share one number, while two planners editing two dates must not collide. **The seat floor is read inside the saving transaction** and never taken from the request: `seatsSold` only moves inside the booking transaction with the row locked (`TP-99`), so a booking taken while the form was open would slip under a check made against the figure the screen was rendered with — and the refusal names the number, because a planner told "too few" has to guess. It takes **no `FOR UPDATE`**: one `updateMany` cannot be split, and a lock here would make an admin form hold the row a checkout is waiting for. **There is no table of status moves** and closing a departure with bookings is allowed: `open`, `guaranteed` and `closed` are three things a manager says about a date and every move between them happens; `closed` stops it being *sold*. A save **generates at once** and answers how many dates it created, because the nightly job is a day away and an empty list looks exactly like a failed save (`TP-97`); generation **only adds**, and blackouts are replaced rather than diffed. Nothing on the form is hidden on the strength of the mode, and the prototype's dates-mode rule is deliberately not ported. **The waitlist publishes no position** — `planOffers` skips a party too large rather than stopping at it, so a number would be wrong for exactly the parties who most want one — and removing an entry marks it `removed` and **clears its offer**, which is what gives the held seats back at once. The routes ask for `programmes.view` and `programmes.edit`, because `departures` is not one of `D37`'s sixteen sections, the same reading as `D66` ruling 7. |
+| 2026-12-30 | D68 decided while building `TP-464`, after the founder opened the sign-in page: **the prototype does have a sign-in screen, and `D44` and `D54` each concluded it has none.** It is in `tourpass.html` inside the booking flow, as `bstep` `login` with `reset`, `resetcode` and `resetnew` beside it, and `docs/SCREENS.md` misses all four because they are **states of a flow rather than screens of their own** — which is how two decisions reached the same wrong reading seven days apart. The copy was there too, in both languages, so `D54` decided a six-digit code and an eight-character password that `tour-strings.js` had already specified word for word. The palette was **not** the gap and was checked first: the purple in `tourpass-app.html` is the named `classic` look and the default is `brand`, whose values are `TP-426`'s tokens exactly. What differs is shape and words, so the auth pages now wear the website's frame — square, `0 14px 38px`, `clamp(26px, 3.2vw, 44px)`, a 24px/800 title and a full-width `18px 30px` submit — while the pages behind the password keep the dashboard's, which is the prototype's own arrangement. `--tp-shadow-lg` is added because the two we had were measured off the purple look; a field now reserves 17px for its error, as all four parts of the prototype do; and the website's roomier field scale is applied **inside the auth card only**, because the prototype's two scales are far apart and `Field` is shared. Two prototype sentences are deliberately **not** ported, since they describe a flow we do not have. Both superseded entries are left unedited (`CLAUDE.md`). |

@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,162 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,164 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -2195,6 +2195,7 @@ tourpass/
 │  │     │  │  │  └─ zod-resolver.ts                           # react-hook-form validated by the contract's own zod schema (D44)
 │  │     │  │  ├─ routing/
 │  │     │  │  │  ├─ require-session.ts                        # No session: send them to this portal's sign-in page. A loader, not a component: a route with children and no Component already renders its Outlet (TP-272)
+│  │     │  │  │  ├─ router-start.spec.ts                      # Each portal says where the API is before its router exists. createBrowserRouter ends with .initialize(), so a module-scope router runs its loaders during main.tsx's imports, before configureApi — the guard asked the dashboard's own origin and the page died on Unexpected token '<' (TP-464)
 │  │     │  │  │  └─ return-to.ts +spec                        # Where somebody goes after signing in. A path on this site only
 │  │     │  │  ├─ providers/
 │  │     │  │  │  └─ app-providers.tsx                         # Query client, language and currency
@@ -2206,7 +2207,8 @@ tourpass/
 │  │     │  │  │  └─ use-language.ts +spec                     # Which of the two languages we ship this is. Written because `i18n.language === 'ar' ? 'ar' : 'en'` had been open-coded seven times (TP-54)
 │  │     │  │  ├─ layout/
 │  │     │  │  │  ├─ auth-card.tsx                             # The frame every page reachable without a session wears. Lifted out of the client portal by TP-54, which was its fourth use and the first in another portal
-│  │     │  │  │  └─ auth-card.module.css
+│  │     │  │  │  ├─ auth-card.module.css
+│  │     │  │  │  └─ auth-card.spec.ts                         # The card still measures what the prototype's does and still uses its words, read out of design/tourpass.html and tour-strings.js rather than out of our own output (TP-464, D68)
 │  │     │  │  └─ styles.spec.ts                               # Every --tp- this app reads is one @tourpass/ui declares (TP-272), and every class a component names is in the stylesheet it imports (TP-425)
 │  │     │  ├─ modules/                                        # Domain pieces more than one portal shows: money, dates, a programme card
 │  │     │  │  └─ .gitkeep

@@ -361,7 +361,8 @@
     "T42": "TP-460",
     "T43": "TP-461",
     "T44": "TP-462",
-    "T45": "TP-463"
+    "T45": "TP-463",
+    "T46": "TP-464"
   },
   "subtasks": {
     "UC-W01 · Module command or query": "TP-110",
@@ -904,5 +905,18 @@
     "keys": [
       "TP-463"
     ]
+  },
+  "newIssues2026-12-30": {
+    "why": "One task for a finding the founder made by opening the client dashboard: the sign-in page does not look like the design. It turned out the prototype HAS a sign-in screen and a three-step forgotten-password flow, in tourpass.html inside the booking flow as bstep login/reset/resetcode/resetnew, with copy in both languages in tour-strings.js. D44 and D54 each concluded there was nothing to port because they read tourpass-app.html, docs/SCREENS.md and app-strings.js, all three of which really are silent - SCREENS.md misses them because they are states of the booking flow rather than screens of their own. The palette was checked and is not the gap: the purple in tourpass-app.html is the named 'classic' look and the default is 'brand', whose values are our tokens exactly.",
+    "created": [
+      {
+        "ref": "T46",
+        "key": "TP-464",
+        "type": "Task",
+        "epic": "TP-7",
+        "sprint": 7
+      }
+    ],
+    "rank": "Not ranked. It is in Sprint 2 and is the work in hand, so the backlog order below it is untouched."
   }
 }

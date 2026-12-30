@@ -89,7 +89,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 105 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
 | `docs/structure/` | `structure.txt` (source of the planned file tree), `render.mjs`, `snapshot.mjs`, `BUILT.md` (what exists today, generated from git) and the searchable page. | Edit `structure.txt`, then run `render.mjs`, then `snapshot.mjs`. |
-| `docs/DECISIONS.md` | The decision register, `D1`–`D67`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
+| `docs/DECISIONS.md` | The decision register, `D1`–`D68`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
 | `docs/DATA-MODEL.md` | Every prototype collection with its fields. | Input; the ERDs in `docs/diagrams/` supersede it. |
 | `docs/SCREENS.md` | Every prototype screen and the file that holds it. | Map of the screens. |
 | `docs/PLAN.md` | The build plan: two tracks (legal and technical), 5 phases over ~13 sprints, mapped onto the Jira epics, with the launch gate. | Rewritten 2026-11-27 as vertical slices. Start here to know what to build next. |
@@ -182,6 +182,21 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
     `tour-deals.js`, `tour-i18n.js`, `tour-route.js`, `tour-stops.js`, `tour-places.js`,
     `tour-photos.js`, `site-layout.js`, `route-view.js`, `world-map.js`, `docs-kit.js`,
     `cms-groups.js`, `image-slot.js`, `voice-kit.js`, `qr-lib.js`, `visit-sample.js`.
+  - **The sign-in and the forgotten-password flow are in `tourpass.html`, not in the client
+    app, found 2026-12-30** (`TP-464`, `D68`). They are values of `bstep` rather than screens,
+    which is why `docs/SCREENS.md` has never listed them and two decisions concluded they did not
+    exist: `login` (`:1131`), then `reset` → `resetcode` → `resetnew`. The copy is
+    `signInTitle`, `signInBody`, `signInBtn`, `loginIdLabel` ("Mobile number or email"),
+    `passLabel`, `forgotPass`, `resetPickTitle`, `resetPickBody`, `resetCodeTitle`,
+    `resetCodeBody`, `verifyBtn`, `sendCode`, `resetNewTitle`, `resetNewBody`, `noAccountQ` and
+    `registerBtn` — all of them in English **and** Arabic. **`SCREENS.md` cannot be made to say
+    so**: it is one of the files that come from the artifact and is byte-identical to it, so the
+    note lives here and in `D68`.
+  - **The client app's purple is a theme, not the brand**, measured the same day. `--brand:
+    #696cff` in `tourpass-app.html` is `html[data-accent="classic"]`, one of two looks the admin
+    offers in Settings; the default is `brand`, whose five values are `TP-426`'s tokens exactly,
+    and the app's own PDF invoice is drawn in `#1C2436` / `#2A514C` / `#EBFA9E`. Do not read that
+    `:root` as the customer app's intended colour.
   - **Three more were still unlisted on 2026-12-15**, found by reading `index.html`:
     `tp-boot.js` and `tp-shell.js` (the entry shell, below) and **`app-lang.js`** — the client
     app's interface copy in **Spanish, German and French**, which nothing in this file had
@@ -302,7 +317,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D67**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D68**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
@@ -331,9 +346,12 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   whole form, the version is not a field on it, and a conflict is answered with a screen) and
   **`D66` the same day** (`TP-56`: a day's place is a place and not a city, the bytes come
   through the API rather than a presigned link, and one stored size with every other piece of
-  metadata stripped) and **`D67` on 2026-12-30** (`TP-57`: a departure carries its own version,
+  metadata stripped), **`D67` on 2026-12-30** (`TP-57`: a departure carries its own version,
   the seats already sold are read inside the saving transaction, and the waitlist is a queue
-  nobody is given a number in),
+  nobody is given a number in) and **`D68` the same day** (`TP-464`: the prototype does have a
+  sign-in screen — it is `bstep` inside the booking flow, which is why a screen inventory lost
+  it and `D44` and `D54` each designed from scratch what was already drawn — so the auth pages
+  wear the website's frame and its words),
   plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
@@ -541,10 +559,17 @@ only `TP-93` can close. (`TP-93` landed on 2026-12-19, so it is closed and `TP-4
   loyalty, invoices, messages, notif, profile" — no sign-in among them — and `tp-shell.js` routes
   `#/app` straight to the dashboard with no gate. `app-strings.js` has password copy only for
   *changing* one in the profile (`passwordCard`, `changePw`, `currentPw`, `errWrongPass`) and for
-  the mobile number being "Verified and used to sign in". The prototype never asks who you are.
-  So the sign-in screen has to be designed rather than ported, and `frontend/apps/dashboards`
-  holds only a placeholder `app.tsx` with no router and no layout — building it means bringing
-  the client dashboard's shell with it. That is a decision, not a detail.
+  the mobile number being "Verified and used to sign in".
+  **The last two sentences of this paragraph were wrong for a fortnight and are corrected here,
+  2026-12-30 (`TP-464`, `D68`).** They read *"The prototype never asks who you are. So the sign-in
+  screen has to be designed rather than ported"*. It asks in `tourpass.html`, inside the booking
+  flow: `bstep` takes `login` at `:1131`, with `reset`, `resetcode` and `resetnew` beside it — a
+  three-step forgotten-password flow — and the copy for all four is in `tour-strings.js` in both
+  languages. Everything above the correction is true: the client app really has no gate, and
+  `docs/SCREENS.md` really does not list these, **because they are states of a flow rather than
+  screens of their own**, which is how a screen inventory loses them and why `D44` and `D54` each
+  decided from scratch what was already drawn. `frontend/apps/dashboards` holding only a
+  placeholder was true at the time and `TP-272` is what changed it.
 
 **`TP-319` and `TP-431` are on `main` (PR #37, merged 2026-12-16): the repository has an
 integration suite now.** Both **Done** in Jira with verification comments.
@@ -4875,9 +4900,109 @@ The eight rulings are `D67`.
   `seats_below_sold` **out of the source**. Comment the line out rather than delete it, and assert
   both needles are non-empty — which the script now does.
 
+**`TP-464` the auth screens wear the prototype's own design (2026-12-30) — and the prototype had a
+sign-in screen all along**
+
+Not found by building anything. The founder opened `app.tourpass.com/sign-in` and said it does not
+look like the design — and it turned out there **is** a design, which `D44` and `D54` had each
+concluded there was not. **949 frontend tests** (was 934), of which 624 in `apps/dashboards`. The
+six rulings are `D68`.
+
+- **Two decisions were made against an incomplete reading, seven days apart, and both looked in
+  the right places.** `D44`: *"the sign-in screen has to be designed rather than ported"*. `D54`:
+  the same for the forgotten-password flow. `tp-shell.js` really does route `#/app` straight to
+  the dashboard with no gate, `app-strings.js` really only has password copy for *changing* one,
+  and `docs/SCREENS.md` really lists no sign-in. The design is in **`tourpass.html`**, inside the
+  booking flow, as `bstep: 'login'` at `:1131` with `reset`, `resetcode` and `resetnew` beside it.
+  `SCREENS.md` misses all four because **they are states of a flow rather than screens of their
+  own** — which is exactly how a screen inventory loses something, and the single most useful
+  sentence in this entry.
+- **The copy was there too, in both languages, and `D54` re-decided it from scratch.**
+  `resetPickBody` is *"Choose where we send your six-digit code."* and `resetNewBody` is *"Eight
+  characters or more. You will sign in again with it."* — so the six digits and the eight
+  characters `D54` reasoned its way to were already specified word for word in `tour-strings.js`.
+- **The palette was checked first and is not the gap, which is why this is a small change.** The
+  purple in `tourpass-app.html` is `html[data-accent="classic"]`, a named look the admin offers in
+  Settings; the default is `(s.accent || 'brand')`, whose five values — `#1C2436`, `#F4F6F3`,
+  `#2A514C`, `#E3E7E9`, `#EBFA9E` — are `TP-426`'s tokens exactly, and the client app's own PDF
+  invoice is drawn in them. Every colour in the prototype's sign-in markup is already a token.
+- **What differed was shape and words.** The card is padded `clamp(26px, 3.2vw, 44px)` under
+  `0 14px 38px rgb(28 36 54 / 0.12)` and is **square**; ours was a flat 32px under `0 8px 26px`
+  at .18 with a 20px radius. Its title is 24px at weight 800 with −0.025em; ours was a fluid
+  heading. Its submit is a full-width `18px 30px` at 16px; ours was `12px 24px` at 14px. Every
+  field reserves 17px for its error; ours reserved nothing.
+- **`--tp-shadow-lg` is new, and adding it found that the two we had came from the purple look.**
+  `--tp-shadow-sm` and `--tp-shadow-md` are `rgb(67 89 113 / …)`, a colour that appears **only**
+  under `data-accent="classic"`; everything the brand draws shadows with `#1C2436`. The new token
+  is the first one from the right source, and its comment says so.
+- **A field reserves its error space now, in `Field`, for every form in the app** — the one change
+  here that is not scoped to four pages, because **all four parts of the prototype do it**: the
+  website 22 times, the admin 52, the client app 18, the booking flow 14. A form that grows as the
+  first message appears moves the button out from under the finger about to press it. It is also
+  the better live region: a `role="alert"` already in the page when its text arrives is announced
+  reliably, where one that appears with its text may not be.
+- **The roomier field scale is applied inside the auth card only**, by element selector. The
+  prototype has **two** field scales and they are far apart — the website's label is 14px over an
+  input padded `15px 16px` at 16px, the admin's is 12.5px over `10px 12px` — and `Field` is shared
+  by both, so no single value is faithful to the website without making every admin form taller.
+- **Two prototype sentences are deliberately not ported**, and a test pins that they are not:
+  `signInBody` names the mobile number as the account and `resetPickBody` offers a choice of
+  destination. `POST /auth/sign-in` takes an email alone and we send to one address, so copying
+  either would put a false sentence on a live page. The backend half — signing in with a phone —
+  is written on the issue as out of scope and is its own decision.
+- **The guard reads the prototype, not our own output.** `auth-card.spec.ts` asserts the
+  measurements against `design/tourpass.html` and the five ported strings against
+  `tour-strings.js`, in both languages — the device `photos.spec.mts` and
+  `schedule-defaults.spec.ts` already use, because none of `design/` can be imported. A rendering
+  test asserting the card is 27rem wide would prove only that somebody typed 27rem twice.
+- **Watched failing, five times.** The card padding reverted → 1 red; a `--tp-radius` put back on
+  the card → 1 red; the 17px removed from `Field` → 1 red; a ported sentence changed back to ours
+  → 1 red; and **`design/tourpass.html`'s own shadow changed** → 1 red, which is the only way to
+  know the guard reads the prototype rather than a copy of it. All five restored, `design/` clean
+  by `git status`.
+- **Seen running** on the Docker stack: the dev server serves `max-width: 27rem`,
+  `padding: clamp(26px, 3.2vw, 44px)`, `box-shadow: var(--tp-shadow-lg)`, `font-size: 24px`,
+  `padding: 15px 16px`, `padding: 18px 30px` and `border-radius: 0`; `@tourpass/ui`'s field serves
+  `min-height: 17px`; the token resolves to `0 14px 38px rgb(28 36 54 / 0.12)`; and the catalogue
+  answers *"Sign in to your trips."* and *"Reset your password."*.
+- Checked: **949 frontend tests** (50 shared, 32 ui, 243 website, **624 dashboards**), `typecheck`
+  5/5, `lint` and `format:check` clean, `next build` and all three `vite build`s passing. The
+  backend is untouched and no contract changed.
+- **`docs/SCREENS.md` is where these four steps belong and they are not in it.** It is one of the
+  files that come from the artifact and is byte-identical to it, so writing them in by hand would
+  make the next comparison report a difference that is ours. They are in `D68` and in *How to read
+  the prototype* above instead. Putting them where they belong means editing the **artifact's**
+  copy, which is the founder's page.
+
+**`TP-464` also carries the fix for a defect that made both dashboards unusable in a browser**
+
+Found the same day, by opening the page: `app.tourpass.com` answered
+`Unexpected token '<', "<!doctype "... is not valid JSON` and nothing else, and so did the admin.
+
+- **`createBrowserRouter` ends with `.initialize()`** — read in `react-router@8.5.5`'s own
+  `dist/development/lib/dom/lib.js:66` — so the initial location's loaders run **the moment the
+  router is created**, not when `<RouterProvider>` mounts. Both `router.tsx` files called it at
+  module scope and both `main.tsx` files imported them **above** `configureApi`, and ES imports
+  are evaluated first. So the session guard ran with `apiOrigin` still `''`, which `http.ts`
+  documents as meaning same-origin: the dashboard asked **itself** for `/auth/me`, Vite answered
+  its `index.html` with a 200, and `response.json()` threw.
+- **Confirmed rather than reasoned**: `curl http://127.0.0.1:5173/api/v1/client/auth/me` returns
+  `200 text/html` and `<!doctype html>`, and there is no relative `fetch(` anywhere in the app.
+- **Broken since `TP-272` for the client and `TP-54` for the admin, and nothing caught it**, because
+  every page here is tested with `renderToStaticMarkup`, which never goes near a router, and the
+  walk-throughs asked the API with `curl` and the dev server for its modules. **Only opening the
+  page in a browser shows it** — which is what the founder did.
+- The router is a **factory** now, called from `main.tsx` after `configureApi` and `startI18n`, and
+  `router-start.spec.ts` reads both entry points as text and fails if the order changes: an editor
+  that sorts imports is enough to undo it, and this file records that happening three times
+  already. Watched failing both ways.
+- **Proved end to end by the founder's own browser**: the API's log had never recorded a request
+  from it, and 35 seconds after the container restart it answered
+  `GET /api/v1/client/auth/me UNAUTHENTICATED` — the first time that page has ever reached the API.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,478 files in the repository of a planned 2,162**, regenerated 2026-12-30 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,480 files in the repository of a planned 2,164**, regenerated 2026-12-30 after `TP-464`. It had said 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -5145,6 +5270,11 @@ waitlist is a queue nobody is given a number in** — `planOffers` skips a party
 than stopping at it, so a position would be wrong for exactly the people who most want to know.
 It also found, by doing it rather than by testing it, that **a date inside a blackout could be
 added by hand** and would then have sold to nobody with nothing saying why.
+
+**`TP-464` was created and built on 2026-12-30, out of the backlog order**, because the founder
+opened the sign-in page and it did not look like the design. It is in Sprint 2 and is **not ranked**:
+it answers a thing already built rather than taking a place in the queue. See its entry above and
+`D68`.
 
 The next thing is **`TP-58`** (`UC-S05`, set prices, seasons and deals). The order, **verified in
 Jira by `ORDER BY Rank ASC` and not inferred**, is:
