@@ -10,16 +10,22 @@
   background: var(--tp-surface-sunken);
 }
 
+/* The prototype's own sign-in card, measured off design/tourpass.html line 1131 (TP-464).
+   Square, because the website prototype has no rounded card at all — `border-radius:20px`
+   appears in it zero times — and this is a website screen: the only sign-in the prototype
+   draws is the one inside its booking flow. The pages behind the password keep the dashboard's
+   rounded surfaces, which is the prototype's own arrangement: a visitor crosses from one look
+   to the other at the moment they sign in. */
 .card {
   width: 100%;
-  /* 24rem, so the card never grows wider than a line that is comfortable to read, and at 390px
-     it is the screen less the padding. No horizontal scroll at 390px (CLAUDE.md). */
-  max-width: 24rem;
-  padding: var(--tp-space-6);
-  border: 1px solid var(--tp-border-subtle);
-  border-radius: var(--tp-radius-lg);
+  /* 27rem, up from 24: the prototype's padding is nearly twice ours, so the line inside the
+     card is what stays readable rather than the card itself. Still a max, so at 390px the card
+     is the screen less the padding and nothing scrolls sideways (CLAUDE.md). */
+  max-width: 27rem;
+  padding: clamp(26px, 3.2vw, 44px);
+  border: 1px solid var(--tp-border);
   background: var(--tp-surface);
-  box-shadow: var(--tp-shadow-md);
+  box-shadow: var(--tp-shadow-lg);
 }
 
 .header {
@@ -37,14 +43,22 @@
   color: var(--tp-ink);
 }
 
+/* 24px flat, not a fluid heading: the prototype's is 24px at every width, and a card of fixed
+   width is the one place type has no room to scale with the page. The scale has no fixed 24,
+   and a token used by one rule would be a decision nobody made (tokens.css). */
 .title {
-  margin: 0 0 var(--tp-space-2);
-  font-size: var(--tp-heading-md);
-  color: var(--tp-text);
+  margin: 0 0 10px;
+  font-size: 24px;
+  font-weight: var(--tp-weight-heavy);
+  letter-spacing: -0.025em;
+  line-height: var(--tp-leading-tight);
+  color: var(--tp-ink);
 }
 
 .intro {
-  margin: 0 0 var(--tp-space-6);
+  margin: 0 0 22px;
+  font-size: var(--tp-text-md);
+  line-height: 1.6;
   color: var(--tp-text-muted);
 }
 
@@ -66,4 +80,34 @@
 
 .footnote a {
   color: var(--tp-accent-deep);
+}
+
+/* ---- the fields inside the card -----------------------------------------------------------
+   The prototype has two field scales and they are far apart: the website's is roomy — a 14px
+   label 9px above an input padded 15px by 16px, set at 16px — while the admin's is dense, a
+   12.5px label over an input padded 10px by 12px. Field in @tourpass/ui is shared by both and
+   sits between them, so it cannot be faithful to the website without making every admin form
+   taller. This is the website's scale applied where the website's screen is, and nowhere else.
+   By element because the pages cannot reach this stylesheet, the same reason .footnote does it. */
+
+.card label {
+  margin-block-end: 9px;
+  font-size: var(--tp-text-base);
+  font-weight: var(--tp-weight-bold);
+  color: var(--tp-ink);
+}
+
+.card input {
+  padding: 15px 16px;
+  /* 16px for its own sake and for iOS Safari, which zooms the page at anything smaller. */
+  font-size: var(--tp-text-lg);
+}
+
+/* Full width because the prototype's form is a grid and its submit has no justify-self, so it
+   stretches — and a sign-in card has one thing to press. */
+.card button[type='submit'] {
+  width: 100%;
+  padding: 18px 30px;
+  border-radius: 0;
+  font-size: var(--tp-text-lg);
 }

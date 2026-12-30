@@ -9,7 +9,7 @@ import { RouterProvider } from 'react-router';
 import { apiUrlFor } from '@/platform/api-url';
 import { startI18n } from '@/platform/i18n/i18n';
 
-import { router } from './router';
+import { createClientRouter } from './router';
 
 // The entry index.html loads for the client build. It starts three things and then gets out of
 // the way: where the API is, what language the interface is in, and the router.
@@ -23,6 +23,15 @@ configureApi({ origin: apiUrlFor('client') });
 // Awaited before the first render: a sign-in form whose labels appear a moment after the boxes
 // is a form somebody starts typing into before it has told them what the boxes are for.
 await startI18n();
+
+// **Last, and that is the whole of it.** Creating the router runs the initial location's
+// loaders at once, so it has to come after the two lines above or the first thing the guard
+// does is ask an API it has not been told the address of.
+const router = createClientRouter();
+
+// **Last, and that is the whole of it.** Creating the router runs the initial location's
+// loaders at once, so it has to come after the two lines above or the first thing the guard
+// does is ask an API it has not been told the address of.
 
 createRoot(root).render(
   <StrictMode>
