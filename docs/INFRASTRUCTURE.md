@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,165 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,168 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -576,6 +576,8 @@ tourpass/
 │  │     │     ├─ mapping.mts                                  # The prototype vocabulary translated to the schema enums, one fold per comment
 │  │     │     ├─ duration.mts                                 # "8 hours" is one day, not eight — the unit the first seed ignored (TP-33)
 │  │     │     ├─ photos.mts                                   # Which photograph belongs to which city and place, copied from the prototype, plus the alt text in both languages (TP-452)
+│  │     │     ├─ content-copy.mts                             # The six written pages' words, out of design/tour-strings.js, as [key, en, ar]. Owned here the way photos.mts owns the photo maps: tour-strings.js is a browser module and cannot be imported, and the admin edits the rows rather than the file. +spec reads the prototype as text and fails when one of these strings is no longer in it (TP-38)
+│  │     │     ├─ content-copy.spec.mts                        # Reads design/tour-strings.js as text and asserts every ported string is still in it, that the four legal pages carry no copy, and that each page with copy has a kicker and a title (TP-38)
 │  │     │     ├─ photos.spec.mts                              # Reads design/tour-photos.js and asserts our copy of its two maps still equals it
 │  │     │     ├─ jpeg-size.mts                                # How wide and how tall, read from the file: a hand-typed size is a layout jump nobody sees coming (TP-452)
 │  │     │     ├─ jpeg-size.spec.mts
@@ -723,8 +725,9 @@ tourpass/
 │  │     │  │  │  │     ├─ city.response.dto.ts                # As zod, tied to the catalogue's own type by a compile-time check
 │  │     │  │  │  │     └─ place.response.dto.ts
 │  │     │  │  │  ├─ content/
-│  │     │  │  │  │  ├─ content.controller.ts                  # GET /pages/:slug, /posts, /posts/:slug, /texts, /settings
+│  │     │  │  │  │  ├─ content.controller.ts                  # GET /pages/:slug is built (TP-38). /posts and /posts/:slug wait on the journal having an article to read — cms.prisma has a Post table and no row has ever been written to it, and the editor is UC-S22. /texts and /settings are not planned here any more: settings is its own controller and a page's texts arrive with the page
 │  │     │  │  │  │  └─ dto/
+│  │     │  │  │  │     ├─ page.param.dto.ts                   # The slug, as an enum of the ten pages this product has. Not a free string: a page is a thing the product knows about, so an unknown one is a malformed request (422) rather than a page that is missing (404), and the contract then lists them (TP-38)
 │  │     │  │  │  │     ├─ page.response.dto.ts
 │  │     │  │  │  │     └─ post.response.dto.ts
 │  │     │  │  │  ├─ booking/
@@ -1722,7 +1725,7 @@ tourpass/
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ text-key.ts +spec                      # website | booking | payment | app
 │  │     │     │  │  ├─ home-layout.ts +spec                   # hero, trust, strip, places, featured, pillars, why, deals, stats, how, quote
-│  │     │     │  │  ├─ page.ts +spec
+│  │     │     │  │  ├─ page.ts +spec                          # The ten written pages and the blocks each is made of, in the prototype's own names (design/site-layout.js PAGES). photo, roles and form are deliberately absent: MediaAsset reaches no page, the open roles have no copy at all, and the contact form is TP-40 — a section the API sends and nothing draws is a gap with nothing saying why (TP-38, D70)
 │  │     │     │  │  └─ post.ts +spec
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
@@ -1737,7 +1740,7 @@ tourpass/
 │  │     │     │  │  └─ queries/
 │  │     │     │  │     ├─ texts.query.ts
 │  │     │     │  │     ├─ home-layout.query.ts
-│  │     │     │  │     ├─ get-page.query.ts
+│  │     │     │  │     ├─ get-page.query.ts                   # The page's blocks and every text on it, keyed as the row is keyed (<slug>.<what>) so one text never has two names. A draft answers null and the website turns that into its 404; Arabic falls back to the English, which is tour-i18n.js's own rule (TP-38, D70)
 │  │     │     │  │     ├─ list-posts.query.ts
 │  │     │     │  │     └─ get-post.query.ts
 │  │     │     │  └─ infrastructure/
@@ -1810,6 +1813,7 @@ tourpass/
 │  │        │  ├─ join-the-waitlist.int-spec.ts                # Planned as waitlist.int-spec.ts; named for its story, as the sub-task asks (TP-47)
 │  │        │  ├─ offer-freed-seats.int-spec.ts                # UC-J03: the oldest party that fits is offered the seats and the others are not, the hold makes the date read full to everybody else, and an offer nobody uses lapses so the next party gets it (TP-78)
 │  │        │  ├─ reconcile-payments.int-spec.ts               # UC-J05: a missed webhook is caught, a provider with no record changes nothing, and an unanswerable one is told apart from both - asserted by the verdict, because the rows are identical either way (TP-80)
+│  │        │  ├─ content-pages.int-spec.ts                    # UC-W06: criterion 2 is a claim about a row rather than a function - a text is changed in the database and the website shows it with nothing restarted. Also that a draft is a 404, that Arabic falls back to the English, and that only what is published for the website is read (TP-38)
 │  │        │  ├─ agents-commission.int-spec.ts
 │  │        │  ├─ staff-sign-in.int-spec.ts                    # UC-S01: the password answers a challenge and not a session, the code is spent once, five wrong passwords lock the account and email the owner, and the menu comes back as the grid the role was granted (TP-54, TP-324)
 │  │        │  ├─ manage-staff-and-roles.int-spec.ts           # UC-S20: the whole invitation from the email to the first signed-in request, the guard changing its answer when a role is granted a section, the refusal that stops a manager granting themselves the owner's reach, and disabling somebody ending the session they are holding (TP-72)
@@ -1951,24 +1955,24 @@ tourpass/
 │  │  │  │  │     │  │  └─ [slug]/
 │  │  │  │  │     │  │     └─ page.tsx                         # ← destinations: PlacePage
 │  │  │  │  │     │  ├─ guides/
-│  │  │  │  │     │  │  └─ page.tsx                            # ← content: GuidesPage
+│  │  │  │  │     │  │  └─ page.tsx                            # ← content: ContentPageView slug="guides". Six routes, one component: the pages differ only in which blocks they hold and the API is what says so, so six page components reading one endpoint would be six places to add the seventh page to (TP-38, D70)
 │  │  │  │  │     │  ├─ journal/
-│  │  │  │  │     │  │  ├─ page.tsx                            # ← content: JournalPage
+│  │  │  │  │     │  │  ├─ page.tsx                            # ← content: ContentPageView slug="journal". The address says journal and site-layout.js calls the page blog, because Journal is the word a visitor is shown everywhere (navBlog)
 │  │  │  │  │     │  │  └─ [slug]/
-│  │  │  │  │     │  │     └─ page.tsx                         # ← content: PostPage
+│  │  │  │  │     │  │     └─ page.tsx                         # ← content: PostPage. Not built: cms.prisma has a Post table and no row has ever been written to it, so the journal lists headlines and links none of them — a link to an article that does not exist is worse than no link (TP-38)
 │  │  │  │  │     │  ├─ search/
 │  │  │  │  │     │  │  └─ page.tsx                            # ← search: SearchPage
 │  │  │  │  │     │  ├─ faq/
-│  │  │  │  │     │  │  └─ page.tsx                            # ← content: FaqPage
+│  │  │  │  │     │  │  └─ page.tsx                            # ← content: ContentPageView slug="faq"
 │  │  │  │  │     │  ├─ about/
-│  │  │  │  │     │  │  └─ page.tsx                            # ← content: AboutPage
+│  │  │  │  │     │  │  └─ page.tsx                            # ← content: ContentPageView slug="about"
 │  │  │  │  │     │  ├─ contact/
-│  │  │  │  │     │  │  └─ page.tsx                            # ← contact: ContactPage
+│  │  │  │  │     │  │  └─ page.tsx                            # ← content: ContentPageView slug="contact". The form on it is UC-W08 (TP-40), which adds the form block to the page's own list; until then the page is its intro
 │  │  │  │  │     │  ├─ careers/
-│  │  │  │  │     │  │  └─ page.tsx                            # ← content: CareersPage
+│  │  │  │  │     │  │  └─ page.tsx                            # ← content: ContentPageView slug="careers"
 │  │  │  │  │     │  ├─ legal/
 │  │  │  │  │     │  │  └─ [doc]/
-│  │  │  │  │     │  │     └─ page.tsx                         # ← content: LegalPage: privacy, terms, cancellation policy
+│  │  │  │  │     │  │     └─ page.tsx                         # ← content: LegalPage: privacy, terms, cancellation policy, cookies. Not built, and the four pages are seeded as drafts with no words in them: a privacy policy is not something to write from a design file (UC-W06 criterion 3), and nothing links a page that would 404 (TP-38)
 │  │  │  │  │     │  └─ unsubscribe/
 │  │  │  │  │     │     └─ page.tsx                            # ← newsletter: UnsubscribePage
 │  │  │  │  │     └─ (booking)/
@@ -1995,6 +1999,7 @@ tourpass/
 │  │  │  │  │  │  ├─ site-footer.tsx
 │  │  │  │  │  │  ├─ language-switcher.tsx                     # Each language named in itself, so somebody can find their own on a page they cannot read
 │  │  │  │  │  │  ├─ language-switcher.spec.tsx                # The other language keeps the page being read, query string and all: the waitlist offer and every list filter live in the search (TP-460, D60)
+│  │  │  │  │  │  ├─ content-links.spec.tsx                    # That the header and the footer link all six written pages and none of the four nobody has published - the footer's rule since TP-440, asserted rather than left in a comment. It stubs the settings read: apiBase() falls back to localhost:4000, so leaving it alone makes the spec green where CI runs and red on a machine with the API up (TP-38)
 │  │  │  │  │  │  └─ currency-switcher.tsx                     # Not drawn at all while one currency is enabled (D26): a choice of one is not a choice
 │  │  │  │  │  ├─ seo/
 │  │  │  │  │  │  ├─ json-ld.tsx                               # Structured data for trips
@@ -2065,19 +2070,15 @@ tourpass/
 │  │  │  │  │  │     └─ listen-button.tsx
 │  │  │  │  │  ├─ content/
 │  │  │  │  │  │  ├─ index.ts
-│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ api.ts                                    # GET /pages/:slug. getJsonOrNull, because a draft answers 404 and that is the page being unpublished rather than a failure — anything else still throws (TP-38)
+│  │  │  │  │  │  ├─ paths.ts                                  # Where each written page lives, so the header and the footer name an address once (TP-38)
 │  │  │  │  │  │  ├─ pages/
-│  │  │  │  │  │  │  ├─ guides-page.tsx
-│  │  │  │  │  │  │  ├─ journal-page.tsx
+│  │  │  │  │  │  │  ├─ content-page.tsx +spec                 # One component for all six: it draws the blocks the API asked for, in that order, and applies the slug and the language once so no block knows either. Replaces the seven page components this plan had — they differed only in which blocks they held, which is the API's answer (TP-38, D70)
 │  │  │  │  │  │  │  ├─ post-page.tsx
-│  │  │  │  │  │  │  ├─ faq-page.tsx
-│  │  │  │  │  │  │  ├─ about-page.tsx
-│  │  │  │  │  │  │  ├─ careers-page.tsx
 │  │  │  │  │  │  │  └─ legal-page.tsx
 │  │  │  │  │  │  └─ components/
-│  │  │  │  │  │     ├─ page-renderer.tsx
-│  │  │  │  │  │     ├─ rich-text.tsx
-│  │  │  │  │  │     └─ faq-list.tsx
+│  │  │  │  │  │     ├─ sections.tsx +spec                     # The six blocks, in the prototype's own names. One file because they are one thing laid out six ways; each answers null for a page whose rows do not fill it, so a heading never stands over nothing (TP-38)
+│  │  │  │  │  │     └─ rich-text.tsx
 │  │  │  │  │  ├─ booking/
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  ├─ api.ts

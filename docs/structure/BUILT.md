@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 1333 |
-| Files in the repository | 1481 |
-| Files in the plan | 2,165 |
+| Files shown below | 1363 |
+| Files in the repository | 1511 |
+| Files in the plan | 2,168 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -248,6 +248,15 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ visibility.spec.ts
 │  │     │  │  │  │  └─ visibility.ts
 │  │     │  │  │  ├─ catalog.module.ts
+│  │     │  │  │  └─ index.ts
+│  │     │  │  ├─ cms/
+│  │     │  │  │  ├─ application/
+│  │     │  │  │  │  └─ queries/
+│  │     │  │  │  │     └─ get-page.query.ts
+│  │     │  │  │  ├─ domain/
+│  │     │  │  │  │  ├─ page.spec.ts
+│  │     │  │  │  │  └─ page.ts
+│  │     │  │  │  ├─ cms.module.ts
 │  │     │  │  │  └─ index.ts
 │  │     │  │  ├─ customers/
 │  │     │  │  │  ├─ application/
@@ -724,6 +733,11 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ create-payment.body.dto.ts
 │  │     │  │  │  │  │  └─ payment.response.dto.ts
 │  │     │  │  │  │  └─ checkout.controller.ts
+│  │     │  │  │  ├─ content/
+│  │     │  │  │  │  ├─ dto/
+│  │     │  │  │  │  │  ├─ page.param.dto.ts
+│  │     │  │  │  │  │  └─ page.response.dto.ts
+│  │     │  │  │  │  └─ content.controller.ts
 │  │     │  │  │  ├─ destinations/
 │  │     │  │  │  │  ├─ dto/
 │  │     │  │  │  │  │  ├─ city.response.dto.ts
@@ -764,6 +778,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  └─ website.module.ts
 │  │     │  │  └─ .gitkeep
 │  │     │  ├─ seed/
+│  │     │  │  ├─ content-copy.mts
+│  │     │  │  ├─ content-copy.spec.mts
 │  │     │  │  ├─ duration.mts
 │  │     │  │  ├─ duration.spec.mts
 │  │     │  │  ├─ jpeg-size.mts
@@ -794,6 +810,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ cancellation-refund.int-spec.ts
 │  │     │  │  ├─ child-takes-a-seat.int-spec.ts
 │  │     │  │  ├─ confirmations-and-reminders.int-spec.ts
+│  │     │  │  ├─ content-pages.int-spec.ts
 │  │     │  │  ├─ create-or-edit-a-programme.int-spec.ts
 │  │     │  │  ├─ currency-switch.int-spec.ts
 │  │     │  │  ├─ customer-match.int-spec.ts
@@ -1173,12 +1190,24 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  ├─ src/
 │  │  │  │  ├─ app/
 │  │  │  │  │  ├─ [locale]/
+│  │  │  │  │  │  ├─ about/
+│  │  │  │  │  │  │  └─ page.tsx
 │  │  │  │  │  │  ├─ book/
 │  │  │  │  │  │  │  ├─ [slug]/
 │  │  │  │  │  │  │  │  └─ page.tsx
 │  │  │  │  │  │  │  └─ payment-return/
 │  │  │  │  │  │  │     └─ page.tsx
+│  │  │  │  │  │  ├─ careers/
+│  │  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  │  ├─ contact/
+│  │  │  │  │  │  │  └─ page.tsx
 │  │  │  │  │  │  ├─ destinations/
+│  │  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  │  ├─ faq/
+│  │  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  │  ├─ guides/
+│  │  │  │  │  │  │  └─ page.tsx
+│  │  │  │  │  │  ├─ journal/
 │  │  │  │  │  │  │  └─ page.tsx
 │  │  │  │  │  │  ├─ programs/
 │  │  │  │  │  │  │  ├─ [slug]/
@@ -1191,6 +1220,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  └─ layout.tsx
 │  │  │  │  ├─ core/
 │  │  │  │  │  ├─ layout/
+│  │  │  │  │  │  ├─ content-links.spec.tsx
 │  │  │  │  │  │  ├─ currency-switcher.module.css
 │  │  │  │  │  │  ├─ currency-switcher.tsx
 │  │  │  │  │  │  ├─ index.ts
@@ -1260,6 +1290,18 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  ├─ voucher.ts
 │  │  │  │  │  │  ├─ waitlist.spec.ts
 │  │  │  │  │  │  └─ waitlist.ts
+│  │  │  │  │  ├─ content/
+│  │  │  │  │  │  ├─ components/
+│  │  │  │  │  │  │  ├─ sections.module.css
+│  │  │  │  │  │  │  ├─ sections.spec.tsx
+│  │  │  │  │  │  │  └─ sections.tsx
+│  │  │  │  │  │  ├─ pages/
+│  │  │  │  │  │  │  ├─ content-page.module.css
+│  │  │  │  │  │  │  ├─ content-page.spec.tsx
+│  │  │  │  │  │  │  └─ content-page.tsx
+│  │  │  │  │  │  ├─ api.ts
+│  │  │  │  │  │  ├─ index.ts
+│  │  │  │  │  │  └─ paths.ts
 │  │  │  │  │  ├─ destinations/
 │  │  │  │  │  │  ├─ components/
 │  │  │  │  │  │  │  ├─ city-card.module.css
@@ -1504,6 +1546,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ checkoutControllerStartBodyChoice.ts
 │  │  │  │  │     │  ├─ city.ts
 │  │  │  │  │     │  ├─ cityRef.ts
+│  │  │  │  │     │  ├─ contentPage.ts
+│  │  │  │  │     │  ├─ contentPageSlug.ts
+│  │  │  │  │     │  ├─ contentPageTexts.ts
 │  │  │  │  │     │  ├─ createdBooking.ts
 │  │  │  │  │     │  ├─ deal.ts
 │  │  │  │  │     │  ├─ dealsControllerListParams.ts
