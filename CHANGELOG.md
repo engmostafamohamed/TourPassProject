@@ -1,5 +1,58 @@
 # Changelog
 
+## [1.4.0](https://github.com/engmostafamohamed/TourPassProject/compare/v1.3.0...v1.4.0) (2026-12-30)
+
+
+### Features
+
+* **admin-dashboard:** the editor's fifth tab (TP-57) ([9c33443](https://github.com/engmostafamohamed/TourPassProject/commit/9c334434908674d6db6f91f31396320939b0e747))
+* **admin-dashboard:** the editor's other three tabs (TP-56) ([2eab982](https://github.com/engmostafamohamed/TourPassProject/commit/2eab98292d0bf35bea3f8129c15662af5ba45c6e))
+* **admin-dashboard:** the programme catalogue, the wizard and the editor (TP-55) ([890c5f5](https://github.com/engmostafamohamed/TourPassProject/commit/890c5f5c9fd3a3cc3091633f029f42b6e7ef6857))
+* **audit:** read the activity log, filtered and paged by cursor (TP-75) ([9dd80ba](https://github.com/engmostafamohamed/TourPassProject/commit/9dd80ba304ed3668a302a1b731df52086d3c5430))
+* **audit:** read the activity log, filtered and paged by cursor (TP-75) ([634471d](https://github.com/engmostafamohamed/TourPassProject/commit/634471d7056adaeb2f7fcccf525df08007582de5))
+* **audit:** write the audit log, for the first time (TP-461) ([9554066](https://github.com/engmostafamohamed/TourPassProject/commit/955406622b9c15259c8dce0ca65346e3a8955396))
+* **audit:** write the audit log, for the first time (TP-461) ([5e5605d](https://github.com/engmostafamohamed/TourPassProject/commit/5e5605d4fd045db21ca6b9a6cd514f69761fd631))
+* **availability:** manage departures, seats and the waitlist (TP-57) ([a98f623](https://github.com/engmostafamohamed/TourPassProject/commit/a98f62357cb4df3545c49dbe84c5d08e59c44797))
+* **availability:** offer a freed seat to the waitlist (TP-78) ([f6fcd4d](https://github.com/engmostafamohamed/TourPassProject/commit/f6fcd4d142b0cc1e5a224738d91f35436750222b))
+* **availability:** offer a freed seat to the waitlist (TP-78) ([1216a98](https://github.com/engmostafamohamed/TourPassProject/commit/1216a9816ff3a6c0ebf18ef90fa94875353e24f8))
+* **availability:** the schedule, a date and its waitlist (TP-57) ([ac4054b](https://github.com/engmostafamohamed/TourPassProject/commit/ac4054b3d40ee9f1849987ee04b9e7852afcce9d))
+* **booking:** cancel a trip, refunding by the window or a tier (TP-52) ([6429ac8](https://github.com/engmostafamohamed/TourPassProject/commit/6429ac8e8117f7d3fb266daba739a9338a5bf472))
+* **booking:** cancel a trip, refunding by the window or a tier (TP-52) ([f7571f0](https://github.com/engmostafamohamed/TourPassProject/commit/f7571f05a575665a363fede0163610e044d4b14e))
+* **booking:** tell the traveller their hold ran out (TP-459) ([b689664](https://github.com/engmostafamohamed/TourPassProject/commit/b689664682186296f23c0db412c2c8ca86149b50))
+* **booking:** tell the traveller their hold ran out (TP-459) ([0af5a54](https://github.com/engmostafamohamed/TourPassProject/commit/0af5a549e6bd2a3ffef7f4d2cfb85f3e44ff7acc))
+* **catalog:** create and edit a programme, refused when somebody saved first (TP-55) ([6274f94](https://github.com/engmostafamohamed/TourPassProject/commit/6274f9423e4f564060fd331c70ddf9fc42e7830d))
+* **catalog:** create or edit a programme (TP-55) ([7921f46](https://github.com/engmostafamohamed/TourPassProject/commit/7921f462badbe6c767a0b178a9a86744038f98fa))
+* **catalog:** the days, the gallery and the policy, each saved as a whole form (TP-56) ([b5dbccd](https://github.com/engmostafamohamed/TourPassProject/commit/b5dbccdfcb6e502d5e6e897f4e71b13205f44b2b))
+* **cms:** the written pages are rows, not strings (TP-38) ([119b793](https://github.com/engmostafamohamed/TourPassProject/commit/119b793d8bd261e9cb76923081d36ec59d067267))
+* **dashboards:** the auth screens wear the prototype's own design (TP-464) ([c187a83](https://github.com/engmostafamohamed/TourPassProject/commit/c187a83df92067567eb3377be6bb0a2f155d5132))
+* **dashboards:** the auth screens wear the prototype's own design (TP-464) ([b219b59](https://github.com/engmostafamohamed/TourPassProject/commit/b219b5984e04223e4e492716673e6ac62a979a70))
+* edit a programme's days, photographs and policies (TP-56) ([7b8d110](https://github.com/engmostafamohamed/TourPassProject/commit/7b8d110e4ca7917ff3056b4eb8d877bdc9d6215f))
+* **iam:** invite staff, edit what a role reaches, and disable an account (TP-72) ([89ae7d4](https://github.com/engmostafamohamed/TourPassProject/commit/89ae7d453256f1fccee41386c9635f277c0d2247))
+* **iam:** invite staff, edit what a role reaches, and disable an account (TP-72) ([01daa4a](https://github.com/engmostafamohamed/TourPassProject/commit/01daa4a7dff10cd51a4523a714541608b31291fd))
+* **iam:** sign in to the admin with a password and an authenticator code (TP-54) ([cf9990a](https://github.com/engmostafamohamed/TourPassProject/commit/cf9990aeea8ad4a191e54c4b66d1d90d8437c51d))
+* **iam:** sign in to the admin with a password and an authenticator code (TP-54) ([86466ec](https://github.com/engmostafamohamed/TourPassProject/commit/86466eca65fca60081451eedd77413b08d4bd188))
+* **messaging:** contact the team (TP-40) ([72159bd](https://github.com/engmostafamohamed/TourPassProject/commit/72159bd0f3477e7dd40c54aa366d110c9453e7a8))
+* **messaging:** contact the team (TP-40) ([5143081](https://github.com/engmostafamohamed/TourPassProject/commit/51430817daedf0d4951aaa06bd5c62f6632522c4))
+* **payments:** reconcile yesterday's payments with the provider (TP-80) ([86bd029](https://github.com/engmostafamohamed/TourPassProject/commit/86bd029262f3ab8d2bb3af5717f5960cab83f589))
+* **payments:** reconcile yesterday's payments with the provider (TP-80) ([5a47ff4](https://github.com/engmostafamohamed/TourPassProject/commit/5a47ff4685c523502026a8cf64e463ee35b7103a))
+* **website:** six written pages drawn by one component (TP-38) ([ae90699](https://github.com/engmostafamohamed/TourPassProject/commit/ae906994272aaa861d82a3238aa1a57ec38bb62f))
+* **website:** the language switch keeps the page being read (TP-460) ([9adb071](https://github.com/engmostafamohamed/TourPassProject/commit/9adb07198f0ebbbf7242f8934ebc2059e573c503))
+* **website:** the language switch keeps the page being read (TP-460) ([3add0b7](https://github.com/engmostafamohamed/TourPassProject/commit/3add0b77603555c95df387e3cbe174fa0cc4ffc9))
+* **website:** the website's own corners and shadows (TP-465) ([2f67294](https://github.com/engmostafamohamed/TourPassProject/commit/2f672941ab6d9e348583e7ba71acdef06eb197e9))
+* **website:** the website's own corners and shadows (TP-465) ([b5ec91e](https://github.com/engmostafamohamed/TourPassProject/commit/b5ec91eabd868f83ee370b8f61f5379ca25f86c5))
+* **website:** the written pages (TP-38) ([1fd3ba2](https://github.com/engmostafamohamed/TourPassProject/commit/1fd3ba2b31bda037de2ba5357b5c68e8e7424bb0))
+
+
+### Fixes
+
+* **catalog:** read STORAGE_UNAVAILABLE's status from the table that decides it (TP-56) ([48d283f](https://github.com/engmostafamohamed/TourPassProject/commit/48d283f14463dc8274764d0778626eb16bd7df39))
+* **dashboards:** say where the API is before the router exists (TP-464) ([5520a53](https://github.com/engmostafamohamed/TourPassProject/commit/5520a53bfe99f3dd2558acce4a670eaa6a3c4310))
+
+
+### Refactoring
+
+* **platform:** one reader for a unique-index violation and one for a stale save (TP-57) ([37a2842](https://github.com/engmostafamohamed/TourPassProject/commit/37a2842ef98bb185632d91845324fe7fa7555544))
+
 ## [1.3.0](https://github.com/engmostafamohamed/TourPassProject/compare/v1.2.0...v1.3.0) (2026-12-26)
 
 
