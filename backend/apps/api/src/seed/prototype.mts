@@ -226,6 +226,12 @@ export interface ProtoVoucher {
  * here, each for a reason `seed.mts` gives where it would have been used.
  */
 export interface ProtoSettings {
+  /** What the business takes up front, 20 in the prototype. */
+  depositPct?: number;
+  /** How many days before departure the rest falls due. 14, which `pxPricing` never read (D43). */
+  balanceDays?: number;
+  /** How many days before that the traveller is reminded. The prototype keeps this per programme. */
+  remindDays?: number;
   /** The address the contact page prints. */
   email?: string;
   phone?: string;

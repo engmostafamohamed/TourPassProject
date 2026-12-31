@@ -1,3 +1,10 @@
+import {
+  COMPANY_DEFAULT_TERMS,
+  paymentTermsOf,
+  type PaymentTerms,
+  type ProgrammePaymentTerms,
+} from '../../settings/index.js';
+
 /**
  * The money and cancellation terms a visitor is shown before booking.
  *
@@ -50,13 +57,26 @@ export type BookingTerms = {
 };
 
 /** What the programme row and its policy carry. Everything optional: most programmes set none. */
-export interface ProgrammePolicySource {
-  depositPct: number;
-  balanceDueDays: number;
+export interface ProgrammePolicySource extends Pick<ProgrammePaymentTerms, 'depositPct' | 'balanceDueDays'> {
   policy: unknown;
 }
 
-export function bookingTermsOf(programme: ProgrammePolicySource): BookingTerms {
+/**
+ * The terms a booking is made on, snapshotted so later edits cannot change what was agreed (`D7`).
+ *
+ * `company` is what `settings` says today, and it is only reached for where the programme has set
+ * nothing of its own (`D72`). The snapshot stores the **resolved** figures, so raising the company
+ * deposit tomorrow leaves every booking already taken exactly where it was — which is what makes
+ * a company-wide change safe to make at all.
+ */
+export function bookingTermsOf(
+  programme: ProgrammePolicySource,
+  company: PaymentTerms = COMPANY_DEFAULT_TERMS,
+): BookingTerms {
+  // Through the one resolver, with the reminder window passed as null and its answer
+  // discarded: when a reminder goes out is an operating preference read live each night, not a
+  // term of the agreement, so it is deliberately not snapshotted (`D53`, `send-balance-reminders`).
+  const terms = paymentTermsOf({ ...programme, reminderDays: null }, company);
   const policy = (programme.policy ?? {}) as { freeH?: unknown; rules?: unknown };
 
   // `typeof` first, deliberately: `Number(null)` is 0, not NaN, so coercing would read an
@@ -65,8 +85,8 @@ export function bookingTermsOf(programme: ProgrammePolicySource): BookingTerms {
   const freeHours = typeof policy.freeH === 'number' ? policy.freeH : Number.NaN;
 
   return {
-    depositPct: programme.depositPct,
-    balanceDueDays: programme.balanceDueDays,
+    depositPct: terms.depositPct,
+    balanceDueDays: terms.balanceDueDays,
     freeCancellationHours:
       Number.isFinite(freeHours) && freeHours >= 0 ? freeHours : DEFAULT_FREE_CANCELLATION_HOURS,
     refundTiers: refundTiersOf(policy.rules),

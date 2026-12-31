@@ -12,6 +12,9 @@ import {
   programmesControllerOne,
   programmesControllerPhotos,
   programmesControllerPolicies,
+  pricingControllerPreview,
+  pricingControllerRead,
+  pricingControllerSave,
   programmesControllerSave,
   programmesControllerTypes,
   programmesControllerUpload,
@@ -29,7 +32,11 @@ import type {
   GuideOption,
   NewProgramme,
   ProgrammeSchedule,
+  PreviewPricingRequest,
+  ProgrammePricingSheet,
   ProgrammeTypeOption,
+  QuotePreview,
+  SavePricing,
   SaveDeparture,
   SaveItinerary,
   SavePolicies,
@@ -46,6 +53,8 @@ import {
   ProgrammesControllerItineraryBody,
   ProgrammesControllerPhotosBody,
   ProgrammesControllerPoliciesBody,
+  PricingControllerPreviewBody,
+  PricingControllerSaveBody,
   ProgrammesControllerSaveBody,
 } from '@tourpass/api-client/admin/zod';
 
@@ -102,6 +111,8 @@ export interface ProgrammeData {
   programme: AdminProgramme;
   types: ProgrammeTypeOption[];
   dates: AdminDepartures;
+  /** What it charges, for the sixth tab. Fetched with the rest, for the reason the dates are. */
+  pricing: ProgrammePricingSheet;
 }
 
 /**
@@ -128,13 +139,14 @@ export async function loadProgrammes(): Promise<ProgrammesData> {
  */
 export async function loadProgramme({ params }: { params: { id?: string } }): Promise<ProgrammeData> {
   const id = params.id ?? '';
-  const [programme, types, dates] = await Promise.all([
+  const [programme, types, dates, pricing] = await Promise.all([
     getProgramme(id),
     listProgrammeTypes(),
     listDepartures(id),
+    readPricing(id),
   ]);
 
-  return { programme, types, dates };
+  return { programme, types, dates, pricing };
 }
 
 /** Starting one. Answers the new programme's id, which the editor then opens. */
@@ -280,3 +292,35 @@ export const listWaitlist = async (departureId: string): Promise<DepartureWaitli
 
 export const removeWaitlistEntry = async (departureId: string, entryId: string): Promise<void> =>
   departuresControllerRemove(departureId, entryId);
+
+/* ------------------------------------------------------------------
+ * What a programme charges (`UC-S05`)
+ *
+ * One read for the whole tab — the five rules, the deal and the payment terms — because the save
+ * is checked against one version (`D65`). The **preview** is the only call in this app that asks
+ * the API to compute something it will not store: criterion 1 is *"a quote preview shows the
+ * effect before saving"*, and the frontend never decides money (`CLAUDE.md`), so the rules travel
+ * to the server and come back priced.
+ * ------------------------------------------------------------------ */
+
+export type { PreviewPricingRequest, ProgrammePricingSheet, QuotePreview };
+
+/** The pricing form: everything but the programme version (`programmeEditsSchema`'s reason). */
+export const pricingEditsSchema = PricingControllerSaveBody.omit({ version: true });
+export type PricingEdits = Omit<SavePricing, 'version'>;
+
+export const previewPricingSchema = PricingControllerPreviewBody;
+
+export const readPricing = async (programmeId: string): Promise<ProgrammePricingSheet> =>
+  pricingControllerRead(programmeId);
+
+export const savePricing = async (
+  programmeId: string,
+  version: number,
+  edits: PricingEdits,
+): Promise<number> => (await pricingControllerSave(programmeId, { version, ...edits })).version;
+
+export const previewPricing = async (
+  programmeId: string,
+  request: PreviewPricingRequest,
+): Promise<QuotePreview> => pricingControllerPreview(programmeId, request);

@@ -61,23 +61,26 @@ export interface SaveProgramme {
      */
   basePriceMinor: number;
   /**
-     * What share of the total confirms a booking. The business uses 20.
+     * What share of the total confirms a booking, or **null to follow the company** (`deposit.pct` in settings, `D72`). Null is not the same as 0: a programme that takes nothing up front stores 0, and 0 is a figure somebody chose.
      * @minimum 0
      * @maximum 100
+     * @nullable
      */
-  depositPct: number;
+  depositPct: number | null;
   /**
-     * How many days before the start date the rest falls due. The business uses 14.
+     * How many days before the start date the rest falls due, or null to follow the company.
      * @minimum 0
      * @maximum 365
+     * @nullable
      */
-  balanceDueDays: number;
+  balanceDueDays: number | null;
   /**
-     * How many days before that the traveller is reminded. It cannot exceed the line above.
+     * How many days before that the traveller is reminded, or null to follow the company. Once resolved it cannot exceed the line above.
      * @minimum 0
      * @maximum 365
+     * @nullable
      */
-  reminderDays: number;
+  reminderDays: number | null;
   /** Whether the site puts it forward on the home page. */
   featured: boolean;
   category: ProgrammeCategory;

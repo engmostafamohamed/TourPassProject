@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { SaveDealCommand } from './application/commands/save-deal.command.js';
 import { RedeemVoucherCommand } from './application/commands/redeem-voucher.command.js';
 import { ReleaseVoucherCommand } from './application/commands/release-voucher.command.js';
 import { ActiveDealQuery } from './application/queries/active-deal.query.js';
@@ -24,7 +25,8 @@ import { ReleaseVoucherOnCancelJob } from './jobs/release-voucher-on-cancel.job.
     RedeemVoucherCommand,
     ReleaseVoucherCommand,
     ReleaseVoucherOnCancelJob,
+    SaveDealCommand,
   ],
-  exports: [ActiveDealQuery, ValidateVoucherQuery, RedeemVoucherCommand],
+  exports: [ActiveDealQuery, ValidateVoucherQuery, RedeemVoucherCommand, SaveDealCommand],
 })
 export class PromotionsModule {}

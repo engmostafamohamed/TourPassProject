@@ -6,6 +6,7 @@ import { CatalogModule } from '../catalog/index.js';
 import { CustomersModule } from '../customers/index.js';
 import { NotificationsModule } from '../notifications/index.js';
 import { PricingModule } from '../pricing/index.js';
+import { SettingsModule } from '../settings/index.js';
 import { PromotionsModule } from '../promotions/index.js';
 import { CancelBookingCommand } from './application/commands/cancel-booking.command.js';
 import { CreateBookingCommand } from './application/commands/create-booking.command.js';
@@ -45,6 +46,8 @@ import { SendBalanceRemindersJob } from './jobs/send-balance-reminders.job.js';
     // nothing of the domain, so the direction cannot invert.
     NotificationsModule,
     PricingModule,
+    // Which deposit and which windows apply where a programme sets none of its own (`D72`).
+    SettingsModule,
     // Spending a voucher use is part of the booking transaction, so the command that does it has
     // to be injectable here (`UC-B06`). Giving the use back is the other direction and goes
     // through `BookingCancelled` instead, which is why promotions still imports nothing.
