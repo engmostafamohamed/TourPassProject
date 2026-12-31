@@ -42,3 +42,36 @@ export {
   type ProgrammePricing,
 } from './domain/pricing-rules.js';
 export { pctOf, wholeUnits } from './domain/money.js';
+export {
+  ProgrammePricingQuery,
+  type ProgrammePricingSheet,
+} from './application/queries/programme-pricing.query.js';
+export {
+  PreviewQuoteQuery,
+  type QuotePreview,
+  type QuotePreviewRequest,
+} from './application/queries/preview-quote.query.js';
+export {
+  SavePricingCommand,
+  type PricingEditsInput,
+  type SavedPricing,
+} from './application/commands/save-pricing.command.js';
+export {
+  CHILD_PCT,
+  MAX_CHILD_AGE,
+  MAX_SEASONS,
+  MAX_TIERS,
+  NO_PRICING_EDITS,
+  SEASON_PCT,
+  TIER_PCT,
+  editsFrom,
+  pricingEditsProblem,
+  rulesFrom,
+  type ChildEdits,
+  type PricingEdits,
+  type SeasonEdits,
+  type SingleRoomEdits,
+  type TierEdits,
+  type VehicleEdits,
+} from './domain/rule-edits.js';
+export { asRuleRows } from './domain/rule-rows.js';

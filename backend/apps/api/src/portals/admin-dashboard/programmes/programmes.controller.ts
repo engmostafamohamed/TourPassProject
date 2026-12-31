@@ -12,6 +12,7 @@ import { z } from 'zod';
 
 // Value imports, not `import type`: `emitDecoratorMetadata` writes these classes into the
 // constructor's metadata and Nest resolves the dependencies from it (`src/app.module.spec.ts`).
+import {} from '../../../modules/pricing/index.js';
 import {
   AdminProgrammeListQuery,
   AdminProgrammeQuery,
@@ -33,6 +34,7 @@ import {
   readRequestBytes,
   ZodValidationPipe,
 } from '../../../platform/http/index.js';
+import {} from './dto/pricing.dto.js';
 import {
   savedItineraryResponseSchema,
   saveItineraryBodySchema,

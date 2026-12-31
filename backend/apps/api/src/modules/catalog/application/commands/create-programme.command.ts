@@ -4,7 +4,7 @@ import { DomainError, fieldProblem } from '@tourpass/shared';
 import { isUniqueViolation } from '../../../../platform/database/index.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { RecordAuditCommand } from '../../../audit/index.js';
-import { EnabledCurrenciesQuery } from '../../../settings/index.js';
+import { COMPANY_DEFAULT_TERMS, EnabledCurrenciesQuery } from '../../../settings/index.js';
 import { basicsProblem, basicsRefusal } from '../../domain/programme-basics.js';
 import { INITIAL_PROGRAMME_STATUS } from '../../domain/programme.js';
 import { slugFieldProblem, slugProblem } from '../../domain/slug.js';
@@ -81,8 +81,8 @@ export class CreateProgrammeCommand {
       title: input.title,
       days: STARTING_DAYS,
       nights: STARTING_NIGHTS,
-      balanceDueDays: 14,
-      reminderDays: 3,
+      balanceDueDays: COMPANY_DEFAULT_TERMS.balanceDueDays,
+      reminderDays: COMPANY_DEFAULT_TERMS.reminderDays,
     });
 
     if (problem) throw new DomainError('VALIDATION_FAILED', problem.message, basicsRefusal(problem));
@@ -117,6 +117,10 @@ export class CreateProgrammeCommand {
             nights: STARTING_NIGHTS,
             basePriceMinor: 0,
             currency: currency.code,
+            // The three payment terms are deliberately not written, so they stay null and the
+            // programme follows the company until somebody gives it reasons of its own (`D72`).
+            // Writing them here would freeze it at whatever the company charged the day it was
+            // created, which is the state that decision exists to end.
           },
           select: { id: true, slug: true, version: true, status: true },
         })

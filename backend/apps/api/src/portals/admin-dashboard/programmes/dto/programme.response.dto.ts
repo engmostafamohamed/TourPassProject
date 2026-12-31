@@ -8,7 +8,7 @@ import type {
 import { translated } from '../../../../platform/http/index.js';
 import { DAY_DESCRIPTION, DAY_EXAMPLE, dayFields } from './itinerary.dto.js';
 import { POLICY_DESCRIPTION, POLICY_EXAMPLE, policyFields } from './policies.dto.js';
-import { programmeCategorySchema } from './upsert-programme.dto.js';
+import { companyTermsSchema, programmeCategorySchema } from './upsert-programme.dto.js';
 
 /**
  * A programme as the back office reads it (`UC-S02`).
@@ -163,9 +163,22 @@ export const programmeResponseSchema = z
     highlights: bilingualList.describe('The short selling points.'),
     includes: bilingualList.describe('What the price covers.'),
     excludes: bilingualList.describe('What it does not.'),
-    depositPct: z.number().int().describe('What share of the total is taken to confirm a booking.'),
-    balanceDueDays: z.number().int().describe('How many days before the start date the rest falls due.'),
-    reminderDays: z.number().int().describe('How many days before that the traveller is reminded.'),
+    depositPct: z
+      .number()
+      .int()
+      .nullable()
+      .describe('What this programme takes to confirm a booking, or null where it follows the company.'),
+    balanceDueDays: z
+      .number()
+      .int()
+      .nullable()
+      .describe('Days before the start date the rest falls due, or null where it follows the company.'),
+    reminderDays: z
+      .number()
+      .int()
+      .nullable()
+      .describe('Days before that the traveller is reminded, or null where it follows the company.'),
+    companyTerms: companyTermsSchema,
     cities: z
       .array(z.string())
       .describe('City slugs, in the order they are visited — which is part of what the trip is.'),
@@ -206,6 +219,7 @@ export const programmeBody = (programme: AdminProgramme): ProgrammeResponseDto =
   depositPct: programme.depositPct,
   balanceDueDays: programme.balanceDueDays,
   reminderDays: programme.reminderDays,
+  companyTerms: programme.companyTerms,
   cities: programme.cities,
   itinerary: programme.itinerary,
   policy: programme.policy,

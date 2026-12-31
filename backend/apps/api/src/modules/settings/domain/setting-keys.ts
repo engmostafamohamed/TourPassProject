@@ -40,3 +40,19 @@ export const CONTACT_WHATSAPP_KEY = 'contact.whatsapp';
  * token — a settings row is read by a public endpoint.
  */
 export const ENQUIRY_TO_KEY = 'contact.enquiryTo';
+
+/**
+ * What a booking asks for up front, when the rest falls due, and when we ask for it — for every
+ * programme that has not set its own (`UC-S05` criterion 3, `D72`).
+ *
+ * Three rows and not one object, for the reason the contact details give: each is edited on its
+ * own, and a single `deposit` blob would make changing the percentage a read-modify-write of the
+ * balance window. `settings.prisma`'s own example key has been `deposit.pct` since `TP-88`; this
+ * is the first thing to write it.
+ *
+ * A row that has never been written falls back to `COMPANY_DEFAULT_TERMS` in `modules/pricing`,
+ * so an installation that configures nothing still quotes 20 % and 14 days rather than refusing.
+ */
+export const DEPOSIT_PCT_KEY = 'deposit.pct';
+export const BALANCE_DAYS_KEY = 'deposit.balanceDays';
+export const REMINDER_DAYS_KEY = 'deposit.reminderDays';

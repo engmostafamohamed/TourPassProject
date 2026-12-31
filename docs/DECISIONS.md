@@ -89,6 +89,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D69 | The website's own corners and shadows, measured from its half of the prototype | Decided |
 | D70 | The written pages are rows, not strings, and six routes draw them with one component | Decided |
 | D71 | An enquiry is a row the team is emailed about, and the website is a browser origin | Decided |
+| D72 | A payment term left empty is the company's, and a preview prices rules nobody has saved | Decided |
 
 ---
 
@@ -4068,6 +4069,112 @@ to be decided before it could be built. Eight rulings.
 - [ ] A deployed `ALLOWED_ORIGINS` now names four hosts built from `SITE_DOMAIN`. The day a fifth
       app calls the API from a browser, `allowed-origins.spec.ts` is what has to be told.
 
+## D72 — A payment term left empty is the company's, and a preview prices rules nobody has saved
+
+**`TP-58` (`UC-S05`), decided 2026-12-31.** The sixth and last tab of the programme editor: what a
+child pays, a room to yourself, seasons, group discounts, a private vehicle, the deal, and the
+three figures that decide how a trip is paid for. `pricing_rules` and `deals` have existed since
+`TP-88` and only the seed had ever written to them. Four rulings.
+
+### 1. The rules are replaced, not diffed
+
+A save sends the whole sheet and the command deletes every `pricing_rules` row for the programme
+and writes what the form holds — inside the same transaction, after the version has been checked.
+
+A diff would need an identity for each rule, and a season has none: the prototype's own season is
+`{ from, to, pct }` and nothing else (`design/tourpass-admin.html:17355`, `tp-store.js:2927`), so
+two seasons over the same dates **are** the same season. Giving each row a client-side id to diff
+against would invent an identity the business does not have, and the first thing it would buy is a
+bug where reordering two seasons silently swaps their percentages. `D65` already made the tab a
+whole form rather than a patch; this is the same reading one table down.
+
+What that costs is written down: the row ids change on every save, so nothing may reference a
+pricing rule by id. Nothing does — `pricingRulesOf` reads them by `programmeId` and `kind` — and
+`asRuleRows` is the single reader, extracted from a private helper in `get-quote.query.ts` because
+this task made it the third.
+
+### 2. The preview prices rules nobody has saved, and the server does it
+
+`POST /programmes/:id/pricing/preview` takes the form as it stands, builds the rules in memory,
+and runs them through **the same chain a real quote runs through** — `rulesFrom` →
+`pricingRulesOf` → `quote` → `amountsDue`. Nothing is written and the version is not touched.
+
+The alternative is the browser working out what a 25 % season does to a $690 trip, which is the
+one thing the frontend may never do: *"the frontend never decides money"*. The engine rounds at
+every step (`wholeUnits`), the child rule changes the head count as well as the price, the tier is
+skipped for a vehicle on purpose, and the single room is added after every discount — a second
+implementation in TypeScript-for-browsers would be wrong on its first afternoon and would look
+right. Measured in the walk-through: 3 adults and a child inside a 25 % season with a 10 % tier
+and a single room came to **$2,914** with a **$583** deposit, and the tab was still at version 1
+with no rules in the database afterwards.
+
+It is a `POST` because the form is a body and not a query string, and `@HttpCode(200)` because
+nothing is created.
+
+### 3. The deal is upserted, never replaced
+
+`deals` carries `seats_sold`, which counts **real bookings** — `seatsLeft` on the public quote is
+`seat_limit - seats_sold`. Deleting the row and writing a new one resets that to 0, so "8 seats at
+15 % off" would hand out eight more every time somebody opened the tab and pressed Save.
+
+So the deal is written in place, and switching it off sets `active = false` rather than deleting
+anything: a deal that ran is part of what the business did. A programme that has never had a deal
+and is sent an empty form gets **no row at all**, because a row saying "no deal" is a row somebody
+has to explain. Watched in the walk-through: five seats sold, the percentage changed from 20 to
+22 and a limit of 12 added — **the same row id, the same five sold**, and the quote then offering
+seven.
+
+### 4. A payment term left empty is the company's
+
+`programmes.deposit_pct`, `balance_due_days` and `reminder_days` were `NOT NULL` with column
+defaults of 20, 14 and 3, so every programme carried its own copy of a figure the business sets
+once and there was nothing to override. The prototype does not work that way:
+`pxPricing` resolves the deposit as `pxNum(r.depositPct, st.depositPct > 0 ? st.depositPct : 20)`
+— **the programme's figure, then the company's setting, then 20** (`design/tp-store.js:2921`) —
+and the admin form shows the site's figure as a *placeholder*, not a value (`pxDepositPh`,
+`tourpass-admin.html:17371`). `seed-db.json` carries `depositPct: 20` and `balanceDays: 14`, which
+also confirms `D43` ruling 2 from a second direction: the prototype's own `pxPricing` default of
+`balanceDays: 2` disagrees with its own settings, and the settings are right.
+
+So the three columns are **nullable, and null means "whatever the company asks"**
+(`20261231010000_payment_terms_from_company`, which changes the defaults and **no row**).
+`deposit.pct`, `deposit.balanceDays` and `deposit.reminderDays` are settings rows, read by
+`CompanyTermsQuery` with **no cache** — the reason `EnabledCurrenciesQuery` gives, that a figure
+changed in the Admin has to reach the next quote anybody asks for. `paymentTermsOf` resolves with
+`??`, so **0 is a figure and null is an absence**: a programme really can ask for no deposit.
+
+The screen is what makes the distinction visible, and it is the only thing that can: each field is
+**empty with the company's figure as its placeholder**. A form that printed 20 as a *value* would
+turn the default into an override the next person cannot undo — they would have to know to clear
+it, and nothing on the screen would tell them. Shown in the walk-through: the company's 20 % moved
+to 35 % and `abusimbel` and `alexday` followed on the next request with no deploy, while
+`luxaswan5`, which had set its own 50 %, did not.
+
+The fields stay on the **basics** tab where `TP-55` put them as well as appearing in the pricing
+tab's own group, because `bookingTermsOf` snapshots them into a booking and a planner setting a
+price is the person who thinks about a deposit.
+
+### Rejected
+
+| | |
+|---|---|
+| **The prototype's `cost` field and its margin line** | `pricing.cost` and the profitability panel it feeds (`tourpass-admin.html`) are not ported: `Programme` has **no `cost_minor` column**, and what a trip costs TourPass is `UC-S19`, a report with its own story. Adding a column for a number nothing reads would be a margin published by accident, which is what the `#45` review found the public quote doing with `AddonLine.costMinor`. |
+| **A client-side id on each pricing rule, to diff against** | See ruling 1: it invents an identity the business does not have. |
+| **A season name** | Neither the prototype nor the schema has one. `pricing_rules` holds `kind, from_date, to_date, min_pax, child_age_from, child_age_to, pct, amount_minor, vehicle_capacity` and nothing else, and the prototype's editor renders from, to and pct. A name was sent in the first walk-through request and zod stripped it, which is correct. |
+
+**Follow-ups**
+
+- [ ] The three `deposit.*` settings have **no editor**. `UC-S22` and the Settings hub are where a
+      business changes them; until then `pnpm db:seed` is the only writer and the walk-through
+      changed one with SQL.
+- [ ] `programmes.publish` is still not a permission, so these routes ask for `programmes.edit`.
+      `TP-59` is where publishing gets its own.
+- [ ] A rule's rows are rewritten on every save, so `pricing_rules.id` is not stable. If anything
+      ever has to point at one — an audit row that names a single rule, say — it needs a stable
+      key first, and this ruling is what has to be revisited.
+- [ ] The preview does not price add-ons, vouchers or a second currency. It answers what the
+      *rules on this tab* do, and the add-on tab and `GET /quote` answer the rest.
+
 ---
 
 ## Changelog
@@ -4128,3 +4235,4 @@ to be decided before it could be built. Eight rulings.
 | 2026-12-30 | D70 decided while building `TP-38`: **the website's six written pages, whose every word is a row in `cms_texts` rather than a string in the bundle** — which is criterion 2, *"staff publish a text change and the website shows it without a deploy"*, and the one thing a compiled catalogue cannot do. `GET /pages/:slug` answers the blocks and the texts, **keyed as the row is keyed** (`<slug>.<what>`): the first version stripped the prefix and the frontend's spec passed against a fixture that did not, which only the integration test caught — a test double that lies, for the fifth time here. Six routes draw them with **one** component, because the pages differ only in which blocks they hold; a draft is a **404** and an unknown slug a **422 naming `slug`**; Arabic falls back to the English (`tour-i18n.js`'s own rule) and an Arabic-only text answers in Arabic twice. Three of the prototype's blocks are deliberately not built — `photo` (no column: `MediaAsset` reaches no page), `roles` (no copy at all) and `form` (`TP-40`) — and `sectionsOf` filters a stored list to what can be drawn. The four legal pages are seeded as **drafts with no words**, and nothing links them: a privacy policy is not something to write from a design file. |
 | 2026-12-30 | D71 decided while building `TP-40`: **an enquiry is a row in `enquiries`, which is both the record and what the rate limit counts** — the prototype's own `TPData.contact` pushes a *thread* onto a customer, which is half of `UC-G05`'s Post-MVP inbox, so there was nothing to port. `messaging` is the twelfth domain module. Where enquiries are **delivered** is a settings row falling back to the published address, and with nothing configured the endpoint **refuses** (`UPSTREAM_FAILED`) rather than storing a question nobody will read — the one failure that looks like success from every side. The recipient never comes from the request; the programme is a **select prefilled from `?programme=`** and an unknown slug is refused by name rather than dropped; **no acknowledgement email** goes to the visitor, because the screen is the confirmation and the team's email carries a `mailto:` back; the row and its message **commit together** (`D36`); and three per address per quarter-hour is measured **from the oldest message still inside the window**, never the newest. Ruling 8 was found by sending the form's own preflight: **the website was not in `ALLOWED_ORIGINS`** and never had been, so the first thing on it that posts from a browser would have failed in a browser alone while every test and `curl` passed — `compose.prod.yml` said in a comment that the website *is not a browser origin*, which was true until this task. It posts directly and not through a route handler of its own, because a hop would make every enquiry arrive from the website server and leave `IpRateLimitGuard` and `enquiries.ip` meaning nothing. |
 | 2026-12-30 | D69 decided while building `TP-465`, out of what `TP-464` measured and did not act on: **the website's corners and shadows were taken from the back office's half of the prototype.** `border-radius: 20px` appears **nought** times in `design/tourpass.html` and nought in `tourpass-booking.html`, against 51 in `tourpass-app.html` and 383 in `tourpass-admin.html` — `TP-426` counted the whole of `design/`, and the whole of `design/` is mostly the admin — while `--tp-shadow-sm` and `--tp-shadow-md` were **character for character** `tourpass-app.html:31`'s own `--shadow` and `--shadow-lg`, the purple look's pair. The website prototype shadows with the brand's ink in all 63 of its surfaces and leaves **61 of them square**. So: three levels measured by counting (17, 15 and 5 surfaces), **no website/dashboard split** because no dashboard reads a shadow token at all, `--tp-shadow-lg` becomes the third level with the auth card reading `--tp-shadow-md` **at the same value it already rendered**, a separate `--tp-shadow-on-dark` for the one card on the dark band, and all nine website corners dropped while `--tp-radius-lg` stays the dashboards' (seven stylesheets read it). An elevation is added **only where the prototype draws one** — four cards, not the dark panels and not the empty or failed states — and the booking flow's 8 to 10px controls stay, because its own are 8, 9, 10 and 14px on bordered controls rather than on cards. The guard reads `design/tourpass.html` as text. It also corrects two misattributions inside `D68`. |
+| 2026-12-31 | D72 decided while building `TP-58`: **a payment term left empty is the company's, and a preview prices rules nobody has saved.** The three columns were `NOT NULL` with defaults of 20, 14 and 3, so every programme carried its own copy of a figure the business sets once and nothing could be overridden — while the prototype resolves the deposit as *the programme's, then the company's setting, then 20* (`tp-store.js:2921`) and shows the site's figure as a **placeholder** (`tourpass-admin.html:17371`). So they are nullable, null means *whatever the company asks*, `deposit.pct`/`balanceDays`/`reminderDays` are settings rows read with no cache, and `paymentTermsOf` uses `??` so **0 is a figure and null is an absence**. The screen is what makes that visible: each field is empty with the company's number as its placeholder, because printing it as a *value* turns the default into an override nobody knows to clear. Proved by moving the company's 20 % to 35 % and watching two programmes follow on the next request while one with its own 50 % did not. The **rules are replaced, not diffed** — a season is `{from, to, pct}` with no identity, in the prototype and in the schema alike — the **preview prices unsaved rules through the same chain a real quote runs** ($2,914 and a $583 deposit, with the tab still at version 1 afterwards), and the **deal is upserted** because `seats_sold` counts real bookings: five sold survived a save that changed the percentage and the limit. The prototype's `cost` field and margin line are **not** ported, because there is no column and profitability is `UC-S19`. |

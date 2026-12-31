@@ -79,10 +79,14 @@ model Programme {
   nights         Int
   basePriceMinor Int               @map("base_price_minor")
   currency       String            @db.Char(3)
-  depositPct     Int               @default(20) @map("deposit_pct")
-  /// 14, because `settings.balanceDays` always said so and the prototype never read it (D43).
-  balanceDueDays Int               @default(14) @map("balance_due_days")
-  reminderDays   Int               @default(3) @map("reminder_days")
+  /// Null means the company's figure, whatever it is today (`deposit.pct` in `settings`, D72).
+  /// Not "unset": a programme that takes no deposit stores 0, and 0 is a figure.
+  depositPct     Int?              @map("deposit_pct")
+  /// Null for the company's. 14 was the column default, because `settings.balanceDays` always
+  /// said so and the prototype never read it (D43); it is `COMPANY_DEFAULT_TERMS` now.
+  balanceDueDays Int?              @map("balance_due_days")
+  /// Null for the company's.
+  reminderDays   Int?              @map("reminder_days")
   /// meeting, pickups, bring, faq, cancellation
   policy         Json              @default("{}")
   seo            Json              @default("{}")

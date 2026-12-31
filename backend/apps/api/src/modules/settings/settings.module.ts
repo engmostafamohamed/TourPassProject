@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { CompanyTermsQuery } from './application/queries/company-terms.query.js';
 import { ContactDetailsQuery } from './application/queries/contact-details.query.js';
 import { EnabledCurrenciesQuery } from './application/queries/enabled-currencies.query.js';
 import { ResolveCurrencyQuery } from './application/queries/resolve-currency.query.js';
@@ -15,7 +16,7 @@ import { ResolveCurrencyQuery } from './application/queries/resolve-currency.que
  * so a payment key in one would be a payment key on the internet.
  */
 @Module({
-  providers: [ContactDetailsQuery, EnabledCurrenciesQuery, ResolveCurrencyQuery],
-  exports: [ContactDetailsQuery, EnabledCurrenciesQuery, ResolveCurrencyQuery],
+  providers: [CompanyTermsQuery, ContactDetailsQuery, EnabledCurrenciesQuery, ResolveCurrencyQuery],
+  exports: [CompanyTermsQuery, ContactDetailsQuery, EnabledCurrenciesQuery, ResolveCurrencyQuery],
 })
 export class SettingsModule {}

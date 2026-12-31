@@ -53,14 +53,18 @@ import { CONTENT_PAGES, LEGAL_PAGES } from '../modules/cms/domain/page.ts';
 import { StorageClient } from '../platform/storage/s3.client.ts';
 import { storageSettings } from '../platform/storage/storage.settings.ts';
 import {
+  BALANCE_DAYS_KEY,
   CONTACT_ADDRESS_KEY,
   CONTACT_EMAIL_KEY,
   CONTACT_PHONE_KEY,
   CONTACT_WHATSAPP_KEY,
   CURRENCIES_KEY,
   DEFAULT_CURRENCY_KEY,
+  DEPOSIT_PCT_KEY,
+  REMINDER_DAYS_KEY,
 } from '../modules/settings/domain/setting-keys.ts';
 import { US_DOLLAR } from '../modules/settings/domain/currency.ts';
+import { COMPANY_DEFAULT_TERMS } from '../modules/settings/domain/payment-terms.ts';
 // The same functions the API uses to decide which dates exist, so the seed cannot drift from
 // what the site then shows (TP-35).
 import { FALLBACK_MAX_PAX } from '../modules/availability/domain/group-size.ts';
@@ -75,6 +79,10 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SEED_DIR = join(HERE, '..', '..', '..', '..', '..', 'seed');
 
 const read = <T,>(file: string): T => JSON.parse(readFileSync(join(SEED_DIR, file), 'utf8')) as T;
+
+/** A whole number from the prototype's settings, or ours where it has none or something odd. */
+const whole = (value: unknown, fallback: number): number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : fallback;
 
 const catalog = read<Catalog>('seed-catalog.json');
 const db = read<Db>('seed-db.json');
@@ -485,9 +493,23 @@ async function main(): Promise<void> {
       { settingKey: CONTACT_PHONE_KEY, value: contact.phone ?? '' },
       { settingKey: CONTACT_ADDRESS_KEY, value: contact.address ?? '' },
       { settingKey: CONTACT_WHATSAPP_KEY, value: contact.whatsapp ?? '' },
+      // What every programme follows unless it sets its own (`D72`). The prototype keeps the
+      // deposit in its settings and reads 20 when it is unset; the balance window is its own
+      // `settings.balanceDays`, which `pxPricing` never read — `D43` ruling 2 settled on 14.
+      { settingKey: DEPOSIT_PCT_KEY, value: whole(contact.depositPct, COMPANY_DEFAULT_TERMS.depositPct) },
+      {
+        settingKey: BALANCE_DAYS_KEY,
+        value: whole(contact.balanceDays, COMPANY_DEFAULT_TERMS.balanceDueDays),
+      },
+      { settingKey: REMINDER_DAYS_KEY, value: whole(contact.remindDays, COMPANY_DEFAULT_TERMS.reminderDays) },
     ],
   });
   console.log('  settings: the dollar only, so the website shows no currency switch');
+  console.log(
+    `  company terms: ${String(whole(contact.depositPct, COMPANY_DEFAULT_TERMS.depositPct))}% deposit, ` +
+      `balance ${String(whole(contact.balanceDays, COMPANY_DEFAULT_TERMS.balanceDueDays))} days before — ` +
+      'every programme follows them, because the prototype sets none of its own',
+  );
   console.log(`  contact: ${contact.email ?? '(no address)'} — which is also where the form delivers`);
 
   // ---- staff, their roles, and what each role may do --------------------------
