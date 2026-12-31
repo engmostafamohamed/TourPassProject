@@ -12,6 +12,7 @@ import {
   programmesControllerOne,
   programmesControllerPhotos,
   programmesControllerPolicies,
+  publishingControllerPublish,
   pricingControllerPreview,
   pricingControllerRead,
   pricingControllerSave,
@@ -35,6 +36,7 @@ import type {
   PreviewPricingRequest,
   ProgrammePricingSheet,
   ProgrammeTypeOption,
+  PublishedProgramme,
   QuotePreview,
   SavePricing,
   SaveDeparture,
@@ -324,3 +326,57 @@ export const previewPricing = async (
   programmeId: string,
   request: PreviewPricingRequest,
 ): Promise<QuotePreview> => pricingControllerPreview(programmeId, request);
+
+/* ------------------------------------------------------------------
+ * Putting it on the website (`UC-S06`)
+ *
+ * One call for both, because publishing now and scheduling for Friday are one decision with one
+ * field between them. The **checklist comes back on the refusal** rather than being computed
+ * here: whether a programme is finished is a fact about rows this app has not read — a photograph
+ * somebody deleted a minute ago, the Arabic a colleague is still writing — and the frontend
+ * decides no permission, no money and no status (`CLAUDE.md`).
+ * ------------------------------------------------------------------ */
+
+export type { PublishedProgramme };
+
+/** One thing still to do before a programme may go live, with the tab that fixes it. */
+export interface ChecklistGap {
+  key: string;
+  tab: string;
+  message: string;
+}
+
+export const publishProgramme = async (
+  id: string,
+  version: number,
+  when: string | null,
+  reason: string | null,
+): Promise<PublishedProgramme> => publishingControllerPublish(id, { version, when, reason });
+
+/**
+ * The gaps behind a refusal, or `null` when it is any other kind.
+ *
+ * It branches on the **code** and not on the status, for the reason `conflictIn` gives: a 409
+ * from this route is also `VERSION_CONFLICT` and `PROGRAMME_STATE_INVALID`, and each of the three
+ * wants a different screen. Every item is checked rather than cast — `details` is whatever the
+ * server put there, so a list of the wrong shape has to read as "no checklist" instead of
+ * rendering `undefined` three times.
+ */
+export function checklistIn(error: unknown): ChecklistGap[] | null {
+  if (!(error instanceof ApiError) || error.code !== 'PROGRAMME_NOT_READY') return null;
+
+  const { checklist } = error.details;
+
+  if (!Array.isArray(checklist)) return null;
+
+  const gaps = checklist.filter(
+    (item): item is ChecklistGap =>
+      typeof item === 'object' &&
+      item !== null &&
+      typeof (item as ChecklistGap).key === 'string' &&
+      typeof (item as ChecklistGap).tab === 'string' &&
+      typeof (item as ChecklistGap).message === 'string',
+  );
+
+  return gaps.length > 0 ? gaps : null;
+}

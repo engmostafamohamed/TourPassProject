@@ -407,7 +407,8 @@
       "photos": "Photographs",
       "policies": "Policies",
       "dates": "Dates",
-      "price": "Prices"
+      "price": "Prices",
+      "publish": "Publish"
     },
     "itinerary": {
       "empty": "No days yet. Add the first one.",
@@ -664,6 +665,29 @@
       "previewDeal": "Deal",
       "saved": "Saved.",
       "save": "Save the prices"
+    },
+    "publish": {
+      "stateTitle": "Where it stands",
+      "goesLiveAt": "Goes live on {{at}}.",
+      "whenTitle": "When it goes live",
+      "now": "Now",
+      "later": "At a time",
+      "at": "Date and time",
+      "atHint": "Cairo time. The job publishes it then.",
+      "reason": "Why (optional)",
+      "reasonHint": "Kept with the saved version, for whoever reads the history.",
+      "publishNow": "Publish now",
+      "schedule": "Schedule it",
+      "notReady": "Not ready for the website yet",
+      "fixOn": "Fix it on the {{tab}} tab.",
+      "tabs": {
+        "basics": "Basics",
+        "days": "Day by day",
+        "photos": "Photographs",
+        "policies": "Policies",
+        "dates": "Dates",
+        "price": "Prices"
+      }
     }
   }
 }

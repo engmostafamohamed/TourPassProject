@@ -4,9 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { ProgrammeStatus as PrismaProgrammeStatus } from '../../../generated/prisma/enums.js';
 import {
   assertProgrammeEditable,
+  assertProgrammeMove,
+  canMoveProgramme,
   EDITABLE_PROGRAMME_STATUSES,
   INITIAL_PROGRAMME_STATUS,
   isEditableProgramme,
+  PROGRAMME_MOVES,
   PROGRAMME_STATUSES,
 } from './programme.js';
 
@@ -62,5 +65,74 @@ describe('TP-55 which programmes a save may touch', () => {
 
     expect([...EDITABLE_PROGRAMME_STATUSES, ...refused].sort()).toEqual([...PROGRAMME_STATUSES].sort());
     expect(refused).toEqual(['archived']);
+  });
+});
+
+describe('TP-59 the table of status moves', () => {
+  // The same guard `booking.spec.ts` has carried since `TP-370`, one table over: a transition
+  // table that names a status the database does not have is a rule nothing can ever satisfy,
+  // and a status missing from the table is one no command can move a programme out of.
+  it('TP-59 has a row for every status, naming only real statuses', () => {
+    expect(Object.keys(PROGRAMME_MOVES).sort()).toEqual([...PROGRAMME_STATUSES].sort());
+
+    for (const [from, targets] of Object.entries(PROGRAMME_MOVES)) {
+      for (const to of targets) {
+        expect(PROGRAMME_STATUSES, `${from} -> ${to}`).toContain(to);
+      }
+    }
+  });
+
+  it('TP-59 never lets a status move to itself', () => {
+    // Re-publishing a published programme is a real thing and it is *not* this: it writes a new
+    // revision and an audit row, so the command that does it says so rather than asking the
+    // table. Putting it in the table would make "archive an already archived programme" legal
+    // too, which is somebody pressing a button twice.
+    for (const status of PROGRAMME_STATUSES) {
+      expect(canMoveProgramme(status, status), status).toBe(false);
+    }
+  });
+
+  describe.each([
+    ['draft', 'scheduled'],
+    ['draft', 'published'],
+    ['draft', 'archived'],
+    ['scheduled', 'published'],
+    ['scheduled', 'draft'],
+    ['scheduled', 'archived'],
+    ['published', 'scheduled'],
+    ['published', 'archived'],
+    ['archived', 'draft'],
+  ] as const)('%s -> %s', (from, to) => {
+    it('TP-59 is allowed', () => {
+      expect(canMoveProgramme(from, to)).toBe(true);
+      expect(() => {
+        assertProgrammeMove(from, to);
+      }).not.toThrow();
+    });
+  });
+
+  describe.each([
+    // A live programme is withdrawn, not un-drafted: `UC-S09` owns that and it has a customer
+    // to answer for, so there is no quiet route back to `draft`.
+    ['published', 'draft'],
+    // An archived programme passes the checklist again before it is on a public page.
+    ['archived', 'published'],
+    ['archived', 'scheduled'],
+  ] as const)('%s -> %s', (from, to) => {
+    it('TP-59 is refused, naming both statuses', () => {
+      expect(canMoveProgramme(from, to)).toBe(false);
+
+      try {
+        assertProgrammeMove(from, to);
+        expect.unreachable(`${from} -> ${to} must be refused`);
+      } catch (error) {
+        expect(isDomainError(error)).toBe(true);
+        if (!isDomainError(error)) return;
+
+        expect(error.code).toBe('PROGRAMME_STATE_INVALID');
+        expect(error.message).toContain(from);
+        expect(error.message).toContain(to);
+      }
+    });
   });
 });

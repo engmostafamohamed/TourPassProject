@@ -47,6 +47,14 @@ export interface AdminProgrammeListItem {
   featured: boolean;
   /** The same answer the website would give about this row, so the list can say so out loud. */
   liveOnSite: boolean;
+  /**
+   * When a `scheduled` programme goes live, and null for every other status.
+   *
+   * Published as well as used, since `TP-59`: `liveOnSite` answers *whether* and this answers
+   * *when*, and the publish panel has to be able to say "goes live on Friday at nine" and to put
+   * that time back into its own control when somebody reopens it.
+   */
+  publishAt: Date | null;
   version: number;
   updatedAt: Date;
 }
@@ -272,6 +280,7 @@ function listItemFrom(
     // `scheduled` programme is live from a moment, and a list that said "scheduled, so not live"
     // would be wrong for every one of them whose moment has passed.
     liveOnSite: isVisibleToVisitors({ status, publishAt: row.publishAt }, now),
+    publishAt: row.publishAt,
     version: row.version,
     updatedAt: row.updatedAt,
   };

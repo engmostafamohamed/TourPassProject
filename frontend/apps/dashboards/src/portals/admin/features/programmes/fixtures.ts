@@ -39,6 +39,7 @@ export const DRAFT: AdminProgrammeListItem = {
   currency: 'USD',
   featured: false,
   liveOnSite: false,
+  publishAt: null,
   version: 3,
   updatedAt: '2026-12-29T08:30:00.000Z',
 };

@@ -12,6 +12,7 @@ import { AuthController } from './auth/auth.controller.js';
 import { InviteController } from './auth/invite.controller.js';
 import { DeparturesController } from './programmes/departures.controller.js';
 import { PricingController } from './programmes/pricing.controller.js';
+import { PublishingController } from './programmes/publishing.controller.js';
 import { ProgrammesController } from './programmes/programmes.controller.js';
 import { RolesController } from './team/roles.controller.js';
 import { StaffController } from './team/staff.controller.js';
@@ -63,6 +64,7 @@ import { StaffController } from './team/staff.controller.js';
     ProgrammesController,
     DeparturesController,
     PricingController,
+    PublishingController,
     AuditLogController,
   ],
 })

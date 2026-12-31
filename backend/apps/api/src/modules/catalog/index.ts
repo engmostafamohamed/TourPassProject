@@ -16,6 +16,13 @@ export {
   type ProgrammeEdits,
   type SavedProgramme,
 } from './application/commands/update-programme.command.js';
+// `UC-S06`: putting it on the website, now or at a time. One command for both, because they
+// differ by one field and share the checklist, the version check, the revision and the audit row.
+export {
+  PublishProgrammeCommand,
+  type PublishRequest,
+  type PublishedProgramme,
+} from './application/commands/publish-programme.command.js';
 // `UC-S03`: the day-by-day plan, what the programme promises, and its photographs. Three
 // commands and not one, so a failed upload cannot roll back a day somebody has just written.
 export { SaveItineraryCommand, type SavedItinerary } from './application/commands/save-itinerary.command.js';
@@ -74,10 +81,33 @@ export {
 export {
   EDITABLE_PROGRAMME_STATUSES,
   INITIAL_PROGRAMME_STATUS,
+  PROGRAMME_MOVES,
   PROGRAMME_STATUSES,
   assertProgrammeEditable,
+  assertProgrammeMove,
+  canMoveProgramme,
   isEditableProgramme,
 } from './domain/programme.js';
+// The checklist, exported because `UC-J04`'s job asks the same question of the same programme
+// before it publishes one, and a second copy would let the job publish what the screen refuses.
+export {
+  CHECKLIST_TABS,
+  isReadyToPublish,
+  missingForPublish,
+  publishChecklist,
+  type ChecklistItem,
+  type ChecklistItemKey,
+  type ChecklistTab,
+  type PublishCandidate,
+} from './domain/publish-checklist.js';
+export {
+  programmeSnapshot,
+  type ProgrammeSnapshot,
+  type SnapshotDay,
+  type SnapshotPhoto,
+  type SnapshotRows,
+  type SnapshotText,
+} from './domain/programme-snapshot.js';
 export { SLUG, SLUG_MAX, SLUG_MIN, slugify, slugProblem } from './domain/slug.js';
 export {
   DAY_LENGTH_UNITS,

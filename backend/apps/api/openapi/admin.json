@@ -2632,6 +2632,138 @@
         ]
       }
     },
+    "/programmes/{id}/publish": {
+      "post": {
+        "description": "Checks the ready-to-publish list, saves a full revision and puts the programme on the website — `UC-S06`. **An incomplete programme is refused with the whole list**, each item carrying the editor tab that fixes it, under `details.checklist` of a `PROGRAMME_NOT_READY`. The list is read inside the saving transaction rather than from the screen's own answer, so a photograph somebody deleted a minute ago still counts. With `when` set the programme becomes `scheduled` and `UC-J04` publishes it at that time; the **revision is written now either way**, because `ProgrammeRevision.staffId` is not nullable and the person who decided is the manager who pressed the button, not the job that carried it out.",
+        "operationId": "PublishingController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The programme to publish, as `GET /programmes` lists them.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Publish now, or schedule it for a time.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2."
+                  },
+                  "when": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                    "description": "When it goes live, as an ISO instant. **Null publishes it now**; a time schedules it and `UC-J04` carries it out. A time that has already passed is refused rather than treated as now: a manager who typed last Tuesday has made a mistake, and publishing straight away would hide it."
+                  },
+                  "reason": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Why, for the history tab. Most publishes have no story worth telling, so it may be null."
+                  }
+                },
+                "required": [
+                  "version",
+                  "when",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Published, or scheduled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedProgramme"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or one that has expired or been revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`FORBIDDEN`. Publishing needs full on the programmes section — the owner or a manager.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`. No programme with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`PROGRAMME_NOT_READY` with the missing items in `details.checklist`. `VERSION_CONFLICT` when somebody saved while the form was open, carrying both versions and writing nothing. `PROGRAMME_STATE_INVALID` for a move the status cannot make, such as publishing an archived programme before it is a draft again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A parameter did not match what this endpoint accepts. `details.fields` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ours, not yours. `requestId` is the same id as the log line.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Publish a programme, now or at a time",
+        "tags": [
+          "programmes"
+        ]
+      }
+    },
     "/audit-log": {
       "get": {
         "description": "Newest first, filtered by who, what, which thing and when, and paged by a cursor. Every filter is an indexed column: there is none over `before` or `after`, because those are `jsonb` holding whole rows and searching them would be a sequential scan of the largest table in the database dressed as a feature.",
@@ -3739,6 +3871,13 @@
             "type": "boolean",
             "description": "Whether a visitor can see it **right now** — asked of the same rule the website asks, so a scheduled programme whose moment has passed reads as live, which it is."
           },
+          "publishAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When a scheduled programme goes live, and null for every other status. `liveOnSite` says whether; this says when, which is what the publish panel puts back into its own control."
+          },
           "version": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -3762,6 +3901,7 @@
           "currency",
           "featured",
           "liveOnSite",
+          "publishAt",
           "version",
           "updatedAt"
         ],
@@ -3781,6 +3921,7 @@
           "currency": "USD",
           "featured": true,
           "liveOnSite": true,
+          "publishAt": null,
           "version": 3,
           "updatedAt": "2026-12-29T09:12:00.000Z"
         }
@@ -3973,6 +4114,13 @@
             "type": "boolean",
             "description": "Whether a visitor can see it **right now** — asked of the same rule the website asks, so a scheduled programme whose moment has passed reads as live, which it is."
           },
+          "publishAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When a scheduled programme goes live, and null for every other status. `liveOnSite` says whether; this says when, which is what the publish panel puts back into its own control."
+          },
           "version": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -4068,6 +4216,7 @@
           "currency",
           "featured",
           "liveOnSite",
+          "publishAt",
           "version",
           "updatedAt",
           "category",
@@ -7211,6 +7360,45 @@
         "additionalProperties": false,
         "description": "What this party would pay under the rules as they stand. **Nothing is saved.**"
       },
+      "PublishedProgramme": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "scheduled"
+            ],
+            "description": "`published` once it is live, `scheduled` while it is waiting for its time."
+          },
+          "publishAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "The time it goes live while it is scheduled, and null once it is live."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "What the editor has to send with its next save."
+          },
+          "revisionVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "The revision this publish wrote, so the history tab can open on it (`UC-S08`)."
+          }
+        },
+        "required": [
+          "status",
+          "publishAt",
+          "version",
+          "revisionVersion"
+        ],
+        "additionalProperties": false
+      },
       "AuditPage": {
         "type": "object",
         "properties": {
@@ -7366,6 +7554,7 @@
               "PHONE_TAKEN",
               "SLUG_TAKEN",
               "PROGRAMME_STATE_INVALID",
+              "PROGRAMME_NOT_READY",
               "UPSTREAM_FAILED",
               "STORAGE_UNAVAILABLE",
               "INTERNAL"
@@ -7391,6 +7580,31 @@
                   "$ref": "#/components/schemas/FieldProblem"
                 },
                 "description": "Which inputs were wrong. One entry for a conflict about a single field."
+              },
+              "checklist": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "tab",
+                    "message"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "example": "titleAr"
+                    },
+                    "tab": {
+                      "type": "string",
+                      "example": "basics"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "What is still missing before a programme may go on the website, each item with the editor tab that fixes it. Sent with `PROGRAMME_NOT_READY`; it is deliberately not `fields`, because none of it is an input of the request that was refused."
               }
             }
           },

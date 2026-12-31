@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { FieldProblem } from './fieldProblem';
+import type { ProblemDetailsDetailsChecklistItem } from './problemDetailsDetailsChecklistItem';
 
 /**
  * Safe extra facts about the failure: how many seats are left, when to retry, a fresh quote id. `fields` is the one place an input is named (`D51`); everything else is a fact about the failure rather than something a person can correct.
@@ -13,5 +14,7 @@ import type { FieldProblem } from './fieldProblem';
 export type ProblemDetailsDetails = {
   /** Which inputs were wrong. One entry for a conflict about a single field. */
   fields?: FieldProblem[];
+  /** What is still missing before a programme may go on the website, each item with the editor tab that fixes it. Sent with `PROGRAMME_NOT_READY`; it is deliberately not `fields`, because none of it is an input of the request that was refused. */
+  checklist?: ProblemDetailsDetailsChecklistItem[];
   [key: string]: unknown;
  };

@@ -90,6 +90,7 @@ The decision register for TourPass. One entry per decision that is not obvious f
 | D70 | The written pages are rows, not strings, and six routes draw them with one component | Decided |
 | D71 | An enquiry is a row the team is emailed about, and the website is a browser origin | Decided |
 | D72 | A payment term left empty is the company's, and a preview prices rules nobody has saved | Decided |
+| D73 | Publishing is a checklist, a revision and one command; nothing has to be revalidated | Decided |
 
 ---
 
@@ -4167,13 +4168,121 @@ price is the person who thinks about a deposit.
 - [ ] The three `deposit.*` settings have **no editor**. `UC-S22` and the Settings hub are where a
       business changes them; until then `pnpm db:seed` is the only writer and the walk-through
       changed one with SQL.
-- [ ] `programmes.publish` is still not a permission, so these routes ask for `programmes.edit`.
-      `TP-59` is where publishing gets its own.
+- [x] `programmes.publish` is still not a permission, so these routes ask for `programmes.edit`.
+      `TP-59` is where publishing gets its own. **Done 2026-12-31 (`D73`):** it is
+      `programmes.publish` at `full`, the owner and the manager alone. These routes still ask for
+      `programmes.edit`, which is right — saving a price is not publishing it.
 - [ ] A rule's rows are rewritten on every save, so `pricing_rules.id` is not stable. If anything
       ever has to point at one — an audit row that names a single rule, say — it needs a stable
       key first, and this ruling is what has to be revisited.
 - [ ] The preview does not price add-ons, vouchers or a second currency. It answers what the
       *rules on this tab* do, and the add-on tab and `GET /quote` answer the rest.
+
+## D73 — Publishing is a checklist, a revision and one command; nothing has to be revalidated
+
+**Status:** Decided (2026-12-31, `TP-59`, `UC-S06`)
+
+`UC-S06` asks for four things: an incomplete programme refused with its missing items listed,
+publishing now, scheduling for a time, and a full revision every time. Four rulings came out of
+building it, and two of them changed what gets built rather than how.
+
+### 1. Publishing is its own permission, narrower than editing
+
+`programmes.publish` at `full`, which in the prototype's own role grid is the **owner and the
+manager alone** — `seed/seed-db.json` gives `programmes: 3` to those two and `2` to the planner
+and the content editor. `UC-S06` is written *"As a manager"* where `UC-S02` is *"As a planner,
+content editor or manager"*, so the people who write a programme are deliberately not the people
+who decide it goes live. That is the whole point of a draft, and it was **read out of the grid
+rather than chosen**: `packages/shared/src/access/catalog.ts` had been carrying the note *"there
+is deliberately no `programmes.publish` yet … `TP-59` is the story with a route to ask for it"*
+since `TP-54`, which is this.
+
+Scheduling takes the same code. Choosing *when* something goes live is not a smaller decision than
+choosing *that* it does, and a code for each would let somebody schedule what they may not publish.
+
+*Corrected:* `TP-59`'s own portal sub-task said the permission was deliberately not added. That
+was written before the grid was read, and the catalogue's own comment said the opposite.
+
+### 2. One command, not the two the plan had
+
+`docs/structure/structure.txt` planned `publish-programme.command.ts` **and**
+`schedule-publish.command.ts`. They differ by one field — `publishAt` — and share everything that
+is hard: the checklist refusal, the version check, the revision, the audit row. Two of them is two
+copies of all four, which is the fault this repository has recorded twelve times, and the second
+copy is the one that forgets to write a revision. `schedule-publish.command.ts` stays planned and
+unbuilt with the reason on its line.
+
+### 3. The person writes the revision, scheduling included — and the schema is what says so
+
+`ProgrammeRevision.staffId` is **not nullable** and references `Staff`, so `UC-J04`'s job
+**cannot write a revision at all**. That settles a question that looked open: the revision is
+written by whoever asked, at the moment they ask, scheduling included. It is also the better
+record — `UC-S08` wants *"who published it and when"*, and the person who decided is the manager
+who pressed Schedule, not the cron that carried it out at three in the morning.
+
+What the snapshot holds is the content **the catalogue owns**: the basics with the base price and
+the payment terms, the cities in order, the days, the policy and the gallery. The pricing rules
+and the deal are **not** in it and cannot be — `modules/pricing` owns `pricing_rules`,
+`modules/promotions` owns `deals`, and `PricingModule` already imports `CatalogModule`, so a read
+the other way is a cycle dependency-cruiser refuses. It is the better answer anyway: a season is a
+**date window that is still running** and a deal counts `seats_sold` against **real bookings**, so
+restoring last month's copy of either would reopen a promotion that has ended and reset a counter
+against money people have paid. The departures and the schedule are out for that second reason
+alone, and the slug, the status and the version are out because a restore must not move a shared
+link, must not go live unasked, and must not carry a second version number.
+
+### 4. Nothing has to be revalidated, and that was measured
+
+Criterion 2 says the website shows the new version *"within a minute (page revalidation)"*. Every
+fetch in `frontend/apps/website` is `cache: 'no-store'` and `next build` reports **every route as
+dynamic** — each one reads the currency cookie before it can price anything (`D50`) — so the next
+request already reads the new row. The integration test makes that claim the only way it can be
+made: the website's own public route 404s on the draft and answers 200 on the same slug a moment
+later, with nothing restarted.
+
+So `web-revalidator.ts` and the website's `api/revalidate/route.ts` stay **planned and unbuilt**,
+with the measurement on their lines. A shared key and an endpoint that invalidate nothing are two
+things to keep working for no gain, and the day a page is cached is the day they earn their place.
+
+### What the refusal carries
+
+`PROGRAMME_NOT_READY` (409, new) with the whole list under **`details.checklist`**, each item
+carrying the tab that fixes it. It is deliberately **not** `details.fields`, which is `D51` read
+rather than followed: `fields` is *"the only place an input is named"*, and none of these is an
+input of the request that was refused — the body holds one field, `when`, and nothing is wrong
+with it. A form handed them as `fields` would look for controls that are on other tabs and find
+none. A fact about the failure keeps its own key, as `retryAfterSeconds`, `seatsLeft` and
+`quoteId` already do.
+
+It is a new code rather than `VALIDATION_FAILED` (nothing about the request is wrong) or
+`PROGRAMME_STATE_INVALID` (which means an archived programme cannot be edited): a client answers
+this one by drawing the checklist and sending the person to a tab, and a code a page branches on
+is worth more than a message it has to read.
+
+### Rejected
+
+| | Why |
+|---|---|
+| A `status` field in the body | A caller that could name the status could ask for `archived`, which is `UC-S09` with a customer to answer for, or for `draft`, which withdraws a live page with no record. Both would skip the checklist. The route says *publish*; the body says *when*. |
+| Treating a time in the past as "now" | The prototype refuses it (`schErrPast`) and so do we. A manager who typed last Tuesday has made a mistake, and publishing immediately would hide it. |
+| A checklist item for a paused or by-request schedule | `paused` and `mode: 'request'` are states somebody chose on the dates tab, so requiring a bookable date would mean a live programme could never be paused or re-published. The item asks only that a `schedules` row exists — the programme with nothing at all behind that tab, which offers no date and no explanation (`TP-97`). |
+| `published → draft` in the move table | Withdrawing a live programme is `UC-S09`'s `archived`, which has a customer to answer for. There is no quiet route back. |
+| `archived → published` | An archived programme becomes a draft first, so that it passes the checklist again before it is on a public page. |
+| A named `ChecklistItem` model in all four contracts | `FieldProblem` is in every document because any endpoint can answer a validation failure; this comes from one admin route. It is described inline in `ProblemDetails`, and `UC-S07` is where the same shape becomes a response model a route actually returns. |
+
+### Follow-ups
+
+1. `UC-S07` (`TP-60`) reads the checklist **before** the button is pressed, from the same domain
+   function, and is where `ChecklistItem` becomes a named model.
+2. `UC-J04` (`TP-79`) runs the same `missingForPublish` before it flips a scheduled programme to
+   `published`, writes **no** revision (ruling 3), and tells the planner when a programme that was
+   finished when it was scheduled no longer is.
+3. `UC-S08` (`TP-61`) restores a snapshot as the **draft**, reading the shape
+   `programme-snapshot.ts` defines; what it cannot restore is listed there.
+4. The move table has no entry for a status moving to itself. Re-publishing is allowed by the
+   command by name, and `archived → archived` — somebody pressing a button twice — stays refused.
+
+---
 
 ---
 
@@ -4236,3 +4345,4 @@ price is the person who thinks about a deposit.
 | 2026-12-30 | D71 decided while building `TP-40`: **an enquiry is a row in `enquiries`, which is both the record and what the rate limit counts** — the prototype's own `TPData.contact` pushes a *thread* onto a customer, which is half of `UC-G05`'s Post-MVP inbox, so there was nothing to port. `messaging` is the twelfth domain module. Where enquiries are **delivered** is a settings row falling back to the published address, and with nothing configured the endpoint **refuses** (`UPSTREAM_FAILED`) rather than storing a question nobody will read — the one failure that looks like success from every side. The recipient never comes from the request; the programme is a **select prefilled from `?programme=`** and an unknown slug is refused by name rather than dropped; **no acknowledgement email** goes to the visitor, because the screen is the confirmation and the team's email carries a `mailto:` back; the row and its message **commit together** (`D36`); and three per address per quarter-hour is measured **from the oldest message still inside the window**, never the newest. Ruling 8 was found by sending the form's own preflight: **the website was not in `ALLOWED_ORIGINS`** and never had been, so the first thing on it that posts from a browser would have failed in a browser alone while every test and `curl` passed — `compose.prod.yml` said in a comment that the website *is not a browser origin*, which was true until this task. It posts directly and not through a route handler of its own, because a hop would make every enquiry arrive from the website server and leave `IpRateLimitGuard` and `enquiries.ip` meaning nothing. |
 | 2026-12-30 | D69 decided while building `TP-465`, out of what `TP-464` measured and did not act on: **the website's corners and shadows were taken from the back office's half of the prototype.** `border-radius: 20px` appears **nought** times in `design/tourpass.html` and nought in `tourpass-booking.html`, against 51 in `tourpass-app.html` and 383 in `tourpass-admin.html` — `TP-426` counted the whole of `design/`, and the whole of `design/` is mostly the admin — while `--tp-shadow-sm` and `--tp-shadow-md` were **character for character** `tourpass-app.html:31`'s own `--shadow` and `--shadow-lg`, the purple look's pair. The website prototype shadows with the brand's ink in all 63 of its surfaces and leaves **61 of them square**. So: three levels measured by counting (17, 15 and 5 surfaces), **no website/dashboard split** because no dashboard reads a shadow token at all, `--tp-shadow-lg` becomes the third level with the auth card reading `--tp-shadow-md` **at the same value it already rendered**, a separate `--tp-shadow-on-dark` for the one card on the dark band, and all nine website corners dropped while `--tp-radius-lg` stays the dashboards' (seven stylesheets read it). An elevation is added **only where the prototype draws one** — four cards, not the dark panels and not the empty or failed states — and the booking flow's 8 to 10px controls stay, because its own are 8, 9, 10 and 14px on bordered controls rather than on cards. The guard reads `design/tourpass.html` as text. It also corrects two misattributions inside `D68`. |
 | 2026-12-31 | D72 decided while building `TP-58`: **a payment term left empty is the company's, and a preview prices rules nobody has saved.** The three columns were `NOT NULL` with defaults of 20, 14 and 3, so every programme carried its own copy of a figure the business sets once and nothing could be overridden — while the prototype resolves the deposit as *the programme's, then the company's setting, then 20* (`tp-store.js:2921`) and shows the site's figure as a **placeholder** (`tourpass-admin.html:17371`). So they are nullable, null means *whatever the company asks*, `deposit.pct`/`balanceDays`/`reminderDays` are settings rows read with no cache, and `paymentTermsOf` uses `??` so **0 is a figure and null is an absence**. The screen is what makes that visible: each field is empty with the company's number as its placeholder, because printing it as a *value* turns the default into an override nobody knows to clear. Proved by moving the company's 20 % to 35 % and watching two programmes follow on the next request while one with its own 50 % did not. The **rules are replaced, not diffed** — a season is `{from, to, pct}` with no identity, in the prototype and in the schema alike — the **preview prices unsaved rules through the same chain a real quote runs** ($2,914 and a $583 deposit, with the tab still at version 1 afterwards), and the **deal is upserted** because `seats_sold` counts real bookings: five sold survived a save that changed the percentage and the limit. The prototype's `cost` field and margin line are **not** ported, because there is no column and profitability is `UC-S19`. |
+| 2026-12-31 | D73 decided while building `TP-59`: **publishing is a checklist, a revision and one command, and nothing has to be revalidated.** `programmes.publish` is a permission of its own at `full` — the owner and the manager alone in the prototype's own grid, **read out of it rather than chosen**, because `UC-S06` is *"As a manager"* where `UC-S02` is *"As a planner, content editor or manager"*: the people who write a programme are deliberately not the people who decide it goes live, and scheduling takes the same code because choosing *when* is no smaller a decision than choosing *that*. The plan's two commands became **one** — `publish-programme.command.ts` and `schedule-publish.command.ts` differ by one field and share the checklist refusal, the version check, the revision and the audit row, so the second would have been a copy of all four. The **person writes the revision, scheduling included, and the schema is what said so**: `ProgrammeRevision.staffId` is not nullable, so `UC-J04`'s job cannot write one at all, and `UC-S08` wants who *decided* rather than who carried it out. The snapshot holds the content the catalogue owns and leaves out the pricing rules, the deal, the departures, the slug, the status and the version, each for a reason written in `programme-snapshot.ts` — `pricing` and `promotions` own two of those tables and `PricingModule` already imports `CatalogModule`, so the read cannot go the other way at all. And **criterion 2 was already met**: every fetch in the website is `cache: 'no-store'` and `next build` reports every route as dynamic, so the public route goes from 404 to 200 with nothing restarted, and `web-revalidator.ts` and the website's `api/revalidate/route.ts` stay planned and unbuilt with the measurement on their lines. The refusal is the new `PROGRAMME_NOT_READY` carrying the whole list under `details.checklist`, each item with the tab that fixes it — `D51` read rather than followed, because none of them is an input of the request that was refused. |

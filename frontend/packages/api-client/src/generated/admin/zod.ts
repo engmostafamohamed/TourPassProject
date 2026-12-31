@@ -401,6 +401,7 @@ export const programmesControllerListResponseProgrammesItemNightsMax = 900719925
 export const programmesControllerListResponseProgrammesItemBasePriceMinorMin = -9007199254740991;
 export const programmesControllerListResponseProgrammesItemBasePriceMinorMax = 9007199254740991;
 
+export const programmesControllerListResponseProgrammesItemPublishAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 export const programmesControllerListResponseProgrammesItemVersionMin = -9007199254740991;
 export const programmesControllerListResponseProgrammesItemVersionMax = 9007199254740991;
 
@@ -422,6 +423,7 @@ export const ProgrammesControllerListResponse = zod.object({
   "currency": zod.string().describe('What the price is held in. Set when the programme is created.'),
   "featured": zod.boolean().describe('Whether the site puts it forward on the home page.'),
   "liveOnSite": zod.boolean().describe('Whether a visitor can see it **right now** — asked of the same rule the website asks, so a scheduled programme whose moment has passed reads as live, which it is.'),
+  "publishAt": zod.iso.datetime({"offset":true}).regex(programmesControllerListResponseProgrammesItemPublishAtRegExp).nullable().describe('When a scheduled programme goes live, and null for every other status. `liveOnSite` says whether; this says when, which is what the publish panel puts back into its own control.'),
   "version": zod.int().min(programmesControllerListResponseProgrammesItemVersionMin).max(programmesControllerListResponseProgrammesItemVersionMax).describe('What the next save must send back. A save carrying an older one is refused.'),
   "updatedAt": zod.string().describe('When it was last saved.')
 })).describe('Every programme, whatever its status, the most recently saved first.')
@@ -504,6 +506,7 @@ export const programmesControllerOneResponseNightsMax = 9007199254740991;
 export const programmesControllerOneResponseBasePriceMinorMin = -9007199254740991;
 export const programmesControllerOneResponseBasePriceMinorMax = 9007199254740991;
 
+export const programmesControllerOneResponsePublishAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 export const programmesControllerOneResponseVersionMin = -9007199254740991;
 export const programmesControllerOneResponseVersionMax = 9007199254740991;
 
@@ -619,6 +622,7 @@ export const ProgrammesControllerOneResponse = zod.object({
   "currency": zod.string().describe('What the price is held in. Set when the programme is created.'),
   "featured": zod.boolean().describe('Whether the site puts it forward on the home page.'),
   "liveOnSite": zod.boolean().describe('Whether a visitor can see it **right now** — asked of the same rule the website asks, so a scheduled programme whose moment has passed reads as live, which it is.'),
+  "publishAt": zod.iso.datetime({"offset":true}).regex(programmesControllerOneResponsePublishAtRegExp).nullable().describe('When a scheduled programme goes live, and null for every other status. `liveOnSite` says whether; this says when, which is what the publish panel puts back into its own control.'),
   "version": zod.int().min(programmesControllerOneResponseVersionMin).max(programmesControllerOneResponseVersionMax).describe('What the next save must send back. A save carrying an older one is refused.'),
   "updatedAt": zod.string().describe('When it was last saved.'),
   "category": zod.enum(['economy', 'standard', 'luxury']).describe('Which bracket it is sold in, which the site shows as a label.'),
@@ -1914,6 +1918,48 @@ export const PricingControllerPreviewResponse = zod.object({
   "depositPct": zod.int().min(pricingControllerPreviewResponseDepositPctMin).max(pricingControllerPreviewResponseDepositPctMax).describe('The percentage used, resolved from the programme or the company.'),
   "balanceDueDays": zod.int().min(pricingControllerPreviewResponseBalanceDueDaysMin).max(pricingControllerPreviewResponseBalanceDueDaysMax).describe('The window used, resolved the same way.')
 }).describe('What this party would pay under the rules as they stand. **Nothing is saved.**')
+
+
+/**
+ * Checks the ready-to-publish list, saves a full revision and puts the programme on the website — `UC-S06`. **An incomplete programme is refused with the whole list**, each item carrying the editor tab that fixes it, under `details.checklist` of a `PROGRAMME_NOT_READY`. The list is read inside the saving transaction rather than from the screen's own answer, so a photograph somebody deleted a minute ago still counts. With `when` set the programme becomes `scheduled` and `UC-J04` publishes it at that time; the **revision is written now either way**, because `ProgrammeRevision.staffId` is not nullable and the person who decided is the manager who pressed the button, not the job that carried it out.
+ * @summary Publish a programme, now or at a time
+ */
+export const publishingControllerPublishPathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const PublishingControllerPublishParams = zod.object({
+  "id": zod.uuid().regex(publishingControllerPublishPathIdRegExp).describe('The programme to publish, as `GET /programmes` lists them.')
+})
+
+export const publishingControllerPublishBodyVersionMin = 1;
+export const publishingControllerPublishBodyVersionMax = 9007199254740991;
+
+export const publishingControllerPublishBodyWhenRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const publishingControllerPublishBodyReasonMax = 200;
+
+
+
+export const PublishingControllerPublishBody = zod.object({
+  "version": zod.int().min(publishingControllerPublishBodyVersionMin).max(publishingControllerPublishBodyVersionMax).describe('The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2.'),
+  "when": zod.iso.datetime({"offset":true}).regex(publishingControllerPublishBodyWhenRegExp).nullable().describe('When it goes live, as an ISO instant. **Null publishes it now**; a time schedules it and `UC-J04` carries it out. A time that has already passed is refused rather than treated as now: a manager who typed last Tuesday has made a mistake, and publishing straight away would hide it.'),
+  "reason": zod.string().max(publishingControllerPublishBodyReasonMax).nullable().describe('Why, for the history tab. Most publishes have no story worth telling, so it may be null.')
+})
+
+export const publishingControllerPublishResponsePublishAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const publishingControllerPublishResponseVersionMin = 1;
+export const publishingControllerPublishResponseVersionMax = 9007199254740991;
+
+export const publishingControllerPublishResponseRevisionVersionMin = 1;
+export const publishingControllerPublishResponseRevisionVersionMax = 9007199254740991;
+
+
+
+export const PublishingControllerPublishResponse = zod.object({
+  "status": zod.enum(['published', 'scheduled']).describe('`published` once it is live, `scheduled` while it is waiting for its time.'),
+  "publishAt": zod.iso.datetime({"offset":true}).regex(publishingControllerPublishResponsePublishAtRegExp).nullable().describe('The time it goes live while it is scheduled, and null once it is live.'),
+  "version": zod.int().min(publishingControllerPublishResponseVersionMin).max(publishingControllerPublishResponseVersionMax).describe('What the editor has to send with its next save.'),
+  "revisionVersion": zod.int().min(publishingControllerPublishResponseRevisionVersionMin).max(publishingControllerPublishResponseRevisionVersionMax).describe('The revision this publish wrote, so the history tab can open on it (`UC-S08`).')
+})
 
 
 /**

@@ -89,7 +89,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 105 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
 | `docs/structure/` | `structure.txt` (source of the planned file tree), `render.mjs`, `snapshot.mjs`, `BUILT.md` (what exists today, generated from git) and the searchable page. | Edit `structure.txt`, then run `render.mjs`, then `snapshot.mjs`. |
-| `docs/DECISIONS.md` | The decision register, `D1`–`D72`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
+| `docs/DECISIONS.md` | The decision register, `D1`–`D73`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
 | `docs/DATA-MODEL.md` | Every prototype collection with its fields. | Input; the ERDs in `docs/diagrams/` supersede it. |
 | `docs/SCREENS.md` | Every prototype screen and the file that holds it. | Map of the screens. |
 | `docs/PLAN.md` | The build plan: two tracks (legal and technical), 5 phases over ~13 sprints, mapped onto the Jira epics, with the launch gate. | Rewritten 2026-11-27 as vertical slices. Start here to know what to build next. |
@@ -320,7 +320,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D72**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D73**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
@@ -362,7 +362,9 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   row, and the website is a browser origin — which `ALLOWED_ORIGINS` had never said) and
   **`D72` on 2026-12-31** (`TP-58`: a payment term left empty is the company's, the preview prices
   rules nobody has saved, the rules are replaced rather than diffed, and the deal is upserted
-  because `seats_sold` counts real bookings),
+  because `seats_sold` counts real bookings) and **`D73` the same day** (`TP-59`: publishing is
+  its own permission, one command does both, the person writes the revision because a job cannot,
+  and nothing has to be revalidated because nothing is cached),
   plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
@@ -5519,9 +5521,124 @@ are `D72`.
   for. **Run the command CI runs**, for the seventh time in this file.
 
 
+**`TP-59` publish or schedule a programme (2026-12-31) — the editor's seventh tab, and the first
+thing in this product that puts something in front of the public on purpose**
+
+`UC-S06`, the fifth story of `TP-11`. `POST /programmes/:id/publish` and the panel behind it: an
+unfinished programme is refused **with the whole list**, a finished one goes live now or at a
+time, and every publish saves a full revision. `programme_revisions` has existed since `TP-88`
+and **nothing had ever written a row**. **2,589 api tests across 137 files, 64 shared, 551
+integration tests across 41 files, 1,055 frontend tests.** The four rulings are `D73`.
+
+- **Publishing is its own permission, narrower than editing, and it was read rather than chosen.**
+  `programmes.publish` at `full`, which in `seed/seed-db.json`'s own role grid is the **owner and
+  the manager alone** — the planner and the content editor hold 2. `UC-S06` is written *"As a
+  manager"* where `UC-S02` is *"As a planner, content editor or manager"*, so the people who write
+  a programme are deliberately not the people who decide it goes live, which is the whole point of
+  a draft. `packages/shared/src/access/catalog.ts` had carried the note *"`TP-59` is the story with
+  a route to ask for it"* since `TP-54`; **this corrects the issue's own sub-task description**,
+  which said the permission was deliberately not added — written before the grid was read.
+- **One command, not the two the plan had.** `publish-programme.command.ts` and
+  `schedule-publish.command.ts` differ by one field and share the checklist refusal, the version
+  check, the revision and the audit row; two of them is two copies of all four, and the second copy
+  is the one that forgets the revision. The planned file is marked not built with the reason on its
+  line.
+- **The checklist is a pure function both callers run.** Criterion 1 is *"publishing is blocked
+  and the missing items are listed"* and `UC-J04`'s is *"the checklist is no longer complete, so
+  publishing stops"* — the same question asked by a person and by a job — so a copy inside the
+  controller would let the job publish what the screen refuses. It is read **inside the
+  transaction**, for the reason `TP-57` reads the seats sold there: the photograph somebody deleted
+  a minute ago is a fact about the row and not about the form.
+- **A `schedules` row is what the dates item asks for, and not a bookable date.** `paused` and
+  `mode: 'request'` are states somebody chose on the dates tab — a by-request programme sells by
+  enquiry — so requiring a date would mean a live programme could never be paused or re-published.
+  What the item is really for is the programme with **nothing at all behind that tab**, which
+  offers no date and no explanation (`TP-97`).
+- **The person writes the revision, scheduling included, and the schema is what decided it.**
+  `ProgrammeRevision.staffId` is **not nullable** and references `Staff`, so `UC-J04`'s job cannot
+  write one at all. It is the better record anyway: `UC-S08` wants *"who published it and when"*,
+  and the person who decided is the manager who pressed Schedule, not the cron that carried it out
+  at three in the morning.
+- **The snapshot holds the content the catalogue owns, and the architecture is what drew the
+  line.** The basics with the base price and the terms, the cities in order, the days, the policy
+  and the gallery. **Not the pricing rules or the deal** — `modules/pricing` owns `pricing_rules`,
+  `modules/promotions` owns `deals`, and `PricingModule` already imports `CatalogModule`, so the
+  read cannot go the other way without a cycle `depcruise` refuses. It is also the right answer: a
+  season is a **date window that is still running** and a deal counts `seats_sold` against **real
+  bookings**, so restoring last month's copy would reopen an ended promotion and reset a counter
+  against money people have paid. The departures are out for that second reason alone, and the
+  slug, the status and the version because a restore must not move a shared link, go live unasked
+  or carry a second version number.
+- **Nothing has to be revalidated, and that was measured rather than assumed.** Criterion 2 says
+  *"within a minute (page revalidation)"*; every fetch in `apps/website` is `cache: 'no-store'`
+  and `next build` reports **every route as dynamic**, because each reads the currency cookie
+  before it can price anything (`D50`). So `web-revalidator.ts` and the website's
+  `api/revalidate/route.ts` stay **planned and unbuilt** with the measurement on their lines, and
+  the integration test makes the claim the only way it can be made: the **website's own public
+  route** 404s on the draft and answers **200 on the same slug a moment later**, with nothing
+  restarted.
+- **A scheduled programme is already visible once its moment passes, with no job at all.**
+  `visibleToVisitorsWhere` has read `publishAt` since `TP-55`, so `UC-J04` tidies the status rather
+  than being what makes a page appear — shown by moving the time into the past and watching the
+  same public route answer 200.
+- **`PROGRAMME_NOT_READY` (409) is a new code and carries `details.checklist`**, each item with
+  the tab that fixes it. Deliberately **not** `details.fields`, which is `D51` read rather than
+  followed: none of these is an input of the request that was refused — the body holds one field,
+  `when`, and nothing is wrong with it — and a form handed them as `fields` would look for controls
+  on other tabs and find none.
+- **A time that has already passed is refused**, as the prototype's own `schErrPast` does: a
+  manager who typed last Tuesday has made a mistake, and publishing immediately would hide it. The
+  **server** decides what "now" is; the panel only requires that a time is in the control, because
+  a browser clock an hour out would otherwise refuse a time the server would accept.
+- **The picked time is Cairo's**, through the new `cairoInstant`: the control holds a wall clock
+  with **no zone at all**, and a planner typing 09:00 means 09:00 in Cairo whatever their laptop
+  thinks (`D12`). The offset is **read at the time being named** — somebody scheduling a July
+  launch from a desk in January gets July's `+03:00`.
+- **Watched failing, seventeen times.** On the backend: the checklist not asked → 2 integration
+  tests red; no revision written → 3; the version dropped from the `where` → 1; the status move
+  unchecked → 1; a past time accepted → 1; `programmes.edit` in place of `programmes.publish` → 1;
+  the snapshot carrying the slug and the status → 1 unit; the snapshot trusting the order it was
+  handed → 1; an absent Arabic filled in from the English → 1; a day trip not asked for a meeting
+  point → 1; `published → draft` added to the move table → 1. On the frontend: the scheduled time
+  read as a slice of the ISO string → 1; the time control always drawn → 1; the Cairo hint dropped
+  → 1; a control losing its label → 1; the offset written down instead of read → 3; a picked time
+  read as UTC → 4. All restored, all green — and **each break was grepped for before it was
+  believed**, after `TP-80` found two of its own that had matched nothing.
+- Checked: **2,589 api tests (+48)** across 137 files, 64 shared, **551 integration
+  (+11)** across 41 files, **1,055 frontend (+18)** — 59 shared, 32 ui, 316 website,
+  **648 dashboards (was 639)** — `depcruise` clean (**608 modules, 2,392 dependencies**),
+  `typecheck` 5/5 both sides, `lint` and `format:check` clean, `next build` and all three
+  `vite build`s passing, and both contract halves regenerated: `admin.json` went from 25 paths and
+  81 schemas to **26 and 82**, with `PublishedProgramme` in it, and all four documents gained
+  `details.checklist` on `ProblemDetails`.
+- **`TP-364`, QA on staging, stays To Do**, because there is no staging server.
+
+**`TP-59` found four things, and the first was a test that proved less than it said**
+
+- **A label test that counted pairs passed a control with a blank label.** The spec asserted every
+  `<input id>` had a `<label for>` and the two sets agreed — and removing the label's words left
+  the whole suite green, because `Field` still renders the element. It reads the words inside the
+  element now, with the tags stripped, **because a radio's label wraps its input** and its text
+  comes after it. Watched failing afterwards. `CLAUDE.md` asks for *"a label on every control"* and
+  a pairing is not that.
+- **A break with an empty replacement was refused by the watcher's own guard**, which `TP-57` added
+  after one deleted a rule for fifteen minutes. The script now also asserts the file actually
+  changed, because the second break's replacement *contained* its needle and the old "the needle is
+  gone" check read that as a break that had not landed.
+- **The checklist's day-trip branch keys off the code `day`, which a bespoke test type cannot be.**
+  The first version of the integration fixture created its own `programme_types` row and the branch
+  never fired, so a day trip published with no meeting point and the test said nothing. The `day`
+  row is upserted now and removed only if this suite made it — and the suite finds its own rows **by
+  slug prefix** rather than by kind, because it publishes through two different types.
+- **The route answered 201 and the contract said 200.** Nest's default for a `POST`, and the answer
+  describes the **programme's** new state rather than a thing that was made, with no address to hand
+  back — so `@HttpCode(200)`, the same reading `POST :id/pricing/preview` already has one tab over.
+  Found by the integration test, not by the contract check: `openapi.contract.spec.ts` reads
+  whichever 2xx an operation *declares*, which is the declaration and not the behaviour.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,591 files in the repository of a planned 2,200**, regenerated 2026-12-31 after `TP-58`. It had said 1,543 of 2,186 after `TP-40`, 1,511 of 2,168 after `TP-38`, 1,481 of 2,165 after `TP-465`, 1,480 of 2,164 after `TP-464` and 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,611 files in the repository of a planned 2,207**, regenerated 2026-12-31 after `TP-59`. It had said 1,591 of 2,200 after `TP-58`. It had said 1,543 of 2,186 after `TP-40`, 1,511 of 2,168 after `TP-38`, 1,481 of 2,165 after `TP-465`, 1,480 of 2,164 after `TP-464` and 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -5813,12 +5930,14 @@ The destinations page is also missing its AI city guide half, and that is `v1.3.
 with the prototype's own words, so `TP-74` becomes the editor that publishes them rather than the
 task those pages were waiting for.
 
-The next thing is **`TP-59`** (`UC-S06`, publish or schedule a programme), the fifth story of
-`TP-11`. The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
+The next thing is **`TP-60`** (`UC-S07`, check the ready-to-publish list), the sixth story of
+`TP-11` — and `UC-S06` *includes* it, so `TP-59` built the domain rule it reads and the refusal
+that carries it, and what is left is the `GET` that puts the list up **before** the button is
+pressed and the button it then enables. The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → ~~`TP-56`~~ → ~~`TP-57`~~ → ~~`TP-465`~~ → ~~`TP-38`~~ → ~~`TP-40`~~ → ~~`TP-58`~~ → `TP-59` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → ~~`TP-56`~~ → ~~`TP-57`~~ → ~~`TP-465`~~ → ~~`TP-38`~~ → ~~`TP-40`~~ → ~~`TP-58`~~ → ~~`TP-59`~~ → `TP-60` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

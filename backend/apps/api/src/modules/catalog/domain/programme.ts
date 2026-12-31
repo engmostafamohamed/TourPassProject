@@ -1,13 +1,10 @@
 /**
- * A programme's status, and which of them a save may touch.
+ * A programme's status, which of them a save may touch, and which moves are allowed.
  *
- * **The transition table is deliberately not here yet.** `structure.txt` plans this file as
- * `draft → scheduled → published → archived`, and that whole machine belongs to `TP-59`
- * (publish or schedule), `TP-61` (restore an earlier version) and `UC-S09` (archive) — the
- * stories that *move* a programme. `TP-55` creates one and edits it, which changes no status at
- * all, so writing the table now would be a table with no caller deciding how three later stories
- * work. `TP-370` built exactly that for bookings as its own task; this is not that task, and the
- * half that is needed here is small and has a caller today.
+ * `TP-55` built the list, the starting status and `assertProgrammeEditable`, and said the table
+ * of moves belongs to the stories that *move* a programme. `TP-59` is the first of them, so the
+ * table is here now — in the shape `booking.ts` and `payment.ts` have used since `TP-370`: one
+ * declared table, one function that throws on anything else.
  */
 import { DomainError } from '@tourpass/shared';
 
@@ -61,4 +58,54 @@ export function assertProgrammeEditable(status: ProgrammeStatus): void {
     'That programme is archived. Restore it before editing it.',
     { status },
   );
+}
+
+/**
+ * Which status may become which.
+ *
+ * Declared as a table rather than written as conditions in whichever command needs one, for the
+ * reason `TP-370` gives: five rules spread over three commands read as five opinions, and the
+ * only part that is hard to get right — what is *not* allowed — stops being visible anywhere.
+ *
+ * - **`draft`** may be published now or scheduled for later. It may also be archived: a trip that
+ *   was planned and then dropped is withdrawn, not deleted, because `ProgrammeRevision` and
+ *   `audit_log` both point at it.
+ * - **`scheduled`** may be published early, put back to `draft` (which is how a schedule is
+ *   cancelled — there is no `unschedule`, it is the same move), or archived.
+ * - **`published`** may be scheduled again, which is how a live programme is re-published at a
+ *   time, and archived, which takes it off the site. It may **not** go back to `draft`: that is
+ *   `UC-S09`'s withdrawal and it has a customer-facing consequence, so it is `archived` and
+ *   nothing else.
+ * - **`archived`** may be brought back as a `draft` and published from there. It may not go
+ *   straight to `published`, because a programme nobody has looked at for a year has to pass the
+ *   checklist again before it is on a public page.
+ *
+ * A move to the status a programme already has is **not** in the table, and is checked for
+ * separately: publishing a published programme is a *re-publish* (a new revision, a new audit
+ * row) and not an illegal move, while archiving an archived one is somebody pressing a button
+ * twice. The commands that care say which they mean.
+ */
+export const PROGRAMME_MOVES: Readonly<Record<ProgrammeStatus, readonly ProgrammeStatus[]>> = {
+  draft: ['scheduled', 'published', 'archived'],
+  scheduled: ['draft', 'published', 'archived'],
+  published: ['scheduled', 'archived'],
+  archived: ['draft'],
+};
+
+export const canMoveProgramme = (from: ProgrammeStatus, to: ProgrammeStatus): boolean =>
+  PROGRAMME_MOVES[from].includes(to);
+
+/**
+ * Refuses a status move the table does not allow.
+ *
+ * It names **both** statuses, because "that is not allowed" tells somebody looking at a log
+ * nothing about which of the four a programme was actually in.
+ */
+export function assertProgrammeMove(from: ProgrammeStatus, to: ProgrammeStatus): void {
+  if (canMoveProgramme(from, to)) return;
+
+  throw new DomainError('PROGRAMME_STATE_INVALID', `A programme cannot go from ${from} to ${to}.`, {
+    from,
+    to,
+  });
 }

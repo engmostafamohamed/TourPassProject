@@ -14,6 +14,7 @@ import { PhotosForm } from '../components/photos-form';
 import { PoliciesForm } from '../components/policies-form';
 import { PricingForm } from '../components/pricing-form';
 import { ProgrammeForm } from '../components/programme-form';
+import { PublishPanel } from '../components/publish-panel';
 import { ScheduleForm } from '../components/schedule-form';
 import type { EditorTab } from '../components/tabs';
 import { PROGRAMMES_PATH } from '../paths';
@@ -32,7 +33,7 @@ import styles from './programme-page.module.css';
  * Nothing is overwritten while the notice is up: the save was refused by the server and the form
  * is still exactly as they left it, so they can copy out of it before they reload.
  *
- * **The six tabs share one read and one version** (`TP-56`, `TP-58`). The row has a single `version`, so a
+ * **The seven tabs share one read and one version** (`TP-56`, `TP-58`). The row has a single `version`, so a
  * save on any tab makes the other four stale — which is why every save answers the new number and
  * `revalidate()` brings the whole programme back. A **departure** is the one thing on this screen
  * with a version of its own: its rows are edited one at a time against their own number, and only
@@ -130,6 +131,14 @@ export function ProgrammePage() {
             key={programme.version}
             programme={programme}
             sheet={pricing}
+            onSaved={onSaved}
+            onConflict={onConflict}
+          />
+        ) : null}
+        {tab === 'publish' ? (
+          <PublishPanel
+            key={programme.version}
+            programme={programme}
             onSaved={onSaved}
             onConflict={onConflict}
           />

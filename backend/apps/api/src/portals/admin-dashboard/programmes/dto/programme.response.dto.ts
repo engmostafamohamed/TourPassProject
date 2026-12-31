@@ -65,6 +65,13 @@ const listItem = {
       'Whether a visitor can see it **right now** — asked of the same rule the website asks, so ' +
         'a scheduled programme whose moment has passed reads as live, which it is.',
     ),
+  publishAt: z.iso
+    .datetime()
+    .nullable()
+    .describe(
+      'When a scheduled programme goes live, and null for every other status. `liveOnSite` says ' +
+        'whether; this says when, which is what the publish panel puts back into its own control.',
+    ),
   version: z
     .number()
     .int()
@@ -86,6 +93,7 @@ export const programmeListItemSchema = z.object(listItem).meta({
     currency: 'USD',
     featured: true,
     liveOnSite: true,
+    publishAt: null,
     version: 3,
     updatedAt: '2026-12-29T09:12:00.000Z',
   },
@@ -202,6 +210,7 @@ export type ProgrammeResponseDto = z.infer<typeof programmeResponseSchema>;
 /** Dates are not JSON; everything else already is. */
 const listItemBody = (programme: AdminProgrammeListItem): z.infer<typeof programmeListItemSchema> => ({
   ...programme,
+  publishAt: programme.publishAt?.toISOString() ?? null,
   updatedAt: programme.updatedAt.toISOString(),
 });
 

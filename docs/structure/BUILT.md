@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 1443 |
-| Files in the repository | 1591 |
-| Files in the plan | 2,200 |
+| Files shown below | 1463 |
+| Files in the repository | 1611 |
+| Files in the plan | 2,207 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -218,6 +218,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  ├─ application/
 │  │     │  │  │  │  ├─ commands/
 │  │     │  │  │  │  │  ├─ create-programme.command.ts
+│  │     │  │  │  │  │  ├─ publish-programme.command.ts
 │  │     │  │  │  │  │  ├─ save-itinerary.command.ts
 │  │     │  │  │  │  │  ├─ save-policies.command.ts
 │  │     │  │  │  │  │  ├─ set-programme-photos.command.ts
@@ -248,8 +249,12 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  ├─ policies.ts
 │  │     │  │  │  │  ├─ programme-basics.spec.ts
 │  │     │  │  │  │  ├─ programme-basics.ts
+│  │     │  │  │  │  ├─ programme-snapshot.spec.ts
+│  │     │  │  │  │  ├─ programme-snapshot.ts
 │  │     │  │  │  │  ├─ programme.spec.ts
 │  │     │  │  │  │  ├─ programme.ts
+│  │     │  │  │  │  ├─ publish-checklist.spec.ts
+│  │     │  │  │  │  ├─ publish-checklist.ts
 │  │     │  │  │  │  ├─ slug.spec.ts
 │  │     │  │  │  │  ├─ slug.ts
 │  │     │  │  │  │  ├─ visibility.spec.ts
@@ -695,11 +700,13 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  │  │  │  ├─ policies.dto.ts
 │  │     │  │  │  │  │  ├─ pricing.dto.ts
 │  │     │  │  │  │  │  ├─ programme.response.dto.ts
+│  │     │  │  │  │  │  ├─ publish-programme.dto.ts
 │  │     │  │  │  │  │  ├─ schedule.dto.ts
 │  │     │  │  │  │  │  └─ upsert-programme.dto.ts
 │  │     │  │  │  │  ├─ departures.controller.ts
 │  │     │  │  │  │  ├─ pricing.controller.ts
-│  │     │  │  │  │  └─ programmes.controller.ts
+│  │     │  │  │  │  ├─ programmes.controller.ts
+│  │     │  │  │  │  └─ publishing.controller.ts
 │  │     │  │  │  ├─ shared/
 │  │     │  │  │  │  └─ levels.dto.ts
 │  │     │  │  │  ├─ team/
@@ -876,6 +883,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │     │  │  ├─ paymob-webhook.int-spec.ts
 │  │     │  │  ├─ photographs.int-spec.ts
 │  │     │  │  ├─ programme-addons.int-spec.ts
+│  │     │  │  ├─ publish-a-programme.int-spec.ts
 │  │     │  │  ├─ reconcile-payments.int-spec.ts
 │  │     │  │  ├─ reset-a-password.int-spec.ts
 │  │     │  │  ├─ seat-locking.int-spec.ts
@@ -1090,6 +1098,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │     │  │  │  │  ├─ programme-table.module.css
 │  │  │  │     │  │  │  │  ├─ programme-table.spec.tsx
 │  │  │  │     │  │  │  │  ├─ programme-table.tsx
+│  │  │  │     │  │  │  │  ├─ publish-panel.module.css
+│  │  │  │     │  │  │  │  ├─ publish-panel.spec.tsx
+│  │  │  │     │  │  │  │  ├─ publish-panel.tsx
 │  │  │  │     │  │  │  │  ├─ schedule-form.module.css
 │  │  │  │     │  │  │  │  ├─ schedule-form.spec.tsx
 │  │  │  │     │  │  │  │  ├─ schedule-form.tsx
@@ -1504,6 +1515,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ problemDetails.ts
 │  │  │  │  │  │  │  ├─ problemDetailsCode.ts
 │  │  │  │  │  │  │  ├─ problemDetailsDetails.ts
+│  │  │  │  │  │  │  ├─ problemDetailsDetailsChecklistItem.ts
 │  │  │  │  │  │  │  ├─ programmeCategory.ts
 │  │  │  │  │  │  │  ├─ programmeDayEdits.ts
 │  │  │  │  │  │  │  ├─ programmeDeal.ts
@@ -1526,6 +1538,9 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ programmeTerms.ts
 │  │  │  │  │  │  │  ├─ programmeTypeOption.ts
 │  │  │  │  │  │  │  ├─ programmeTypes.ts
+│  │  │  │  │  │  │  ├─ publishedProgramme.ts
+│  │  │  │  │  │  │  ├─ publishedProgrammeStatus.ts
+│  │  │  │  │  │  │  ├─ publishingControllerPublishBody.ts
 │  │  │  │  │  │  │  ├─ quotePreview.ts
 │  │  │  │  │  │  │  ├─ role.ts
 │  │  │  │  │  │  │  ├─ roleLevels.ts
@@ -1577,7 +1592,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  │  ├─ problemDetails.ts
 │  │  │  │  │  │  │  ├─ problemDetailsCode.ts
-│  │  │  │  │  │  │  └─ problemDetailsDetails.ts
+│  │  │  │  │  │  │  ├─ problemDetailsDetails.ts
+│  │  │  │  │  │  │  └─ problemDetailsDetailsChecklistItem.ts
 │  │  │  │  │  │  ├─ endpoints.ts
 │  │  │  │  │  │  └─ zod.ts
 │  │  │  │  │  ├─ client/
@@ -1603,6 +1619,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  │  ├─ problemDetails.ts
 │  │  │  │  │  │  │  ├─ problemDetailsCode.ts
 │  │  │  │  │  │  │  ├─ problemDetailsDetails.ts
+│  │  │  │  │  │  │  ├─ problemDetailsDetailsChecklistItem.ts
 │  │  │  │  │  │  │  ├─ register.ts
 │  │  │  │  │  │  │  ├─ registerLocale.ts
 │  │  │  │  │  │  │  ├─ requestPasswordReset.ts
@@ -1657,6 +1674,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │     │  ├─ problemDetails.ts
 │  │  │  │  │     │  ├─ problemDetailsCode.ts
 │  │  │  │  │     │  ├─ problemDetailsDetails.ts
+│  │  │  │  │     │  ├─ problemDetailsDetailsChecklistItem.ts
 │  │  │  │  │     │  ├─ programme.ts
 │  │  │  │  │     │  ├─ programmeAddon.ts
 │  │  │  │  │     │  ├─ programmeAddonKind.ts
@@ -1720,6 +1738,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  ├─ shared/
 │  │  │  ├─ src/
 │  │  │  │  ├─ format/
+│  │  │  │  │  ├─ cairo.spec.ts
+│  │  │  │  │  ├─ cairo.ts
 │  │  │  │  │  ├─ money.spec.ts
 │  │  │  │  │  └─ money.ts
 │  │  │  │  ├─ i18n/

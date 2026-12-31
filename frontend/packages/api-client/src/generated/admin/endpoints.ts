@@ -45,6 +45,8 @@ import type {
   ProgrammePricingSheet,
   ProgrammeTypes,
   ProgrammesControllerUploadParams,
+  PublishedProgramme,
+  PublishingControllerPublishBody,
   QuotePreview,
   RoleLevels,
   RoleList,
@@ -2793,6 +2795,83 @@ export const usePricingControllerPreview = <TError = ProblemDetails,
         TContext
       > => {
       return useMutation(getPricingControllerPreviewMutationOptions(options), queryClient);
+    }
+
+export const getPublishingControllerPublishUrl = (id: string,) => {
+
+
+
+
+  return `/programmes/${id}/publish`
+}
+
+/**
+ * Checks the ready-to-publish list, saves a full revision and puts the programme on the website — `UC-S06`. **An incomplete programme is refused with the whole list**, each item carrying the editor tab that fixes it, under `details.checklist` of a `PROGRAMME_NOT_READY`. The list is read inside the saving transaction rather than from the screen's own answer, so a photograph somebody deleted a minute ago still counts. With `when` set the programme becomes `scheduled` and `UC-J04` publishes it at that time; the **revision is written now either way**, because `ProgrammeRevision.staffId` is not nullable and the person who decided is the manager who pressed the button, not the job that carried it out.
+ * @summary Publish a programme, now or at a time
+ */
+export const publishingControllerPublish = async (id: string,
+    publishingControllerPublishBody: PublishingControllerPublishBody, options?: Parameters<typeof apiFetch>[1]): Promise<PublishedProgramme> => {
+
+  return apiFetch<PublishedProgramme>(getPublishingControllerPublishUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(publishingControllerPublishBody)
+  }
+);}
+
+
+
+
+
+export const getPublishingControllerPublishMutationKey = () => ['publishingControllerPublish'] as const;
+
+export const getPublishingControllerPublishMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishingControllerPublish>>, TError,PublishingControllerPublishMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishingControllerPublish>>, TError,PublishingControllerPublishMutationVariables, TContext> => {
+
+const mutationKey = getPublishingControllerPublishMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishingControllerPublish>>, PublishingControllerPublishMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  publishingControllerPublish(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishingControllerPublishMutationResult = NonNullable<Awaited<ReturnType<typeof publishingControllerPublish>>>
+    export type PublishingControllerPublishMutationBody = PublishingControllerPublishBody
+    export type PublishingControllerPublishMutationError = ProblemDetails
+    export type PublishingControllerPublishMutationVariables = {id: string;data: PublishingControllerPublishBody}
+
+    /**
+ * Checks the ready-to-publish list, saves a full revision and puts the programme on the website — `UC-S06`. **An incomplete programme is refused with the whole list**, each item carrying the editor tab that fixes it, under `details.checklist` of a `PROGRAMME_NOT_READY`. The list is read inside the saving transaction rather than from the screen's own answer, so a photograph somebody deleted a minute ago still counts. With `when` set the programme becomes `scheduled` and `UC-J04` publishes it at that time; the **revision is written now either way**, because `ProgrammeRevision.staffId` is not nullable and the person who decided is the manager who pressed the button, not the job that carried it out.
+ * @summary Publish a programme, now or at a time
+ */
+export const usePublishingControllerPublish = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishingControllerPublish>>, TError,PublishingControllerPublishMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof publishingControllerPublish>>,
+        TError,
+        PublishingControllerPublishMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPublishingControllerPublishMutationOptions(options), queryClient);
     }
 
 export const getAuditLogControllerListUrl = (params?: AuditLogControllerListParams,) => {
