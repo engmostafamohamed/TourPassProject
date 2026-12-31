@@ -6,6 +6,7 @@ import { MediaModule } from '../media/index.js';
 import { ReviewsModule } from '../reviews/index.js';
 import { SettingsModule } from '../settings/index.js';
 import { CreateProgrammeCommand } from './application/commands/create-programme.command.js';
+import { PublishProgrammeCommand } from './application/commands/publish-programme.command.js';
 import { SaveItineraryCommand } from './application/commands/save-itinerary.command.js';
 import { SavePoliciesCommand } from './application/commands/save-policies.command.js';
 import { SetProgrammePhotosCommand } from './application/commands/set-programme-photos.command.js';
@@ -41,6 +42,7 @@ import { ListProgrammesQuery } from './application/queries/list-programmes.query
   providers: [
     CreateProgrammeCommand,
     UpdateProgrammeCommand,
+    PublishProgrammeCommand,
     SaveItineraryCommand,
     SavePoliciesCommand,
     SetProgrammePhotosCommand,
@@ -57,6 +59,7 @@ import { ListProgrammesQuery } from './application/queries/list-programmes.query
   exports: [
     CreateProgrammeCommand,
     UpdateProgrammeCommand,
+    PublishProgrammeCommand,
     SaveItineraryCommand,
     SavePoliciesCommand,
     SetProgrammePhotosCommand,

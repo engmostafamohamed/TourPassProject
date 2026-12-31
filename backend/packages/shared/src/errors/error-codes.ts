@@ -162,6 +162,19 @@ export const ERROR_CODES = {
    * have to read the message to learn what was refused.
    */
   PROGRAMME_STATE_INVALID: 409,
+  /**
+   * The programme is not finished, so it may not go on the website yet.
+   *
+   * Added 2026-12-31 with `TP-59`, and **not** folded into `VALIDATION_FAILED`: nothing about the
+   * request is wrong and sending a different one will not help — what is missing is a photograph,
+   * or the Arabic, or a price. Nor into `PROGRAMME_STATE_INVALID`, although both are 409: a client
+   * answers this one by drawing the checklist and sending the person to the tab that fixes it,
+   * and that one by saying an archived programme cannot be edited. A code a page branches on is
+   * worth more than a message it has to read.
+   *
+   * The missing items travel as `details.checklist`, each with the tab that fixes it.
+   */
+  PROGRAMME_NOT_READY: 409,
 
   // ---- not the caller's fault -------------------------------------------------
   /** A payment provider, email provider or other outside service failed or timed out. */

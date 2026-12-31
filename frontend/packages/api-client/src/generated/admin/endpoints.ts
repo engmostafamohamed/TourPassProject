@@ -40,20 +40,27 @@ import type {
   InvitedStaff,
   NewProgramme,
   OpenInvite,
+  PreviewPricingRequest,
   ProblemDetails,
+  ProgrammePricingSheet,
   ProgrammeTypes,
   ProgrammesControllerUploadParams,
+  PublishedProgramme,
+  PublishingControllerPublishBody,
+  QuotePreview,
   RoleLevels,
   RoleList,
   SaveDeparture,
   SaveItinerary,
   SavePolicies,
+  SavePricing,
   SaveProgramme,
   SaveSchedule,
   SavedDeparture,
   SavedItinerary,
   SavedPhotos,
   SavedPolicies,
+  SavedPricing,
   SavedProgramme,
   SavedSchedule,
   SetProgrammePhotos,
@@ -2520,6 +2527,351 @@ export const useDeparturesControllerRemove = <TError = ProblemDetails,
         TContext
       > => {
       return useMutation(getDeparturesControllerRemoveMutationOptions(options), queryClient);
+    }
+
+export const getPricingControllerReadUrl = (id: string,) => {
+
+
+
+
+  return `/programmes/${id}/pricing`
+}
+
+/**
+ * Every pricing rule, the deal and the payment terms of one programme. The terms are sent **as they are stored** — null where the programme follows the company — with the company's own figures beside them, so the form can tell *“20 %, because this programme charges that”* from *“20 %, because the company does”* and show the second as a placeholder rather than an override nobody chose (`D72`).
+ * @summary Read what a programme charges
+ */
+export const pricingControllerRead = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ProgrammePricingSheet> => {
+
+  return apiFetch<ProgrammePricingSheet>(getPricingControllerReadUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPricingControllerReadQueryKey = (id: string,) => {
+    return [
+    `/programmes/${id}/pricing`
+    ] as const;
+    }
+
+
+export const getPricingControllerReadQueryOptions = <TData = Awaited<ReturnType<typeof pricingControllerRead>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pricingControllerRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPricingControllerReadQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof pricingControllerRead>>> = ({ signal }) => pricingControllerRead(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pricingControllerRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PricingControllerReadQueryResult = NonNullable<Awaited<ReturnType<typeof pricingControllerRead>>>
+export type PricingControllerReadQueryError = ProblemDetails
+
+
+/**
+ * Every pricing rule, the deal and the payment terms of one programme. The terms are sent **as they are stored** — null where the programme follows the company — with the company's own figures beside them, so the form can tell *“20 %, because this programme charges that”* from *“20 %, because the company does”* and show the second as a placeholder rather than an override nobody chose (`D72`).
+ * @summary Read what a programme charges
+ */
+export function usePricingControllerRead<TData = Awaited<ReturnType<typeof pricingControllerRead>>, TError = ProblemDetails>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pricingControllerRead>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof pricingControllerRead>>,
+          TError,
+          Awaited<ReturnType<typeof pricingControllerRead>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every pricing rule, the deal and the payment terms of one programme. The terms are sent **as they are stored** — null where the programme follows the company — with the company's own figures beside them, so the form can tell *“20 %, because this programme charges that”* from *“20 %, because the company does”* and show the second as a placeholder rather than an override nobody chose (`D72`).
+ * @summary Read what a programme charges
+ */
+export function usePricingControllerRead<TData = Awaited<ReturnType<typeof pricingControllerRead>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pricingControllerRead>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof pricingControllerRead>>,
+          TError,
+          Awaited<ReturnType<typeof pricingControllerRead>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every pricing rule, the deal and the payment terms of one programme. The terms are sent **as they are stored** — null where the programme follows the company — with the company's own figures beside them, so the form can tell *“20 %, because this programme charges that”* from *“20 %, because the company does”* and show the second as a placeholder rather than an override nobody chose (`D72`).
+ * @summary Read what a programme charges
+ */
+export function usePricingControllerRead<TData = Awaited<ReturnType<typeof pricingControllerRead>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pricingControllerRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Every pricing rule, the deal and the payment terms of one programme. The terms are sent **as they are stored** — null where the programme follows the company — with the company's own figures beside them, so the form can tell *“20 %, because this programme charges that”* from *“20 %, because the company does”* and show the second as a placeholder rather than an override nobody chose (`D72`).
+ * @summary Read what a programme charges
+ */
+export function usePricingControllerRead<TData = Awaited<ReturnType<typeof pricingControllerRead>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pricingControllerRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPricingControllerReadQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPricingControllerSaveUrl = (id: string,) => {
+
+
+
+
+  return `/programmes/${id}/pricing`
+}
+
+/**
+ * The five pricing rules, the deal and the payment terms, saved together — `UC-S05`. A planner editing a season and the deal that sits on top of it is making one decision, and two saves would bump the version under each other. **The rules are replaced, not diffed**: a season has no identity a form can send back, and two seasons over the same dates are the same season. **The deal is updated in place**, because `seats_sold` counts real bookings and replacing the row would re-open a deal that had sold out.
+ * @summary Save what a programme charges
+ */
+export const pricingControllerSave = async (id: string,
+    savePricing: SavePricing, options?: Parameters<typeof apiFetch>[1]): Promise<SavedPricing> => {
+
+  return apiFetch<SavedPricing>(getPricingControllerSaveUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(savePricing)
+  }
+);}
+
+
+
+
+
+export const getPricingControllerSaveMutationKey = () => ['pricingControllerSave'] as const;
+
+export const getPricingControllerSaveMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pricingControllerSave>>, TError,PricingControllerSaveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof pricingControllerSave>>, TError,PricingControllerSaveMutationVariables, TContext> => {
+
+const mutationKey = getPricingControllerSaveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pricingControllerSave>>, PricingControllerSaveMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  pricingControllerSave(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PricingControllerSaveMutationResult = NonNullable<Awaited<ReturnType<typeof pricingControllerSave>>>
+    export type PricingControllerSaveMutationBody = SavePricing
+    export type PricingControllerSaveMutationError = ProblemDetails
+    export type PricingControllerSaveMutationVariables = {id: string;data: SavePricing}
+
+    /**
+ * The five pricing rules, the deal and the payment terms, saved together — `UC-S05`. A planner editing a season and the deal that sits on top of it is making one decision, and two saves would bump the version under each other. **The rules are replaced, not diffed**: a season has no identity a form can send back, and two seasons over the same dates are the same season. **The deal is updated in place**, because `seats_sold` counts real bookings and replacing the row would re-open a deal that had sold out.
+ * @summary Save what a programme charges
+ */
+export const usePricingControllerSave = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pricingControllerSave>>, TError,PricingControllerSaveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pricingControllerSave>>,
+        TError,
+        PricingControllerSaveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPricingControllerSaveMutationOptions(options), queryClient);
+    }
+
+export const getPricingControllerPreviewUrl = (id: string,) => {
+
+
+
+
+  return `/programmes/${id}/pricing/preview`
+}
+
+/**
+ * The effect of the rules as they stand on the form, before anything is written — which is the whole of criterion 1. It runs **the same arithmetic the public quote runs** (`rulesFrom` → `pricingRulesOf` → `quote` → `amountsDue`), so the figure a planner is shown and the figure the next visitor is charged cannot disagree. Add-ons, vouchers and currency conversion are deliberately left out: none of them is a pricing rule and this tab cannot edit any of them.
+ * @summary Price rules that have not been saved
+ */
+export const pricingControllerPreview = async (id: string,
+    previewPricingRequest: PreviewPricingRequest, options?: Parameters<typeof apiFetch>[1]): Promise<QuotePreview> => {
+
+  return apiFetch<QuotePreview>(getPricingControllerPreviewUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(previewPricingRequest)
+  }
+);}
+
+
+
+
+
+export const getPricingControllerPreviewMutationKey = () => ['pricingControllerPreview'] as const;
+
+export const getPricingControllerPreviewMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pricingControllerPreview>>, TError,PricingControllerPreviewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof pricingControllerPreview>>, TError,PricingControllerPreviewMutationVariables, TContext> => {
+
+const mutationKey = getPricingControllerPreviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pricingControllerPreview>>, PricingControllerPreviewMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  pricingControllerPreview(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PricingControllerPreviewMutationResult = NonNullable<Awaited<ReturnType<typeof pricingControllerPreview>>>
+    export type PricingControllerPreviewMutationBody = PreviewPricingRequest
+    export type PricingControllerPreviewMutationError = ProblemDetails
+    export type PricingControllerPreviewMutationVariables = {id: string;data: PreviewPricingRequest}
+
+    /**
+ * The effect of the rules as they stand on the form, before anything is written — which is the whole of criterion 1. It runs **the same arithmetic the public quote runs** (`rulesFrom` → `pricingRulesOf` → `quote` → `amountsDue`), so the figure a planner is shown and the figure the next visitor is charged cannot disagree. Add-ons, vouchers and currency conversion are deliberately left out: none of them is a pricing rule and this tab cannot edit any of them.
+ * @summary Price rules that have not been saved
+ */
+export const usePricingControllerPreview = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pricingControllerPreview>>, TError,PricingControllerPreviewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pricingControllerPreview>>,
+        TError,
+        PricingControllerPreviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPricingControllerPreviewMutationOptions(options), queryClient);
+    }
+
+export const getPublishingControllerPublishUrl = (id: string,) => {
+
+
+
+
+  return `/programmes/${id}/publish`
+}
+
+/**
+ * Checks the ready-to-publish list, saves a full revision and puts the programme on the website — `UC-S06`. **An incomplete programme is refused with the whole list**, each item carrying the editor tab that fixes it, under `details.checklist` of a `PROGRAMME_NOT_READY`. The list is read inside the saving transaction rather than from the screen's own answer, so a photograph somebody deleted a minute ago still counts. With `when` set the programme becomes `scheduled` and `UC-J04` publishes it at that time; the **revision is written now either way**, because `ProgrammeRevision.staffId` is not nullable and the person who decided is the manager who pressed the button, not the job that carried it out.
+ * @summary Publish a programme, now or at a time
+ */
+export const publishingControllerPublish = async (id: string,
+    publishingControllerPublishBody: PublishingControllerPublishBody, options?: Parameters<typeof apiFetch>[1]): Promise<PublishedProgramme> => {
+
+  return apiFetch<PublishedProgramme>(getPublishingControllerPublishUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(publishingControllerPublishBody)
+  }
+);}
+
+
+
+
+
+export const getPublishingControllerPublishMutationKey = () => ['publishingControllerPublish'] as const;
+
+export const getPublishingControllerPublishMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishingControllerPublish>>, TError,PublishingControllerPublishMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishingControllerPublish>>, TError,PublishingControllerPublishMutationVariables, TContext> => {
+
+const mutationKey = getPublishingControllerPublishMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishingControllerPublish>>, PublishingControllerPublishMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  publishingControllerPublish(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishingControllerPublishMutationResult = NonNullable<Awaited<ReturnType<typeof publishingControllerPublish>>>
+    export type PublishingControllerPublishMutationBody = PublishingControllerPublishBody
+    export type PublishingControllerPublishMutationError = ProblemDetails
+    export type PublishingControllerPublishMutationVariables = {id: string;data: PublishingControllerPublishBody}
+
+    /**
+ * Checks the ready-to-publish list, saves a full revision and puts the programme on the website — `UC-S06`. **An incomplete programme is refused with the whole list**, each item carrying the editor tab that fixes it, under `details.checklist` of a `PROGRAMME_NOT_READY`. The list is read inside the saving transaction rather than from the screen's own answer, so a photograph somebody deleted a minute ago still counts. With `when` set the programme becomes `scheduled` and `UC-J04` publishes it at that time; the **revision is written now either way**, because `ProgrammeRevision.staffId` is not nullable and the person who decided is the manager who pressed the button, not the job that carried it out.
+ * @summary Publish a programme, now or at a time
+ */
+export const usePublishingControllerPublish = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishingControllerPublish>>, TError,PublishingControllerPublishMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof publishingControllerPublish>>,
+        TError,
+        PublishingControllerPublishMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPublishingControllerPublishMutationOptions(options), queryClient);
     }
 
 export const getAuditLogControllerListUrl = (params?: AuditLogControllerListParams,) => {

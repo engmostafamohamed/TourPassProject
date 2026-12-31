@@ -2023,6 +2023,7 @@
               "PHONE_TAKEN",
               "SLUG_TAKEN",
               "PROGRAMME_STATE_INVALID",
+              "PROGRAMME_NOT_READY",
               "UPSTREAM_FAILED",
               "STORAGE_UNAVAILABLE",
               "INTERNAL"
@@ -2048,6 +2049,31 @@
                   "$ref": "#/components/schemas/FieldProblem"
                 },
                 "description": "Which inputs were wrong. One entry for a conflict about a single field."
+              },
+              "checklist": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "tab",
+                    "message"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "example": "titleAr"
+                    },
+                    "tab": {
+                      "type": "string",
+                      "example": "basics"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "What is still missing before a programme may go on the website, each item with the editor tab that fixes it. Sent with `PROGRAMME_NOT_READY`; it is deliberately not `fields`, because none of it is an input of the request that was refused."
               }
             }
           },

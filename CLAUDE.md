@@ -89,7 +89,7 @@ TourPass is a tour-booking business in Egypt that will launch with real customer
 | `docs/diagrams/` | 30 diagrams (context, 8 use case, 10 ERD, 11 sequence) in Mermaid, PlantUML and draw.io; `USE-CASES.md` lists 105 use cases and the staff access matrix. | Generated from `tools/model.mjs`. |
 | `docs/backlog/` | Initial Jira backlog: `BACKLOG.md` (readable), `backlog.json` (to push), `source.mjs` + `build.mjs`. | Jira is the source of truth once imported. |
 | `docs/structure/` | `structure.txt` (source of the planned file tree), `render.mjs`, `snapshot.mjs`, `BUILT.md` (what exists today, generated from git) and the searchable page. | Edit `structure.txt`, then run `render.mjs`, then `snapshot.mjs`. |
-| `docs/DECISIONS.md` | The decision register, `D1`–`D68`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
+| `docs/DECISIONS.md` | The decision register, `D1`–`D73`. | **Read it before building any affected part.** An `Open` entry means nobody has chosen yet; do not guess. |
 | `docs/DATA-MODEL.md` | Every prototype collection with its fields. | Input; the ERDs in `docs/diagrams/` supersede it. |
 | `docs/SCREENS.md` | Every prototype screen and the file that holds it. | Map of the screens. |
 | `docs/PLAN.md` | The build plan: two tracks (legal and technical), 5 phases over ~13 sprints, mapped onto the Jira epics, with the launch gate. | Rewritten 2026-11-27 as vertical slices. Start here to know what to build next. |
@@ -320,7 +320,7 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
 **Design and planning — done**
 - `docs/INFRASTRUCTURE.md`, `docs/SDLC.md`, `docs/PLAN.md` (vertical slices), `docs/ROADMAP.md`.
 - 30 diagrams, 105 use cases, the backlog source and its tools, the structure source and its two tools.
-- `docs/DECISIONS.md` **D1–D71**, with `D19` closed and `D44` added on 2026-12-16, `D15`
+- `docs/DECISIONS.md` **D1–D73**, with `D19` closed and `D44` added on 2026-12-16, `D15`
   closed and `D45` added on 2026-12-17, `D46` added on 2026-12-20 (`TP-92`), `D47`, `D48` and
   `D49` all on 2026-12-21 (`TP-76`, `TP-453` and `TP-369`), and **`D50` on 2026-12-22** (`TP-39`:
   the currencies are a settings row, browsing in one is not paying in it, and `v1.0.0` ships two
@@ -359,7 +359,12 @@ Screenshots (`screens/`) and a single-file prototype were only in the zip handof
   and **`D70` the same day** (`TP-38`: every word of the six written pages is a row in
   `cms_texts`, because criterion 2 is a publish with no deploy) and **`D71` the same day**
   (`TP-40`: an enquiry is a row the team is emailed about, where it is delivered is a settings
-  row, and the website is a browser origin — which `ALLOWED_ORIGINS` had never said),
+  row, and the website is a browser origin — which `ALLOWED_ORIGINS` had never said) and
+  **`D72` on 2026-12-31** (`TP-58`: a payment term left empty is the company's, the preview prices
+  rules nobody has saved, the rules are replaced rather than diffed, and the deal is upserted
+  because `seats_sold` counts real bookings) and **`D73` the same day** (`TP-59`: publishing is
+  its own permission, one command does both, the person writes the revision because a job cannot,
+  and nothing has to be revalidated because nothing is cached),
   plus
   the `D29` rows for
   `@node-rs/argon2` (2026-12-15), `react-router` (2026-12-16), `nodemailer` (2026-12-17),
@@ -5355,9 +5360,285 @@ frontend tests.** The eight rulings are `D71`.
   impossible. Confirmed it is litter and not a defect the way this file asks: the outbox was
   emptied, the suite run, and it left **nothing**.
 
+**`TP-58` set prices, seasons and deals (2026-12-31) — the editor's sixth tab, and the first
+figure in this product that a programme can decline to have an opinion about**
+
+`UC-S05`, the fourth story of `TP-11`. `GET /programmes/:id/pricing`, `POST :id/pricing/preview`,
+`PUT :id/pricing`, and the tab behind them: what a child pays, a room to yourself, seasons, group
+discounts, a private vehicle, the deal, and how the trip is paid for. `pricing_rules` and `deals`
+have existed since `TP-88` and **only the seed had ever written to either**. **2,541 api tests
+across 135 files, 540 integration tests across 40 files, 1,037 frontend tests.** The four rulings
+are `D72`.
+
+- **A payment term left empty is the company's, and the three columns had to stop being `NOT
+  NULL` for that to be sayable at all.** They carried defaults of 20, 14 and 3, so every programme
+  held its own copy of a figure the business sets once and there was nothing to override. The
+  prototype does not work that way and says so in one line: `pxPricing` resolves the deposit as
+  `pxNum(r.depositPct, st.depositPct > 0 ? st.depositPct : 20)` — **the programme's, then the
+  company's setting, then 20** (`design/tp-store.js:2921`) — and its own admin form shows the site
+  figure as a **placeholder** (`pxDepositPh`, `tourpass-admin.html:17371`). `seed-db.json` carries
+  `depositPct: 20` and `balanceDays: 14`, which also **confirms `D43` ruling 2 from a second
+  direction**: the prototype's `pxPricing` default of `balanceDays: 2` disagrees with the
+  prototype's own settings, and the settings win.
+- **`??`, never `||`, so 0 is a figure and null is an absence.** A programme really can ask for no
+  deposit, and `paymentTermsOf` is the one place that decides. `modules/settings` owns it rather
+  than `modules/pricing`, because settings imports nothing and anything that has to read a term
+  can import it — `catalog`, `pricing` and `booking` all now do.
+- **The screen is the only thing that can show the difference, and that is why it is a
+  placeholder.** Each term renders **empty, with the company's figure greyed behind it**. A form
+  printing 20 as a *value* turns the default into an override the next person cannot undo: they
+  would have to know to clear it, and nothing on the screen would say so. Measured on the rendered
+  markup in both languages — `placeholder="20"` / `placeholder="٢٠"` with **no `value` attribute
+  at all**.
+- **The preview prices rules the database does not hold, and the server does it.** `rulesFrom` →
+  `pricingRulesOf` → `quote` → `amountsDue`, the same chain a real quote runs. A browser working
+  out what a 25 % season does to a $690 trip is the one thing the frontend may never do: the
+  engine rounds at every step, the child rule changes the head count as well as the price, the
+  tier is skipped for a vehicle on purpose, and the single room is added after every discount.
+  It is a `POST` because the form is a body, and `@HttpCode(200)` because nothing is created.
+- **The rules are replaced, not diffed**, because a season has no identity to diff against: the
+  prototype's own season is `{ from, to, pct }` (`:17355`, `tp-store.js:2927`) and `pricing_rules`
+  has no column for anything else, so two seasons over the same dates **are** the same season.
+  What that costs is written down — the row ids change on every save, so nothing may reference a
+  pricing rule by id, and nothing does.
+- **The deal is upserted and never replaced**, because `deals.seats_sold` counts real bookings.
+  Deleting and rewriting the row resets it to 0, so "8 seats at 15 % off" would hand out eight
+  more every time somebody pressed Save. Switching a deal off sets `active = false`; an empty form
+  on a programme that never had a deal writes **no row at all**.
+- **The prototype's `cost` field and its margin line are not ported**, and that is on the issue:
+  `Programme` has no `cost_minor` column and what a trip costs TourPass is `UC-S19`. Adding one
+  for a number nothing reads is a margin published by accident, which is what the `#45` review
+  caught the public quote doing with `AddonLine.costMinor`.
+- **These routes ask for `programmes.edit`, and `modules/pricing/permissions.ts` cannot be
+  written.** The plan has it as `pricing.edit, rates.edit` and **neither is among `D37`'s sixteen
+  sections**, so `sectionOf` refuses both at import. **Fourth time** a planned `permissions.ts`
+  turns out to be unwritable (`TP-461` `audit.view`, `TP-56` `media.upload`, `TP-57`
+  `departures.*`). There *is* a `deals` section — it belongs to the deals screen (`UC-S08`), and a
+  deal on the pricing tab is part of the programme.
+- **Watched failing, ten times.** On the backend, against the new 20-test suite: the preview
+  reading saved rows instead of the body → **4** red; the deal replaced instead of updated → **2**;
+  `paymentTermsOf` ignoring the programme's own figure → **1**; the version dropped from the
+  `where` → **2**; a season of 0 per cent accepted → **3**. On the frontend, against 162 tests: the
+  single-room group drawn on a day trip → **1**; a payment term losing its placeholder → **2**; a
+  number into Arabic prose raw → **1**; a label losing the control it names → **2**; an Arabic key
+  deleted → **3**. All ten restored, all green — and each break was **grepped for before it was
+  believed**, after `TP-80` found two of its own that had matched nothing.
+- **Seen running**, the API built with `nest build` and started on the host against the Docker
+  PostgreSQL and MinIO, with `/health` answering `storage: ok`. An owner was created with a real
+  encrypted secret and signed in **with 2FA**. The tab of `luxaswan5` read **null on all three
+  terms with `companyTerms` 20/14/3 beside them** and no rule of any kind, which is `TP-90`'s
+  finding confirmed from a sixth direction. The preview then priced 3 adults, a child and a single
+  room under a 25 % season and a 10 % tier at **$2,914 with a $583 deposit** — and the tab was
+  still at **version 1 with nothing in the database** afterwards. The save moved it to 2 and the
+  **public quote agreed**: with the season moved to cover a real departure, `luxaswan5` went
+  **$2,021 → $2,496** on the next request with no deploy, `childAges` appeared, and `seatsLeft`
+  tracked the deal. Then the terms: `luxaswan5` given its own 50 % stayed at 50 % while
+  **`abusimbel` and `alexday` followed the company's row from 20 % to 35 % and back**. Then the
+  deal: five seats sold, the percentage changed and a limit added — **the same row id, the same
+  five sold**, and the quote offering seven. Then every refusal, each naming its own field in
+  `D51`'s one shape and **writing nothing**; a stale version → `409 VERSION_CONFLICT`; a **viewer**
+  reading the tab (200) and refused the save (**403**); anonymous **401** on both. The audit log
+  held **four rows for four saves** and none for any refusal, the first reading *no deal, no
+  rules* → *four rules and a deal*. Finally the tab was rendered **from that live response** in
+  both languages: **20 controls and 20 labels** each, all seven legends, no leaked translation key,
+  and **no Latin digit anywhere in the Arabic page**. Cleaned up afterwards: both staff accounts,
+  their sessions, challenges and audit rows deleted and the database reseeded — 12 programmes,
+  0 audit rows, 0 pricing rules, 0 programmes with their own terms, and the three `deposit.*`
+  settings rows back.
+- Checked: **2,541 api tests (+63)** across 135 files, 64 shared, **540 integration (+20)** across
+  40 files, **1,037 frontend (+15)** — 50 shared, 32 ui, 316 website, **639 dashboards (was
+  624)** — `depcruise` clean (**601 modules, 2,364 dependencies**), `typecheck` 5/5 both sides,
+  `lint` and `format:check` clean, `next build` and all three `vite build`s passing, and both
+  contract halves regenerated: `admin.json` went from 23 paths and 67 schemas to **25 and 81**.
+- **`D34` holds for the code and `TP-463` is measurable again.** `pricing/preview` appears in the
+  admin bundle (712K) **once** and in the client (584K) and agent (216K) **not at all**. The
+  client does carry *"Show the effect"* and *"Dates that cost more, or less"* — one message
+  catalogue for the whole app, raised by `TP-55` and measured by `TP-56` and `TP-57` before this.
+- **`TP-363`, QA on staging, stays To Do**, because there is no staging server.
+
+**`TP-58` found five things, and the walk-through found three of them after every test was green**
+
+- **The integration suite deleted two `settings` rows the seed owns, and every quote in the
+  product then fell back to a constant with nothing saying why.** Its `afterAll` deleted
+  `deposit.pct` and `deposit.balanceDays` unconditionally, with a comment saying they *"go back
+  exactly as they were — including being absent, which is what CI starts from"*. That is true on
+  CI, which never seeds; on a developer's database it **removes rows that were there**, so after
+  one `pnpm test:int` `CompanyTermsQuery` answered `COMPANY_DEFAULT_TERMS` and a company figure
+  changed in SQL did nothing at all. Found by changing it in the middle of the walk-through and
+  watching two programmes ignore it. It **captures the rows in `beforeAll` and puts back exactly
+  what it found** now, absent restored as absent — and the fix is proved the only way it can be:
+  the suite was run again and all three rows survived. This is the **mirror of `TP-57`'s** leftover
+  audit rows and the sixth time this repository has had to learn the rule, with a new half:
+  *a suite restores what it changes*, which is not the same as cleaning up what it creates —
+  **deleting a row you overwrote is a second change.**
+- **A season whose dates were reversed pointed the planner at the percentage field.** The
+  prototype checks a season as one combined `pxErrSeason` and so do we, which is right for a
+  *reason*; but the **path** is what a form looks a control up by (`D51`), so `seasons.0.pct` for
+  a good percentage next to a bad date range sends somebody to stare at the one field that is
+  fine. `seasonFieldOf` now names `from`, `to` or `pct` with the one reason and the one message
+  unchanged, and all three were verified against the running API. The spec had asserted
+  `seasons.0.pct` for all four cases and **passed before and after**: it was describing the
+  behaviour, not checking it, which is why only driving the real form found this.
+- **`asRuleRows` is the twelfth one-rule-twice extraction in this repository.** Turning the
+  database's rows into what a rule reads was a private helper in `get-quote.query.ts`; this task
+  made it the third caller, and a copy would have joined `seatsFor`, `DEFAULT_CHILD_PCT`, the
+  photo maps, `travellers-text`, `scheduleFrom`, `translatedOf`, `seatsLeft`, `bookLink`, the
+  programme kinds, `translatedPair` and the Prisma error check. `invoice-counter.ts` and
+  `version-conflict.ts` were extracted on exactly the same trigger — the second caller.
+- **The domain and the validation pipe disagreed about a field's path, and only a test that drove
+  both found it.** `pricingEditsProblem` answers `tiers.0.pct` while `ZodValidationPipe` answers
+  `pricing.tiers.0.pct` for the same control, so a form highlighting one would have missed the
+  other half of its own refusals — `D51`'s whole subject, a week on, inside one endpoint.
+  `under(group, problem)` prefixes the domain's paths in the command, and the integration test
+  asserts a pipe refusal and a domain refusal **against each other**, which is the only way to
+  claim they are the same shape.
+- **The plan had `pricing.controller.ts` all along and I had put the routes on
+  `programmes.controller.ts`, taking it to thirteen.** Found while updating `structure.txt`, which
+  is the pass that keeps catching this (`TP-52`'s two feature folders, `TP-53`'s eleven specs,
+  `TP-57`'s two renames). Moved, with the plan's own comment already describing these exact
+  routes — and the move then **changed every generated operation id** (`programmesControllerPricing`
+  → `pricingControllerRead`), which `pnpm typecheck` reported as five errors in the frontend's
+  `api.ts`. That is the contract doing its job: a controller is part of the published surface, and
+  renaming one is a frontend change. The published document is **unchanged at 25 paths and 81
+  schemas**, and `pricingSave` could go back to `save`, having only ever been a workaround for a
+  duplicate identifier.
+
+**And three smaller ones, two of them things this file had already written down**
+
+- **A season has no name, in the prototype or in the schema.** `pricing_rules` holds `kind`,
+  `from_date`, `to_date`, `min_pax`, `child_age_from`, `child_age_to`, `pct`, `amount_minor` and
+  `vehicle_capacity` and nothing else; the prototype's editor renders from, to and pct
+  (`:17355`) and its own normaliser keeps exactly those three (`:17006`). My first walk-through
+  request sent a bilingual `name` and **zod stripped it**, which is correct and is why the read
+  came back without one. Checked against the prototype before concluding anything, rather than
+  filed as a defect.
+- **`Prisma.JsonNull` again.** Restoring a captured `settings` row would not compile: a read gives
+  `JsonValue`, which includes `null`, and a write refuses it. `TP-461` recorded the same thing one
+  column over, and the translation is two lines — but the first draft of the capture typed the
+  value `unknown` and then `Prisma.SettingCreateManyInput`, and neither compiled either.
+- **`pnpm typecheck` is three `tsc` runs and `tsc -p tsconfig.json --noEmit` was green twice while
+  the command was red**, and `pnpm lint` found fifteen unused imports `tsc` is not asked to look
+  for. **Run the command CI runs**, for the seventh time in this file.
+
+
+**`TP-59` publish or schedule a programme (2026-12-31) — the editor's seventh tab, and the first
+thing in this product that puts something in front of the public on purpose**
+
+`UC-S06`, the fifth story of `TP-11`. `POST /programmes/:id/publish` and the panel behind it: an
+unfinished programme is refused **with the whole list**, a finished one goes live now or at a
+time, and every publish saves a full revision. `programme_revisions` has existed since `TP-88`
+and **nothing had ever written a row**. **2,589 api tests across 137 files, 64 shared, 551
+integration tests across 41 files, 1,055 frontend tests.** The four rulings are `D73`.
+
+- **Publishing is its own permission, narrower than editing, and it was read rather than chosen.**
+  `programmes.publish` at `full`, which in `seed/seed-db.json`'s own role grid is the **owner and
+  the manager alone** — the planner and the content editor hold 2. `UC-S06` is written *"As a
+  manager"* where `UC-S02` is *"As a planner, content editor or manager"*, so the people who write
+  a programme are deliberately not the people who decide it goes live, which is the whole point of
+  a draft. `packages/shared/src/access/catalog.ts` had carried the note *"`TP-59` is the story with
+  a route to ask for it"* since `TP-54`; **this corrects the issue's own sub-task description**,
+  which said the permission was deliberately not added — written before the grid was read.
+- **One command, not the two the plan had.** `publish-programme.command.ts` and
+  `schedule-publish.command.ts` differ by one field and share the checklist refusal, the version
+  check, the revision and the audit row; two of them is two copies of all four, and the second copy
+  is the one that forgets the revision. The planned file is marked not built with the reason on its
+  line.
+- **The checklist is a pure function both callers run.** Criterion 1 is *"publishing is blocked
+  and the missing items are listed"* and `UC-J04`'s is *"the checklist is no longer complete, so
+  publishing stops"* — the same question asked by a person and by a job — so a copy inside the
+  controller would let the job publish what the screen refuses. It is read **inside the
+  transaction**, for the reason `TP-57` reads the seats sold there: the photograph somebody deleted
+  a minute ago is a fact about the row and not about the form.
+- **A `schedules` row is what the dates item asks for, and not a bookable date.** `paused` and
+  `mode: 'request'` are states somebody chose on the dates tab — a by-request programme sells by
+  enquiry — so requiring a date would mean a live programme could never be paused or re-published.
+  What the item is really for is the programme with **nothing at all behind that tab**, which
+  offers no date and no explanation (`TP-97`).
+- **The person writes the revision, scheduling included, and the schema is what decided it.**
+  `ProgrammeRevision.staffId` is **not nullable** and references `Staff`, so `UC-J04`'s job cannot
+  write one at all. It is the better record anyway: `UC-S08` wants *"who published it and when"*,
+  and the person who decided is the manager who pressed Schedule, not the cron that carried it out
+  at three in the morning.
+- **The snapshot holds the content the catalogue owns, and the architecture is what drew the
+  line.** The basics with the base price and the terms, the cities in order, the days, the policy
+  and the gallery. **Not the pricing rules or the deal** — `modules/pricing` owns `pricing_rules`,
+  `modules/promotions` owns `deals`, and `PricingModule` already imports `CatalogModule`, so the
+  read cannot go the other way without a cycle `depcruise` refuses. It is also the right answer: a
+  season is a **date window that is still running** and a deal counts `seats_sold` against **real
+  bookings**, so restoring last month's copy would reopen an ended promotion and reset a counter
+  against money people have paid. The departures are out for that second reason alone, and the
+  slug, the status and the version because a restore must not move a shared link, go live unasked
+  or carry a second version number.
+- **Nothing has to be revalidated, and that was measured rather than assumed.** Criterion 2 says
+  *"within a minute (page revalidation)"*; every fetch in `apps/website` is `cache: 'no-store'`
+  and `next build` reports **every route as dynamic**, because each reads the currency cookie
+  before it can price anything (`D50`). So `web-revalidator.ts` and the website's
+  `api/revalidate/route.ts` stay **planned and unbuilt** with the measurement on their lines, and
+  the integration test makes the claim the only way it can be made: the **website's own public
+  route** 404s on the draft and answers **200 on the same slug a moment later**, with nothing
+  restarted.
+- **A scheduled programme is already visible once its moment passes, with no job at all.**
+  `visibleToVisitorsWhere` has read `publishAt` since `TP-55`, so `UC-J04` tidies the status rather
+  than being what makes a page appear — shown by moving the time into the past and watching the
+  same public route answer 200.
+- **`PROGRAMME_NOT_READY` (409) is a new code and carries `details.checklist`**, each item with
+  the tab that fixes it. Deliberately **not** `details.fields`, which is `D51` read rather than
+  followed: none of these is an input of the request that was refused — the body holds one field,
+  `when`, and nothing is wrong with it — and a form handed them as `fields` would look for controls
+  on other tabs and find none.
+- **A time that has already passed is refused**, as the prototype's own `schErrPast` does: a
+  manager who typed last Tuesday has made a mistake, and publishing immediately would hide it. The
+  **server** decides what "now" is; the panel only requires that a time is in the control, because
+  a browser clock an hour out would otherwise refuse a time the server would accept.
+- **The picked time is Cairo's**, through the new `cairoInstant`: the control holds a wall clock
+  with **no zone at all**, and a planner typing 09:00 means 09:00 in Cairo whatever their laptop
+  thinks (`D12`). The offset is **read at the time being named** — somebody scheduling a July
+  launch from a desk in January gets July's `+03:00`.
+- **Watched failing, seventeen times.** On the backend: the checklist not asked → 2 integration
+  tests red; no revision written → 3; the version dropped from the `where` → 1; the status move
+  unchecked → 1; a past time accepted → 1; `programmes.edit` in place of `programmes.publish` → 1;
+  the snapshot carrying the slug and the status → 1 unit; the snapshot trusting the order it was
+  handed → 1; an absent Arabic filled in from the English → 1; a day trip not asked for a meeting
+  point → 1; `published → draft` added to the move table → 1. On the frontend: the scheduled time
+  read as a slice of the ISO string → 1; the time control always drawn → 1; the Cairo hint dropped
+  → 1; a control losing its label → 1; the offset written down instead of read → 3; a picked time
+  read as UTC → 4. All restored, all green — and **each break was grepped for before it was
+  believed**, after `TP-80` found two of its own that had matched nothing.
+- Checked: **2,589 api tests (+48)** across 137 files, 64 shared, **551 integration
+  (+11)** across 41 files, **1,055 frontend (+18)** — 59 shared, 32 ui, 316 website,
+  **648 dashboards (was 639)** — `depcruise` clean (**608 modules, 2,392 dependencies**),
+  `typecheck` 5/5 both sides, `lint` and `format:check` clean, `next build` and all three
+  `vite build`s passing, and both contract halves regenerated: `admin.json` went from 25 paths and
+  81 schemas to **26 and 82**, with `PublishedProgramme` in it, and all four documents gained
+  `details.checklist` on `ProblemDetails`.
+- **`TP-364`, QA on staging, stays To Do**, because there is no staging server.
+
+**`TP-59` found four things, and the first was a test that proved less than it said**
+
+- **A label test that counted pairs passed a control with a blank label.** The spec asserted every
+  `<input id>` had a `<label for>` and the two sets agreed — and removing the label's words left
+  the whole suite green, because `Field` still renders the element. It reads the words inside the
+  element now, with the tags stripped, **because a radio's label wraps its input** and its text
+  comes after it. Watched failing afterwards. `CLAUDE.md` asks for *"a label on every control"* and
+  a pairing is not that.
+- **A break with an empty replacement was refused by the watcher's own guard**, which `TP-57` added
+  after one deleted a rule for fifteen minutes. The script now also asserts the file actually
+  changed, because the second break's replacement *contained* its needle and the old "the needle is
+  gone" check read that as a break that had not landed.
+- **The checklist's day-trip branch keys off the code `day`, which a bespoke test type cannot be.**
+  The first version of the integration fixture created its own `programme_types` row and the branch
+  never fired, so a day trip published with no meeting point and the test said nothing. The `day`
+  row is upserted now and removed only if this suite made it — and the suite finds its own rows **by
+  slug prefix** rather than by kind, because it publishes through two different types.
+- **The route answered 201 and the contract said 200.** Nest's default for a `POST`, and the answer
+  describes the **programme's** new state rather than a thing that was made, with no address to hand
+  back — so `@HttpCode(200)`, the same reading `POST :id/pricing/preview` already has one tab over.
+  Found by the integration test, not by the contract check: `openapi.contract.spec.ts` reads
+  whichever 2xx an operation *declares*, which is the declaration and not the behaviour.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,543 files in the repository of a planned 2,186**, regenerated 2026-12-30 after `TP-40`. It had said 1,511 of 2,168 after `TP-38`, 1,481 of 2,165 after `TP-465`, 1,480 of 2,164 after `TP-464` and 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,611 files in the repository of a planned 2,207**, regenerated 2026-12-31 after `TP-59`. It had said 1,591 of 2,200 after `TP-58`. It had said 1,543 of 2,186 after `TP-40`, 1,511 of 2,168 after `TP-38`, 1,481 of 2,165 after `TP-465`, 1,480 of 2,164 after `TP-464` and 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is
@@ -5649,12 +5930,14 @@ The destinations page is also missing its AI city guide half, and that is `v1.3.
 with the prototype's own words, so `TP-74` becomes the editor that publishes them rather than the
 task those pages were waiting for.
 
-The next thing is **`TP-58`** (`UC-S05`, set prices, seasons and deals), the fourth story of
-`TP-11`. The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
+The next thing is **`TP-60`** (`UC-S07`, check the ready-to-publish list), the sixth story of
+`TP-11` — and `UC-S06` *includes* it, so `TP-59` built the domain rule it reads and the refusal
+that carries it, and what is left is the `GET` that puts the list up **before** the button is
+pressed and the button it then enables. The order, **verified in Jira by `ORDER BY Rank ASC` and not inferred**, is:
 
 ~~`TP-453`~~ → ~~`TP-98`~~ → ~~`TP-369`~~ → ~~`TP-452`~~ → ~~`TP-455`~~ → ~~`TP-39`~~ → ~~`TP-97`~~ →
 ~~`TP-454`~~ → ~~`TP-456`~~ → ~~`TP-46`~~ → ~~`TP-47`~~ → ~~`TP-103`~~ → ~~`TP-53`~~ → ~~`TP-425`~~ →
-~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → ~~`TP-56`~~ → ~~`TP-57`~~ → ~~`TP-465`~~ → ~~`TP-38`~~ → ~~`TP-40`~~ → `TP-58` → `TP-59` → …
+~~`TP-49`~~ → ~~`TP-371`~~ → ~~`TP-51`~~ → ~~`TP-50`~~ → ~~`TP-52`~~ → ~~`TP-78`~~ → ~~`TP-459`~~ → ~~`TP-460`~~ → ~~`TP-461`~~ → ~~`TP-80`~~ → ~~`TP-54`~~ → ~~`TP-72`~~ → ~~`TP-75`~~ → ~~`TP-55`~~ → ~~`TP-56`~~ → ~~`TP-57`~~ → ~~`TP-465`~~ → ~~`TP-38`~~ → ~~`TP-40`~~ → ~~`TP-58`~~ → ~~`TP-59`~~ → `TP-60` → …
 
 **`TP-103` was moved ahead of `TP-53`, and the rank in Jira now says so.** It sat *after* the story
 that cannot be built without it — no outbox table, no templates and no mail client — which is the

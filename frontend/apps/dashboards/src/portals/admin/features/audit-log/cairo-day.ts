@@ -1,3 +1,5 @@
+import { cairoOffset } from '@tourpass/shared';
+
 /**
  * A Cairo day and the instants that bound it (`UC-S23` criterion 1).
  *
@@ -7,20 +9,20 @@
  * together for that reason: a filter read out of the address has to come back out of it the same
  * way, or a shared link means a different window from the one it was made with.
  *
- * They are here and not in `@tourpass/shared` because this is their first use; the second list
- * screen with a date filter is where they earn a move.
+ * The offset reader itself **has** moved: `TP-59`'s schedule picker is the second screen that
+ * needs it, which is what this file's own first draft said would earn the move, so `cairoOffset`
+ * now lives in `@tourpass/shared` beside its inverse. What stays here is the pair that is still
+ * about a *day*: the next list screen with a date filter is where those earn theirs.
  */
 
 /**
  * One end of a Cairo day, as the instant the endpoint takes.
  *
- * **The offset is read rather than written down.** Egypt is `+02:00` in winter and `+03:00` from
- * April to October — summer time came back in 2023 — so a hard-coded offset is right for half
- * the year, which is the worst kind of wrong: the filter quietly misses an hour of rows at each
- * end and nothing looks broken.
- *
- * It is here and not in `@tourpass/shared` because this is its first use; the second list screen
- * with a date filter is where it earns a move.
+ * The offset comes from `cairoOffset`, which reads it rather than writing it down: Egypt is
+ * `+02:00` in winter and `+03:00` from April to October, so a hard-coded offset is right for half
+ * the year — the worst kind of wrong, because the filter quietly misses an hour of rows at each
+ * end and nothing looks broken. It is asked at **noon** of the day in question, which is as far
+ * from either edge of a summer-time change as a day gets.
  */
 export function dayBound(day: string | undefined, end: 'start' | 'end'): { from?: string } | { to?: string } {
   if (day === undefined) return {};
@@ -28,13 +30,7 @@ export function dayBound(day: string | undefined, end: 'start' | 'end'): { from?
   const noon = new Date(`${day}T12:00:00Z`);
   if (Number.isNaN(noon.getTime())) return {};
 
-  const offset =
-    new Intl.DateTimeFormat('en', { timeZone: 'Africa/Cairo', timeZoneName: 'longOffset' })
-      .formatToParts(noon)
-      .find((part) => part.type === 'timeZoneName')
-      ?.value.replace('GMT', '') || '+00:00';
-
-  const at = `${day}T${end === 'start' ? '00:00:00.000' : '23:59:59.999'}${offset}`;
+  const at = `${day}T${end === 'start' ? '00:00:00.000' : '23:59:59.999'}${cairoOffset(noon)}`;
 
   return end === 'start' ? { from: at } : { to: at };
 }

@@ -401,6 +401,7 @@ export const programmesControllerListResponseProgrammesItemNightsMax = 900719925
 export const programmesControllerListResponseProgrammesItemBasePriceMinorMin = -9007199254740991;
 export const programmesControllerListResponseProgrammesItemBasePriceMinorMax = 9007199254740991;
 
+export const programmesControllerListResponseProgrammesItemPublishAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 export const programmesControllerListResponseProgrammesItemVersionMin = -9007199254740991;
 export const programmesControllerListResponseProgrammesItemVersionMax = 9007199254740991;
 
@@ -422,6 +423,7 @@ export const ProgrammesControllerListResponse = zod.object({
   "currency": zod.string().describe('What the price is held in. Set when the programme is created.'),
   "featured": zod.boolean().describe('Whether the site puts it forward on the home page.'),
   "liveOnSite": zod.boolean().describe('Whether a visitor can see it **right now** — asked of the same rule the website asks, so a scheduled programme whose moment has passed reads as live, which it is.'),
+  "publishAt": zod.iso.datetime({"offset":true}).regex(programmesControllerListResponseProgrammesItemPublishAtRegExp).nullable().describe('When a scheduled programme goes live, and null for every other status. `liveOnSite` says whether; this says when, which is what the publish panel puts back into its own control.'),
   "version": zod.int().min(programmesControllerListResponseProgrammesItemVersionMin).max(programmesControllerListResponseProgrammesItemVersionMax).describe('What the next save must send back. A save carrying an older one is refused.'),
   "updatedAt": zod.string().describe('When it was last saved.')
 })).describe('Every programme, whatever its status, the most recently saved first.')
@@ -504,6 +506,7 @@ export const programmesControllerOneResponseNightsMax = 9007199254740991;
 export const programmesControllerOneResponseBasePriceMinorMin = -9007199254740991;
 export const programmesControllerOneResponseBasePriceMinorMax = 9007199254740991;
 
+export const programmesControllerOneResponsePublishAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
 export const programmesControllerOneResponseVersionMin = -9007199254740991;
 export const programmesControllerOneResponseVersionMax = 9007199254740991;
 
@@ -515,6 +518,15 @@ export const programmesControllerOneResponseBalanceDueDaysMax = 9007199254740991
 
 export const programmesControllerOneResponseReminderDaysMin = -9007199254740991;
 export const programmesControllerOneResponseReminderDaysMax = 9007199254740991;
+
+export const programmesControllerOneResponseCompanyTermsDepositPctMin = -9007199254740991;
+export const programmesControllerOneResponseCompanyTermsDepositPctMax = 9007199254740991;
+
+export const programmesControllerOneResponseCompanyTermsBalanceDueDaysMin = -9007199254740991;
+export const programmesControllerOneResponseCompanyTermsBalanceDueDaysMax = 9007199254740991;
+
+export const programmesControllerOneResponseCompanyTermsReminderDaysMin = -9007199254740991;
+export const programmesControllerOneResponseCompanyTermsReminderDaysMax = 9007199254740991;
 
 export const programmesControllerOneResponseItineraryItemDayNoMin = -9007199254740991;
 export const programmesControllerOneResponseItineraryItemDayNoMax = 9007199254740991;
@@ -610,6 +622,7 @@ export const ProgrammesControllerOneResponse = zod.object({
   "currency": zod.string().describe('What the price is held in. Set when the programme is created.'),
   "featured": zod.boolean().describe('Whether the site puts it forward on the home page.'),
   "liveOnSite": zod.boolean().describe('Whether a visitor can see it **right now** — asked of the same rule the website asks, so a scheduled programme whose moment has passed reads as live, which it is.'),
+  "publishAt": zod.iso.datetime({"offset":true}).regex(programmesControllerOneResponsePublishAtRegExp).nullable().describe('When a scheduled programme goes live, and null for every other status. `liveOnSite` says whether; this says when, which is what the publish panel puts back into its own control.'),
   "version": zod.int().min(programmesControllerOneResponseVersionMin).max(programmesControllerOneResponseVersionMax).describe('What the next save must send back. A save carrying an older one is refused.'),
   "updatedAt": zod.string().describe('When it was last saved.'),
   "category": zod.enum(['economy', 'standard', 'luxury']).describe('Which bracket it is sold in, which the site shows as a label.'),
@@ -629,9 +642,14 @@ export const ProgrammesControllerOneResponse = zod.object({
   "en": zod.array(zod.string()).describe('In English.'),
   "ar": zod.array(zod.string()).describe('In Arabic. May be empty while a draft is being written.')
 }).describe('What it does not.'),
-  "depositPct": zod.int().min(programmesControllerOneResponseDepositPctMin).max(programmesControllerOneResponseDepositPctMax).describe('What share of the total is taken to confirm a booking.'),
-  "balanceDueDays": zod.int().min(programmesControllerOneResponseBalanceDueDaysMin).max(programmesControllerOneResponseBalanceDueDaysMax).describe('How many days before the start date the rest falls due.'),
-  "reminderDays": zod.int().min(programmesControllerOneResponseReminderDaysMin).max(programmesControllerOneResponseReminderDaysMax).describe('How many days before that the traveller is reminded.'),
+  "depositPct": zod.int().min(programmesControllerOneResponseDepositPctMin).max(programmesControllerOneResponseDepositPctMax).nullable().describe('What this programme takes to confirm a booking, or null where it follows the company.'),
+  "balanceDueDays": zod.int().min(programmesControllerOneResponseBalanceDueDaysMin).max(programmesControllerOneResponseBalanceDueDaysMax).nullable().describe('Days before the start date the rest falls due, or null where it follows the company.'),
+  "reminderDays": zod.int().min(programmesControllerOneResponseReminderDaysMin).max(programmesControllerOneResponseReminderDaysMax).nullable().describe('Days before that the traveller is reminded, or null where it follows the company.'),
+  "companyTerms": zod.object({
+  "depositPct": zod.int().min(programmesControllerOneResponseCompanyTermsDepositPctMin).max(programmesControllerOneResponseCompanyTermsDepositPctMax).describe('What the company takes to confirm a booking.'),
+  "balanceDueDays": zod.int().min(programmesControllerOneResponseCompanyTermsBalanceDueDaysMin).max(programmesControllerOneResponseCompanyTermsBalanceDueDaysMax).describe('How many days before departure the rest falls due.'),
+  "reminderDays": zod.int().min(programmesControllerOneResponseCompanyTermsReminderDaysMin).max(programmesControllerOneResponseCompanyTermsReminderDaysMax).describe('How many days before that the traveller is reminded.')
+}).describe('The figures a programme follows where it sets none of its own.'),
   "cities": zod.array(zod.string()).describe('City slugs, in the order they are visited — which is part of what the trip is.'),
   "itinerary": zod.array(zod.object({
   "dayNo": zod.int().min(programmesControllerOneResponseItineraryItemDayNoMin).max(programmesControllerOneResponseItineraryItemDayNoMax).describe('Which day it is, from 1. The server assigns it from the order the days were sent in.'),
@@ -824,9 +842,9 @@ export const ProgrammesControllerSaveBody = zod.object({
   "days": zod.int().min(programmesControllerSaveBodyDaysMin).max(programmesControllerSaveBodyDaysMax).describe('How many days it lasts.'),
   "nights": zod.int().min(programmesControllerSaveBodyNightsMin).max(programmesControllerSaveBodyNightsMax).describe('How many nights. It must be `days` or `days - 1`; anything else is refused.'),
   "basePriceMinor": zod.int().min(programmesControllerSaveBodyBasePriceMinorMin).max(programmesControllerSaveBodyBasePriceMinorMax).describe('The "from" price per adult, in minor units of the programme\'s own currency.'),
-  "depositPct": zod.int().min(programmesControllerSaveBodyDepositPctMin).max(programmesControllerSaveBodyDepositPctMax).describe('What share of the total confirms a booking. The business uses 20.'),
-  "balanceDueDays": zod.int().min(programmesControllerSaveBodyBalanceDueDaysMin).max(programmesControllerSaveBodyBalanceDueDaysMax).describe('How many days before the start date the rest falls due. The business uses 14.'),
-  "reminderDays": zod.int().min(programmesControllerSaveBodyReminderDaysMin).max(programmesControllerSaveBodyReminderDaysMax).describe('How many days before that the traveller is reminded. It cannot exceed the line above.'),
+  "depositPct": zod.int().min(programmesControllerSaveBodyDepositPctMin).max(programmesControllerSaveBodyDepositPctMax).nullable().describe('What share of the total confirms a booking, or **null to follow the company** (`deposit.pct` in settings, `D72`). Null is not the same as 0: a programme that takes nothing up front stores 0, and 0 is a figure somebody chose.'),
+  "balanceDueDays": zod.int().min(programmesControllerSaveBodyBalanceDueDaysMin).max(programmesControllerSaveBodyBalanceDueDaysMax).nullable().describe('How many days before the start date the rest falls due, or null to follow the company.'),
+  "reminderDays": zod.int().min(programmesControllerSaveBodyReminderDaysMin).max(programmesControllerSaveBodyReminderDaysMax).nullable().describe('How many days before that the traveller is reminded, or null to follow the company. Once resolved it cannot exceed the line above.'),
   "featured": zod.boolean().describe('Whether the site puts it forward on the home page.'),
   "category": zod.enum(['economy', 'standard', 'luxury']).describe('Which bracket it is sold in, which the site shows as a label.'),
   "cities": zod.array(zod.string().min(programmesControllerSaveBodyCitiesItemMin).max(programmesControllerSaveBodyCitiesItemMax)).max(programmesControllerSaveBodyCitiesMax).describe('City slugs, in the order they are visited. The order is part of what the trip is.')
@@ -1481,6 +1499,467 @@ export const DeparturesControllerRemoveParams = zod.object({
 })
 
 export const DeparturesControllerRemoveResponse = zod.void()
+
+
+/**
+ * Every pricing rule, the deal and the payment terms of one programme. The terms are sent **as they are stored** — null where the programme follows the company — with the company's own figures beside them, so the form can tell *“20 %, because this programme charges that”* from *“20 %, because the company does”* and show the second as a placeholder rather than an override nobody chose (`D72`).
+ * @summary Read what a programme charges
+ */
+export const pricingControllerReadPathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const PricingControllerReadParams = zod.object({
+  "id": zod.uuid().regex(pricingControllerReadPathIdRegExp).describe('The programme this is about, as `GET /programmes` lists them.')
+})
+
+export const pricingControllerReadResponseVersionMin = -9007199254740991;
+export const pricingControllerReadResponseVersionMax = 9007199254740991;
+
+export const pricingControllerReadResponseBasePriceMinorMin = -9007199254740991;
+export const pricingControllerReadResponseBasePriceMinorMax = 9007199254740991;
+
+export const pricingControllerReadResponseCurrencyMin = 3;
+export const pricingControllerReadResponseCurrencyMax = 3;
+
+export const pricingControllerReadResponsePricingChildAgeFromMin = 0;
+export const pricingControllerReadResponsePricingChildAgeFromMax = 17;
+
+export const pricingControllerReadResponsePricingChildAgeToMin = 0;
+export const pricingControllerReadResponsePricingChildAgeToMax = 17;
+
+export const pricingControllerReadResponsePricingChildPctMin = 1;
+export const pricingControllerReadResponsePricingChildPctMax = 100;
+
+export const pricingControllerReadResponsePricingSingleAmountMinorMin = 0;
+export const pricingControllerReadResponsePricingSingleAmountMinorMax = 100000000;
+
+export const pricingControllerReadResponsePricingSeasonsItemFromRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const pricingControllerReadResponsePricingSeasonsItemToRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const pricingControllerReadResponsePricingSeasonsItemPctMin = -90;
+export const pricingControllerReadResponsePricingSeasonsItemPctMax = 300;
+
+export const pricingControllerReadResponsePricingSeasonsMax = 24;
+
+export const pricingControllerReadResponsePricingTiersItemMinPaxMin = 2;
+export const pricingControllerReadResponsePricingTiersItemMinPaxMax = 200;
+
+export const pricingControllerReadResponsePricingTiersItemPctMin = 1;
+export const pricingControllerReadResponsePricingTiersItemPctMax = 90;
+
+export const pricingControllerReadResponsePricingTiersMax = 12;
+
+export const pricingControllerReadResponsePricingVehicleAmountMinorMin = 0;
+export const pricingControllerReadResponsePricingVehicleAmountMinorMax = 100000000;
+
+export const pricingControllerReadResponsePricingVehicleCapacityMin = 1;
+export const pricingControllerReadResponsePricingVehicleCapacityMax = 60;
+
+export const pricingControllerReadResponseDealOffPctMin = 0;
+export const pricingControllerReadResponseDealOffPctMax = 90;
+
+export const pricingControllerReadResponseDealEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const pricingControllerReadResponseDealSeatLimitMin = 1;
+export const pricingControllerReadResponseDealSeatLimitMax = 10000;
+
+export const pricingControllerReadResponseTermsDepositPctMin = 0;
+export const pricingControllerReadResponseTermsDepositPctMax = 100;
+
+export const pricingControllerReadResponseTermsBalanceDueDaysMin = 0;
+export const pricingControllerReadResponseTermsBalanceDueDaysMax = 365;
+
+export const pricingControllerReadResponseTermsReminderDaysMin = 0;
+export const pricingControllerReadResponseTermsReminderDaysMax = 365;
+
+export const pricingControllerReadResponseCompanyTermsDepositPctMin = -9007199254740991;
+export const pricingControllerReadResponseCompanyTermsDepositPctMax = 9007199254740991;
+
+export const pricingControllerReadResponseCompanyTermsBalanceDueDaysMin = -9007199254740991;
+export const pricingControllerReadResponseCompanyTermsBalanceDueDaysMax = 9007199254740991;
+
+export const pricingControllerReadResponseCompanyTermsReminderDaysMin = -9007199254740991;
+export const pricingControllerReadResponseCompanyTermsReminderDaysMax = 9007199254740991;
+
+
+
+export const PricingControllerReadResponse = zod.object({
+  "version": zod.int().min(pricingControllerReadResponseVersionMin).max(pricingControllerReadResponseVersionMax).describe('Send this back with the save, or it is refused (`D65`).'),
+  "programmeType": zod.string().describe('`package`, `route` or `day`. A day trip has no single room to offer.'),
+  "basePriceMinor": zod.int().min(pricingControllerReadResponseBasePriceMinorMin).max(pricingControllerReadResponseBasePriceMinorMax).describe('The rack rate the rules are applied to.'),
+  "currency": zod.string().min(pricingControllerReadResponseCurrencyMin).max(pricingControllerReadResponseCurrencyMax).describe('The currency every amount here is in.'),
+  "pricing": zod.object({
+  "child": zod.object({
+  "on": zod.boolean().describe('Whether a child is charged a reduced price at all.'),
+  "ageFrom": zod.int().min(pricingControllerReadResponsePricingChildAgeFromMin).max(pricingControllerReadResponsePricingChildAgeFromMax).describe('The youngest age charged as a child. Below it a traveller is an infant and free.'),
+  "ageTo": zod.int().min(pricingControllerReadResponsePricingChildAgeToMin).max(pricingControllerReadResponsePricingChildAgeToMax).describe('The oldest age charged as a child.'),
+  "pct": zod.int().min(pricingControllerReadResponsePricingChildPctMin).max(pricingControllerReadResponsePricingChildPctMax).describe('What share of the adult price a child pays, as a percentage.')
+}).describe('What a child pays. **A child takes a seat whether they are charged or not** (`D48`).'),
+  "single": zod.object({
+  "on": zod.boolean().describe('Whether a room to yourself is offered. Never on a day trip.'),
+  "amountMinor": zod.int().min(pricingControllerReadResponsePricingSingleAmountMinorMin).max(pricingControllerReadResponsePricingSingleAmountMinorMax).describe('The supplement for a room to yourself, in minor units.')
+}).describe('The single-room supplement. Added after every discount, because it is a room and not a seat.'),
+  "seasons": zod.array(zod.object({
+  "from": zod.iso.date().regex(pricingControllerReadResponsePricingSeasonsItemFromRegExp).describe('The first day of the season, `2027-07-01`.'),
+  "to": zod.iso.date().regex(pricingControllerReadResponsePricingSeasonsItemToRegExp).nullable().describe('The last day, or null for a season one day long.'),
+  "pct": zod.int().min(pricingControllerReadResponsePricingSeasonsItemPctMin).max(pricingControllerReadResponsePricingSeasonsItemPctMax).describe('What it does to the price, as a percentage. **It may be negative**: a quiet-season discount is a season as much as a peak surcharge. 0 is refused, because a season that changes nothing is a row nobody meant to add.')
+})).max(pricingControllerReadResponsePricingSeasonsMax).describe('Dates that cost more, or less. The first one a departure falls inside decides.'),
+  "tiers": zod.array(zod.object({
+  "minPax": zod.int().min(pricingControllerReadResponsePricingTiersItemMinPaxMin).max(pricingControllerReadResponsePricingTiersItemMinPaxMax).describe('The rule applies from this many travellers up.'),
+  "pct": zod.int().min(pricingControllerReadResponsePricingTiersItemPctMin).max(pricingControllerReadResponsePricingTiersItemPctMax).describe('How much comes off, as a percentage.')
+})).max(pricingControllerReadResponsePricingTiersMax).describe('Group discounts. The largest one a party reaches decides; two at the same size are refused.'),
+  "vehicle": zod.object({
+  "on": zod.boolean().describe('Whether the trip is sold by the vehicle rather than by the seat.'),
+  "amountMinor": zod.int().min(pricingControllerReadResponsePricingVehicleAmountMinorMin).max(pricingControllerReadResponsePricingVehicleAmountMinorMax).describe('What one vehicle costs, in minor units.'),
+  "capacity": zod.int().min(pricingControllerReadResponsePricingVehicleCapacityMin).max(pricingControllerReadResponsePricingVehicleCapacityMax).describe('How many travellers one vehicle seats.')
+}).describe('A private vehicle. It **replaces** the per-seat price and skips the group tier.')
+}),
+  "deal": zod.object({
+  "offPct": zod.number().min(pricingControllerReadResponseDealOffPctMin).max(pricingControllerReadResponseDealOffPctMax).describe('What comes off, as a percentage. Half-percentages are allowed; 0 with `active` off is no deal.'),
+  "endsAt": zod.iso.datetime({"offset":true}).regex(pricingControllerReadResponseDealEndsAtRegExp).nullable().describe('When the price goes back up, or null for a deal with no end. Ignored while `rolling`.'),
+  "rolling": zod.boolean().describe('Whether the countdown restarts instead of running out. **A rolling deal publishes no end time to a visitor**: a clock that never reaches zero is a lie about scarcity (`deal.ts`). The planner still reads back the time they set.'),
+  "seatLimit": zod.int().min(pricingControllerReadResponseDealSeatLimitMin).max(pricingControllerReadResponseDealSeatLimitMax).nullable().describe('How many seats may be sold at this price, or null for no limit.'),
+  "active": zod.boolean().describe('Whether it is running at all.')
+}),
+  "terms": zod.object({
+  "depositPct": zod.int().min(pricingControllerReadResponseTermsDepositPctMin).max(pricingControllerReadResponseTermsDepositPctMax).nullable().describe('What confirms a booking, or **null to follow the company** (`D72`). 0 is a figure; null is not.'),
+  "balanceDueDays": zod.int().min(pricingControllerReadResponseTermsBalanceDueDaysMin).max(pricingControllerReadResponseTermsBalanceDueDaysMax).nullable().describe('How many days before departure the rest falls due, or null to follow the company.'),
+  "reminderDays": zod.int().min(pricingControllerReadResponseTermsReminderDaysMin).max(pricingControllerReadResponseTermsReminderDaysMax).nullable().describe('How many days before that the traveller is reminded, or null to follow the company.')
+}),
+  "companyTerms": zod.object({
+  "depositPct": zod.int().min(pricingControllerReadResponseCompanyTermsDepositPctMin).max(pricingControllerReadResponseCompanyTermsDepositPctMax).describe('What the company takes to confirm a booking.'),
+  "balanceDueDays": zod.int().min(pricingControllerReadResponseCompanyTermsBalanceDueDaysMin).max(pricingControllerReadResponseCompanyTermsBalanceDueDaysMax).describe('How many days before departure the rest falls due.'),
+  "reminderDays": zod.int().min(pricingControllerReadResponseCompanyTermsReminderDaysMin).max(pricingControllerReadResponseCompanyTermsReminderDaysMax).describe('How many days before that the traveller is reminded.')
+}).describe('The figures a programme follows where it sets none of its own.')
+}).describe('Everything the pricing tab opens on, from one read of one version.')
+
+
+/**
+ * The five pricing rules, the deal and the payment terms, saved together — `UC-S05`. A planner editing a season and the deal that sits on top of it is making one decision, and two saves would bump the version under each other. **The rules are replaced, not diffed**: a season has no identity a form can send back, and two seasons over the same dates are the same season. **The deal is updated in place**, because `seats_sold` counts real bookings and replacing the row would re-open a deal that had sold out.
+ * @summary Save what a programme charges
+ */
+export const pricingControllerSavePathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const PricingControllerSaveParams = zod.object({
+  "id": zod.uuid().regex(pricingControllerSavePathIdRegExp).describe('The programme this is about, as `GET /programmes` lists them.')
+})
+
+export const pricingControllerSaveBodyVersionMin = 1;
+export const pricingControllerSaveBodyVersionMax = 9007199254740991;
+
+export const pricingControllerSaveBodyPricingChildAgeFromMin = 0;
+export const pricingControllerSaveBodyPricingChildAgeFromMax = 17;
+
+export const pricingControllerSaveBodyPricingChildAgeToMin = 0;
+export const pricingControllerSaveBodyPricingChildAgeToMax = 17;
+
+export const pricingControllerSaveBodyPricingChildPctMin = 1;
+export const pricingControllerSaveBodyPricingChildPctMax = 100;
+
+export const pricingControllerSaveBodyPricingSingleAmountMinorMin = 0;
+export const pricingControllerSaveBodyPricingSingleAmountMinorMax = 100000000;
+
+export const pricingControllerSaveBodyPricingSeasonsItemFromRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const pricingControllerSaveBodyPricingSeasonsItemToRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const pricingControllerSaveBodyPricingSeasonsItemPctMin = -90;
+export const pricingControllerSaveBodyPricingSeasonsItemPctMax = 300;
+
+export const pricingControllerSaveBodyPricingSeasonsMax = 24;
+
+export const pricingControllerSaveBodyPricingTiersItemMinPaxMin = 2;
+export const pricingControllerSaveBodyPricingTiersItemMinPaxMax = 200;
+
+export const pricingControllerSaveBodyPricingTiersItemPctMin = 1;
+export const pricingControllerSaveBodyPricingTiersItemPctMax = 90;
+
+export const pricingControllerSaveBodyPricingTiersMax = 12;
+
+export const pricingControllerSaveBodyPricingVehicleAmountMinorMin = 0;
+export const pricingControllerSaveBodyPricingVehicleAmountMinorMax = 100000000;
+
+export const pricingControllerSaveBodyPricingVehicleCapacityMin = 1;
+export const pricingControllerSaveBodyPricingVehicleCapacityMax = 60;
+
+export const pricingControllerSaveBodyDealOffPctMin = 0;
+export const pricingControllerSaveBodyDealOffPctMax = 90;
+
+export const pricingControllerSaveBodyDealEndsAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const pricingControllerSaveBodyDealSeatLimitMin = 1;
+export const pricingControllerSaveBodyDealSeatLimitMax = 10000;
+
+export const pricingControllerSaveBodyTermsDepositPctMin = 0;
+export const pricingControllerSaveBodyTermsDepositPctMax = 100;
+
+export const pricingControllerSaveBodyTermsBalanceDueDaysMin = 0;
+export const pricingControllerSaveBodyTermsBalanceDueDaysMax = 365;
+
+export const pricingControllerSaveBodyTermsReminderDaysMin = 0;
+export const pricingControllerSaveBodyTermsReminderDaysMax = 365;
+
+
+
+export const PricingControllerSaveBody = zod.object({
+  "version": zod.int().min(pricingControllerSaveBodyVersionMin).max(pricingControllerSaveBodyVersionMax).describe('The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2.'),
+  "pricing": zod.object({
+  "child": zod.object({
+  "on": zod.boolean().describe('Whether a child is charged a reduced price at all.'),
+  "ageFrom": zod.int().min(pricingControllerSaveBodyPricingChildAgeFromMin).max(pricingControllerSaveBodyPricingChildAgeFromMax).describe('The youngest age charged as a child. Below it a traveller is an infant and free.'),
+  "ageTo": zod.int().min(pricingControllerSaveBodyPricingChildAgeToMin).max(pricingControllerSaveBodyPricingChildAgeToMax).describe('The oldest age charged as a child.'),
+  "pct": zod.int().min(pricingControllerSaveBodyPricingChildPctMin).max(pricingControllerSaveBodyPricingChildPctMax).describe('What share of the adult price a child pays, as a percentage.')
+}).describe('What a child pays. **A child takes a seat whether they are charged or not** (`D48`).'),
+  "single": zod.object({
+  "on": zod.boolean().describe('Whether a room to yourself is offered. Never on a day trip.'),
+  "amountMinor": zod.int().min(pricingControllerSaveBodyPricingSingleAmountMinorMin).max(pricingControllerSaveBodyPricingSingleAmountMinorMax).describe('The supplement for a room to yourself, in minor units.')
+}).describe('The single-room supplement. Added after every discount, because it is a room and not a seat.'),
+  "seasons": zod.array(zod.object({
+  "from": zod.iso.date().regex(pricingControllerSaveBodyPricingSeasonsItemFromRegExp).describe('The first day of the season, `2027-07-01`.'),
+  "to": zod.iso.date().regex(pricingControllerSaveBodyPricingSeasonsItemToRegExp).nullable().describe('The last day, or null for a season one day long.'),
+  "pct": zod.int().min(pricingControllerSaveBodyPricingSeasonsItemPctMin).max(pricingControllerSaveBodyPricingSeasonsItemPctMax).describe('What it does to the price, as a percentage. **It may be negative**: a quiet-season discount is a season as much as a peak surcharge. 0 is refused, because a season that changes nothing is a row nobody meant to add.')
+})).max(pricingControllerSaveBodyPricingSeasonsMax).describe('Dates that cost more, or less. The first one a departure falls inside decides.'),
+  "tiers": zod.array(zod.object({
+  "minPax": zod.int().min(pricingControllerSaveBodyPricingTiersItemMinPaxMin).max(pricingControllerSaveBodyPricingTiersItemMinPaxMax).describe('The rule applies from this many travellers up.'),
+  "pct": zod.int().min(pricingControllerSaveBodyPricingTiersItemPctMin).max(pricingControllerSaveBodyPricingTiersItemPctMax).describe('How much comes off, as a percentage.')
+})).max(pricingControllerSaveBodyPricingTiersMax).describe('Group discounts. The largest one a party reaches decides; two at the same size are refused.'),
+  "vehicle": zod.object({
+  "on": zod.boolean().describe('Whether the trip is sold by the vehicle rather than by the seat.'),
+  "amountMinor": zod.int().min(pricingControllerSaveBodyPricingVehicleAmountMinorMin).max(pricingControllerSaveBodyPricingVehicleAmountMinorMax).describe('What one vehicle costs, in minor units.'),
+  "capacity": zod.int().min(pricingControllerSaveBodyPricingVehicleCapacityMin).max(pricingControllerSaveBodyPricingVehicleCapacityMax).describe('How many travellers one vehicle seats.')
+}).describe('A private vehicle. It **replaces** the per-seat price and skips the group tier.')
+}).describe('Every pricing rule, every time. A form and not a patch (`D65`).'),
+  "deal": zod.object({
+  "offPct": zod.number().min(pricingControllerSaveBodyDealOffPctMin).max(pricingControllerSaveBodyDealOffPctMax).describe('What comes off, as a percentage. Half-percentages are allowed; 0 with `active` off is no deal.'),
+  "endsAt": zod.iso.datetime({"offset":true}).regex(pricingControllerSaveBodyDealEndsAtRegExp).nullable().describe('When the price goes back up, or null for a deal with no end. Ignored while `rolling`.'),
+  "rolling": zod.boolean().describe('Whether the countdown restarts instead of running out. **A rolling deal publishes no end time to a visitor**: a clock that never reaches zero is a lie about scarcity (`deal.ts`). The planner still reads back the time they set.'),
+  "seatLimit": zod.int().min(pricingControllerSaveBodyDealSeatLimitMin).max(pricingControllerSaveBodyDealSeatLimitMax).nullable().describe('How many seats may be sold at this price, or null for no limit.'),
+  "active": zod.boolean().describe('Whether it is running at all.')
+}).describe('The one discount a visitor sees before entering anything.'),
+  "terms": zod.object({
+  "depositPct": zod.int().min(pricingControllerSaveBodyTermsDepositPctMin).max(pricingControllerSaveBodyTermsDepositPctMax).nullable().describe('What confirms a booking, or **null to follow the company** (`D72`). 0 is a figure; null is not.'),
+  "balanceDueDays": zod.int().min(pricingControllerSaveBodyTermsBalanceDueDaysMin).max(pricingControllerSaveBodyTermsBalanceDueDaysMax).nullable().describe('How many days before departure the rest falls due, or null to follow the company.'),
+  "reminderDays": zod.int().min(pricingControllerSaveBodyTermsReminderDaysMin).max(pricingControllerSaveBodyTermsReminderDaysMax).nullable().describe('How many days before that the traveller is reminded, or null to follow the company.')
+}).describe('What this programme asks for up front, or null on each to follow the company.')
+})
+
+export const pricingControllerSaveResponseVersionMin = -9007199254740991;
+export const pricingControllerSaveResponseVersionMax = 9007199254740991;
+
+
+
+export const PricingControllerSaveResponse = zod.object({
+  "version": zod.int().min(pricingControllerSaveResponseVersionMin).max(pricingControllerSaveResponseVersionMax).describe('The version the row now holds.')
+})
+
+
+/**
+ * The effect of the rules as they stand on the form, before anything is written — which is the whole of criterion 1. It runs **the same arithmetic the public quote runs** (`rulesFrom` → `pricingRulesOf` → `quote` → `amountsDue`), so the figure a planner is shown and the figure the next visitor is charged cannot disagree. Add-ons, vouchers and currency conversion are deliberately left out: none of them is a pricing rule and this tab cannot edit any of them.
+ * @summary Price rules that have not been saved
+ */
+export const pricingControllerPreviewPathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const PricingControllerPreviewParams = zod.object({
+  "id": zod.uuid().regex(pricingControllerPreviewPathIdRegExp).describe('The programme this is about, as `GET /programmes` lists them.')
+})
+
+export const pricingControllerPreviewBodyPricingChildAgeFromMin = 0;
+export const pricingControllerPreviewBodyPricingChildAgeFromMax = 17;
+
+export const pricingControllerPreviewBodyPricingChildAgeToMin = 0;
+export const pricingControllerPreviewBodyPricingChildAgeToMax = 17;
+
+export const pricingControllerPreviewBodyPricingChildPctMin = 1;
+export const pricingControllerPreviewBodyPricingChildPctMax = 100;
+
+export const pricingControllerPreviewBodyPricingSingleAmountMinorMin = 0;
+export const pricingControllerPreviewBodyPricingSingleAmountMinorMax = 100000000;
+
+export const pricingControllerPreviewBodyPricingSeasonsItemFromRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const pricingControllerPreviewBodyPricingSeasonsItemToRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const pricingControllerPreviewBodyPricingSeasonsItemPctMin = -90;
+export const pricingControllerPreviewBodyPricingSeasonsItemPctMax = 300;
+
+export const pricingControllerPreviewBodyPricingSeasonsMax = 24;
+
+export const pricingControllerPreviewBodyPricingTiersItemMinPaxMin = 2;
+export const pricingControllerPreviewBodyPricingTiersItemMinPaxMax = 200;
+
+export const pricingControllerPreviewBodyPricingTiersItemPctMin = 1;
+export const pricingControllerPreviewBodyPricingTiersItemPctMax = 90;
+
+export const pricingControllerPreviewBodyPricingTiersMax = 12;
+
+export const pricingControllerPreviewBodyPricingVehicleAmountMinorMin = 0;
+export const pricingControllerPreviewBodyPricingVehicleAmountMinorMax = 100000000;
+
+export const pricingControllerPreviewBodyPricingVehicleCapacityMin = 1;
+export const pricingControllerPreviewBodyPricingVehicleCapacityMax = 60;
+
+export const pricingControllerPreviewBodyDealOffPctMin = 0;
+export const pricingControllerPreviewBodyDealOffPctMax = 90;
+
+export const pricingControllerPreviewBodyTermsDepositPctMin = 0;
+export const pricingControllerPreviewBodyTermsDepositPctMax = 100;
+
+export const pricingControllerPreviewBodyTermsBalanceDueDaysMin = 0;
+export const pricingControllerPreviewBodyTermsBalanceDueDaysMax = 365;
+
+export const pricingControllerPreviewBodyTermsReminderDaysMin = 0;
+export const pricingControllerPreviewBodyTermsReminderDaysMax = 365;
+
+export const pricingControllerPreviewBodyAdultsMin = 1;
+export const pricingControllerPreviewBodyAdultsMax = 200;
+
+export const pricingControllerPreviewBodyChildrenMin = 0;
+export const pricingControllerPreviewBodyChildrenMax = 200;
+
+export const pricingControllerPreviewBodySingleRoomsMin = 0;
+export const pricingControllerPreviewBodySingleRoomsMax = 200;
+
+export const pricingControllerPreviewBodyDateRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+
+
+export const PricingControllerPreviewBody = zod.object({
+  "pricing": zod.object({
+  "child": zod.object({
+  "on": zod.boolean().describe('Whether a child is charged a reduced price at all.'),
+  "ageFrom": zod.int().min(pricingControllerPreviewBodyPricingChildAgeFromMin).max(pricingControllerPreviewBodyPricingChildAgeFromMax).describe('The youngest age charged as a child. Below it a traveller is an infant and free.'),
+  "ageTo": zod.int().min(pricingControllerPreviewBodyPricingChildAgeToMin).max(pricingControllerPreviewBodyPricingChildAgeToMax).describe('The oldest age charged as a child.'),
+  "pct": zod.int().min(pricingControllerPreviewBodyPricingChildPctMin).max(pricingControllerPreviewBodyPricingChildPctMax).describe('What share of the adult price a child pays, as a percentage.')
+}).describe('What a child pays. **A child takes a seat whether they are charged or not** (`D48`).'),
+  "single": zod.object({
+  "on": zod.boolean().describe('Whether a room to yourself is offered. Never on a day trip.'),
+  "amountMinor": zod.int().min(pricingControllerPreviewBodyPricingSingleAmountMinorMin).max(pricingControllerPreviewBodyPricingSingleAmountMinorMax).describe('The supplement for a room to yourself, in minor units.')
+}).describe('The single-room supplement. Added after every discount, because it is a room and not a seat.'),
+  "seasons": zod.array(zod.object({
+  "from": zod.iso.date().regex(pricingControllerPreviewBodyPricingSeasonsItemFromRegExp).describe('The first day of the season, `2027-07-01`.'),
+  "to": zod.iso.date().regex(pricingControllerPreviewBodyPricingSeasonsItemToRegExp).nullable().describe('The last day, or null for a season one day long.'),
+  "pct": zod.int().min(pricingControllerPreviewBodyPricingSeasonsItemPctMin).max(pricingControllerPreviewBodyPricingSeasonsItemPctMax).describe('What it does to the price, as a percentage. **It may be negative**: a quiet-season discount is a season as much as a peak surcharge. 0 is refused, because a season that changes nothing is a row nobody meant to add.')
+})).max(pricingControllerPreviewBodyPricingSeasonsMax).describe('Dates that cost more, or less. The first one a departure falls inside decides.'),
+  "tiers": zod.array(zod.object({
+  "minPax": zod.int().min(pricingControllerPreviewBodyPricingTiersItemMinPaxMin).max(pricingControllerPreviewBodyPricingTiersItemMinPaxMax).describe('The rule applies from this many travellers up.'),
+  "pct": zod.int().min(pricingControllerPreviewBodyPricingTiersItemPctMin).max(pricingControllerPreviewBodyPricingTiersItemPctMax).describe('How much comes off, as a percentage.')
+})).max(pricingControllerPreviewBodyPricingTiersMax).describe('Group discounts. The largest one a party reaches decides; two at the same size are refused.'),
+  "vehicle": zod.object({
+  "on": zod.boolean().describe('Whether the trip is sold by the vehicle rather than by the seat.'),
+  "amountMinor": zod.int().min(pricingControllerPreviewBodyPricingVehicleAmountMinorMin).max(pricingControllerPreviewBodyPricingVehicleAmountMinorMax).describe('What one vehicle costs, in minor units.'),
+  "capacity": zod.int().min(pricingControllerPreviewBodyPricingVehicleCapacityMin).max(pricingControllerPreviewBodyPricingVehicleCapacityMax).describe('How many travellers one vehicle seats.')
+}).describe('A private vehicle. It **replaces** the per-seat price and skips the group tier.')
+}),
+  "dealOffPct": zod.number().min(pricingControllerPreviewBodyDealOffPctMin).max(pricingControllerPreviewBodyDealOffPctMax).describe('What the deal on the form takes off. 0 shows the rules on their own.'),
+  "terms": zod.object({
+  "depositPct": zod.int().min(pricingControllerPreviewBodyTermsDepositPctMin).max(pricingControllerPreviewBodyTermsDepositPctMax).nullable().describe('What confirms a booking, or **null to follow the company** (`D72`). 0 is a figure; null is not.'),
+  "balanceDueDays": zod.int().min(pricingControllerPreviewBodyTermsBalanceDueDaysMin).max(pricingControllerPreviewBodyTermsBalanceDueDaysMax).nullable().describe('How many days before departure the rest falls due, or null to follow the company.'),
+  "reminderDays": zod.int().min(pricingControllerPreviewBodyTermsReminderDaysMin).max(pricingControllerPreviewBodyTermsReminderDaysMax).nullable().describe('How many days before that the traveller is reminded, or null to follow the company.')
+}),
+  "adults": zod.int().min(pricingControllerPreviewBodyAdultsMin).max(pricingControllerPreviewBodyAdultsMax).describe('How many adults the preview is for.'),
+  "children": zod.int().min(pricingControllerPreviewBodyChildrenMin).max(pricingControllerPreviewBodyChildrenMax).describe('How many children, in the age range above.'),
+  "singleRooms": zod.int().min(pricingControllerPreviewBodySingleRoomsMin).max(pricingControllerPreviewBodySingleRoomsMax).describe('How many of the adults want a room to themselves.'),
+  "date": zod.iso.date().regex(pricingControllerPreviewBodyDateRegExp).nullable().describe('The departure day to price, or null for the standard price. A day the programme does not run is priced at the base price rather than refused: asking what August costs before August\'s dates exist is a reasonable question.')
+}).describe('A rule set that has not been saved, and the party to price it for.')
+
+export const pricingControllerPreviewResponseCurrencyMin = 3;
+export const pricingControllerPreviewResponseCurrencyMax = 3;
+
+export const pricingControllerPreviewResponseListPriceMinorMin = -9007199254740991;
+export const pricingControllerPreviewResponseListPriceMinorMax = 9007199254740991;
+
+export const pricingControllerPreviewResponseAdultFullMinorMin = -9007199254740991;
+export const pricingControllerPreviewResponseAdultFullMinorMax = 9007199254740991;
+
+export const pricingControllerPreviewResponseAdultMinorMin = -9007199254740991;
+export const pricingControllerPreviewResponseAdultMinorMax = 9007199254740991;
+
+export const pricingControllerPreviewResponseChildMinorMin = -9007199254740991;
+export const pricingControllerPreviewResponseChildMinorMax = 9007199254740991;
+
+export const pricingControllerPreviewResponseVehiclesMin = -9007199254740991;
+export const pricingControllerPreviewResponseVehiclesMax = 9007199254740991;
+
+export const pricingControllerPreviewResponseTripMinorMin = -9007199254740991;
+export const pricingControllerPreviewResponseTripMinorMax = 9007199254740991;
+
+export const pricingControllerPreviewResponseSingleSupplementMinorMin = -9007199254740991;
+export const pricingControllerPreviewResponseSingleSupplementMinorMax = 9007199254740991;
+
+export const pricingControllerPreviewResponseTotalMinorMin = -9007199254740991;
+export const pricingControllerPreviewResponseTotalMinorMax = 9007199254740991;
+
+export const pricingControllerPreviewResponseDepositMinorMin = -9007199254740991;
+export const pricingControllerPreviewResponseDepositMinorMax = 9007199254740991;
+
+export const pricingControllerPreviewResponseBalanceMinorMin = -9007199254740991;
+export const pricingControllerPreviewResponseBalanceMinorMax = 9007199254740991;
+
+export const pricingControllerPreviewResponseBalanceDueOnRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$');
+export const pricingControllerPreviewResponseDepositPctMin = -9007199254740991;
+export const pricingControllerPreviewResponseDepositPctMax = 9007199254740991;
+
+export const pricingControllerPreviewResponseBalanceDueDaysMin = -9007199254740991;
+export const pricingControllerPreviewResponseBalanceDueDaysMax = 9007199254740991;
+
+
+
+export const PricingControllerPreviewResponse = zod.object({
+  "currency": zod.string().min(pricingControllerPreviewResponseCurrencyMin).max(pricingControllerPreviewResponseCurrencyMax).describe('What every amount below is in.'),
+  "listPriceMinor": zod.int().min(pricingControllerPreviewResponseListPriceMinorMin).max(pricingControllerPreviewResponseListPriceMinorMax).describe('The rack rate for one adult, before any rule touched it.'),
+  "adultFullMinor": zod.int().min(pricingControllerPreviewResponseAdultFullMinorMin).max(pricingControllerPreviewResponseAdultFullMinorMax).describe('One adult after the season and the tier, before the deal.'),
+  "adultMinor": zod.int().min(pricingControllerPreviewResponseAdultMinorMin).max(pricingControllerPreviewResponseAdultMinorMax).describe('What one adult actually pays.'),
+  "childMinor": zod.int().min(pricingControllerPreviewResponseChildMinorMin).max(pricingControllerPreviewResponseChildMinorMax).describe('What one child actually pays. 0 with no child rule.'),
+  "seasonPct": zod.number().describe('What the season did, as a percentage. 0 for none.'),
+  "tierPct": zod.number().describe('What the group tier took off. 0 for none.'),
+  "dealOffPct": zod.number().describe('What the deal took off.'),
+  "perVehicle": zod.boolean().describe('True when the trip is sold by the vehicle, so `adultMinor` is a share.'),
+  "vehicles": zod.int().min(pricingControllerPreviewResponseVehiclesMin).max(pricingControllerPreviewResponseVehiclesMax).describe('How many vehicles this party needs. 0 when it is sold by the seat.'),
+  "tripMinor": zod.int().min(pricingControllerPreviewResponseTripMinorMin).max(pricingControllerPreviewResponseTripMinorMax).describe('The seats, or the vehicles, after every rule.'),
+  "singleSupplementMinor": zod.int().min(pricingControllerPreviewResponseSingleSupplementMinorMin).max(pricingControllerPreviewResponseSingleSupplementMinorMax).describe('What the single rooms add.'),
+  "totalMinor": zod.int().min(pricingControllerPreviewResponseTotalMinorMin).max(pricingControllerPreviewResponseTotalMinorMax).describe('What this party pays for the trip.'),
+  "depositMinor": zod.int().min(pricingControllerPreviewResponseDepositMinorMin).max(pricingControllerPreviewResponseDepositMinorMax).describe('What confirms the booking.'),
+  "balanceMinor": zod.int().min(pricingControllerPreviewResponseBalanceMinorMin).max(pricingControllerPreviewResponseBalanceMinorMax).describe('What is left after the deposit.'),
+  "balanceDueOn": zod.iso.date().regex(pricingControllerPreviewResponseBalanceDueOnRegExp).nullable().describe('The day the rest falls due, or null without a date.'),
+  "depositPct": zod.int().min(pricingControllerPreviewResponseDepositPctMin).max(pricingControllerPreviewResponseDepositPctMax).describe('The percentage used, resolved from the programme or the company.'),
+  "balanceDueDays": zod.int().min(pricingControllerPreviewResponseBalanceDueDaysMin).max(pricingControllerPreviewResponseBalanceDueDaysMax).describe('The window used, resolved the same way.')
+}).describe('What this party would pay under the rules as they stand. **Nothing is saved.**')
+
+
+/**
+ * Checks the ready-to-publish list, saves a full revision and puts the programme on the website — `UC-S06`. **An incomplete programme is refused with the whole list**, each item carrying the editor tab that fixes it, under `details.checklist` of a `PROGRAMME_NOT_READY`. The list is read inside the saving transaction rather than from the screen's own answer, so a photograph somebody deleted a minute ago still counts. With `when` set the programme becomes `scheduled` and `UC-J04` publishes it at that time; the **revision is written now either way**, because `ProgrammeRevision.staffId` is not nullable and the person who decided is the manager who pressed the button, not the job that carried it out.
+ * @summary Publish a programme, now or at a time
+ */
+export const publishingControllerPublishPathIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');
+
+
+export const PublishingControllerPublishParams = zod.object({
+  "id": zod.uuid().regex(publishingControllerPublishPathIdRegExp).describe('The programme to publish, as `GET /programmes` lists them.')
+})
+
+export const publishingControllerPublishBodyVersionMin = 1;
+export const publishingControllerPublishBodyVersionMax = 9007199254740991;
+
+export const publishingControllerPublishBodyWhenRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const publishingControllerPublishBodyReasonMax = 200;
+
+
+
+export const PublishingControllerPublishBody = zod.object({
+  "version": zod.int().min(publishingControllerPublishBodyVersionMin).max(publishingControllerPublishBodyVersionMax).describe('The version this form was loaded at. If somebody else has saved since, the request is refused `VERSION_CONFLICT` and **nothing is written** — which is `UC-S02` criterion 2.'),
+  "when": zod.iso.datetime({"offset":true}).regex(publishingControllerPublishBodyWhenRegExp).nullable().describe('When it goes live, as an ISO instant. **Null publishes it now**; a time schedules it and `UC-J04` carries it out. A time that has already passed is refused rather than treated as now: a manager who typed last Tuesday has made a mistake, and publishing straight away would hide it.'),
+  "reason": zod.string().max(publishingControllerPublishBodyReasonMax).nullable().describe('Why, for the history tab. Most publishes have no story worth telling, so it may be null.')
+})
+
+export const publishingControllerPublishResponsePublishAtRegExp = new RegExp('^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$');
+export const publishingControllerPublishResponseVersionMin = 1;
+export const publishingControllerPublishResponseVersionMax = 9007199254740991;
+
+export const publishingControllerPublishResponseRevisionVersionMin = 1;
+export const publishingControllerPublishResponseRevisionVersionMax = 9007199254740991;
+
+
+
+export const PublishingControllerPublishResponse = zod.object({
+  "status": zod.enum(['published', 'scheduled']).describe('`published` once it is live, `scheduled` while it is waiting for its time.'),
+  "publishAt": zod.iso.datetime({"offset":true}).regex(publishingControllerPublishResponsePublishAtRegExp).nullable().describe('The time it goes live while it is scheduled, and null once it is live.'),
+  "version": zod.int().min(publishingControllerPublishResponseVersionMin).max(publishingControllerPublishResponseVersionMax).describe('What the editor has to send with its next save.'),
+  "revisionVersion": zod.int().min(publishingControllerPublishResponseRevisionVersionMin).max(publishingControllerPublishResponseRevisionVersionMax).describe('The revision this publish wrote, so the history tab can open on it (`UC-S08`).')
+})
 
 
 /**

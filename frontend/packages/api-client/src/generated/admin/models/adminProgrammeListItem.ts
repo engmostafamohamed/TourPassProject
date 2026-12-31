@@ -46,6 +46,12 @@ export interface AdminProgrammeListItem {
   /** Whether a visitor can see it **right now** — asked of the same rule the website asks, so a scheduled programme whose moment has passed reads as live, which it is. */
   liveOnSite: boolean;
   /**
+     * When a scheduled programme goes live, and null for every other status. `liveOnSite` says whether; this says when, which is what the publish panel puts back into its own control.
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+     */
+  publishAt: string | null;
+  /**
      * What the next save must send back. A save carrying an older one is refused.
      * @minimum -9007199254740991
      * @maximum 9007199254740991

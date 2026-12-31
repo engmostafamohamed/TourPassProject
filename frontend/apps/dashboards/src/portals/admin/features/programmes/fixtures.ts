@@ -7,7 +7,9 @@ import type {
   AdminProgrammePolicy,
   DepartureWaitlist,
   GuideOption,
+  ProgrammePricingSheet,
   ProgrammeSchedule,
+  QuotePreview,
   ProgrammeTypeOption,
 } from './api';
 
@@ -37,6 +39,7 @@ export const DRAFT: AdminProgrammeListItem = {
   currency: 'USD',
   featured: false,
   liveOnSite: false,
+  publishAt: null,
   version: 3,
   updatedAt: '2026-12-29T08:30:00.000Z',
 };
@@ -146,6 +149,7 @@ export const PROGRAMME: AdminProgramme = {
   depositPct: 20,
   balanceDueDays: 14,
   reminderDays: 7,
+  companyTerms: { depositPct: 20, balanceDueDays: 14, reminderDays: 3 },
   cities: ['luxor', 'aswan'],
   itinerary: DAYS,
   policy: POLICY,
@@ -269,4 +273,56 @@ export const WAITLIST: DepartureWaitlist = {
       offerExpiresAt: null,
     },
   ],
+};
+
+/**
+ * The prices tab (`TP-58`): every rule switched on, a live deal, and terms that follow the company.
+ *
+ * The terms are **null on all three** on purpose — that is what twelve of the twelve seeded
+ * programmes carry, and it is the state criterion 3 is about: the form has to show the company's
+ * figures as placeholders rather than as values somebody chose.
+ */
+export const PRICING: ProgrammePricingSheet = {
+  version: 1,
+  programmeType: 'package',
+  basePriceMinor: 138_000,
+  currency: 'USD',
+  pricing: {
+    child: { on: true, ageFrom: 2, ageTo: 11, pct: 70 },
+    single: { on: true, amountMinor: 18_000 },
+    seasons: [{ from: '2027-07-01', to: '2027-08-31', pct: 30 }],
+    tiers: [{ minPax: 4, pct: 10 }],
+    vehicle: { on: false, amountMinor: 0, capacity: 4 },
+  },
+  deal: {
+    offPct: 15,
+    endsAt: '2027-02-01T21:59:00.000Z',
+    rolling: false,
+    seatLimit: 20,
+    active: true,
+  },
+  terms: { depositPct: null, balanceDueDays: null, reminderDays: null },
+  companyTerms: { depositPct: 20, balanceDueDays: 14, reminderDays: 3 },
+};
+
+/** What the server answers for two adults under `PRICING`, as the preview panel shows it. */
+export const PREVIEW: QuotePreview = {
+  currency: 'USD',
+  listPriceMinor: 138_000,
+  adultFullMinor: 138_000,
+  adultMinor: 117_300,
+  childMinor: 82_110,
+  seasonPct: 0,
+  tierPct: 0,
+  dealOffPct: 15,
+  perVehicle: false,
+  vehicles: 0,
+  tripMinor: 234_600,
+  singleSupplementMinor: 0,
+  totalMinor: 234_600,
+  depositMinor: 46_920,
+  balanceMinor: 187_680,
+  balanceDueOn: '2027-01-18',
+  depositPct: 20,
+  balanceDueDays: 14,
 };
