@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,207 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,208 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -1925,7 +1925,8 @@ tourpass/
 │  │  │  ├─ vitest.config.mts                                  # Unit tests and, since TP-455, rendering: @vitejs/plugin-react compiles the .tsx and renderToStaticMarkup reads the markup. next-intl is inlined, or a spec cannot resolve next/navigation from inside it (TP-39)
 │  │  │  ├─ vitest.setup.ts                                    # Stubs next-intl/server over the real catalogues, so a server component under test reads the same words a visitor does (TP-39)
 │  │  │  ├─ playwright.config.ts                               # Behaviour in a real browser. Named in INFRASTRUCTURE.md and D29 from the start and still not written; this file's own config claimed it existed until TP-455
-│  │  │  ├─ .env.example                                       # NEXT_PUBLIC_API_URL only, no secrets
+│  │  │  ├─ scripts/
+│  │  │  │  └─ next.mjs                                        # Starts Next with the one .env at the frontend root, for dev, build and start. Next reads env files from the directory it is invoked in and does not walk up, so this app kept a second .env of its own while the three dashboards shared one - Vite is told where to look (packages/config/vite/dashboards.ts) and Next has no such setting. Measured, not reasoned: loadEnvConfig inside next.config.ts loads nothing (Next has already called it and @next/env caches the first call), node --env-file-if-exists is refused the moment next dev relaunches itself (it copies execArgv into the child's NODE_OPTIONS), and the port can only come from here because next dev reads PORT before any config of ours loads. process.loadEnvFile does not overwrite a variable already set, so Docker, CI and a deploy still win
 │  │  │  ├─ messages/
 │  │  │  │  ├─ en.json                                         # Every word the site says, by namespace. core/messages.spec.ts refuses a key in one language only, an unfilled placeholder, or a key a component asks for and neither holds (TP-39)
 │  │  │  │  └─ ar.json                                         # Taken from the prototype's own copy wherever it has the phrase, never translated afresh
@@ -2007,6 +2008,7 @@ tourpass/
 │  │  │  │  │  ├─ messages.spec.ts                             # The catalogue guard: both languages hold the same keys, every key a component asks for is answered, and every placeholder is filled (TP-39)
 │  │  │  │  │  ├─ stylesheets.spec.ts                          # Every *.module.css a component imports exists, every class it reads is declared, and every --tp- is one @tourpass/ui declares (TP-455). It found .pillar and .failed missing on its first run
 │  │  │  │  │  ├─ elevation.spec.ts                            # The three shadow levels and the absence of a 20px corner, read out of design/tourpass.html as text rather than asserted back at ourselves (TP-465, D69)
+│  │  │  │  │  ├─ env-file.spec.ts                             # All three scripts go through scripts/next.mjs, it points two levels up, and this app keeps no .env of its own. Nothing in the type system or in a build can see that: a bare `next dev` would read no env file at all and fall back to localhost:4000 and port 3000, which look like working defaults until somebody moves one
 │  │  │  │  │  ├─ media/
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  └─ photo.tsx                                 # One <img> with the alt text, the stored size and lazy loading. Not next/image: the optimiser wants the bucket in an allowlist and sharp in the image, which is a D29 entry nobody asked for (TP-452)

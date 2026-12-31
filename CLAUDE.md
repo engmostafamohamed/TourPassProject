@@ -5636,9 +5636,76 @@ integration tests across 41 files, 1,055 frontend tests.** The four rulings are 
   Found by the integration test, not by the contract check: `openapi.contract.spec.ts` reads
   whichever 2xx an operation *declares*, which is the declaration and not the behaviour.
 
+**`TP-466` one `.env` per workspace (2026-12-31) — the website kept a fourth of its own, and the
+reason it could not simply be deleted was measured four ways**
+
+Raised out of a question rather than out of the backlog: the founder asked why
+`frontend/apps/website/.env` exists when `frontend/.env` already does. It does because **Next reads env files from the directory it is
+invoked in and does not walk up**, while Vite was *told* where to look —
+`packages/config/vite/dashboards.ts` has set `envDir` two levels up since `TP-458`. So three
+dashboards shared one file and the fourth app had its own, naming the same fact under a different
+name (`NEXT_PUBLIC_API_URL` against `VITE_API_ORIGIN`). **1,065 frontend tests** (was 1,055), ten
+of them the guard.
+
+- **Three ways were tried and measured before the fourth, and the first three are why this is not
+  a one-line change.**
+
+  | Tried | What happened |
+  |---|---|
+  | `loadEnvConfig` from `@next/env` in `next.config.ts` | **Loads nothing.** Instrumented and run: `loadedEnvFiles: []`, value `undefined`. Next has already called it by then and the package caches the first call; `forceReload` exists but rebuilds `process.env` from a snapshot, deleting anything set since. The dependency was added and then removed again, so **no `D29` row** |
+  | `node --env-file-if-exists=../../.env` in the script | Works through pnpm and from the shell, and is **refused the moment Next starts**: `next dev` relaunches itself and copies `process.execArgv` into the child's `NODE_OPTIONS`, where that flag is not allowed. Confirmed by running the bin directly, so it is Next and not pnpm |
+  | A rename to `WEBSITE_PORT` | Impossible. `next dev` reads `PORT` through its own CLI option parser **before any config of ours loads** — proved by the error `option '-p, --port <port>' value '' from env 'PORT'`. `WEBSITE_PORT` in the repository-root `.env` is the port Docker publishes; the container always listens on 3000 |
+
+- **So `apps/website/scripts/next.mjs` is the launcher, and `process.loadEnvFile` is the API that
+  fits.** It is a runtime call rather than a command-line flag, so `execArgv` stays empty and
+  Next's relaunch is unaffected; and **it does not overwrite a variable that is already set** —
+  measured, not assumed (`PORT=9999` in the shell survived a file saying 3210), so Docker, CI and
+  a deploy still win over the file, which is the precedence every other variable in this
+  repository has.
+- **Both halves were proved end to end, with a value nothing else could have produced.**
+  `frontend/.env` was pointed at `http://env-proof.invalid:4999/api/v1/website` on port 3210, and
+  `pnpm --filter @tourpass/website dev` answered `Local: http://localhost:3210` while the server
+  log named `env-proof.invalid` twice. Before the launcher the same file moved neither: the dev
+  server took 3000, found it in use and went to 3001, and the page quietly rendered against the
+  `localhost:4000` fallback — **which is the whole danger**, since both fallbacks look like
+  working defaults until somebody moves one.
+- **`env-file.spec.ts` is the guard, because nothing else can see this.** The scripts could go
+  back to a bare `next dev` tomorrow and `typecheck`, `lint`, every test and `next build` would
+  all pass. It asserts, as text, that all three scripts go through the launcher, that the
+  launcher resolves `../../../.env` and hands over to `next/dist/bin/next`, and that this app
+  keeps no `.env`, `.env.example`, `.env.local` or `.env.development` of its own. **Watched
+  failing four times** — a bare `next dev`, a launcher looking in the app, a changed handover and
+  a `.env` put back — each one red, then restored and green at 326.
+- **`frontend/turbo.json` gained `globalDependencies: [".env"]`.** All four apps read that file
+  now, and turbo cannot see it as a task `input` because inputs may not reach outside the package
+  — so without it a changed address would serve a cached build. The same class of silent
+  staleness `TP-458` fixed one workspace over.
+- **One thing improved by itself: `next build` no longer copies an env file into the build
+  output.** It used to write `apps/website/.env` into `.next/standalone/apps/website/.env`; with
+  no file in the project directory there is nothing to copy, and `find .next/standalone -name
+  '.env*'` returns nothing. Both keys are public by design, so nothing leaked — but a secret put
+  there would have been copied, and now cannot be.
+- Checked: **1,065 frontend tests** (59 shared, 32 ui, **326 website**, 648 dashboards),
+  `typecheck` 5/5, `lint` and `format:check` clean, `next build` compiled with the same 13 routes
+  and all three `vite build`s passing. The backend is untouched and no contract changed.
+
+**And it found that `frontend/.env` had been pointing at a port nothing listens on.** Its comment
+said *"this machine publishes on API_PORT=4100"*; the repository-root `.env` sets no `API_PORT` at
+all, so compose uses its default and the API is on **4000** — `docker ps` and `/health` both say
+so. A dashboard run on the host would have asked 4100 and been told nothing was there, while the
+fallback in `api-url.ts` would have been right. Corrected in the same change, with the ports now
+written out rather than described.
+
+**Two smaller ones, both in files this change touched.** ESLint reported `'process' is not
+defined` in the launcher: `@tourpass/config`'s website block matches `*.{ts,tsx}` only, so a
+`.mjs` under `apps/website/scripts/` had browser globals and nothing else — the block in
+`frontend/eslint.config.mjs` that already turns `no-console` off for those scripts now declares
+`process` as well. And `README.md` described four `.env.example` files and told a reader to copy
+two for the frontend; there are three and one.
+
 **Not built**
 
-- `docs/structure/BUILT.md` has the count: **1,611 files in the repository of a planned 2,207**, regenerated 2026-12-31 after `TP-59`. It had said 1,591 of 2,200 after `TP-58`. It had said 1,543 of 2,186 after `TP-40`, 1,511 of 2,168 after `TP-38`, 1,481 of 2,165 after `TP-465`, 1,480 of 2,164 after `TP-464` and 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
+- `docs/structure/BUILT.md` has the count: **1,612 files in the repository of a planned 2,208**, regenerated 2026-12-31 after the env consolidation. It had said 1,611 of 2,207 after `TP-59` and 1,591 of 2,200 after `TP-58`. It had said 1,543 of 2,186 after `TP-40`, 1,511 of 2,168 after `TP-38`, 1,481 of 2,165 after `TP-465`, 1,480 of 2,164 after `TP-464` and 1,478 of 2,162 after `TP-57`. It had said 1,434 of 2,147 after `TP-56` and 1,377 of 2,128 after `TP-55`. It had said 1,319 of 2,109 after `TP-75` and 1,285 of 2,086 after `TP-72`. It had said 1,234 of 2,060 after `TP-54`. It had said 1,155 of 2,032 after `TP-80`, 1,150 of 2,028 after `TP-461`, 1,138 of 2,024 after `TP-460` and 1,137 of 2,023 after `TP-459`. It had said 1,134 of 2,020 after `TP-78`, and 1,116 of 2,008 after `TP-52`, 1,089 of 1,998 after `TP-50`, 1,078 of 1,996 after `TP-51` and 1,044 of 1,981 after `TP-371`. It had said 1,030 of 1,975 after `TP-49`, 1,010 of 1,967 after `TP-425`, 988 of 1,952 after `TP-53`, 975 of 1,936 after `TP-103`, 938 of 1,926 after `TP-47`, 922 of 1,922 after `TP-46`, 902 of 1,915 after `TP-456`, 900 of 1,913 after `TP-454`, 892 of 1,909 after `TP-97`, 887 of 1,906 after `TP-39`, 853 of 1,901 after `TP-455`, 849 of 1,897 after `TP-452`, 832 of 1,886 after `TP-369`, 818 of 1,879 after `TP-98`, 817 of 1,879 after `TP-453`, 816 of 1,878 after `TP-76`, 808 of 1,871 after `TP-92`, 784 of 1,856 after `TP-93`, and 621 of 1,830 for a long time before that: it is generated, and nobody had rerun the two tools.
 - **Sprint 1 is closed (2026-12-21) and Sprint 2 is active.** `TP-92` was **done (2026-12-20)**
   and `TP-93` **(2026-12-19)**. **`TP-85` is built and In Progress and moved into Sprint 2** —
   everything that is code exists and is checked; it cannot close until a server exists, which is

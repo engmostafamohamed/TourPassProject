@@ -13,7 +13,12 @@ import frontend from '@tourpass/config/eslint/frontend';
 export default [
   ...frontend,
   {
+    // These are Node scripts, not browser code: `apps/website/scripts/next.mjs` reads the
+    // frontend's one .env through `process.loadEnvFile` before Next starts. The website's own
+    // block in @tourpass/config matches `*.{ts,tsx}` only, so without this `process` is
+    // reported as undefined in a file whose whole job is to read the environment.
     files: ['packages/*/scripts/**/*.mjs', 'apps/*/scripts/**/*.mjs'],
+    languageOptions: { globals: { process: 'readonly' } },
     rules: { 'no-console': 'off' },
   },
 ];

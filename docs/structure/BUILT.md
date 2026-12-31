@@ -7,9 +7,9 @@ towards, and the appendix of [`INFRASTRUCTURE.md`](../INFRASTRUCTURE.md) renders
 
 | | |
 |---|---|
-| Files shown below | 1463 |
-| Files in the repository | 1611 |
-| Files in the plan | 2,207 |
+| Files shown below | 1464 |
+| Files in the repository | 1612 |
+| Files in the plan | 2,208 |
 
 Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`,
 `.turbo` and the generated Prisma client are built, never committed.
@@ -1243,6 +1243,8 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  └─ en.json
 │  │  │  ├─ public/
 │  │  │  │  └─ .gitkeep
+│  │  │  ├─ scripts/
+│  │  │  │  └─ next.mjs
 │  │  │  ├─ src/
 │  │  │  │  ├─ app/
 │  │  │  │  │  ├─ [locale]/
@@ -1299,6 +1301,7 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  │  │  ├─ photo.module.css
 │  │  │  │  │  │  └─ photo.tsx
 │  │  │  │  │  ├─ elevation.spec.ts
+│  │  │  │  │  ├─ env-file.spec.ts
 │  │  │  │  │  ├─ messages.spec.ts
 │  │  │  │  │  └─ stylesheets.spec.ts
 │  │  │  │  ├─ features/
@@ -1443,7 +1446,6 @@ Anything `.gitignore` excludes is excluded here: `node_modules`, `dist`, `.next`
 │  │  │  │  ├─ test/
 │  │  │  │  │  └─ intl.tsx
 │  │  │  │  └─ proxy.ts
-│  │  │  ├─ .env.example
 │  │  │  ├─ next-env.d.ts
 │  │  │  ├─ next.config.ts
 │  │  │  ├─ package.json

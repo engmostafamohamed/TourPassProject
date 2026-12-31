@@ -1,6 +1,10 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
+  // All four apps read the one .env at the frontend root — Vite through `envDir`, Next through
+  // apps/website/scripts/next.mjs — so a change to it has to invalidate every task's cache.
+  // Turbo cannot see it as a task `input`, because inputs may not reach outside the package.
+  "globalDependencies": [".env"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
