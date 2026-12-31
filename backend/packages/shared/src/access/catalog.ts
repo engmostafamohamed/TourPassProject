@@ -48,11 +48,9 @@ const DECLARATIONS: Readonly<Record<string, Readonly<Record<string, Level>>>> = 
      * manager — which is `UC-S02`'s actor list (*Planner, Content editor, Manager*) exactly. So
      * viewing is `view` and saving is `edit`, and nobody had to decide it.
      *
-     * **There is deliberately no `programmes.publish` yet.** It is the obvious third code and it
-     * would belong at `full`, which in that grid is the owner and the manager alone — but
-     * `TP-59` is the story with a route to ask for it, and a permission no route can ask for is a
-     * permission nobody can test (`D37`). Each module adds its block as it is built, and so does
-     * each action inside a block.
+     * `programmes.publish` arrived with `TP-59`, which is the story with a route to ask for it —
+     * a permission no route can ask for is a permission nobody can test (`D37`). Each module adds
+     * its block as it is built, and so does each action inside a block.
      */
     'programmes.view': LEVELS.view,
     /**
@@ -64,6 +62,20 @@ const DECLARATIONS: Readonly<Record<string, Readonly<Record<string, Level>>>> = 
      * which no permission can express.
      */
     'programmes.edit': LEVELS.edit,
+    /**
+     * Putting a programme on the public website, now or at a time.
+     *
+     * **`full`, which is narrower than editing on purpose.** In the prototype's grid `programmes: 3`
+     * is the owner and the manager alone, while the planner and the content editor hold 2 — and
+     * `UC-S06` is written *"As a manager"* where `UC-S02` is *"As a planner, content editor or
+     * manager"*. So the people who write a programme are deliberately not the people who decide it
+     * goes live, which is the whole point of a draft. Read out of the grid, not chosen.
+     *
+     * Scheduling is the same code: choosing *when* it goes live is not a smaller decision than
+     * choosing *that* it goes live, and a code for each would let somebody schedule what they may
+     * not publish.
+     */
+    'programmes.publish': LEVELS.full,
   },
 
   audit: {

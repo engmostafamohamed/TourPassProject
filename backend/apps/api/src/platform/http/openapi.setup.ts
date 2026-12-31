@@ -63,6 +63,27 @@ function problemDetailsSchema(): Record<string, unknown> {
             items: { $ref: '#/components/schemas/FieldProblem' },
             description: 'Which inputs were wrong. One entry for a conflict about a single field.',
           },
+          checklist: {
+            type: 'array',
+            // Described inline rather than as a named model, and the reason is which documents it
+            // would land in: `FieldProblem` is a root of the walk because *any* endpoint can
+            // answer a validation failure, while this comes from one admin route. `UC-S07` is
+            // where the same shape becomes a response model, referenced by a route that returns
+            // it, which is where a named model earns its place (`D73`).
+            items: {
+              type: 'object',
+              required: ['key', 'tab', 'message'],
+              properties: {
+                key: { type: 'string', example: 'titleAr' },
+                tab: { type: 'string', example: 'basics' },
+                message: { type: 'string' },
+              },
+            },
+            description:
+              'What is still missing before a programme may go on the website, each item with ' +
+              'the editor tab that fixes it. Sent with `PROGRAMME_NOT_READY`; it is deliberately ' +
+              'not `fields`, because none of it is an input of the request that was refused.',
+          },
         },
       },
       requestId: {

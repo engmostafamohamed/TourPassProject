@@ -6,9 +6,10 @@ import { seatsLeft, startOfUtcDay } from '../../../availability/index.js';
 import { bookingTermsOf, visibleToVisitorsWhere } from '../../../catalog/index.js';
 import { ActiveDealQuery, ValidateVoucherQuery, type VoucherRefusal } from '../../../promotions/index.js';
 import { addonQuote, type AddonPick, type AddonUnit } from '../../domain/addon-quote.js';
-import { convertMinor, US_DOLLAR, type Currency } from '../../../settings/index.js';
+import { CompanyTermsQuery, convertMinor, US_DOLLAR, type Currency } from '../../../settings/index.js';
 import { amountsDue } from '../../domain/deposit.js';
-import { pricingRulesOf, type PricingRuleRow } from '../../domain/pricing-rules.js';
+import { pricingRulesOf } from '../../domain/pricing-rules.js';
+import { asRuleRows } from '../../domain/rule-rows.js';
 import { voucherDiscountMinor } from '../../domain/voucher-discount.js';
 import { quote, type Travellers } from '../../domain/quote.js';
 
@@ -148,6 +149,7 @@ export class GetQuoteQuery {
     private readonly prisma: PrismaService,
     private readonly activeDeal: ActiveDealQuery,
     private readonly validateVoucher: ValidateVoucherQuery,
+    private readonly companyTerms: CompanyTermsQuery,
   ) {}
 
   /**
@@ -220,8 +222,8 @@ export class GetQuoteQuery {
     const departure = request.date ? await this.departureOn(programme.id, request.date, now) : null;
 
     const deal = await this.activeDeal.run(programme.id, now);
-    const terms = bookingTermsOf(programme);
-    const pricing = pricingRulesOf(asRows(programme.pricingRules), programme.type.code);
+    const terms = bookingTermsOf(programme, await this.companyTerms.run());
+    const pricing = pricingRulesOf(asRuleRows(programme.pricingRules), programme.type.code);
 
     const priced = quote(
       request,
@@ -390,31 +392,4 @@ export class GetQuoteQuery {
       guaranteed: row.status === 'guaranteed',
     };
   }
-}
-
-/** Prisma hands `pct` over as a `Decimal`; the domain counts in plain numbers. */
-function asRows(
-  rows: readonly {
-    kind: string;
-    pct: unknown;
-    fromDate: Date | null;
-    toDate: Date | null;
-    minPax: number | null;
-    childAgeFrom: number | null;
-    childAgeTo: number | null;
-    amountMinor: number | null;
-    vehicleCapacity: number | null;
-  }[],
-): PricingRuleRow[] {
-  return rows.map((row) => ({
-    kind: row.kind as PricingRuleRow['kind'],
-    fromDate: row.fromDate ? row.fromDate.toISOString().slice(0, 10) : null,
-    toDate: row.toDate ? row.toDate.toISOString().slice(0, 10) : null,
-    minPax: row.minPax,
-    childAgeFrom: row.childAgeFrom,
-    childAgeTo: row.childAgeTo,
-    pct: row.pct === null || row.pct === undefined ? null : Number(row.pct),
-    amountMinor: row.amountMinor,
-    vehicleCapacity: row.vehicleCapacity,
-  }));
 }

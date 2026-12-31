@@ -10,3 +10,4 @@ export * from './fieldProblem';
 export * from './problemDetails';
 export * from './problemDetailsCode';
 export * from './problemDetailsDetails';
+export * from './problemDetailsDetailsChecklistItem';

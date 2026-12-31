@@ -8,7 +8,7 @@ import type {
 import { translated } from '../../../../platform/http/index.js';
 import { DAY_DESCRIPTION, DAY_EXAMPLE, dayFields } from './itinerary.dto.js';
 import { POLICY_DESCRIPTION, POLICY_EXAMPLE, policyFields } from './policies.dto.js';
-import { programmeCategorySchema } from './upsert-programme.dto.js';
+import { companyTermsSchema, programmeCategorySchema } from './upsert-programme.dto.js';
 
 /**
  * A programme as the back office reads it (`UC-S02`).
@@ -65,6 +65,13 @@ const listItem = {
       'Whether a visitor can see it **right now** — asked of the same rule the website asks, so ' +
         'a scheduled programme whose moment has passed reads as live, which it is.',
     ),
+  publishAt: z.iso
+    .datetime()
+    .nullable()
+    .describe(
+      'When a scheduled programme goes live, and null for every other status. `liveOnSite` says ' +
+        'whether; this says when, which is what the publish panel puts back into its own control.',
+    ),
   version: z
     .number()
     .int()
@@ -86,6 +93,7 @@ export const programmeListItemSchema = z.object(listItem).meta({
     currency: 'USD',
     featured: true,
     liveOnSite: true,
+    publishAt: null,
     version: 3,
     updatedAt: '2026-12-29T09:12:00.000Z',
   },
@@ -163,9 +171,22 @@ export const programmeResponseSchema = z
     highlights: bilingualList.describe('The short selling points.'),
     includes: bilingualList.describe('What the price covers.'),
     excludes: bilingualList.describe('What it does not.'),
-    depositPct: z.number().int().describe('What share of the total is taken to confirm a booking.'),
-    balanceDueDays: z.number().int().describe('How many days before the start date the rest falls due.'),
-    reminderDays: z.number().int().describe('How many days before that the traveller is reminded.'),
+    depositPct: z
+      .number()
+      .int()
+      .nullable()
+      .describe('What this programme takes to confirm a booking, or null where it follows the company.'),
+    balanceDueDays: z
+      .number()
+      .int()
+      .nullable()
+      .describe('Days before the start date the rest falls due, or null where it follows the company.'),
+    reminderDays: z
+      .number()
+      .int()
+      .nullable()
+      .describe('Days before that the traveller is reminded, or null where it follows the company.'),
+    companyTerms: companyTermsSchema,
     cities: z
       .array(z.string())
       .describe('City slugs, in the order they are visited — which is part of what the trip is.'),
@@ -189,6 +210,7 @@ export type ProgrammeResponseDto = z.infer<typeof programmeResponseSchema>;
 /** Dates are not JSON; everything else already is. */
 const listItemBody = (programme: AdminProgrammeListItem): z.infer<typeof programmeListItemSchema> => ({
   ...programme,
+  publishAt: programme.publishAt?.toISOString() ?? null,
   updatedAt: programme.updatedAt.toISOString(),
 });
 
@@ -206,6 +228,7 @@ export const programmeBody = (programme: AdminProgramme): ProgrammeResponseDto =
   depositPct: programme.depositPct,
   balanceDueDays: programme.balanceDueDays,
   reminderDays: programme.reminderDays,
+  companyTerms: programme.companyTerms,
   cities: programme.cities,
   itinerary: programme.itinerary,
   policy: programme.policy,

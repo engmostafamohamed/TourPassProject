@@ -8,6 +8,7 @@ import { Prisma } from '../../../../generated/prisma/client.js';
 import { isUniqueViolation, versionConflict } from '../../../../platform/database/index.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { RecordAuditCommand } from '../../../audit/index.js';
+import { CompanyTermsQuery, paymentTermsOf } from '../../../settings/index.js';
 import { basicsProblem, basicsRefusal } from '../../domain/programme-basics.js';
 import { assertProgrammeEditable, type ProgrammeStatus } from '../../domain/programme.js';
 import { slugFieldProblem, slugProblem } from '../../domain/slug.js';
@@ -36,9 +37,10 @@ export interface ProgrammeEdits {
   days: number;
   nights: number;
   basePriceMinor: number;
-  depositPct: number;
-  balanceDueDays: number;
-  reminderDays: number;
+  /** Null on any of the three follows the company's figure (`D72`). */
+  depositPct: number | null;
+  balanceDueDays: number | null;
+  reminderDays: number | null;
   featured: boolean;
   category: 'economy' | 'standard' | 'luxury';
   /** City slugs, in the order they are visited. */
@@ -88,6 +90,7 @@ export class UpdateProgrammeCommand {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: RecordAuditCommand,
+    private readonly companyTerms: CompanyTermsQuery,
   ) {}
 
   async run(
@@ -107,7 +110,11 @@ export class UpdateProgrammeCommand {
       );
     }
 
-    const problem = basicsProblem(edits);
+    // Resolved before the cross-field rule is asked: the reminder window and the balance window
+    // may each be the company's, and a check made on the stored nulls would pass a form that
+    // reminds somebody a fortnight before the money is owed (`D72`).
+    const company = await this.companyTerms.run();
+    const problem = basicsProblem({ ...edits, ...paymentTermsOf(edits, company) });
 
     if (problem) throw new DomainError('VALIDATION_FAILED', problem.message, basicsRefusal(problem));
 

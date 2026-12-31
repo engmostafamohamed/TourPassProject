@@ -501,7 +501,7 @@ Each operation carries its parameters, its request body, whichever `2xx` it answ
 
 ## 7. Appendix: TourPass full structure
 
-A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,186 files** in total.
+A complete instance of the template: 4 portals with 61 features (plus webhooks), 23 domain modules and 4 frontend apps, **2,208 files** in total.
 
 - `x.ts +spec` means two files: `x.ts` and `x.spec.ts`.
 - `← feature: Page` next to `app/` files names the feature and the page the route renders.
@@ -900,19 +900,19 @@ tourpass/
 │  │     │  │  │  │     └─ change-date.dto.ts
 │  │     │  │  │  ├─ programmes/
 │  │     │  │  │  │  ├─ programmes.controller.ts               # GET /programmes, GET /programmes/types, GET /programmes/:id, POST, PATCH (TP-55). `types` is declared before `:id`, or the literal reaches the parameter route and is refused as a uuid. AuditInterceptor is deliberately not applied: both writes record their own row inside their own transaction, with before and after (D65)
-│  │     │  │  │  │  ├─ publishing.controller.ts               # Publish, schedule, checklist, revisions, restore
+│  │     │  │  │  │  ├─ publishing.controller.ts               # POST :id/publish, now or at a time (TP-59). 200 and not Nest's 201: the answer describes the programme's new state and there is no address to hand back. Its own controller, because what a programme says and whether the world can see it are decided by different people - programmes.edit against programmes.publish. UC-S07's checklist read and UC-S08's revisions join it here
 │  │     │  │  │  │  ├─ departures.controller.ts               # The schedule, a date's seats, price, status and guide, and the waitlist behind a date (UC-S04, TP-57). It carries no @Controller prefix on purpose: it answers for two resources, and a departure and its waitlist are addressed by the departure's own id rather than under the programme that owns it
-│  │     │  │  │  │  ├─ pricing.controller.ts                  # Pricing rules, quote preview
+│  │     │  │  │  │  ├─ pricing.controller.ts                  # GET /programmes/:id/pricing, POST :id/pricing/preview, PUT :id/pricing (UC-S05, TP-58). Its own controller rather than three more routes on programmes.controller.ts, which already answers nine: the programme record and what it charges are different surfaces, and the preview is not about the record at all. The preview is a POST because the form is a body and not a query string, with @HttpCode(200) because nothing is created
 │  │     │  │  │  │  ├─ route.controller.ts
 │  │     │  │  │  │  └─ dto/
 │  │     │  │  │  │     ├─ upsert-programme.dto.ts             # NewProgramme and SaveProgramme, each with its own BilingualText: a named schema cannot be shared between a request and a response, because an input schema drops additionalProperties and the contract builder refuses two shapes with one id (TP-55)
 │  │     │  │  │  │     ├─ itinerary.dto.ts                    # The day as it is sent and as it is read back, from one definition: dayFields is generic over its text schema, so the request side gets BilingualText and the response side Translated without the shape being written twice (TP-56)
 │  │     │  │  │  │     ├─ policies.dto.ts                     # The policy block, the same way
 │  │     │  │  │  │     ├─ photos.dto.ts                       # The gallery, and the alt text an upload carries in its query string. Its schema deliberately has no id: a named schema comes back from zod as a $ref, and ApiQueriesFrom then publishes an operation with no parameters at all (TP-75)
-│  │     │  │  │  │     ├─ publish-programme.dto.ts
+│  │     │  │  │  │     ├─ publish-programme.dto.ts            # The body names a time and never a status: a caller who could name one could ask for archived, which is UC-S09, or for draft, which withdraws a live page with no record - and either would skip the checklist (D73)
 │  │     │  │  │  │     ├─ schedule.dto.ts                     # The schedule as it is sent and as it is read back, from one factory. scheduleFields() is called twice because a named schema cannot be shared between a request and a response (TP-55), so the same fields publish ScheduleEdits and ProgrammeSchedule (TP-57)
 │  │     │  │  │  │     ├─ departures.dto.ts                   # A date as the admin reads it and as it is saved, the guides a date may be given, and a waiting party. DepartureStatus, GuideOption and WaitlistStatus are named schemas: an inline union generates one model file per field, which is how 91 models came out of two concepts (TP-57, TP-72)
-│  │     │  │  │  │     ├─ pricing-rules.dto.ts
+│  │     │  │  │  │     ├─ pricing.dto.ts                      # The pricing tab as it is sent and as it is read back, from field factories called twice (TP-58). Planned as pricing-rules.dto.ts and renamed: it carries the five rules, the deal and the three payment terms, of which the rules are one. The deals screen's own DTO is deals-vouchers/dto/deal.dto.ts and is a different surface
 │  │     │  │  │  │     └─ programme.response.dto.ts           # The list, one programme and the kinds, as zod, tied to the catalogue's own types by a compile-time check (TP-55)
 │  │     │  │  │  ├─ deals-vouchers/
 │  │     │  │  │  │  ├─ deals.controller.ts
@@ -1016,14 +1016,15 @@ tourpass/
 │  │     │     ├─ catalog/
 │  │     │     │  ├─ catalog.module.ts
 │  │     │     │  ├─ index.ts                                  # The module's only public API
-│  │     │     │  ├─ permissions.ts                            # Not built, and deliberately: TP-461 made packages/shared/src/access/catalog.ts the one list, because one list is what stops two modules claiming a code. programmes.view and programmes.edit are there since TP-55; programmes.publish arrives with TP-59
+│  │     │     │  ├─ permissions.ts                            # Not built, and deliberately: TP-461 made packages/shared/src/access/catalog.ts the one list, because one list is what stops two modules claiming a code. programmes.view and programmes.edit since TP-55, programmes.publish since TP-59 - at full, which is the owner and the manager alone in the prototype's own grid, because UC-S06 is "As a manager" where UC-S02 is not (D73)
 │  │     │     │  ├─ domain/
-│  │     │     │  │  ├─ programme.ts +spec                     # draft → scheduled → published → archived. TP-55 built the list, the starting status and "may this be edited at all"; the table of allowed moves is TP-59 and TP-61, which are the two issues that move one. +spec asserts the list equals the Prisma enum, the guard booking.spec.ts has carried since TP-370
+│  │     │     │  │  ├─ programme.ts +spec                     # draft → scheduled → published → archived. TP-55 built the list, the starting status and "may this be edited at all"; TP-59 added PROGRAMME_MOVES. published → draft is refused because withdrawing is UC-S09's archived, and archived → published because an archived programme passes the checklist again first; a status moving to itself is not in the table and is allowed by name, so re-publishing works and a double archive does not (D73). +spec asserts the list equals the Prisma enum, the guard booking.spec.ts has carried since TP-370
 │  │     │     │  │  ├─ programme-basics.ts +spec              # What the basics screen refuses before anything is written: an English title, nights that are the days or one fewer, and a reminder no later than the balance (TP-55). One FieldProblem at a time, in D51's one shape
 │  │     │     │  │  ├─ itinerary.ts +spec                     # Planned as programme-day.ts: it holds the list as well as the day. plannedDays drops an empty card and renumbers from 1, which is what makes a day's position its number; dayProblem refuses a paragraph with no heading; the length is rounded to the half hour, as the prototype's own peDayClean does (TP-56, D66)
 │  │     │     │  │  ├─ policies.ts +spec                      # The meeting point, the guide, the level and style, the FAQ and the cancellation rule, as the editor saves them. It keeps the prototype's own freeH and rules spelling, because booking-terms.ts reads exactly those keys out of the jsonb and a nicer name would silently refund nobody (TP-56, D66)
 │  │     │     │  │  ├─ route.ts +spec
-│  │     │     │  │  ├─ publish-checklist.ts +spec             # Price, days, photos, EN + AR
+│  │     │     │  │  ├─ publish-checklist.ts +spec             # What is still missing before a programme may go live: both titles, both summaries, a city, a day, a photograph, a price, a schedule row, and a meeting point for a day trip alone (peXErrors). It returns every item done and missing alike, because the screen shows ticks too, and each carries the editor tab that fixes it. paused and mode: 'request' are deliberately not gaps - they are states somebody chose, so asking for a bookable date would stop a live programme being paused (TP-59, D73)
+│  │     │     │  │  ├─ programme-snapshot.ts +spec            # The shape a revision holds and a restore reads back, built from rows by a pure function. It holds the content the catalogue owns and not the pricing rules or the deal - pricing and promotions own those tables and PricingModule already imports CatalogModule - nor the departures, the slug, the status or the version, each for its own reason (TP-59, D73)
 │  │     │     │  │  ├─ slug.ts +spec
 │  │     │     │  │  ├─ visibility.ts +spec                    # Which programmes a visitor may see, as a function and as the same Prisma filter (TP-33)
 │  │     │     │  │  ├─ booking-terms.ts +spec                 # Deposit, balance and free-cancellation hours, with the prototype's defaults (TP-34)
@@ -1034,8 +1035,8 @@ tourpass/
 │  │     │     │  │  │  ├─ create-programme.command.ts
 │  │     │     │  │  │  ├─ update-programme.command.ts         # With version, so one staff member cannot overwrite another's edit
 │  │     │     │  │  │  ├─ duplicate-programme.command.ts
-│  │     │     │  │  │  ├─ publish-programme.command.ts
-│  │     │     │  │  │  ├─ schedule-publish.command.ts
+│  │     │     │  │  │  ├─ publish-programme.command.ts        # Publish now or schedule for a time, with the checklist read inside the transaction, a revision written by the person who asked and an audit row beside it (TP-59, D73)
+│  │     │     │  │  │  ├─ schedule-publish.command.ts         # NOT BUILT, deliberately: it differs from publish-programme.command.ts by one field and would copy the checklist refusal, the version check, the revision and the audit row - and the copy is the one that forgets the revision. One command takes `when: Date | null` (D73)
 │  │     │     │  │  │  ├─ archive-programme.command.ts
 │  │     │     │  │  │  ├─ restore-revision.command.ts
 │  │     │     │  │  │  ├─ save-itinerary.command.ts           # The whole day-by-day list, checked against the version it was opened on. Planned as reorder-days.command.ts, which is a patch: a save that sends only what moved has to decide what "changed" means against a row read minutes ago, which is the stale read the version exists to refuse (TP-56, D65)
@@ -1061,7 +1062,7 @@ tourpass/
 │  │     │     │  │  ├─ prisma-programme.repository.ts
 │  │     │     │  │  ├─ prisma-revision.repository.ts
 │  │     │     │  │  ├─ prisma-catalog.repository.ts           # Cities, places, add-ons and guides
-│  │     │     │  │  └─ web-revalidator.ts                     # Asks Next.js to refresh pages after publishing
+│  │     │     │  │  └─ web-revalidator.ts                     # NOT BUILT, and measured rather than skipped: every fetch in apps/website is cache: 'no-store' and next build reports every route as dynamic, because each one reads the currency cookie before it can price anything (D50). So the next request already reads the new row - the integration test watches the public route go from 404 to 200 with nothing restarted - and a shared key and an endpoint that invalidate nothing are two things to keep working for no gain. The day a page is cached is the day this earns its place (TP-59, D73)
 │  │     │     │  └─ jobs/
 │  │     │     │     └─ publish-scheduled.job.ts               # Publishes programmes at publishAt
 │  │     │     ├─ availability/
@@ -1109,12 +1110,14 @@ tourpass/
 │  │     │     ├─ pricing/
 │  │     │     │  ├─ pricing.module.ts
 │  │     │     │  ├─ index.ts
-│  │     │     │  ├─ permissions.ts                            # pricing.edit, rates.edit
+│  │     │     │  ├─ permissions.ts                            # NOT BUILT. `pricing` and `rates` are not among D37's sixteen sections, so sectionOf refuses both codes at import - the fourth planned permissions.ts that cannot exist (TP-461 audit.view, TP-56 media.upload, TP-57 departures.*). What a programme charges is edited with programmes.edit, and the deals screen has its own `deals` section
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ money.ts +spec                         # Rounds to a whole major unit, where the prototype rounds (D43)
 │  │     │     │  │  ├─ currency.ts +spec                      # Which currencies are enabled, and converting at a rate (D26, D10)
 │  │     │     │  │  ├─ quote.ts +spec                         # Base price calculation (replaces pxQuote in the prototype)
 │  │     │     │  │  ├─ pricing-rules.ts +spec                 # The list of rules and the order they are read in, nothing else (TP-98)
+│  │     │     │  │  ├─ rule-edits.ts +spec                    # The pricing tab as a planner sends it, and the PricingRuleRow[] it becomes. rulesFrom and editsFrom are the two directions, and pricingEditsProblem ports the five peErrors checks plus a duplicate-tier refusal. A season's three faults each name their own field, because a path is what a form looks a control up by (D51, TP-58)
+│  │     │     │  │  ├─ rule-rows.ts                           # Turns the database's own rows into what a rule reads. Extracted from a private helper in get-quote.query.ts on its third caller (TP-58): a copy would have been the twelfth time this repository wrote one rule twice
 │  │     │     │  │  ├─ rules/                                 # One file per pricing rule, each reading its own rows (TP-98)
 │  │     │     │  │  │  ├─ rule.ts                             # The PricingRule interface, the kinds and the row shape. The parse layer and never the arithmetic: the six rules do not share a shape, so a chain would hide the order, which is the rule
 │  │     │     │  │  │  ├─ season.ts +spec
@@ -1131,12 +1134,14 @@ tourpass/
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
 │  │     │     │  │  │  ├─ store-quote.command.ts              # Prices the request and writes it down, so a booking can be compared against it (D31 §1)
-│  │     │     │  │  │  ├─ upsert-pricing-rules.command.ts
+│  │     │     │  │  │  ├─ save-pricing.command.ts             # One transaction over three modules' tables: the rules, the deal and the payment terms, with the version checked before anything is deleted (TP-58). Planned as upsert-pricing-rules.command.ts and renamed - it saves more than the rules, and no other command in this repository says `upsert`. The rules are replaced rather than diffed, because a season is {from, to, pct} and has no identity to diff against (D72)
 │  │     │     │  │  │  └─ update-exchange-rates.command.ts
 │  │     │     │  │  └─ queries/
 │  │     │     │  │     ├─ get-quote.query.ts
 │  │     │     │  │     ├─ agreed-quote.query.ts               # The quote a booking names: still live, still the same request, still the same price. No unit spec on purpose: each of its four refusals needs a real row, so stored-quote.int-spec.ts asserts them and domain/stored-quote.spec.ts the predicates
 │  │     │     │  │     ├─ deal-offers.query.ts +spec          # Every live deal, priced (TP-440). Here and not in promotions, which would have to import pricing to round the discount and so close a cycle
+│  │     │     │  │     ├─ programme-pricing.query.ts          # The whole pricing tab in one read - the rules, the deal, the programme's own terms and the company's (UC-S05, TP-58). One request, because the save is checked against one version (D65)
+│  │     │     │  │     ├─ preview-quote.query.ts              # Prices rules the database does not hold, through the same chain a real quote runs: rulesFrom -> pricingRulesOf -> quote -> amountsDue (D72). Nothing is written and the version is not touched
 │  │     │     │  │     └─ price-calendar.query.ts
 │  │     │     │  ├─ infrastructure/
 │  │     │     │  │  ├─ prisma-pricing.repository.ts
@@ -1150,13 +1155,15 @@ tourpass/
 │  │     │     │  ├─ permissions.ts                            # deals.edit, vouchers.edit
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ deal.ts +spec                          # Countdown, rolling and seat limit
+│  │     │     │  │  ├─ deal-edits.ts +spec                    # The deal as a planner sends it from the pricing tab, and what is wrong with it (TP-58). A deal that is switched off is checked for nothing, and a rolling deal's time in the past is exempt, because rolling means the countdown restarts
 │  │     │     │  │  ├─ voucher.ts +spec                       # Which kinds and scopes v1.0.0 sells, and why a code cannot be used: inactive, expired, used up, wrong programme, or a scope nothing can evaluate (D52)
 │  │     │     │  │  └─ voucher-code.ts                        # Trim and upper-case, so a code matches however it was typed. One definition, because a stored quote and the booking made against it are compared
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
-│  │     │     │  │  │  ├─ create-deal.command.ts
-│  │     │     │  │  │  ├─ update-deal.command.ts
-│  │     │     │  │  │  ├─ end-deal.command.ts
+│  │     │     │  │  │  ├─ save-deal.command.ts                # The deal of one programme, from the pricing tab, inside the caller's transaction (TP-58). Upserted and never replaced: deals.seats_sold counts real bookings, so deleting the row would hand out the whole seat limit again every time somebody pressed Save (D72). Switching a deal off sets active = false; an empty form on a programme that never had one writes no row at all
+│  │     │     │  │  │  ├─ create-deal.command.ts              # UC-S08's own screen. When it is built it uses SaveDealCommand rather than adding a second writer of one table: the form there is a whole form too (D65)
+│  │     │     │  │  │  ├─ update-deal.command.ts              # See above
+│  │     │     │  │  │  ├─ end-deal.command.ts                 # See above
 │  │     │     │  │  │  ├─ create-voucher.command.ts
 │  │     │     │  │  │  ├─ update-voucher.command.ts
 │  │     │     │  │  │  ├─ disable-voucher.command.ts
@@ -1714,6 +1721,7 @@ tourpass/
 │  │     │     │  ├─ domain/
 │  │     │     │  │  ├─ setting-keys.ts +spec                  # Typed list of settings; never any secrets here
 │  │     │     │  │  ├─ contact.ts +spec                       # How to reach the team, as the website publishes it. One line each, because a settings row is free text and a newline in an address breaks a header (TP-40)
+│  │     │     │  │  ├─ payment-terms.ts +spec                 # The deposit, the balance window and the reminder window, and how a programme's own figures resolve against the company's. paymentTermsOf uses ?? and not ||, so 0 is a figure and null is an absence - a programme really can ask for no deposit (D72, TP-58). Here and not in pricing, because settings imports nothing and anything that has to read one can import it
 │  │     │     │  │  └─ feature-flags.ts +spec
 │  │     │     │  ├─ application/
 │  │     │     │  │  ├─ commands/
@@ -1722,6 +1730,7 @@ tourpass/
 │  │     │     │  │  └─ queries/
 │  │     │     │  │     ├─ public-settings.query.ts            # The safe subset for the website
 │  │     │     │  │     ├─ contact-details.query.ts            # The four public ways to reach the team, and the address enquiries are delivered to. The portal is what drops the second (TP-40)
+│  │     │     │  │     ├─ company-terms.query.ts              # What the company asks for up front, when it asks for the rest, and when it reminds (D72). Three rows, no join and no cache, for the reason enabled-currencies.query.ts gives: a figure changed in the Admin has to reach the next quote anybody asks for
 │  │     │     │  │     └─ admin-settings.query.ts
 │  │     │     │  └─ infrastructure/
 │  │     │     │     ├─ prisma-settings.repository.ts
@@ -1796,6 +1805,7 @@ tourpass/
 │  │        │  ├─ stored-quote.int-spec.ts                     # TP-369: the price a visitor saw is the price they are charged, or they are refused (D49)
 │  │        │  ├─ photographs.int-spec.ts                      # TP-452: a city and a place carry a photograph, and moving one variable moves every address
 │  │        │  ├─ edit-days-photos-and-policies.int-spec.ts    # UC-S03: the days, the gallery and the policy each save against the version they were opened on, an upload is refused by what the file is, and a photograph nobody has stored cannot be shown (TP-56)
+│  │        │  ├─ set-prices-and-deals.int-spec.ts             # UC-S05: the preview prices rules the database does not hold and writes none of them, the deal keeps its seats_sold across a save, a programme's own deposit overrides the company's while an empty one follows it, and a viewer may read all of it and write none of it (TP-58, TP-328). It captures the company's settings rows in beforeAll and puts back exactly what it found - deleting a row it overwrote is a second change, not a cleanup
 │  │        │  ├─ manage-departures-and-seats.int-spec.ts      # UC-S04: a saved schedule generates its own dates and never one inside a blackout, the seats cannot go under what is sold, a live offer holds its seats against the public count, and a viewer may read all of it and write none of it (TP-57, TP-327)
 │  │        │  ├─ field-problems.int-spec.ts                   # TP-454: a pipe, a domain rule and a unique index all answer the same details.fields
 │  │        │  ├─ apply-a-voucher.int-spec.ts                  # UC-B06: the discount is shown, each refusal says why, the last use is taken once however many bookings race for it, and a cancellation gives it back (TP-46)
@@ -1813,7 +1823,7 @@ tourpass/
 │  │        │  ├─ issue-an-invoice.int-spec.ts                 # D31 §3: one numbered invoice per booking whatever the payments, no two the same number however many are issued at once, no hole in the sequence when one rolls back, and every one handed to the port exactly once (TP-371)
 │  │        │  ├─ view-the-audit-log.int-spec.ts               # TP-75: the reading half. Every filter narrows, the window is inclusive at both ends, the cursor walks with no row twice, a masked field comes back masked, and only settings.audit may read it
 │  │        │  ├─ audit-log.int-spec.ts                        # TP-461: the first rows ever written to audit_log. The column takes every actor type the domain declares, a secret is read back out of the jsonb masked, and a row for a change that rolled back is not there
-│  │        │  ├─ catalog-publish.int-spec.ts
+│  │        │  ├─ publish-a-programme.int-spec.ts              # UC-S06, named for the story the way every other suite here is (TP-59). Planned as catalog-publish.int-spec.ts. Criterion 2 is a claim no unit test can make: the website's own public route 404s on the draft and answers 200 on the same slug a moment later, with nothing restarted
 │  │        │  ├─ seat-locking.int-spec.ts                     # Planned as seat-lock.int-spec.ts. Two bookings for the last seat at the same moment, run twelve times: two racers passed a command with no lock in it (TP-99)
 │  │        │  ├─ book-a-trip.int-spec.ts                      # Planned as booking-flow.int-spec.ts; named for its story (UC-B01, TP-41)
 │  │        │  ├─ paymob-webhook.int-spec.ts                   # Signature and repeated events
@@ -1915,7 +1925,8 @@ tourpass/
 │  │  │  ├─ vitest.config.mts                                  # Unit tests and, since TP-455, rendering: @vitejs/plugin-react compiles the .tsx and renderToStaticMarkup reads the markup. next-intl is inlined, or a spec cannot resolve next/navigation from inside it (TP-39)
 │  │  │  ├─ vitest.setup.ts                                    # Stubs next-intl/server over the real catalogues, so a server component under test reads the same words a visitor does (TP-39)
 │  │  │  ├─ playwright.config.ts                               # Behaviour in a real browser. Named in INFRASTRUCTURE.md and D29 from the start and still not written; this file's own config claimed it existed until TP-455
-│  │  │  ├─ .env.example                                       # NEXT_PUBLIC_API_URL only, no secrets
+│  │  │  ├─ scripts/
+│  │  │  │  └─ next.mjs                                        # Starts Next with the one .env at the frontend root, for dev, build and start. Next reads env files from the directory it is invoked in and does not walk up, so this app kept a second .env of its own while the three dashboards shared one - Vite is told where to look (packages/config/vite/dashboards.ts) and Next has no such setting. Measured, not reasoned: loadEnvConfig inside next.config.ts loads nothing (Next has already called it and @next/env caches the first call), node --env-file-if-exists is refused the moment next dev relaunches itself (it copies execArgv into the child's NODE_OPTIONS), and the port can only come from here because next dev reads PORT before any config of ours loads. process.loadEnvFile does not overwrite a variable already set, so Docker, CI and a deploy still win
 │  │  │  ├─ messages/
 │  │  │  │  ├─ en.json                                         # Every word the site says, by namespace. core/messages.spec.ts refuses a key in one language only, an unfilled placeholder, or a key a component asks for and neither holds (TP-39)
 │  │  │  │  └─ ar.json                                         # Taken from the prototype's own copy wherever it has the phrase, never translated afresh
@@ -1938,7 +1949,7 @@ tourpass/
 │  │  │  │  │  │     └─ route.ts                               # ← referral: Records the agent click, then redirects to the site
 │  │  │  │  │  ├─ api/
 │  │  │  │  │  │  ├─ revalidate/
-│  │  │  │  │  │  │  └─ route.ts                               # Called by the backend after publishing to refresh pages (key-protected)
+│  │  │  │  │  │  │  └─ route.ts                               # NOT BUILT, with web-revalidator.ts and for the same measurement: every route of this site is dynamic and nothing is cached, so there is nothing to invalidate (TP-59, D73)
 │  │  │  │  │  │  └─ health/
 │  │  │  │  │  │     └─ route.ts
 │  │  │  │  │  └─ [locale]/
@@ -1997,6 +2008,7 @@ tourpass/
 │  │  │  │  │  ├─ messages.spec.ts                             # The catalogue guard: both languages hold the same keys, every key a component asks for is answered, and every placeholder is filled (TP-39)
 │  │  │  │  │  ├─ stylesheets.spec.ts                          # Every *.module.css a component imports exists, every class it reads is declared, and every --tp- is one @tourpass/ui declares (TP-455). It found .pillar and .failed missing on its first run
 │  │  │  │  │  ├─ elevation.spec.ts                            # The three shadow levels and the absence of a 20px corner, read out of design/tourpass.html as text rather than asserted back at ourselves (TP-465, D69)
+│  │  │  │  │  ├─ env-file.spec.ts                             # All three scripts go through scripts/next.mjs, it points two levels up, and this app keeps no .env of its own. Nothing in the type system or in a build can see that: a bare `next dev` would read no env file at all and fall back to localhost:4000 and port 3000, which look like working defaults until somebody moves one
 │  │  │  │  │  ├─ media/
 │  │  │  │  │  │  ├─ index.ts
 │  │  │  │  │  │  └─ photo.tsx                                 # One <img> with the alt text, the stored size and lazy loading. Not next/image: the optimiser wants the bucket in an allowlist and sharp in the image, which is a D29 entry nobody asked for (TP-452)
@@ -2584,12 +2596,15 @@ tourpass/
 │  │     │           │  │  ├─ agents.tsx
 │  │     │           │  │  └─ history.tsx
 │  │     │           │  └─ components/
-│  │     │           │     ├─ publish-checklist.tsx
+│  │     │           │     ├─ publish-checklist.tsx            # Built inside components/publish-panel.tsx (TP-59): the list only ever appears with the button that asked for it, and TP-60 is the read that puts it up beforehand
 │  │     │           │     ├─ schedule-dialog.tsx              # Built as components/schedule-form.tsx (TP-57). Not a dialog: the schedule is what the tab is for, and a dialog over it would cover the dates it changes
 │  │     │           │     ├─ day-editor.tsx                   # Built inside components/itinerary-form.tsx (TP-56)
 │  │     │           │     ├─ revision-diff.tsx
-│  │     │           │     ├─ pricing-rules-form.tsx
-│  │     │           │     ├─ quote-preview.tsx                # Try the price before saving
+│  │     │           │     ├─ pricing-form.tsx +spec           # The pricing tab: seven fieldsets in the prototype's own order, two field arrays, and the preview panel (UC-S05, TP-58). Planned as pricing-rules-form.tsx and renamed, because it carries the deal and the payment terms as well. Every payment-term field is empty with the company's figure as its placeholder, which is the only thing on the screen that tells an empty field from a zero (D72)
+│  │     │           │     ├─ pricing-form.module.css
+│  │     │           │     ├─ publish-panel.tsx +spec          # The publish tab: where it stands, now or at a time, the optional reason, and the checklist a refusal brings back with each item linked to the tab that fixes it (UC-S06, TP-59). The picked time is Cairo's, through cairoInstant: the control holds a wall clock with no zone and the business runs in Cairo (D12)
+│  │     │           │     ├─ publish-panel.module.css
+│  │     │           │     ├─ quote-preview.tsx                # Built inside pricing-form.tsx (TP-58). It reads the form's live values through useWatch, so a separate component would be the same values passed down by hand - and a fieldset inside the form gets them for free
 │  │     │           │     └─ waitlist-panel.tsx +spec         # The queue behind one date (TP-57), with the address and the number in dir="ltr" and no position column - TP-78 offers a freed seat to whoever still fits, so a number here would be a promise nothing keeps. It is pure: departures-table.tsx does the reading, or renderToStaticMarkup could only ever render "loading"
 │  │     │           ├─ deals-vouchers/
 │  │     │           │  ├─ index.ts
@@ -2882,6 +2897,7 @@ tourpass/
 │     │  │  │  └─ text.ts +spec                                # Picks the text out of a { en, ar } column, with English as the fallback
 │     │  │  ├─ format/
 │     │  │  │  ├─ money.ts +spec                               # Minor units to display text, e.g. $1,250 or EGP 1,250 (Arabic digits in AR). Holds the dates and the list prose too until date.ts is split out
+│     │  │  │  ├─ cairo.ts +spec                               # The other direction: a date or datetime-local control holds a wall clock with no zone and the API takes an instant, so cairoInstant and cairoLocalValue convert and cairoOffset reads the offset at the time being named - Egypt is +02:00 in winter and +03:00 since 2023, so a constant is right for half the year. Moved out of apps/dashboards by TP-59, which is the second screen TP-75 said would earn the move
 │     │  │  │  ├─ date.ts +spec                                # Cairo time and Arabic digits
 │     │  │  │  ├─ number.ts +spec
 │     │  │  │  └─ phone.ts +spec

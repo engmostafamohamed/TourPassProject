@@ -5,6 +5,7 @@ import { ConfigService } from '../../../../platform/config/config.service.js';
 import { isUniqueViolation } from '../../../../platform/database/index.js';
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { NotifyCommand } from '../../../notifications/index.js';
+import { CompanyTermsQuery } from '../../../settings/index.js';
 import { balanceReminderDue, outstandingMinor, type BalanceReminderKind } from '../../domain/balance.js';
 import type { BookingStatus } from '../../domain/booking.js';
 import { tripLink } from '../../domain/trip-link.js';
@@ -52,10 +53,15 @@ export class SendBalanceRemindersCommand {
     private readonly prisma: PrismaService,
     private readonly notify: NotifyCommand,
     private readonly config: ConfigService,
+    private readonly companyTerms: CompanyTermsQuery,
   ) {}
 
   async run(today: string = cairoDay()): Promise<ReminderReport> {
     const candidates = await this.candidates(today);
+    // Read live rather than from the booking's snapshot, and that is the one of the three
+    // terms that is deliberately not frozen: when a reminder goes out is an operating
+    // preference, while what is owed and when it falls due are terms of the agreement (`D53`).
+    const company = await this.companyTerms.run();
     const report: ReminderReport = { considered: candidates.length, soon: 0, due: 0, alreadySent: 0 };
 
     for (const booking of candidates) {
@@ -67,7 +73,7 @@ export class SendBalanceRemindersCommand {
           totalMinor: booking.totalMinor,
           paidMinor: booking.paidMinor,
         },
-        booking.programme.reminderDays,
+        booking.programme.reminderDays ?? company.reminderDays,
         today,
       );
 

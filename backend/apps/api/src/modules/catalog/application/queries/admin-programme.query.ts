@@ -3,6 +3,7 @@ import { DomainError, translatedOf } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { StorageClient } from '../../../../platform/storage/index.js';
+import { CompanyTermsQuery, type PaymentTerms } from '../../../settings/index.js';
 import type { DayLengthUnit } from '../../domain/itinerary.js';
 import { policyOf, type ProgrammePolicy } from '../../domain/policies.js';
 import type { ProgrammeStatus } from '../../domain/programme.js';
@@ -46,6 +47,14 @@ export interface AdminProgrammeListItem {
   featured: boolean;
   /** The same answer the website would give about this row, so the list can say so out loud. */
   liveOnSite: boolean;
+  /**
+   * When a `scheduled` programme goes live, and null for every other status.
+   *
+   * Published as well as used, since `TP-59`: `liveOnSite` answers *whether* and this answers
+   * *when*, and the publish panel has to be able to say "goes live on Friday at nine" and to put
+   * that time back into its own control when somebody reopens it.
+   */
+  publishAt: Date | null;
   version: number;
   updatedAt: Date;
 }
@@ -87,9 +96,19 @@ export interface AdminProgramme extends AdminProgrammeListItem {
   highlights: { en: string[]; ar: string[] };
   includes: { en: string[]; ar: string[] };
   excludes: { en: string[]; ar: string[] };
-  depositPct: number;
-  balanceDueDays: number;
-  reminderDays: number;
+  /**
+   * The programme's own payment terms, each null where it follows the company's (`D72`).
+   *
+   * Published as they are stored rather than resolved, because the editor has to be able to
+   * tell *"20 %, because that is what this programme charges"* from *"20 %, because that is
+   * what the company charges"* — a resolved figure makes the second indistinguishable from the
+   * first and turns every empty field into an override the next person cannot undo.
+   */
+  depositPct: number | null;
+  balanceDueDays: number | null;
+  reminderDays: number | null;
+  /** What those three fall back to today, so the form can show them as placeholders. */
+  companyTerms: PaymentTerms;
   /** City slugs in the order they are visited, which is part of what the programme is. */
   cities: string[];
   /** The plan, day 1 first. Empty on a programme nobody has written one for yet. */
@@ -142,6 +161,7 @@ export class AdminProgrammeQuery {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageClient,
+    private readonly companyTerms: CompanyTermsQuery,
   ) {}
 
   async run(id: string, now: Date = new Date()): Promise<AdminProgramme> {
@@ -186,6 +206,8 @@ export class AdminProgrammeQuery {
 
     if (!row) throw new DomainError('NOT_FOUND', 'No programme with that id.');
 
+    const company = await this.companyTerms.run();
+
     return {
       ...listItemFrom(row, now),
       category: row.category,
@@ -196,6 +218,7 @@ export class AdminProgrammeQuery {
       depositPct: row.depositPct,
       balanceDueDays: row.balanceDueDays,
       reminderDays: row.reminderDays,
+      companyTerms: company,
       cities: row.cities.map((link) => link.city.slug),
       itinerary: row.itinerary.map((day) => ({
         dayNo: day.dayNo,
@@ -257,6 +280,7 @@ function listItemFrom(
     // `scheduled` programme is live from a moment, and a list that said "scheduled, so not live"
     // would be wrong for every one of them whose moment has passed.
     liveOnSite: isVisibleToVisitors({ status, publishAt: row.publishAt }, now),
+    publishAt: row.publishAt,
     version: row.version,
     updatedAt: row.updatedAt,
   };

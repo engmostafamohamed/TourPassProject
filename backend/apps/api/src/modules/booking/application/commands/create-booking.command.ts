@@ -18,6 +18,7 @@ import { bookingTermsOf, visibleToVisitorsWhere, type BookingTerms } from '../..
 import { FindCustomerByContactQuery, normalizePhone } from '../../../customers/index.js';
 import { AgreedQuoteQuery, type ProgrammeQuote } from '../../../pricing/index.js';
 import { RedeemVoucherCommand } from '../../../promotions/index.js';
+import { CompanyTermsQuery } from '../../../settings/index.js';
 import { bookingRefFor } from '../../domain/booking-ref.js';
 import {
   leadTravellerProblem,
@@ -105,6 +106,7 @@ export class CreateBookingCommand {
     private readonly agreedQuote: AgreedQuoteQuery,
     private readonly findCustomer: FindCustomerByContactQuery,
     private readonly redeemVoucher: RedeemVoucherCommand,
+    private readonly companyTerms: CompanyTermsQuery,
   ) {}
 
   async run(request: NewBooking, now: Date = new Date()): Promise<CreatedBooking> {
@@ -199,7 +201,9 @@ export class CreateBookingCommand {
     }
 
     const customerId = await this.customerFor(request.lead);
-    const terms = bookingTermsOf(programme);
+    // The company's figures are read here and snapshotted onto the booking, so a deposit
+    // changed in the Admin tomorrow does not change what this traveller agreed to (`D7`, `D72`).
+    const terms = bookingTermsOf(programme, await this.companyTerms.run());
     const holdHours = programme.schedule?.holdHours ?? 24;
 
     return this.prisma.$transaction(async (tx) => {

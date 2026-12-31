@@ -37,6 +37,23 @@ export const bilingualTextList = z
  * direction matters only for the import graph — a request knows the vocabulary it accepts, and
  * the response echoes it, so the response file reads this one and never the other way round.
  */
+/**
+ * What a programme's payment terms fall back to — read-only, from `settings` (`D72`).
+ *
+ * A named model and shared by no request body, because these three are edited on the settings
+ * screen and not here: a form that let a planner change the company's deposit from inside one
+ * programme would be a company-wide change made where nobody would look for it. The editor shows
+ * them as the placeholder in each empty field, which is the prototype's own `pxDepositPh`.
+ */
+export const companyTermsSchema = z
+  .object({
+    depositPct: z.number().int().describe('What the company takes to confirm a booking.'),
+    balanceDueDays: z.number().int().describe('How many days before departure the rest falls due.'),
+    reminderDays: z.number().int().describe('How many days before that the traveller is reminded.'),
+  })
+  .describe('The figures a programme follows where it sets none of its own.')
+  .meta({ id: 'CompanyTerms', example: { depositPct: 20, balanceDueDays: 14, reminderDays: 3 } });
+
 export const programmeCategorySchema = z
   .enum(['economy', 'standard', 'luxury'])
   .describe('Which bracket it is sold in, which the site shows as a label.')
@@ -156,19 +173,29 @@ export const saveProgrammeBodySchema = z
       .int()
       .min(0)
       .max(100)
-      .describe('What share of the total confirms a booking. The business uses 20.'),
+      .nullable()
+      .describe(
+        'What share of the total confirms a booking, or **null to follow the company** ' +
+          '(`deposit.pct` in settings, `D72`). Null is not the same as 0: a programme that ' +
+          'takes nothing up front stores 0, and 0 is a figure somebody chose.',
+      ),
     balanceDueDays: z
       .number()
       .int()
       .min(0)
       .max(365)
-      .describe('How many days before the start date the rest falls due. The business uses 14.'),
+      .nullable()
+      .describe('How many days before the start date the rest falls due, or null to follow the company.'),
     reminderDays: z
       .number()
       .int()
       .min(0)
       .max(365)
-      .describe('How many days before that the traveller is reminded. It cannot exceed the line above.'),
+      .nullable()
+      .describe(
+        'How many days before that the traveller is reminded, or null to follow the company. ' +
+          'Once resolved it cannot exceed the line above.',
+      ),
     featured: z.boolean().describe('Whether the site puts it forward on the home page.'),
     category: programmeCategorySchema,
     cities: z
@@ -195,8 +222,8 @@ export const saveProgrammeBodySchema = z
       days: 5,
       nights: 4,
       basePriceMinor: 69000,
-      depositPct: 20,
-      balanceDueDays: 14,
+      depositPct: null,
+      balanceDueDays: null,
       reminderDays: 3,
       featured: true,
       category: 'standard',

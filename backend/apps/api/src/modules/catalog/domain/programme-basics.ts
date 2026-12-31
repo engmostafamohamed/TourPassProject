@@ -30,9 +30,13 @@ export interface ProgrammeBasics {
   title: { en: string; ar: string };
   days: number;
   nights: number;
-  /** How many days before the start date the balance falls due. */
+  /**
+   * How many days before the start date the balance falls due, **already resolved** against the
+   * company's figure (`D72`): a programme may store null for either of the two below, and a check
+   * made on the stored nulls would pass a form that reminds somebody a fortnight too early.
+   */
   balanceDueDays: number;
-  /** How many days before *that* the traveller is reminded. */
+  /** How many days before *that* the traveller is reminded. Resolved, for the same reason. */
   reminderDays: number;
 }
 

@@ -20,3 +20,12 @@ export {
   type VoucherRow,
   type VoucherScope,
 } from './domain/voucher.js';
+export { SaveDealCommand } from './application/commands/save-deal.command.js';
+export {
+  MAX_OFF_PCT,
+  MAX_SEAT_LIMIT,
+  NO_DEAL_EDITS,
+  dealEditsOf,
+  dealEditsProblem,
+  type DealEdits,
+} from './domain/deal-edits.js';

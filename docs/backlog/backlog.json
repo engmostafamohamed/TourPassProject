@@ -69,9 +69,9 @@
     "epicsMvp": 14,
     "epicsLater": 18,
     "stories": 105,
-    "tasks": 47,
+    "tasks": 48,
     "subtasks": 281,
-    "issues": 465,
+    "issues": 466,
     "storiesByVersion": {
       "v1.0.0": 53,
       "v1.1.0": 15,
@@ -4774,6 +4774,22 @@
         "website"
       ],
       "description": "**Done when**\nMeasured while TP-464 restyled the auth card, by reading design/tourpass.html rather than looking at it. The radius: border-radius 20px appears ZERO times in the website prototype and zero times in tourpass-booking.html, while it is 51 times in tourpass-app.html and 383 times in tourpass-admin.html. The website prototype's own radii are 3px, 6px, 10px, 11px, 12px and 50% for circles. So --tp-radius-lg: 20px was measured from the signed-in parts, and the public website wears it in nine places across six files: the programme card, the price panel, the filters, the deals strip, and both the programmes and programme pages. The shadows: --tp-shadow-sm and --tp-shadow-md are coloured rgb(67 89 113), which is #435971, and that colour appears ZERO times in design/tourpass.html — it belongs to html[data-accent=\"classic\"], the purple look the admin offers in Settings, against a default of brand. Every shadow in the website prototype is rgba(28,36,54,...) at an opacity between .09 and .15, and the two commonest are 0 10px 30px rgba(28,36,54,.09) seventeen times and 0 14px 38px rgba(28,36,54,.12) fifteen times, the second of which TP-464 added as --tp-shadow-lg. And the depth: the website prototype uses a box-shadow more than sixty times while our website uses one in TWO places, so the pages render flatter than the design as well as rounder. What is NOT wrong and was checked first: the font is literally the prototype's, Figtree then Cairo then system-ui; the brand colours are its own, #1C2436 appearing 428 times, #EBFA9E 83 and #2A514C 74; the home page's eleven sections are in the prototype's order; and every route answers 200 in both languages. This is a design-system change and not a page fix, which is why it is its own issue rather than part of TP-464: the 20px radius is CORRECT for the two dashboards, so changing the token would restyle the admin and the client app, and either a second token or a website-scoped value is a decision about how the system is organised. Done when a new decision entry in docs/DECISIONS.md records what the website's own radius and shadow scale is and why it differs from the dashboards'; the nine radius-lg usages on the website read a value measured from design/tourpass.html; the two shadow tokens are either recoloured to rgba(28,36,54,...) or joined by website-scoped ones, without changing what the dashboards render; the website's cards carry the prototype's shadow where the prototype carries one, so the depth matches and not only the colour; a guard in the shape of auth-card.spec.ts reads design/tourpass.html as text and fails if a value drifts from it, because a rendering test asserting our own number proves only that somebody typed it twice; and the three dashboard bundles are measured before and after to show nothing of theirs moved.\n\n**Definition of Done:** docs/SDLC.md"
+    },
+    {
+      "ref": "T48",
+      "type": "Task",
+      "epic": "E1",
+      "version": "v1.0.0",
+      "summary": "The website keeps a fourth .env of its own",
+      "labels": [
+        "mvp",
+        "tech"
+      ],
+      "components": [
+        "infra",
+        "website"
+      ],
+      "description": "**Done when**\nEach workspace is meant to have one .env: the repository root for Docker Compose, backend/ for the API and the worker, frontend/ for the frontend apps. There are four. frontend/apps/website/.env holds NEXT_PUBLIC_API_URL and PORT, and nothing else in the repository reads it, while the three dashboards share frontend/.env. The cause is not an oversight: Next reads env files from the directory it is invoked in and does not walk up, while Vite was told where to look — packages/config/vite/dashboards.ts has set envDir two levels up since TP-458, and Next has no equivalent setting. So one fact, where the API is, is set in two files under two names (NEXT_PUBLIC_API_URL against VITE_API_ORIGIN), which is the same class of fault TP-458 fixed for the three dashboards and left the website out of. It is not a one-line delete, and three ways were measured before the fourth. loadEnvConfig from @next/env inside next.config.ts loads nothing — instrumented and run, it answers loadedEnvFiles: [] — because Next has already called it and the package caches the first call; its forceReload rebuilds process.env from a snapshot and drops anything set since. node --env-file-if-exists= on the command line works from a shell and through pnpm and is refused the moment Next starts, because next dev relaunches itself and copies process.execArgv into the child's NODE_OPTIONS, where that flag is not allowed. And the port cannot be renamed to WEBSITE_PORT at all: next dev reads PORT through its own CLI option parser before any config of ours is loaded. Done when the website reads the one .env at the frontend root, apps/website holds no env file of its own, a value already in the environment still wins over the file so Docker, CI and a deploy are unaffected, a changed file invalidates the build cache, and a guard fails if the scripts go back to reading no env file — nothing in the type system or in a build can see that, and the fallbacks it would use (localhost:4000 and port 3000) look like working defaults until somebody moves one. README.md and frontend/.env.example describe the result.\n\n**Definition of Done:** docs/SDLC.md"
     }
   ]
 }

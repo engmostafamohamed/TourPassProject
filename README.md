@@ -16,11 +16,17 @@ pnpm -C backend db:seed                # the prototype's data
 Nine containers: PostgreSQL, MinIO, Mailpit, the API, the worker, the website and three
 dashboards. The first build takes a few minutes; afterwards `docker compose up -d` is seconds.
 
-**Two of them are the only `.env` files you have to make.** There are four `.env.example` files
-in the repository and the other two are for the frontend, which does not need them here:
+**Two of them are the only `.env` files you have to make.** There are three `.env.example` files
+in the repository and the third is for the frontend, which does not need it here:
 `compose.dev.yml` passes the API's address to the website and the three dashboards itself. You
-make `frontend/.env` or `frontend/apps/website/.env` only when you run a frontend app **outside**
-Docker and point it at an API that is not on `localhost:4000` — see _Without Docker_ below.
+make `frontend/.env` only when you run a frontend app **outside** Docker and point it at an API
+that is not on `localhost:4000` — see _Without Docker_ below.
+
+One file per workspace, and no more: `.env` at the root for Docker, `backend/.env` for the API
+and the worker, `frontend/.env` for all four frontend apps. The website used to keep a fourth of
+its own, because Next reads env files from the directory it is invoked in and does not walk up;
+`apps/website/scripts/next.mjs` points it at the frontend root instead, the way
+`packages/config/vite/dashboards.ts` already pointed Vite there.
 
 Two more services run once and exit. `migrate` runs `pnpm db:deploy` before the API starts —
 the migrations and the queues pg-boss keeps its jobs in (`TP-92`); the API and the worker refuse
@@ -187,13 +193,12 @@ because you left it in Docker on a moved `API_PORT`, that fallback is wrong and 
 files that fix it:
 
 ```bash
-cp frontend/.env.example frontend/.env                            # the three dashboards
-cp frontend/apps/website/.env.example frontend/apps/website/.env  # the website
+cp frontend/.env.example frontend/.env   # the website and the three dashboards, one file
 ```
 
 ```bash
-VITE_API_ORIGIN=http://localhost:4100                    # frontend/.env
-NEXT_PUBLIC_API_URL=http://localhost:4100/api/v1/website # apps/website/.env
+VITE_API_ORIGIN=http://localhost:4100                     # the three dashboards
+NEXT_PUBLIC_API_URL=http://localhost:4100/api/v1/website   # the website
 ```
 
 The dashboards take an **origin** and append their own portal prefix; the website takes the

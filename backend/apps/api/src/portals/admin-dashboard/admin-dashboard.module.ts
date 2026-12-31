@@ -5,11 +5,14 @@ import { AvailabilityModule } from '../../modules/availability/index.js';
 import { CatalogModule } from '../../modules/catalog/index.js';
 import { IamModule } from '../../modules/iam/index.js';
 import { MediaModule } from '../../modules/media/index.js';
+import { PricingModule } from '../../modules/pricing/index.js';
 import { RateLimitModule } from '../../platform/http/index.js';
 import { AuditLogController } from './audit-log/audit-log.controller.js';
 import { AuthController } from './auth/auth.controller.js';
 import { InviteController } from './auth/invite.controller.js';
 import { DeparturesController } from './programmes/departures.controller.js';
+import { PricingController } from './programmes/pricing.controller.js';
+import { PublishingController } from './programmes/publishing.controller.js';
 import { ProgrammesController } from './programmes/programmes.controller.js';
 import { RolesController } from './team/roles.controller.js';
 import { StaffController } from './team/staff.controller.js';
@@ -43,7 +46,16 @@ import { StaffController } from './team/staff.controller.js';
  * that controller.
  */
 @Module({
-  imports: [AuditModule, AvailabilityModule, CatalogModule, IamModule, MediaModule, RateLimitModule],
+  imports: [
+    AuditModule,
+    AvailabilityModule,
+    CatalogModule,
+    IamModule,
+    MediaModule,
+    // What a programme charges, and the preview of rules nobody has saved yet (`UC-S05`).
+    PricingModule,
+    RateLimitModule,
+  ],
   controllers: [
     AuthController,
     InviteController,
@@ -51,6 +63,8 @@ import { StaffController } from './team/staff.controller.js';
     RolesController,
     ProgrammesController,
     DeparturesController,
+    PricingController,
+    PublishingController,
     AuditLogController,
   ],
 })

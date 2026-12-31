@@ -26,6 +26,7 @@ export * from './invoiceSummary';
 export * from './problemDetails';
 export * from './problemDetailsCode';
 export * from './problemDetailsDetails';
+export * from './problemDetailsDetailsChecklistItem';
 export * from './register';
 export * from './registerLocale';
 export * from './requestPasswordReset';

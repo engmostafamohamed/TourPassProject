@@ -363,7 +363,8 @@
     "T44": "TP-462",
     "T45": "TP-463",
     "T46": "TP-464",
-    "T47": "TP-465"
+    "T47": "TP-465",
+    "T48": "TP-466"
   },
   "subtasks": {
     "UC-W01 · Module command or query": "TP-110",
@@ -940,5 +941,13 @@
         "TP-58"
       ]
     }
+  },
+  "newIssues2026-12-31": {
+    "keys": [
+      "TP-466"
+    ],
+    "why": "TP-466 was created on 2026-12-31 after the founder asked why frontend/apps/website/.env exists when frontend/.env already does. Each workspace is meant to have one: the repository root for Docker Compose, backend/ for the API and the worker, frontend/ for the frontend apps. The website had a fourth because Next reads env files from the directory it is invoked in and does not walk up, while packages/config/vite/dashboards.ts has pointed Vite at the frontend root since TP-458 - so one fact, where the API is, was set in two files under two names (NEXT_PUBLIC_API_URL against VITE_API_ORIGIN). It is its own issue rather than a paragraph in CLAUDE.md because it is not a one-line delete: three ways of pointing Next at the root were measured and refused before the fourth worked, and the commit rules require a fix to name an issue.",
+    "rank": "Ranked immediately before TP-60, which was the top of the backlog when it was created. It was built the same day, so the rank is for the record rather than for scheduling.",
+    "sprint": "Added to Sprint 2 (id 7) on creation, which is where every issue built in this window sits."
   }
 }

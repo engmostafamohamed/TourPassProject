@@ -3,7 +3,7 @@ import { DomainError, translatedOf } from '@tourpass/shared';
 
 import { PrismaService } from '../../../../platform/database/prisma.service.js';
 import { ProgrammeRatingsQuery } from '../../../reviews/index.js';
-import { convertMinor, US_DOLLAR, type Currency } from '../../../settings/index.js';
+import { CompanyTermsQuery, convertMinor, US_DOLLAR, type Currency } from '../../../settings/index.js';
 import { bookingTermsOf, type BookingTerms } from '../../domain/booking-terms.js';
 import { visibleToVisitorsWhere } from '../../domain/visibility.js';
 
@@ -59,6 +59,7 @@ export class GetProgrammeQuery {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ratings: ProgrammeRatingsQuery,
+    private readonly companyTerms: CompanyTermsQuery,
   ) {}
 
   /** `currency` is what the price comes back in. Every programme is priced in dollars (D26). */
@@ -143,7 +144,7 @@ export class GetProgrammeQuery {
             rating: row.defaultGuide.rating === null ? null : Number(row.defaultGuide.rating),
           }
         : null,
-      terms: bookingTermsOf(row),
+      terms: bookingTermsOf(row, await this.companyTerms.run()),
       gallery: row.media.map((item) => ({
         storageKey: item.media.storageKey,
         alt: item.media.alt === null ? null : translatedOf(item.media.alt),

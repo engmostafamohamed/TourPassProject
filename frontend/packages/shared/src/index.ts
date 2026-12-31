@@ -7,6 +7,7 @@
  *   hooks/   use-debounce, use-countdown, use-url-state, use-media-query     with the first screens
  */
 
+export { cairoInstant, cairoLocalValue, cairoOffset } from './format/cairo';
 export {
   formatCairoDay,
   formatCairoMoment,
